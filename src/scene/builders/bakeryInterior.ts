@@ -77,16 +77,30 @@ export function buildHearthCrumbInterior(
   const linenMat = palette.standard('#F5EEE0', 0.88, 0.0, { mapSet: 'fabric' });
   const linenRedMat = palette.standard('#CD6649', 0.82, 0.0, { mapSet: 'fabric' }); // awning stripe red
   const flourMat = palette.standard('#F3EBDC', 0.94, 0.0);
-  const loafMat = palette.standard('#D7944A', 0.82, 0.0); // matches exterior display loaves
+  const loafMat = palette.standard('#D7944A', 0.82, 0.0); // sourdough — matches exterior display loaves
   const loafDeepMat = palette.standard('#B4733A', 0.86, 0.0);
+  // Loaf variety pack (Dream Loop — bake-story display contract): three distinct
+  // bread reads so the counter row reads as a real bakery display, not four
+  // identical props. Dark pumpernickel rye + pale golden brioche flank the house
+  // sourdough; registry-cached so zero new shader variants beyond the palette.
+  const loafRyeMat = palette.standard('#4A2D1E', 0.86, 0.0); // dark pumpernickel
+  const loafBriocheMat = palette.standard('#EAC070', 0.82, 0.0); // pale golden brioche
   const mossMat = palette.standard(STORYBOOK_PALETTE.moss, 0.84, 0.0);
   const floorPlankMat = palette.standard('#C7A578', 0.82, 0.03, { mapSet: 'timber-light' });
   const slateMat = palette.standard('#35393B', 0.86, 0.02);
 
   // Per-instance dynamic materials
+  // Window glass carries a warm emissive that brightens across golden -> dusk so
+  // the kitchen window + door transom glow with the neighborhood at twilight
+  // (VISUAL_QUALITY_STANDARDS.md F.2 — windows visibly brighten golden -> dusk).
+  // Previously this material had NO emissive, so the bakery windows stayed cool
+  // blue at dusk while every exterior window glowed warm — breaking the cozy
+  // focal-pool contract. Intensity is driven per-phase in update() below.
   const windowGlassMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: '#CFE6DF',
+      emissive: '#FFD9A0',
+      emissiveIntensity: 0,
       roughness: 0.16,
       metalness: 0.06,
       transparent: true,
@@ -160,6 +174,10 @@ export function buildHearthCrumbInterior(
   const ovenEmberLight = new THREE.PointLight('#FF9C4A', 0.85, 6.5, 1.8);
   ovenEmberLight.position.set(-1.9, 1.0, -2.0);
   group.add(ovenEmberLight);
+  // The dusk lantern light pools warm light across the counter + café table from
+  // a center-room position. (A Dream Loop experiment co-locating it with the
+  // door-lantern mesh was reverted — the lantern prop is too small to read as
+  // the source at gameplay distance, and the move dimmed the room center.)
   const lanternLight = new THREE.PointLight('#FFD9A0', 0, 7.0, 1.8);
   lanternLight.position.set(0.6, 2.2, 0.6);
   group.add(lanternLight);
@@ -469,7 +487,11 @@ export function buildHearthCrumbInterior(
   counterLower.position.y = 0.32;
   counterGroup.add(counterLower);
 
-  // Loaf display shelf on the counter with four warm loaves (hidden on oven-rest days)
+  // Loaf display shelf on the counter — four loaves in a varied bake-day row
+  // (hidden on oven-rest days). Dream Loop bake-story contract: the row now reads
+  // as a real bakery display (sourdough / rye / brioche / sourdough) with subtle
+  // scale asymmetry per the Handcrafted Imperfection rule, instead of four
+  // identical capsules sharing one material.
   const counterLoafGroup = new THREE.Group();
   const loafGeo = trackGeo(new THREE.CapsuleGeometry(0.1, 0.16, 4, 7));
   const loafSpots: Array<[number, number]> = [
@@ -478,11 +500,21 @@ export function buildHearthCrumbInterior(
     [0.2, -0.28],
     [0.42, 0.12],
   ];
-  for (const [lx, lz] of loafSpots) {
-    const loaf = new THREE.Mesh(loafGeo, loafMat);
+  // [sourdough, rye, brioche, sourdough] — house specialty flanks the variety
+  const loafMats = [loafMat, loafRyeMat, loafBriocheMat, loafMat];
+  const loafScales: Array<[number, number, number]> = [
+    [1.0, 1.0, 1.0],
+    [0.9, 0.85, 0.9],
+    [0.85, 0.8, 0.85],
+    [1.05, 0.95, 1.05],
+  ];
+  for (let i = 0; i < loafSpots.length; i++) {
+    const [lx, lz] = loafSpots[i];
+    const loaf = new THREE.Mesh(loafGeo, loafMats[i]);
     loaf.rotation.z = Math.PI / 2;
     loaf.rotation.y = Math.sin(lz * 7) * 0.6;
     loaf.position.set(lx, 1.06, lz);
+    loaf.scale.set(loafScales[i][0], loafScales[i][1], loafScales[i][2]);
     counterLoafGroup.add(loaf);
   }
   counterGroup.add(counterLoafGroup);
@@ -1059,9 +1091,16 @@ export function buildHearthCrumbInterior(
 
     // Oven ember glow: full warmth on bake days, banked embers on rest days,
     // and a small extra lift once the morning bake has been revealed.
+    // The ember material + cast light share the SAME flicker frequencies (5.2 +
+    // 2.3 rad/s) so the glowing ember bed and the cast warm pool breathe in
+    // sync — previously they used different frequencies (4.6 vs 5.2) and the
+    // light pool brightened while the embers dimmed, a subtle desync.
     const emberBase = bakeActive ? (bakeCheckedToday ? 1.15 : 0.95) : 0.35;
-    ovenEmberLight.intensity = emberBase + Math.sin(elapsed * 5.2) * 0.07 + Math.sin(elapsed * 2.3) * 0.04;
-    emberMat.emissiveIntensity = bakeActive ? 0.95 + Math.sin(elapsed * 4.6) * 0.12 : 0.3;
+    const emberFlicker = Math.sin(elapsed * 5.2) * 0.07 + Math.sin(elapsed * 2.3) * 0.04;
+    ovenEmberLight.intensity = emberBase + emberFlicker;
+    emberMat.emissiveIntensity = bakeActive
+      ? 0.95 + Math.sin(elapsed * 5.2) * 0.12 + Math.sin(elapsed * 2.3) * 0.06
+      : 0.3;
 
     // Steam puffs rise only when today's bake is fresh and the dome was checked
     const steamOn = bakeActive && bakeCheckedToday && phase !== 'dusk';
@@ -1082,20 +1121,35 @@ export function buildHearthCrumbInterior(
     // Counter loaf row only shows when the dome actually baked today's goods
     counterLoafGroup.visible = bakeActive;
 
-    // Phase lighting: warm morning shafts, ember-warm dusk with the wall lantern
+    // Phase lighting: warm morning shafts, ember-warm dusk with the wall lantern.
+    // Window glass brightens across golden -> dusk so the kitchen window + door
+    // transom join the neighborhood's warm focal pools (F.2). The west kitchen
+    // window + door transom share windowGlassMat, so one scalar write lights both.
+    // Dream Loop iteration-2: the oven is the bakery's largest warm element, so at
+    // dusk — when the room darkens and the global sun dims to 0.56 — the ember
+    // glow + cast light lift 25% / 15% to keep the hearth the warm focal anchor.
+    // The window pane stays at its daytime opacity 0.3 (making it opaque at dusk
+    // was tested and regressed: it blocked the light streaming through the far
+    // wall pane and darkened the frame by 7 L). Instead the emissive alone rises
+    // to 2.2 so the pane reads as a warm-glowing slit without blocking light.
     if (phase === 'dusk') {
+      ovenEmberLight.intensity *= 1.15;
+      emberMat.emissiveIntensity *= 1.25;
       lanternLight.intensity = 1.3 + Math.sin(elapsed * 3.2) * 0.08;
       lanternMat.emissiveIntensity = 1.55 + Math.sin(elapsed * 4.2) * 0.13;
+      windowGlassMat.emissiveIntensity = 2.2;
       shaftMat.opacity = 0.05;
       moteMat.opacity = 0.14;
     } else if (phase === 'golden') {
       lanternLight.intensity = 0.4;
       lanternMat.emissiveIntensity = 0.5;
+      windowGlassMat.emissiveIntensity = 0.4;
       shaftMat.opacity = 0.26 + Math.sin(elapsed * 0.7) * 0.03;
       moteMat.opacity = 0.3;
     } else {
       lanternLight.intensity = 0.0;
       lanternMat.emissiveIntensity = 0.18;
+      windowGlassMat.emissiveIntensity = 0.0;
       shaftMat.opacity = phase === 'morning' ? 0.32 : 0.18;
       moteMat.opacity = 0.3;
     }
