@@ -162,16 +162,22 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [history, setHistory] = useState<DialogueHistoryEntry[]>([]);
   const visualSize = useDialogueVisualSize();
+  // UI/UX program (WP3): shared focus kit — the sheet renders two exclusive
+  // dialog variants (prop inspection / conversation); each gets its own ref.
   const propDialogRef = useRef<HTMLDivElement | null>(null);
   const convoDialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(propDialogRef, Boolean(propCard));
   useDialogA11y(convoDialogRef, Boolean(session));
+  // UI/UX program WP2 — honest history: the drawer records the exchange, not a
+  // duplicate of the live line. `lastNodeIdRef` tracks the node we just LEFT so
+  // the drawer always trails the conversation by one beat.
   const lastNodeIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     setGiftPickerOpen(false);
   }, [session?.residentId, session?.currentNodeId]);
 
+  // History is UI-only state: reset when a new conversation begins. Capped at 6.
   useEffect(() => {
     setHistory([]);
     setHistoryOpen(false);
@@ -185,14 +191,19 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
     }
     const prevId = lastNodeIdRef.current;
     lastNodeIdRef.current = session.currentNodeId;
+    // First node of a conversation (or re-render of the same node): nothing to
+    // commit — the live prose already shows the current line (WP2 dedupe fix).
     if (prevId === null || prevId === session.currentNodeId) return;
     const prevNode = session.nodes[prevId];
     if (!prevNode) return;
     setHistory((prev) =>
       [...prev, { speaker: prevNode.speakerName, text: prevNode.text }].slice(-HISTORY_LINES),
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.currentNodeId, session?.residentId]);
 
+  // WP2: the player's own voice belongs in the transcript. Wrapped so every
+  // selection records a "You" entry before the engine advances the node.
   const handleSelectChoice = (choice: DialogueChoice) => {
     setHistory((prev) =>
       [...prev, { speaker: 'You', text: choice.label }].slice(-HISTORY_LINES),
@@ -218,6 +229,8 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
           className="animate-sheet-rise w-full max-w-lg bg-linen border border-[#C9B79E] ring-1 ring-inset ring-[#EDE4D4] rounded-[1.35rem] shadow-elevation-sheet p-4 sm:p-5"
         >
           <div className="flex items-start gap-3">
+            {/* Same visual slot as speaker portraits — dashed inset + eyebrow distinguish
+                object inspection from conversation (UI/UX program WP2) */}
             <div className="animate-portrait-fade shrink-0 rounded-[26%] border-2 border-dashed border-[#C9B79E] bg-[#F6F0E4] overflow-hidden shadow-sm">
               <SubjectCanvas descriptor={subjectDesc} size={visualSize} />
             </div>
@@ -291,6 +304,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
     session.nodes.root ??
     Object.values(session.nodes)[0];
   if (!node) return null;
+  const resDef = RESIDENTS[session.residentId];
   const trust = playerRelation
     ? getHeartLevel(playerRelation.affinity)
     : residentProgress?.trust ?? 0;
@@ -300,6 +314,8 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
   const tierLabel = getRelationshipTierLabel(resolvedTier);
   const emotionLabel = emotion ? getEmotionLabel(emotion) : node.moodLabel;
   const milestoneSeq = session.milestonePulseSeq ?? 0;
+  // Priority 2: the speaker visual follows the node's portraitKey when present,
+  // otherwise the resident's procedural default. Unknown keys never break the sheet.
   const portraitDesc = resolvePortrait(node.portraitKey, session.residentId);
 
   const availableChoices = node.choices.filter((c) =>
@@ -321,6 +337,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="animate-sheet-rise w-full max-w-xl bg-linen border border-[#C9B79E] ring-1 ring-inset ring-[#EDE4D4] rounded-[1.35rem] shadow-elevation-sheet p-4 sm:p-5.5"
       >
+        {/* Storybook Header — speaker portrait owns the visual slot (Priority 3, Concept A) */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
             <div
@@ -360,6 +377,8 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
                 </div>
               </div>
               <div className="text-[11px] sm:text-xs text-espresso-muted flex items-center gap-x-1.5 flex-wrap leading-tight mt-1">
+                {/* WP2: separators ride at the END of each unit so a wrap never opens
+                    with a dangling leading "·" (live-verified mobile wrap defect) */}
                 <span className="whitespace-nowrap">{node.speakerRole} ·</span>
                 <span className="whitespace-nowrap">{emotionLabel} ·</span>
                 <span className="font-medium text-sage-deep whitespace-nowrap">{tierLabel}</span>
@@ -413,6 +432,8 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
 
         {(session.recentToast || session.milestoneLabel) && (
           <div className="mt-2.5 space-y-1">
+            {/* WP2: consequence rows are independent — a milestone must never be
+                masked by a mundane toast ("Gave X to Y" hid "Friendship deepened!"). */}
             {session.milestoneLabel && (
               <div
                 className="flex items-center gap-1.5 text-xs font-semibold text-honey-ink"
@@ -434,6 +455,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
           </div>
         )}
 
+        {/* Dialogue Prose — ≥15px body on phone per the responsive spec (doc 09) */}
         <div className="relative mt-2.5 sm:mt-3">
           <p
             data-testid="dialogue-prose"
@@ -443,57 +465,126 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
           >
             “{node.text}”
           </p>
+          {availableChoices.length > 0 && (
+            <span
+              aria-hidden="true"
+              data-testid="dialogue-continue-hint"
+              className="animate-continue-hint absolute bottom-0.5 right-0 bg-linen/85 rounded-full shadow-sm p-0.5 text-terracotta-deep"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </span>
+          )}
         </div>
 
+        {/* Clean Tactile Choices or Close */}
         <div className="mt-4 flex flex-col gap-2">
           {availableChoices.map((choice) => {
-            const tone = choice.tone ?? 'practical';
-            const toneClass = TONE_STYLES[tone] ?? TONE_STYLES.practical;
-            const chevronClass = TONE_CHEVRONS[tone] ?? TONE_CHEVRONS.practical;
+            const isGift = Boolean(choice.deliverHeldItem);
+            // BUILD 04 a11y floor (Doc 08 §7.5): all five DialogueChoice.tone values
+            // carry a distinct tactile style — gift keeps its own treatment.
+            const toneStyle = isGift
+              ? 'bg-[#EEF3EC] hover:bg-[#E2ECE0] border-[#B6CBB5] text-[#263829]'
+              : TONE_STYLES[choice.tone ?? 'practical'];
+            const toneChevron = isGift
+              ? 'text-sage'
+              : TONE_CHEVRONS[choice.tone ?? 'practical'];
             return (
               <button
                 key={choice.id}
                 type="button"
                 onClick={() => handleSelectChoice(choice)}
-                className={`min-h-[44px] w-full text-left px-3.5 py-2.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${toneClass}`}
+                className={`w-full min-h-[44px] px-3.5 py-2 text-left rounded-xl active:scale-[0.995] border text-sm font-medium transition-all cursor-pointer flex items-center justify-between gap-2.5 ${toneStyle}`}
               >
                 <span className="leading-snug">{choice.label}</span>
-                <ChevronRight className={`w-4 h-4 shrink-0 ${chevronClass}`} />
+                {isGift ? (
+                  <Gift className="w-4 h-4 text-sage shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronRight
+                    className={`w-4 h-4 shrink-0 ${toneChevron}`}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
 
-          {onGiveGift && (
+          {world && onGiveGift && session.currentNodeId !== 'gift_reaction' && (
             <div className="pt-1 border-t border-[#E6DAC7] mt-1 space-y-2">
-              <button
-                type="button"
-                onClick={() => setGiftPickerOpen((v) => !v)}
-                className="min-h-[44px] w-full text-left px-3.5 py-2.5 rounded-xl border border-[#B6CBB5] bg-[#EEF3EC] hover:bg-[#E2ECE0] text-sm font-medium text-[#263829] transition-colors cursor-pointer flex items-center gap-2"
-              >
-                <Gift className="w-4 h-4 text-sage shrink-0" />
-                <span>Offer a gift</span>
-                {giftPickerOpen ? <ChevronDown className="w-4 h-4 ml-auto" /> : <ChevronRight className="w-4 h-4 ml-auto" />}
-              </button>
-              {giftPickerOpen && world && (
-                <div className="p-2.5 rounded-xl bg-card-warm border border-[#DFD1BC] max-h-[22vh] overflow-y-auto storybook-scroll space-y-1.5">
-                  {getOwnedGiftableItems(world).length === 0 ? (
-                    <p className="text-xs text-espresso-muted px-1">Nothing giftable in your satchel right now.</p>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGiftPickerOpen((v) => !v)}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#EEF3EC] hover:bg-[#E2ECE0] border border-[#B6CBB5] text-[#263829] text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Gift className="w-4 h-4 text-sage shrink-0" />
+                  <span>{giftPickerOpen ? 'Hide Satchel Gifts' : 'Offer Gift from Satchel'}</span>
+                </button>
+              </div>
+
+              {giftPickerOpen && (
+                <div tabIndex={0}
+                    aria-label="Giftable items in your satchel"
+                    className="p-2.5 rounded-xl bg-card-warm border border-[#DFD1BC] max-h-[22vh] overflow-y-auto storybook-scroll space-y-1.5">
+                  {world.dailyActivities?.giftedResidentsToday?.includes(session.residentId) ? (
+                    <p className="text-xs text-espresso-muted px-1 py-1">
+                      You already shared a gift with {node.speakerName} today. Stop by again tomorrow!
+                    </p>
                   ) : (
-                    getOwnedGiftableItems(world).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => onGiveGift(item.id)}
-                        className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[#F3EADF] text-sm text-espresso transition-colors cursor-pointer"
-                      >
-                        {item.label}
-                        {item.category && (
-                          <span className="ml-1.5 text-[11px] text-espresso-muted">
-                            {PERSONAL_ITEM_CATEGORY_LABELS[item.category] ?? item.category}
+                    (() => {
+                      const ownedGifts = getOwnedGiftableItems(world.inventory);
+                      if (ownedGifts.length === 0) {
+                        return (
+                          <p className="text-xs text-espresso-muted px-1 py-1">
+                            Your satchel has no giftable items right now—gather blossoms, orchard crabapples, or bake at your cottage hearth.
+                          </p>
+                        );
+                      }
+                      return ownedGifts.map(({ def, count }) => {
+                        // WP2: player-facing gift hint — surface the resident's
+                        // reaction tier for items the player holds so gifting is
+                        // knowledge-driven, not trial-and-error.
+                        const giftHint = getGiftTierHint(session.residentId, def.id);
+                        return (
+                        <button
+                          key={def.id}
+                          type="button"
+                          onClick={() => {
+                            setGiftPickerOpen(false);
+                            setHistory((prev) =>
+                              [...prev, { speaker: 'You', text: `(offered a ${def.label})` }].slice(-HISTORY_LINES),
+                            );
+                            onGiveGift(def.id);
+                          }}
+                          className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-linen hover:bg-[#EFE5D5] border border-stone-line text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                        >
+                          {/* BUILD 04 item thumbnails (Doc 03 §9.3): the gift picker
+                             reuses the SubjectCanvas painter — same visual voice as
+                             the satchel. */}
+                          <SubjectCanvas
+                            descriptor={subjectForItem(def.id)}
+                            size={36}
+                            className="shrink-0 rounded-lg border border-parchment"
+                          />
+                          <div className="min-w-0 flex-1 pl-1">
+                            <div className="text-xs sm:text-sm font-semibold text-espresso truncate">
+                              {def.label}
+                            </div>
+                            <div className="text-[11px] text-espresso-muted">
+                              {PERSONAL_ITEM_CATEGORY_LABELS[def.category]}
+                              {giftHint && (
+                                <span className="font-semibold text-sage-deep whitespace-nowrap">
+                                  {' '}· {node.speakerName} {giftHint} this
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span className="font-mono-nums text-xs font-semibold text-sage-deep shrink-0">
+                            ×{count} · Give
                           </span>
-                        )}
-                      </button>
-                    ))
+                        </button>
+                        );
+                      });
+                    })()
                   )}
                 </div>
               )}
@@ -501,13 +592,19 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
           )}
 
           {(node.isEnd || availableChoices.length === 0) && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-stone-line bg-[#F3EADF] hover:bg-[#EADDCB] text-sm font-medium text-espresso transition-colors cursor-pointer"
-            >
-              Close conversation
-            </button>
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-terracotta-deep hover:bg-terracotta text-sm font-semibold text-linen transition-colors cursor-pointer"
+              >
+                {emotion === 'frustrated' || emotion === 'angry' || emotion === 'sad'
+                  ? 'Step Back Gently'
+                  : playerRelation && playerRelation.affinity >= 60
+                  ? 'Wave Warmly'
+                  : 'Wave Goodbye'}
+              </button>
+            </div>
           )}
         </div>
       </div>
