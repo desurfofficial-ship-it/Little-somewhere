@@ -1,0 +1,155 @@
+/**
+ * App-Shell Regression Protection — Trusted Trunk Reliability Gate.
+ *
+ * Historical incident: src/App.tsx was replaced by an 11-byte placeholder,
+ * and the existing test suite (1120 tests) passed because no test imported
+ * or validated the application shell. CI was green. The game was broken.
+ *
+ * This test prevents that class of regression by verifying the structural
+ * integrity of the application shell — not through a fragile character count,
+ * but by validating the actual architectural contract:
+ *
+ * 1. App.tsx exists and is non-trivial (not a placeholder).
+ * 2. App.tsx exports a default function (the React root component).
+ * 3. App.tsx imports the critical game modules that the shell depends on.
+ * 4. App.tsx contains the SceneErrorBoundary class (catastrophic-failure guard).
+ * 5. main.tsx imports App and mounts it to the root element.
+ * 6. The critical component modules exist and export their named components.
+ *
+ * This is a static source analysis test, not a runtime smoke test. It catches
+ * file corruption, accidental truncation, missing imports, and placeholder
+ * replacement — the exact failure modes of the historical incident. A runtime
+ * smoke test (browser boot) would be stronger but requires WebGL + a browser
+ * environment; this test runs in CI's Node.js environment with zero additional
+ * dependencies.
+ *
+ * Limitations:
+ * - Does not verify the app boots in a browser (requires WebGL).
+ * - Does not verify React rendering correctness.
+ * - Does not catch logic bugs in App.tsx.
+ * - Catches structural corruption, missing exports, and placeholder replacement.
+ */
+
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+
+const PROJECT_ROOT = join(import.meta.dirname, '..');
+const APP_PATH = join(PROJECT_ROOT, 'src', 'App.tsx');
+const MAIN_PATH = join(PROJECT_ROOT, 'src', 'main.tsx');
+
+function readApp(): string {
+  if (!existsSync(APP_PATH)) {
+    assert.fail('src/App.tsx does not exist — the application shell is missing');
+  }
+  return readFileSync(APP_PATH, 'utf8');
+}
+
+test('App-shell: App.tsx is not a placeholder or empty file', () => {
+  const src = readApp();
+  // The historical incident replaced App.tsx with an 11-byte placeholder.
+  // A real App.tsx is thousands of lines. 500 bytes is a generous floor that
+  // catches placeholder replacement without being a fragile character count.
+  assert.ok(
+    src.length > 500,
+    `App.tsx is only ${src.length} bytes — suspected placeholder or truncation`,
+  );
+});
+
+test('App-shell: App.tsx exports a default function component', () => {
+  const src = readApp();
+  assert.ok(
+    /export\s+default\s+function\s+App\s*\(/.test(src),
+    'App.tsx must export a default function named App (the React root component)',
+  );
+});
+
+test('App-shell: App.tsx contains SceneErrorBoundary (catastrophic-failure guard)', () => {
+  const src = readApp();
+  assert.ok(
+    /class\s+SceneErrorBoundary/.test(src),
+    'App.tsx must contain the SceneErrorBoundary class — without it, WebGL crashes show a blank screen instead of a recovery UI',
+  );
+});
+
+test('App-shell: App.tsx imports critical game modules', () => {
+  const src = readApp();
+  // These are the minimum imports required for the app to function.
+  // If any are missing, the app will crash on boot.
+  const criticalImports = [
+    { pattern: /from\s+['"]\.\/game\/types['"]/, name: 'game/types (WorldState, PlayerLocation, etc.)' },
+    { pattern: /from\s+['"]\.\/game\/storage['"]/, name: 'game/storage (serialize/deserialize, advanceToNextDay)' },
+    { pattern: /from\s+['"]\.\/game\/actions['"]/, name: 'game/actions (player interaction reducers)' },
+    { pattern: /from\s+['"]\.\/game\/simulation['"]/, name: 'game/simulation (stepSimulation)' },
+    { pattern: /from\s+['"]\.\/game\/residents['"]/, name: 'game/residents (formatClock, getTimePhase)' },
+  ];
+  for (const { pattern, name } of criticalImports) {
+    assert.ok(
+      pattern.test(src),
+      `App.tsx must import from ${name} — missing import means the app cannot boot`,
+    );
+  }
+});
+
+test('App-shell: App.tsx imports critical UI components', () => {
+  const src = readApp();
+  // These components are the primary interactive surfaces.
+  const criticalComponents = [
+    { pattern: /TitleOverlay/, name: 'TitleOverlay' },
+    { pattern: /DialogueSheet/, name: 'DialogueSheet' },
+    { pattern: /NeighborhoodCanvas/, name: 'NeighborhoodCanvas (the 3D scene)' },
+  ];
+  for (const { pattern, name } of criticalComponents) {
+    assert.ok(
+      pattern.test(src),
+      `App.tsx must reference ${name} — missing component means a critical UI surface is gone`,
+    );
+  }
+});
+
+test('App-shell: main.tsx mounts App to the root element', () => {
+  if (!existsSync(MAIN_PATH)) {
+    assert.fail('src/main.tsx does not exist — the application entry point is missing');
+  }
+  const src = readFileSync(MAIN_PATH, 'utf8');
+  assert.ok(
+    /import\s+App\s+from\s+['"]\.\/App/.test(src),
+    'main.tsx must import App from ./App.tsx',
+  );
+  assert.ok(
+    /createRoot/.test(src),
+    'main.tsx must use createRoot to mount the React application',
+  );
+  assert.ok(
+    /getElementById\(['"]root['"]\)/.test(src),
+    'main.tsx must mount to the #root element',
+  );
+});
+
+test('App-shell: critical component modules exist and export their components', () => {
+  // Verify that the component files referenced by App.tsx actually exist
+  // and export the named components. This catches accidental file deletion
+  // or renamed exports.
+  const componentChecks = [
+    { path: 'src/components/TitleOverlay.tsx', export: 'TitleOverlay' },
+    { path: 'src/components/DialogueSheet.tsx', export: 'DialogueSheet' },
+    { path: 'src/components/JournalDrawer.tsx', export: 'JournalDrawer' },
+    { path: 'src/components/InventoryDrawer.tsx', export: 'InventoryDrawer' },
+    { path: 'src/components/GardenPanel.tsx', export: 'GardenPanel' },
+    { path: 'src/components/GreenhousePanel.tsx', export: 'GreenhousePanel' },
+    { path: 'src/components/VirtualJoystick.tsx', export: 'VirtualJoystick' },
+    { path: 'src/components/CommunityProjectsPanel.tsx', export: 'CommunityProjectsPanel' },
+  ];
+  for (const { path: relPath, export: exportName } of componentChecks) {
+    const fullPath = join(PROJECT_ROOT, relPath);
+    if (!existsSync(fullPath)) {
+      assert.fail(`Critical component ${relPath} is missing — App.tsx cannot render without it`);
+    }
+    const src = readFileSync(fullPath, 'utf8');
+    assert.ok(
+      new RegExp(`export\\s+(default\\s+)?(function|const)\\s+${exportName}`).test(src),
+      `${relPath} must export ${exportName}`,
+    );
+  }
+});

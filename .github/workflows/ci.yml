@@ -35,14 +35,17 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
+      - name: Install dependencies (reproducible)
+        run: npm ci
 
       - name: Typecheck (tsc --noEmit)
         run: npm run lint
 
       - name: Unit tests (tsx --test)
         run: npm test
+
+      - name: App-shell regression protection
+        run: npx tsx --test src/app-shell.test.ts
 
       - name: Layer-boundary guard
         run: npx tsx scripts/check_layer_boundaries.ts

@@ -3,9 +3,9 @@
 > **AUTHORITATIVE.** This is the single source of truth for the product vision, the six pillars, what the game is and is not, what is actually built, and the strategic order in which development continues. Every other document that touches product direction is SUPPORTING or HISTORICAL relative to this one (see §10 — Document Authority).
 
 **Repository:** https://github.com/desurfofficial-ship-it/Little-somewhere
-**Recorded:** 2026-11-23 (last revised 2026-11-25, atop `origin/main` @ `4893d56` — PR #37 merged).
+**Recorded:** 2026-11-23 (last revised 2026-11-29, atop `origin/main` @ `fe34215` — PR #56 merged).
 **Audit basis:** full repository audit (codebase + tests + docs + git history) by three parallel specialists — see `docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md` for the evidence.
-**Live status snapshot:** `WorldState` **v12** · **991/991 tests** green · `tsc` clean · build green · 11-step migration chain · 95 dialogue topics · PR #37 merged (Fishing v1.1 + Photography + Community keepsake display).
+**Live status snapshot:** `WorldState` **v13** · **1120/1120 tests** green · `tsc` clean · build green · 12-step migration chain · 105 dialogue topics · PR #56 merged (LR-6 Barnaby)..
 
 ---
 
@@ -90,13 +90,13 @@ All milestones below are **IMPLEMENTED** and merged to `main`, verified by the a
 | **Milestone 2C** | Character & experience polish (rounds 1-8) | `docs/production/everyday-life-polish-roadmap.md` (HISTORICAL); `HANDOVER.md §10-§15` |
 | **Milestone 3 (Builds 1-9)** | Neighborhood & story expansion: 5 visitable interiors (Cottage, Greenhouse, Bakery, Book Nook, Copperwheel), Fern Hollow Orchard, 10 residents, dialogue modularization | `CHANGELOG.md [0.3.0]-[0.9.0]`; `docs/milestones/16-19` |
 | **Build 10 — Wild Hollows** | Exterior exploration: Foxglove Rise, Old Stone Well, Sorrel Hollow, Marigold Lane, The Bee Line | `docs/design/20-build-10-wild-hollows-world-expansion.md`; recovered via `docs/architecture/build10-lr-recovery/` |
-| **Dialogue Modularization** | 95 dialogue topics across 25 modules | `src/game/dialogue/index.ts:42` |
+| **Dialogue Modularization** | 105 dialogue topics across 27 modules | `src/game/dialogue/index.ts:42` |
 | **Systemic Reliability** | Save integrity, sanitizer, migration hardening, stress harness | `docs/architecture/systemic-reliability-integration/07-final-integration-audit.md`; PR #11 |
 | **Living Relationships LR-1** | Invitation foundation (`WorldState` v11) | `invitations.ts`, `occupancy.ts`; `docs/architecture/living-relationships/` |
 | **Living Relationships LR-2** | Linden Book Nook indoor occupancy + shared featured reading | `activities.ts:52` (`share_featured_reading`); `docs/architecture/living-relationships/22` |
 | **Social Foundation SF-1..SF-4** | Derive-only social layer: `socialProfile`, `invitationFramework`, `emergentStories`, `dialogueContext` | `src/game/socialProfile.ts` etc.; `docs/architecture/social-foundation/`; commit `8b715fc` |
 | **Character Quality CQ-1** | Expression, motion & presentation program | `src/scene/builders/characters.ts`; HANDOVER §21 |
-| **Everyday Gameplay (GA-0..GA-6)** | Community Projects (3), greenhouse care streaks, Everyday Practice Profile (`WorldState` v12) | `src/game/community.ts`; `docs/architecture/everyday-gameplay/`; CHANGELOG `[0.11.0]` |
+| **Everyday Gameplay (GA-0..GA-6)** | Community Projects (3), greenhouse care streaks, Everyday Practice Profile (`WorldState` v13) | `src/game/community.ts`; `docs/architecture/everyday-gameplay/`; CHANGELOG `[0.11.0]` |
 | **NPC Intelligence & Living Simulation** | Memory→behavior bridge, directional perception, social groups, friction, atrophy | `src/game/perceptions.ts`; `docs/architecture/npc-intelligence-living-simulation/`; PR #23 |
 | **World-Quality Overhaul** | Camera system, fountain reconstruction, furniture quality, occlusion, room framing | `src/scene/cameraController.ts`, `occlusion.ts`, `roomFraming.ts`; `docs/proposals/2026-11-22-world-quality-overhaul/` |
 | **Visual Identity Build 04** | Life in motion (talk mouth-flap, two-segment arms, ambient sway, token discipline) | `docs/art-direction/visual-identity-evolution/`; PR #10 |

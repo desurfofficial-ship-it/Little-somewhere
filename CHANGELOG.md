@@ -2,6 +2,35 @@
 
 All notable changes to **LITTLE SOMEWHERE** are documented in this file.
 
+## [0.13.0] — 2026-11-29
+
+### Trusted Trunk — Reliability Gate Closure
+- **App-shell regression protection**: 7 structural integrity tests that detect placeholder corruption, missing imports, and broken component exports — prevents a repeat of the historical 11-byte placeholder incident.
+- **Reproducible CI**: switched from `npm install --legacy-peer-deps` to `npm ci` in both CI and deploy workflows for deterministic, lockfile-verified installs.
+- **Lockfile hygiene**: removed `bun.lock` (ambiguous dual lockfile); npm is now the canonical package manager (documented via `packageManager` field in `package.json`).
+- **CI app-shell step**: CI now runs the app-shell regression test as a dedicated step.
+
+### Camera Professionalization (PR #55)
+- Zoom smoothing (ZOOM_DAMP=9), frame-rate independence (dt cap 250ms), prefers-reduced-motion for 3D layer, touch-aware drag threshold (10px touch / 6px mouse), pinch sensitivity tuning, gesture cleanup on resize, HUD touch-action, zero-alloc cutawaySidesForYaw.
+
+### Everyday Activity Social Integration (PR #49)
+- Community practice NPC contribution leak fix (D-1), GARDEN_ECHO_TOPICS wired (D-2), FISHING_ECHO_TOPICS created (D-3), LR-3 topic history integrity (D-4), favorsCompleted semantics (D-5), cottage planter count (D-6).
+
+### Resident Gardens Critical Fixes (PR #47)
+- Feature activation (×1.8 boost), harvest ownership guard, planting guard, everyday practice filter, GardenPanel ownership UI, non-vacuous test assertions.
+
+### LR-6 Barnaby (PR #56)
+- First exterior LR activity: Barnaby quiet repair at the woodshop.
+
+### LR-5 Arthur Copperwheel (PR #46)
+- Arthur workshop hosting: share_workbench_hour, arthur_escapement_basics, bench station occupancy.
+
+### Community Projects Stage 2 (PR #41)
+- NPC autonomous participation, project completion rewards, photography integration.
+
+### Recipe Discovery (PR #43)
+- Ingredient-gated cooking unlocks, first-cook memories, kitchen practice integration.
+
 ## [0.10.0] — 2026-11-22
 
 ### Added — Character Quality Build CQ-1 (expression, motion & presentation program)
