@@ -32,7 +32,7 @@
 ┌───────────────────────────────────────────────────────────────────────────┐
 │               Headless Game Engine (src/game/* — Zero UI/3D)              │
 │                                                                           │
-│  • types.ts      — WorldState v12, GreenhouseState, CottageHomeState,      │
+│  • types.ts      — WorldState v13, GreenhouseState, CottageHomeState,      │
 │                    BakeryState/NookState/CopperwheelState, Memory,         │
 │                    Storyline, DialogueSession                              │
 │  • time.ts/rng.ts— Unified 360–1290 clock, 10-day seasons, deterministic PRNG│
@@ -143,7 +143,7 @@ computeEnvironmentState(world.flags)
 | `src/game/bakery.ts`, `bookNook.ts`, `copperwheel.ts` | Visitable neighbor interiors (M3 Builds 7-9): local-coordinate cutaway bounds, obstacles, stations, deterministic day-cycle registries (daily bake roster / featured-book shelf / bench project cycle), indoor seats, walkability & hub waypoints |
 | `src/game/residents.ts`, `simulation.ts` | 10 founding resident definitions, traits, schedules, needs/emotions, encounters & gossip triggers |
 | `src/game/memories.ts`, `storylines.ts`, `journal.ts`, `relationships.ts` | Bounded per-NPC subjective memories/gossip, multi-stage personal/conflict storylines, player-knowledge Pocket Journal projection, tiers & events |
-| `src/game/dialogue/` (20 modules + `index.ts`), `narrative.ts` / `dialogueEngine.ts` | Dialogue content modules (79 topics: quest, personal arcs, events, interiors incl. `copperwheel.ts`, everyday) aggregated in original order; `narrative.ts` re-exports `DIALOGUE_TOPICS` + quest cues & `computeEnvironmentState()`; `dialogueEngine.ts` = declarative selector, knowledge-based gossip & reactions |
+| `src/game/dialogue/` (27 modules + `index.ts`), `narrative.ts` / `dialogueEngine.ts` | Dialogue content modules (105 topics: quest, personal arcs, events, interiors incl. `copperwheel.ts`, everyday) aggregated in original order; `narrative.ts` re-exports `DIALOGUE_TOPICS` + quest cues & `computeEnvironmentState()`; `dialogueEngine.ts` = declarative selector, knowledge-based gossip & reactions |
 | `src/game/actions.ts`, `playerController.ts` | Pure state transition reducers (cottage cooking/vase/keepsakes, greenhouse sow/water/harvest/notes, bakery/nook/copperwheel rituals, gifting, gathering, water), the all-interiors sit-and-sip ritual, locomotion & bench logic |
 | `src/game/environment.ts` | Pure 5-Layer Environment Composer (time, seeded weather, season, flags, NPC touches) |
 | `src/game/migrations.ts`, `storage.ts`, `audio.ts` | `v1 -> … -> v12` migrations, `localStorage` autosave + revision hash + interior-aware day rollover, Web Audio SFX |

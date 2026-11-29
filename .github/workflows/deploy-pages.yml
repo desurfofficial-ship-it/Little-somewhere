@@ -27,8 +27,8 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
+      - name: Install dependencies (reproducible)
+        run: npm ci
 
       # Durability: tag every push to main so the commit is GC-proof.
       # Prevents a repeat of the lost-branch incident (doc 08 §5):
