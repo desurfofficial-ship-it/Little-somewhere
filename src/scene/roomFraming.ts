@@ -1,17 +1,17 @@
 /**
  * Room-aware camera framing — pure math, no React, no DOM, no Three.js objects.
  *
- * Overhaul Phase 1 (docs/proposals/2026-11-22-world-quality-overhaul/):
- * - single source of truth for per-location camera profiles,
- * - yaw-derived screen→world movement basis (replaces the hardcoded 0.7071 iso
- *   constants, so camera rotation cannot silently break WASD/joystick control),
- * - cutaway-side mapping (which interior wall sides face the camera),
- * - fit-distance math for bounds-derived interior framing (Phase 3 wiring).
+ * Single source of truth for:
+ * - Per-location camera profiles (exterior + 5 interiors).
+ * - Yaw-derived screen→world movement basis (replaces hardcoded 0.7071 iso
+ *   constants, so camera rotation cannot silently break WASD/joystick control).
+ * - Cutaway-side mapping (which interior wall sides face the camera).
+ * - Fit-distance math for bounds-derived interior framing.
  *
  * Parity contract: at the authored azimuth (yaw = π/4) and zero pitch, every
  * formula below reproduces the legacy inline camera behavior exactly
  * (offset (19.5, 18.2, 19.5) · zoom, focus compression ×0.42, lookY 0.85/1.0).
- * Locked by src/scene/roomFraming.test.ts.
+ * Locked by roomFraming.test.ts.
  */
 
 import * as THREE from 'three';
@@ -34,7 +34,7 @@ export type ShellSide = 'N' | 'E' | 'S' | 'W';
 /**
  * Camera profile per location. The controller consumes this instead of
  * per-branch magic numbers. Fields mirror the legacy exterior/interior branch
- * semantics exactly at Phase 1; Phase 3 enriches interiors with bounds + fit.
+ * semantics; interiors are enriched with bounds-derived fit distance.
  */
 export interface RoomCameraProfile {
   /** focus = roomCenter + (player − roomCenter) × focusWeight. */
@@ -49,17 +49,17 @@ export interface RoomCameraProfile {
   dialogueMidpoint: boolean;
   /** Dialogue multiplies the zoom target by 0.9 (legacy exterior only). */
   dialogueZoom: boolean;
-  /** Legacy exterior corner-lift heuristic (replaced by raycast occlusion in Phase 2). */
+  /** Exterior corner-lift heuristic (supplements raycast occlusion in SW quadrant). */
   cornerLift: boolean;
   /** zoomEff = clamp(zoomRaw × zoomScale, zoomMin, zoomMax). */
   zoomScale: number;
   zoomMin: number;
   zoomMax: number;
-  /** Phase 3: room-local bounds the framing must keep inside the frustum. */
+  /** Room-local bounds the framing must keep inside the frustum (interiors only). */
   bounds?: RoomBounds;
-  /** Phase 3: authored wall height (greenhouse uses the glass ridge). */
+  /** Authored wall height (greenhouse uses the glass ridge). */
   wallHeight?: number;
-  /** Phase 3: precomputed distance at zoom = 1 that fits bounds + player margin. */
+  /** Precomputed distance at zoom = 1 that fits bounds + player margin (interiors only). */
   baseDistance?: number;
 }
 
@@ -84,13 +84,11 @@ export const EXTERIOR_PROFILE: RoomCameraProfile = {
 };
 
 /**
- * Interior profiles (Phase 3): bounds-derived framing per room. The fit
- * distance adapts to each room's actual footprint + wall height — small rooms
- * frame closer, tall/wide rooms farther — while the zoom semantics stay
- * legacy-shaped (scale 0.68, clamp [0.56, 0.92]) so the user's zoom wheel
- * keeps its feel. Focus weight 0.55 / lookY 0.95 are the player-weighted
- * composition values replacing the legacy 0.42 / 0.85 aim-at-empty-floor
- * constants (E-2/E-3).
+ * Interior profiles: bounds-derived framing per room. The fit distance adapts
+ * to each room's actual footprint + wall height — small rooms frame closer,
+ * tall/wide rooms farther — while the zoom semantics stay legacy-shaped
+ * (scale 0.68, clamp [0.56, 0.92]) so the user's zoom wheel keeps its feel.
+ * Focus weight 0.55 / lookY 0.95 are the player-weighted composition values.
  */
 const NOMINAL_ASPECT = 1.6;
 const CAMERA_FOV_DEG = 28;
@@ -233,7 +231,7 @@ export function fitDistance(
 }
 
 // ---------------------------------------------------------------------------
-// Dynamic interior cutaway (E-6): interiors bake tall walls on two sides and
+// Dynamic interior cutaway: interiors bake tall walls on two sides and
 // low curbs on the other two, authored for the 45° azimuth. Camera rotation
 // needs the NEAR full-height walls to step aside so they never block the room.
 // Builders tag their wall meshes (userData.shellSide / shellFull); the canvas

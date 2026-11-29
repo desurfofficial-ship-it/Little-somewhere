@@ -554,8 +554,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       camera.lookAt(0, 1.2, 0);
     }
 
-    // Overhaul Phase 1: the camera is now a first-class testable controller
-    // (src/scene/cameraController.ts) — continuous yaw orbit, pitch band,
+    // The camera is a first-class testable controller
+    // (cameraController.ts) — continuous yaw orbit, pitch band,
     // per-location profiles, damped look-target, occlusion probe scheduling.
     const cameraController = new CameraController(camera);
     // Camera Professionalization: honor prefers-reduced-motion for the 3D
@@ -567,7 +567,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       cameraController.setReducedMotion(e.matches);
     });
     const cameraSnapshot = createCameraSnapshot();
-    // Overhaul Phase 2: selective building/vegetation fade (D-2). Probes are
+    // Selective building/vegetation fade. Probes are
     // interval-scheduled by the controller; fades run on per-shell clones.
     const occlusion = createOcclusionRegistry();
 
@@ -1136,7 +1136,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       { venue: 'copperwheel_interior', rig: copperwheelOccupantRig, pose: 'work', seatedReading: false },
     ];
 
-    // Overhaul Phase 3 (E-6): collect the tagged shell walls once per interior
+    // Collect the tagged shell walls once per interior
     // rig; the per-frame cutaway hides near-camera full walls so rotation never
     // blocks the room. Greenhouse is a glass shell — untagged, never hidden.
     const cottageShellSides = collectShellSides(cottageInteriorRig.group);
@@ -1512,7 +1512,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       ),
     );
 
-    // Overhaul Phase 1 — camera & input state:
+    // Camera & input state:
     //   simAcc: fixed-timestep accumulator for the world simulation (D-6/G-5)
     //   _moveVec: scratch for the yaw-derived screen→world basis (D-10)
     //   tapWalkTotalSeconds: absolute tap-walk timeout (D-8)
@@ -1546,7 +1546,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     } | null = null;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Overhaul D-9: Space/Enter were captured into keysDown while playing but
+      // Space/Enter were captured into keysDown while playing but
       // never consumed anywhere — stop dead-capturing them. Comma/Period rotate
       // the camera 15° per press (desktop keyboard bonus on top of drag).
       if (e.code === 'Space' || e.code === 'Enter') return;
@@ -1573,7 +1573,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     window.addEventListener('blur', clearInputs);
 
     // Resolve what a clean tap at this pointer position would do, WITHOUT
-    // committing anything (overhaul D-5: the commit moves to pointerup so a
+    // committing anything (the commit moves to pointerup so a
     // touch-drag never walks the player; D-1: drags rotate the camera).
     const resolvePointerAction = (e: PointerEvent): PointerAction | null => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -1898,7 +1898,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       return null;
     };
 
-    // Gesture router (overhaul D-1/D-3/D-5): pointerdown records a candidate
+    // Gesture router: pointerdown records a candidate
     // action without committing it; 6 px of movement promotes the press to a
     // camera drag; a clean tap commits the action on pointerup; a second
     // concurrent pointer becomes a pinch-zoom.
@@ -1914,7 +1914,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     const handlePointerDown = (e: PointerEvent) => {
       if (screenStateRef.current !== 'playing' || dialogueOpenRef.current) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      // Overhaul H-1 (QA-FINAL): capture the pointer so a mouse drag released
+      // capture the pointer so a mouse drag released
       // outside the canvas still delivers pointerup/cancel (touch implicitly
       // captures; mouse does not — without this the camera kept following
       // hover moves after an off-canvas release).
@@ -1984,7 +1984,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         activePointer.moved = true;
       }
       // Camera drag: yaw follows horizontal; pitch follows vertical (drag up
-      // raises the camera). Phase 3's dynamic cutaway hides near full-walls so
+      // raises the camera). The dynamic cutaway hides near full-walls so
       // pitch/rotation stay safe indoors too.
       cameraController.addYawDelta(dx * YAW_SENS);
       cameraController.addPitchDelta(-dy * PITCH_SENS);
@@ -2754,7 +2754,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       }
 
       // Step headless simulation clock & NPC navigation/runtime state.
-      // Overhaul D-6/G-5: fixed-timestep accumulator — the world clock, NPC
+      // fixed-timestep accumulator — the world clock, NPC
       // schedules and weather keep real-time pace even when frames exceed the
       // 50 ms clamp (up to 5 substeps per frame; the remainder is dropped to
       // avoid a death spiral on ~1 FPS software GL).
@@ -2875,7 +2875,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           activePulseTimer = 0;
           activePulseKind = null;
           hasActivePulseFocus = false;
-          // Camera-yaw-derived screen→world basis (overhaul D-10): identical
+          // Camera-yaw-derived screen→world basis: identical
           // to the legacy constants at the authored 45° azimuth, correct at
           // every other camera yaw. Locked by roomFraming.test.ts.
           screenToWorldMove(screenHoriz, screenVert, cameraController.getYaw(), _moveVec);
@@ -2951,7 +2951,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         if (curLocation !== 'exterior') {
           playerMotion.groundY = 0;
         }
-        // Overhaul E-1/E-7: the location transition reframes cleanly under the
+        // the location transition reframes cleanly under the
         // scene veil (controller reset) instead of the legacy snap-then-redamp
         // double jolt; user yaw and zoom are preserved across the trip.
         const snapIsInterior = curLocation !== 'exterior';
@@ -2973,7 +2973,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         pendingTargetAfterWalk = null;
       }
 
-      // Overhaul D-6/G-5: consume the full frame delta in movement substeps
+      // consume the full frame delta in movement substeps
       // ≤ 50 ms so the player keeps real-time pace below 20 FPS instead of
       // dilating with the dt cap.
       let moveBudget = Math.min(rawDt, 0.25);
@@ -3198,13 +3198,13 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       // Update environment lighting, seasonal tints, reactive props, resident rigs & HUD
       syncVisualAndHud(world, elapsed, dt);
 
-      // Camera choreography — CameraController (overhaul Phase 1): continuous
+      // Camera choreography — CameraController: continuous
       // yaw orbit, pitch band, per-location profiles, smoothed zoom + look
       // target, legacy-parity title/exterior/interior behavior. Raycast
-      // occlusion lands in Phase 2 via consumeProbeRequest().
+      // occlusion via consumeProbeRequest().
       cameraController.setLocation(curLocation, state === 'title');
       cameraController.setDialogue(Boolean(dialogueResId));
-      // Overhaul Phase 3 (E-6): keep the active room's near full-walls hidden
+      // Keep the active room's near full-walls hidden
       // at the current yaw (no-op at the authored angle; the greenhouse has no
       // tagged shell so it is never affected).
       if (curLocation === 'cottage_interior') {
@@ -3230,7 +3230,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       }
       cameraController.update(dt, cameraSnapshot);
 
-      // Overhaul Phase 2 (D-2): interval-scheduled occlusion probes outdoors;
+      // Interval-scheduled occlusion probes outdoors;
       // interiors are handled by the diorama swap (nothing to probe). Fades
       // tween every frame so entries/exits complete within ~200 ms.
       if (curLocation === 'exterior' && cameraController.consumeProbeRequest(dt)) {
@@ -3289,7 +3289,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       renderer.domElement.removeEventListener('pointercancel', handlePointerCancel);
       renderer.domElement.removeEventListener('wheel', handleWheel);
       disposeOcclusion(occlusion);
-      // Overhaul G-16: module-level ambient registries must clear on teardown
+      // module-level ambient registries must clear on teardown
       // or every remount (StrictMode double-mount, error-boundary recovery)
       // leaked entries holding disposed materials, driven forever.
       disposeAmbientMotion();
