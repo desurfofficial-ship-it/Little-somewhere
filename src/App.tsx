@@ -165,7 +165,7 @@ class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBo
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-terracotta-deep hover:bg-terracotta text-linen text-sm font-semibold cursor-pointer transition-colors"
+              className="hidden sm:flex min-h-[44px] px-5 py-2.5 rounded-xl bg-terracotta-deep hover:bg-terracotta text-linen text-sm font-semibold cursor-pointer transition-colors"
             >
               Reload Neighborhood
             </button>
@@ -1533,7 +1533,7 @@ export default function App() {
                 onClick={handleAdvanceTwoHours}
                 aria-label="Advance time 2 hours"
                 title="Advance time 2 hours"
-                className="flex min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs font-semibold items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:flex min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs font-semibold items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Clock className="w-4 h-4 text-terracotta" />
                 <span className="hidden sm:inline">+2h</span>
@@ -1578,7 +1578,7 @@ export default function App() {
                 }}
                 aria-label="Open Camera"
                 title="Camera [F]"
-                className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:flex min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-4 h-4 text-terracotta shrink-0" />
                 <span className="hidden sm:inline">Camera</span>
