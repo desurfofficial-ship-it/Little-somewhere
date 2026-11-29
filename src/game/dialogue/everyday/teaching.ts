@@ -133,4 +133,57 @@ export const TEACHING_TOPICS: readonly DialogueTopic[] = [
       },
     }),
   ),
+
+  // LR-6 Barnaby — quiet repair reflection (teaching_barnaby_quiet_repair).
+  // Surfaces the day AFTER completion, gates on `requiresTeachingKnown` +
+  // `requiresNpcMemory` with `unmentionedOnly: true` and `maxSeenCount: 1`
+  // (mirrors Nora's and Arthur's patterns). Singular tag → 0 context boost.
+  makeBranchingTopic(
+    'teaching_barnaby_quiet_repair',
+    'barnaby',
+    'event_reaction',
+    20,
+    {
+      requiresTeachingKnown: ['barnaby_quiet_repair'],
+      requiresNpcMemory: {
+        tags: ['shared_quiet_repair'],
+        unmentionedOnly: true,
+        maxDaysOld: 6,
+        subjectPlayer: true,
+      },
+      maxSeenCount: 1,
+    },
+    () => ({
+      nodes: {
+        root: {
+          moodLabel: 'Warm',
+          text: 'That board we planed last week — creak’s gone clean out of it. Walked over it this morning just to check. Cedar remembers a steady hand.',
+          choices: [
+            {
+              id: 'teaching_barnaby_warm',
+              label: 'It feels good to help hold the neighborhood together.',
+              tone: 'warm',
+              nextNodeId: 'teaching_barnaby_warm_end',
+              markMemoryTagsMentioned: ['shared_quiet_repair'],
+            },
+            {
+              id: 'teaching_barnaby_curious',
+              label: 'How long have you been repairing things around here?',
+              tone: 'curious',
+              nextNodeId: 'teaching_barnaby_curious_end',
+              markMemoryTagsMentioned: ['shared_quiet_repair'],
+            },
+          ],
+        },
+        teaching_barnaby_warm_end: {
+          moodLabel: 'Gruff-warm',
+          text: `Every beam, every railing, every porch step — they're all neighbors too, in their way. Keep an eye on the ones that creak.`,
+        },
+        teaching_barnaby_curious_end: {
+          moodLabel: 'Reflective',
+          text: 'Thirty years and change. Built the gazebo rafters the autumn my wife passed, the plaza benches the spring after. Cedar outlasts the hands that shape it — but it remembers them.',
+        },
+      },
+    }),
+  ),
 ];

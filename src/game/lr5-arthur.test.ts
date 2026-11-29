@@ -549,5 +549,5 @@ test('LR5-14: dawn sleep clears active Copperwheel session cleanly + both LR-3 &
     topics: Array<{ id: string }>;
   };
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
-  assert.equal(golden.topics.at(-1)?.id, 'teaching_arthur_escapement_basics');
+  assert.equal(golden.topics.at(-1)?.id, 'teaching_barnaby_quiet_repair');
 });

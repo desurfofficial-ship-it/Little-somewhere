@@ -82,7 +82,7 @@ test('LR4-01: registry exports nora_featured_reading cleanly and fresh reading c
   assert.equal(KNOWLEDGE_IDS.has('nora_featured_reading'), true);
   // Pre-LR5 pin updated cleanly upon LR-5 shipment: both LR-4 & LR-5 ids live.
   assert.equal(KNOWLEDGE_IDS.has('arthur_escapement_basics'), true, 'LR-5 shipped alongside LR-4');
-  assert.equal(KNOWLEDGE_IDS.size, 2, 'LR-4 + LR-5 knowledge ids');
+  assert.equal(KNOWLEDGE_IDS.size, 3, 'LR-4 + LR-5 + LR-6 knowledge ids');
 
   const staged = stageMorningNookVisit();
   assert.deepEqual(staged.teaching.known, [], 'empty before completion');
@@ -324,17 +324,17 @@ test('LR4-04: Nora teaching topic stays hidden before grant, surfaces immediatel
   );
   assert.equal(claraOnly.topicId, 'everyday_shared_visit_echo');
 
-  // Golden snapshot matches 105 topics after Everyday Activity Social Integration
+  // Golden snapshot matches 110 topics after LR-6 Barnaby (4 invitation + 1 teaching)
   // (+2 GARDEN_ECHO, +2 FISHING_ECHO appended before TEACHING_TOPICS)
   const goldenPath = new URL('../../scripts/dialogue-topics-golden.json', import.meta.url);
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8')) as {
     count: number;
     topics: Array<{ id: string }>;
   };
-  assert.equal(golden.count, 105);
+  assert.equal(golden.count, 110);
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
-  assert.equal(golden.topics.at(-1)?.id, 'teaching_arthur_escapement_basics');
+  assert.equal(golden.topics.at(-1)?.id, 'teaching_barnaby_quiet_repair');
 });
 
 test('LR4-05: sanitizer strips unknown knowledge ids with warning, dedupes valid ids, and preserves schema v13', () => {

@@ -510,6 +510,13 @@ export function reconcileInvitedInteriorEntry(
   let arrivalToast: string | undefined;
   let occupantSet = false;
 
+  // LR-6: exterior activities never call reconcileInvitedInteriorEntry (no
+  // interior to enter). Guard narrows the type so TypeScript knows `location`
+  // is an InteriorLocation past this point.
+  if (location === 'exterior') {
+    return { world: working, expiryToast, arrivalToast, occupantSet };
+  }
+
   // Step 2 — live accepted invite resolving to THIS venue's def.
   const activeInv = working.invitations?.active ?? null;
   if (
