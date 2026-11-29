@@ -32,6 +32,8 @@
  */
 
 import { composeEnvironmentState } from './environment';
+// Game Feel Feedback System
+import { emitFeedback } from '../scene/feedback';
 import { PERSONAL_ITEM_MAP, applyItemGrants } from './inventory';
 import {
   LOCAL_WITNESS_RADIUS,
@@ -415,6 +417,7 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
     ? `tucked it into your satchel`
     : `satchel already full, so the ${foundDef.label.toLowerCase()} slipped back to the water — it will swim by again another day`;
 
+  emitFeedback({ type: 'fishing_catch', pos: { x: spot.x, z: spot.z }, intensity: 3, label: foundDef.label });
   return {
     nextWorld: {
       ...bankSpend.nextWorld,

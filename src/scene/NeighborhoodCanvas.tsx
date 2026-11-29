@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CameraController, createCameraSnapshot } from './cameraController';
+import { setFeedbackChannels, processFeedback, type FeedbackChannels, type FeedbackEventType } from './feedback';
 import { screenToWorldMove, applyShellCutaway, collectShellSides, ZOOM_MAX, ZOOM_MIN } from './roomFraming';
 import {
   createOcclusionRegistry,
@@ -570,6 +571,59 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     // Selective building/vegetation fade. Probes are
     // interval-scheduled by the controller; fades run on per-shell clones.
     const occlusion = createOcclusionRegistry();
+
+    // Game Feel Feedback System: wire channels to existing audio/particle/camera infrastructure.
+    let feedbackReducedMotion = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener('change', (e) => { feedbackReducedMotion = e.matches; });
+    const feedbackChannels: FeedbackChannels = {
+      playAudio: (type: FeedbackEventType, pitch: number) => {
+        switch (type) {
+          case 'crop_harvest': cozyAudio.playUiTap(1.1 * pitch); break;
+          case 'fishing_catch': cozyAudio.playUiTap(1.3 * pitch); break;
+          case 'fishing_bite': cozyAudio.playUiTap(0.8 * pitch); break;
+          case 'fishing_cast': cozyAudio.playWaterSplash(); break;
+          case 'plant_water': cozyAudio.playWaterSplash(); break;
+          case 'seed_plant': cozyAudio.playUiTap(0.9 * pitch); break;
+          case 'cooking_action': cozyAudio.playKettleSteam(); break;
+          case 'door_open': cozyAudio.playUiTap(0.85 * pitch); break;
+          case 'furniture_sit': cozyAudio.playSitDown(); break;
+          case 'furniture_stand': cozyAudio.playSitDown(); break;
+          case 'discovery': cozyAudio.playMemoryChime(); break;
+          case 'task_completed': cozyAudio.playMemoryChime(); break;
+          case 'community_project_completed': cozyAudio.playGazeboBell(); break;
+          case 'photo_captured': cozyAudio.playUiTap(1.15 * pitch); break;
+          case 'npc_greeting': cozyAudio.playDialogueVoice(0); break;
+          case 'gift_received': cozyAudio.playMemoryChime(); break;
+          case 'ui_tap': cozyAudio.playUiTap(pitch); break;
+          case 'ui_confirm': cozyAudio.playUiTap(1.1 * pitch); break;
+          case 'ui_reject': cozyAudio.playUiTap(0.7 * pitch); break;
+          default: cozyAudio.playUiTap(pitch); break;
+        }
+      },
+      spawnParticles: (type: FeedbackEventType, pos: { x: number; z: number }, intensity: number) => {
+        const count = Math.min(8, 2 + intensity * 2);
+        if (type === 'crop_harvest' || type === 'discovery' || type === 'gift_received' || type === 'community_project_completed') {
+          spawnChimeBurst(pos.x, 1.0, pos.z);
+        } else if (type === 'fishing_catch' || type === 'plant_water') {
+          spawnSplashBurst(pos.x, 0.3, pos.z, false);
+        } else if (type === 'cooking_action') {
+          // Cooking steam is handled by the hearth rig — no extra particles needed
+        } else if (intensity >= 2) {
+          spawnDustPoof(pos.x, 0.1, pos.z, 0, 0, 0.4, false);
+        }
+      },
+      cameraImpulse: (intensity: number) => {
+        // Subtle camera nudge — a tiny yaw delta that damps back naturally.
+        // Not screen shake — a gentle "weight" feel for meaningful events.
+        const nudge = (intensity - 2) * 0.003; // 0.003 rad at intensity 3, 0.006 at 4
+        cameraController.addYawDelta(nudge);
+      },
+      showToast: (message: string) => {
+        onDiscoveryFoundRef.current?.(message);
+      },
+      get reducedMotion() { return feedbackReducedMotion; },
+    };
+    setFeedbackChannels(feedbackChannels);
 
     // 3-Point Warm/Cool Lighting Rig
     const hemiLight = new THREE.HemisphereLight('#B5D7EB', '#7A664E', 0.54);
@@ -2711,6 +2765,9 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       const elapsed = timer.getElapsed();
       const state = screenStateRef.current;
       const world = worldRef.current;
+
+      // Game Feel Feedback System: drain and dispatch pending feedback events.
+      processFeedback(elapsed * 1000);
 
       // Winter knit tinting — edge-triggered on season change only (never per frame):
       // every neighbor's knitwear shifts to its winter-dyed heather and the hand-knit
