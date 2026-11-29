@@ -9,9 +9,10 @@ import {
   CW_OCCUPANT_POS,
   getProjectForDay,
 } from './copperwheel';
+import { distance2D } from './worldMap';
 import {
-  InteriorLocation,
   JournalMemory,
+  PlayerLocation,
   PlayerNpcRelation,
   RelationshipTier,
   ResidentId,
@@ -40,7 +41,7 @@ export interface SharedActivityDef {
   id: string;
   hostId: ResidentId;
   title: string;
-  location: InteriorLocation;
+  location: PlayerLocation;
   stationId: string;
   seatPos: Vec2;
   seatFacing: number;
@@ -214,6 +215,56 @@ export const SHARED_ACTIVITIES: Readonly<Record<string, SharedActivityDef>> = {
       };
     },
   },
+  // LR-6 Barnaby / Pinecone Woodshop — exterior shared activity.
+  // The first LR activity hosted exteriorly (location: 'exterior'). Proximity
+  // is checked against Barnaby's live npcRuntime position at completion time,
+  // not a fixed station — the player approaches wherever Barnaby actually is
+  // in the woodshop yard. No interior, no occupancy, no scene builder.
+  // Gate: borrowedBarnabyLadder sideFlag (cedar-ladder loan = trust moment).
+  // Offer phases: ['morning'] (Barnaby's morning schedule slot is the woodshop).
+  // 3-subject rotation (porch board / gazebo bench / orchard crate) keyed on
+  // world.day % 3 — cross-save variety, not repeat value (one completion/save).
+  share_quiet_repair: {
+    id: 'share_quiet_repair',
+    hostId: 'barnaby',
+    title: 'Shared Quiet Repair',
+    location: 'exterior',
+    stationId: 'barnaby_sawhorse',
+    seatPos: { x: 0, z: 0 },
+    seatFacing: 0,
+    minTier: 'friendly',
+    minAffinity: 45,
+    defaultDurationMinutes: 180,
+    minutesSpent: 15,
+    affinityDelta: 6,
+    reliabilityDelta: 2,
+    memoryId: 'mem_lr_barnaby_quiet_repair',
+    memoryTitle: 'Cedar Shavings and Steady Hands',
+    npcMemoryTag: 'shared_quiet_repair',
+    knowledgeGranted: 'barnaby_quiet_repair',
+    activityNoun: 'quiet repair',
+    offerPhases: ['morning'],
+    arrivalLine: (hostName) =>
+      `${hostName} sets the saw clean on the plank and taps the kerf wide — clears room on the offcut end for a second pair of hands.`,
+    summaryCompose: (world) => {
+      const subject = world.day % 3;
+      const summaries = [
+        {
+          memorySummary: `Held the brace while ${RESIDENTS.barnaby.name} planed a worn porch board back true at Pinecone Woodshop — sawdust on both sleeves, and the creak finally went out of the step.`,
+          eventSummary: `Shared a quiet repair with ${RESIDENTS.barnaby.name} — planing a porch board at Pinecone Woodshop.`,
+        },
+        {
+          memorySummary: `Steadied a gazebo bench slat while ${RESIDENTS.barnaby.name} shaved it flat at Pinecone Woodshop — the cedar smelled like the afternoon the bell tower was raised.`,
+          eventSummary: `Shared a quiet repair with ${RESIDENTS.barnaby.name} — shaving a gazebo bench slat at Pinecone Woodshop.`,
+        },
+        {
+          memorySummary: `Helped ${RESIDENTS.barnaby.name} square up a cracked orchard crate lid at Pinecone Woodshop — the pegs went in clean and the apples stopped rolling.`,
+          eventSummary: `Shared a quiet repair with ${RESIDENTS.barnaby.name} — squaring an orchard crate lid at Pinecone Woodshop.`,
+        },
+      ];
+      return summaries[subject];
+    },
+  },
 };
 
 /**
@@ -364,13 +415,24 @@ export function completeSharedActivity(
     return { ok: false, world, reason: 'host_unavailable' };
   }
 
-  if (world.playerLocation !== def.location) {
-    return { ok: false, world, reason: 'wrong_location' };
-  }
+  // LR-6 exterior activity: for location 'exterior', skip the interior
+  // playerLocation + occupancy gates and substitute a proximity check
+  // against the host's live npcRuntime position (the player approaches
+  // wherever the host actually is — not a fixed station coordinate).
+  if (def.location === 'exterior') {
+    const hostPos = world.npcRuntime[def.hostId]?.position;
+    if (!hostPos || distance2D(world.playerPos, hostPos) > 2.4) {
+      return { ok: false, world, reason: 'wrong_location' };
+    }
+  } else {
+    if (world.playerLocation !== def.location) {
+      return { ok: false, world, reason: 'wrong_location' };
+    }
 
-  const occ = world.occupancy;
-  if (!occ || occ.residentId !== def.hostId || occ.location !== def.location || occ.invitationId !== active.id) {
-    return { ok: false, world, reason: 'occupant_not_present' };
+    const occ = world.occupancy;
+    if (!occ || occ.residentId !== def.hostId || occ.location !== def.location || occ.invitationId !== active.id) {
+      return { ok: false, world, reason: 'occupant_not_present' };
+    }
   }
 
   // D-04/H-1 completion re-check (build10-lr-recovery doc 05 §4): the enter
