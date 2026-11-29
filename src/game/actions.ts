@@ -1,3 +1,5 @@
+// Game Feel Feedback System
+import { emitFeedback } from '../scene/feedback';
 import {
   computeEnvironmentState,
   isChoiceAvailable,
@@ -3026,6 +3028,7 @@ export function plantInGardenAction(
   // Use the plot primitive from gardens.ts.
   const newPlot = { ...plot };
   sowPlotInPlace(newPlot, crop.id, world.day);
+  emitFeedback({ type: 'seed_plant', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 2 });
   return {
     ok: true,
     nextWorld: {
@@ -3086,6 +3089,7 @@ export function waterGardenAction(world: WorldState, gardenId: string): PropInte
   const waterSpend = rainDay
     ? { nextWorld: world, minuteOfDay: world.minuteOfDay, eveningSlippedAway: false }
     : spendMinutes(world, GARDEN_WATER_MINUTES);
+  emitFeedback({ type: 'plant_water', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 1 });
   return {
     nextWorld: {
       ...waterSpend.nextWorld,
@@ -3170,6 +3174,7 @@ export function harvestFromGardenAction(
   // Use the plot primitive.
   const newPlot = { ...plot };
   harvestPlotInPlace(newPlot, crop.harvestCount, lush);
+  emitFeedback({ type: 'crop_harvest', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 2, label: cropDef.label });
   return {
     ok: true,
     nextWorld: {
