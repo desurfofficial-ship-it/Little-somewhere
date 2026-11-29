@@ -1638,34 +1638,36 @@ export default function App() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso shadow-sm transition-colors cursor-pointer"
-              >
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  // WP1: pausing is a hard interrupt — deterministically unwind
-                  // every open surface so Play always resumes into clean HUD.
-                  setDialogueSession(null);
-                  setActivePropId(null);
-                  setPropCard(null);
-                  setJournalOpen(false);
-                  setInventoryOpen(false);
-                  setCottageStationMode(null);
-                  setGreenhousePanelMode(null);
-                  setScreenState('paused');
-                }}
-                aria-label="Pause game"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso shadow-sm transition-colors cursor-pointer"
-              >
-                <Pause className="w-4 h-4" />
-              </button>
+              {/* Secondary system controls — single cluster reduces top-bar density */}
+              <div className="flex items-center gap-0.5 bg-linen/95 border border-stone-line rounded-xl p-0.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-linen-deep text-espresso transition-colors cursor-pointer"
+                >
+                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    // WP1: pausing is a hard interrupt — deterministically unwind
+                    // every open surface so Play always resumes into clean HUD.
+                    setDialogueSession(null);
+                    setActivePropId(null);
+                    setPropCard(null);
+                    setJournalOpen(false);
+                    setInventoryOpen(false);
+                    setCottageStationMode(null);
+                    setGreenhousePanelMode(null);
+                    setScreenState('paused');
+                  }}
+                  aria-label="Pause game"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-linen-deep text-espresso transition-colors cursor-pointer"
+                >
+                  <Pause className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
