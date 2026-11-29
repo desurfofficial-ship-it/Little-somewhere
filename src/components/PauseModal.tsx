@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Clock, Volume2, VolumeX } from 'lucide-react';
 import { RESIDENT_ORDER } from '../game/residents';
 import { WorldState } from '../game/types';
 import { useDialogA11y } from './useDialogA11y';
@@ -6,9 +7,12 @@ import { useDialogA11y } from './useDialogA11y';
 interface PauseModalProps {
   open: boolean;
   world: WorldState;
+  muted?: boolean;
   onResume: () => void;
   onResetWorld: () => void;
   onReturnToTitle: () => void;
+  onToggleMute?: () => void;
+  onAdvanceTwoHours?: () => void;
 }
 
 /** One calm desktop shortcut row (UI/UX program WP4 — the full control set was
@@ -27,9 +31,12 @@ const SHORTCUT_ROWS: ReadonlyArray<{ keys: string; label: string }> = [
 export const PauseModal: React.FC<PauseModalProps> = ({
   open,
   world,
+  muted = false,
   onResume,
   onResetWorld,
   onReturnToTitle,
+  onToggleMute,
+  onAdvanceTwoHours,
 }) => {
   // UI/UX program WP1: resetting the world is destructive and irreversible —
   // it must never fire on a single unconfirmed activation (keyboard users
@@ -74,6 +81,30 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <div className="font-mono-nums text-xl font-bold text-espresso">{world.memories.length}</div>
             <div className="text-xs text-espresso-muted">Memories</div>
           </div>
+        </div>
+
+        {/* Mobile-friendly system actions — lives here so the play HUD stays clear */}
+        <div className="mt-4 flex flex-col gap-2">
+          {onToggleMute && (
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className="min-h-[44px] w-full px-4 py-2.5 rounded-xl border border-stone-line bg-[#F3EADF] hover:bg-[#EADDCB] text-sm font-medium text-espresso transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              {muted ? 'Unmute sound' : 'Mute sound'}
+            </button>
+          )}
+          {onAdvanceTwoHours && (
+            <button
+              type="button"
+              onClick={onAdvanceTwoHours}
+              className="min-h-[44px] w-full px-4 py-2.5 rounded-xl border border-stone-line bg-[#F3EADF] hover:bg-[#EADDCB] text-sm font-medium text-espresso transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Clock className="w-4 h-4 text-terracotta" />
+              Advance time 2 hours
+            </button>
+          )}
         </div>
 
         {/* Desktop shortcut reference — closes the "controls taught nowhere" gap */}
