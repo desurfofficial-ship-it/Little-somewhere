@@ -49,6 +49,8 @@ export const PITCH_MAX = 0.1;
 const POS_DAMP = 6.5;         // Camera position → target
 const LOOK_DAMP = 9;          // Look-target → focus (leads position for natural feel)
 const ZOOM_DAMP = 9;          // Smoothed zoom → raw zoom target
+const YAW_DAMP = 18;          // Yaw → target yaw (smooth drag-rotate, eliminates jitter)
+const PITCH_DAMP = 18;        // Pitch → target pitch (smooth drag-rotate)
 const DIALOGUE_ZOOM_DAMP = 5.0;  // Dialogue zoom multiplier → 0.9/1.0
 const DIALOGUE_DROP_DAMP = 5.0;  // Dialogue lookY drop → −0.42/0
 const LIFT_DAMP = 4.5;        // Exterior corner-lift → 1.5/0
@@ -77,8 +79,16 @@ export function createCameraSnapshot(): CameraSnapshot {
 
 export class CameraController {
   private camera: THREE.PerspectiveCamera;
+  // Yaw/pitch: the smoothed values drive the polar rig. targetYaw/targetPitch
+  // receive the raw 1:1 drag input; yaw/pitch damp toward them at YAW_DAMP/
+  // PITCH_DAMP (high rate = responsive but jitter-free). This is the key to
+  // smooth manual rotation: the angles themselves are smoothed, not just the
+  // camera position. The result is a camera that follows the finger/mouse
+  // almost 1:1 but with zero jitter and a subtle weighted feel.
   private yaw = AUTHORED_YAW;
+  private targetYaw = AUTHORED_YAW;
   private pitch = 0;
+  private targetPitch = 0;
   private titleState = true;
   private location: PlayerLocation = 'exterior';
   private profile: RoomCameraProfile = EXTERIOR_PROFILE;
@@ -112,21 +122,31 @@ export class CameraController {
   // ── Getters ────────────────────────────────────────────────────────────────
 
   getYaw(): number { return this.yaw; }
+  getTargetYaw(): number { return this.targetYaw; }
   getPitch(): number { return this.pitch; }
+  getTargetPitch(): number { return this.targetPitch; }
   getCamera(): THREE.PerspectiveCamera { return this.camera; }
 
   // ── Input intents (called by NeighborhoodCanvas gesture handlers) ──────────
 
-  /** Drag-rotate: continuous yaw integration (1:1, no damping). */
+  /**
+   * Drag-rotate: writes to targetYaw (1:1 input). The smoothed yaw damps
+   * toward targetYaw in update() at YAW_DAMP=18 (~0.17s settle). This gives
+   * responsive but jitter-free rotation — the standard technique for smooth
+   * game camera drag.
+   */
   addYawDelta(delta: number): void {
-    this.yaw += delta;
+    this.targetYaw += delta;
     const twoPi = Math.PI * 2;
-    this.yaw = ((this.yaw % twoPi) + twoPi) % twoPi;
+    this.targetYaw = ((this.targetYaw % twoPi) + twoPi) % twoPi;
   }
 
-  /** Drag-pitch: clamped to [PITCH_MIN, PITCH_MAX]. */
+  /**
+   * Drag-pitch: writes to targetPitch, clamped to [PITCH_MIN, PITCH_MAX].
+   * The smoothed pitch damps toward targetPitch in update() at PITCH_DAMP=18.
+   */
   addPitchDelta(delta: number): void {
-    this.pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, this.pitch + delta));
+    this.targetPitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, this.targetPitch + delta));
   }
 
   /** Keyboard rotate (desktop Comma/Period). */
@@ -165,28 +185,32 @@ export class CameraController {
     this.initialized = false;
   }
 
-  /** Re-seed smoothed look-target + zoom after exterior teleports. */
+  /** Re-seed smoothed look-target, zoom, and angles after exterior teleports. */
   resetSmoothing(): void {
     this.initialized = false;
     this.smZoom = 1.0;
+    // Snap smoothed angles to targets so there's no damping lag on location change
+    this.yaw = this.targetYaw;
+    this.pitch = this.targetPitch;
   }
 
   // ── Occlusion probe scheduling ─────────────────────────────────────────────
 
   /**
    * Returns true when an occlusion probe is due (interval elapsed or yaw
-   * changed materially). The canvas runs the probe and the flag auto-resets.
+   * changed materially). Tracks targetYaw (the raw input) so probes fire
+   * immediately when the user rotates, even before the smoothed yaw catches up.
    */
   consumeProbeRequest(dt: number): boolean {
     this.probeTimer += dt;
-    const yawDelta = Math.abs(this.yaw - this.lastProbeYaw);
+    const yawDelta = Math.abs(this.targetYaw - this.lastProbeYaw);
     const due =
       this.probeTimer >= PROBE_INTERVAL ||
       yawDelta > PROBE_YAW_DELTA ||
       !this.probeRequested;
     if (due) {
       this.probeTimer = 0;
-      this.lastProbeYaw = this.yaw;
+      this.lastProbeYaw = this.targetYaw;
       this.probeRequested = true;
       return true;
     }
@@ -208,6 +232,20 @@ export class CameraController {
     const p = this.profile;
     const dialogue = this.dialogueOpen;
     const rm = this.reducedMotion;
+
+    // ── Angle smoothing (smooth drag-rotate) ─────────────────────────────────
+    // Yaw/pitch damp toward their targets at YAW_DAMP/PITCH_DAMP. This is the
+    // key to smooth manual rotation: instead of writing drag input directly to
+    // the angles (which passes through pointer jitter), we smooth the angles
+    // themselves. At λ=18 the settle time is ~0.17s — fast enough to feel 1:1,
+    // slow enough to eliminate jitter. Under reduced-motion, snap instantly.
+    if (rm) {
+      this.yaw = this.targetYaw;
+      this.pitch = this.targetPitch;
+    } else {
+      this.yaw = THREE.MathUtils.damp(this.yaw, this.targetYaw, YAW_DAMP, dt);
+      this.pitch = THREE.MathUtils.damp(this.pitch, this.targetPitch, PITCH_DAMP, dt);
+    }
 
     // ── Zoom smoothing chain ──────────────────────────────────────────────────
     // smZoom damps toward the raw input target; dialogue multiplier damps
@@ -295,7 +333,9 @@ export class CameraController {
     this.camera.lookAt(1.5, 1.4, -2.5);
     // Reset gameplay state so the first gameplay frame re-seeds.
     this.yaw = AUTHORED_YAW;
+    this.targetYaw = AUTHORED_YAW;
     this.pitch = 0;
+    this.targetPitch = 0;
     this.initialized = false;
     this.lookX = 1.5;
     this.lookY = 1.4;
