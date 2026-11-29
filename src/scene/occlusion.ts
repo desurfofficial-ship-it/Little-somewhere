@@ -1,5 +1,5 @@
 /**
- * Occlusion — selective building/vegetation fade (overhaul Phase 2, decision 2).
+ * Occlusion — selective building/vegetation fade.
  *
  * When a registered shell sits between the camera and the player, its materials
  * tween to ~15% opacity so the player stays readable. The palette cache shares

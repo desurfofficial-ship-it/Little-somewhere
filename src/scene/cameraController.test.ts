@@ -1,13 +1,14 @@
 /**
- * CameraController tests — overhaul Phase 1 locks.
+ * CameraController tests — parity contract + capability locks.
  *
  * Parity contract: at the authored yaw (π/4) and zero pitch the controller
  * reproduces the legacy inline camera choreography exactly (offset
  * (19.5, 18.2, 19.5)·zoom, interior focus compression ×0.42 / zoom ×0.68
  * clamped [0.56, 0.92], dialogue zoom ×0.9 + midpoint focus + drop −0.42).
- * New capabilities locked here: continuous yaw integration with wrap, pitch
- * clamping (and the interior pitch lock until Phase 3), damped look-target,
- * and occlusion probe scheduling.
+ *
+ * Capabilities locked: continuous yaw integration with wrap, pitch clamping,
+ * damped look-target, occlusion probe scheduling, zoom smoothing, reduced-motion,
+ * resetSmoothing.
  */
 
 import assert from 'node:assert/strict';
@@ -72,7 +73,7 @@ test('pitch clamps to the band and distorts the offset in polar form; enabled ev
   c.update(1 / 60, snap);
   assert.ok(camera.position.y > 18.2, `elevated pitch should raise the camera: ${camera.position.y}`);
 
-  // Phase 3: interiors accept pitch too (the dynamic cutaway hides near walls).
+  // Interiors accept pitch too (the dynamic cutaway hides near walls).
   const c2 = new CameraController(makeCamera());
   c2.setLocation('nook_interior', false);
   c2.addPitchDelta(0.5);
@@ -215,7 +216,7 @@ test('snapTo positions the camera on the current yaw (location changes + QA hook
   assert.ok(Math.abs(camera.position.y - 18.2) < 1e-6);
 });
 
-// ── Camera Professionalization tests ──────────────────────────────────────────
+// ── Zoom smoothing + reduced-motion tests ────────────────────────────────────
 
 test('zoom smoothing: smZoom damps toward zoomRaw target', () => {
   const camera = makeCamera();
