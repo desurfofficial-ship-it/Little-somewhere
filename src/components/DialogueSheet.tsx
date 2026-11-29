@@ -38,7 +38,7 @@ const TONE_STYLES: Record<NonNullable<DialogueChoice['tone']>, string> = {
   warm: 'bg-[#F8EEE8] hover:bg-[#F0E2DA] border-[#D9B9AB] text-[#4A2E24]',
   curious: 'bg-[#F8F1E0] hover:bg-[#F1E6CC] border-[#DFC58A] text-[#4A3914]',
   gentle: 'bg-[#F0F5EE] hover:bg-[#E5EEE3] border-[#B0C6B0] text-[#243628]',
-  practical: 'bg-[#F4EBDD] hover:bg-[#EBE0D0] border-[#D4C4AE] text-espresso',
+  practical: 'bg-[#F4EBDD] hover:bg-[#EBE0D0] border-stone-line text-espresso',
   blunt: 'bg-[#F3E6E1] hover:bg-[#EBDBD5] border-[#C5A294] text-[#4A2E24]',
 };
 
@@ -415,7 +415,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
             data-testid="dialogue-history-drawer"
             aria-label="Recent conversation lines"
             tabIndex={0}
-            className="mt-3 rounded-xl bg-card-warm border border-[#E2D4C0] p-2.5 max-h-[18vh] overflow-y-auto storybook-scroll space-y-1.5"
+            className="mt-3 rounded-xl bg-card-warm border border-parchment p-2.5 max-h-[18vh] overflow-y-auto storybook-scroll space-y-1.5"
           >
             {history.length === 0 ? (
               <p className="text-xs text-espresso-muted px-1">The conversation just began.</p>
