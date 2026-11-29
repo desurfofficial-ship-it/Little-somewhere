@@ -1501,7 +1501,7 @@ export default function App() {
 
       {/* Playing HUD (World-matched, >= 85% unobstructed center) */}
       {screenState !== 'title' && (
-        <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between safe-area-pad">
+        <div className="fixed inset-0 z-10 pointer-events-none touch-none flex flex-col justify-between safe-area-pad">
           {/* Top Bar: Left Location & Clock | Right Compact Utility Buttons */}
           <div className="flex items-start justify-between gap-2 sm:gap-3">
             <div className="bg-linen/95 border border-stone-line rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 shadow-elevation-card pointer-events-auto min-w-0 max-w-[172px] sm:max-w-md">

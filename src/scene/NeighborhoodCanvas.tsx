@@ -558,6 +558,14 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     // (src/scene/cameraController.ts) — continuous yaw orbit, pitch band,
     // per-location profiles, damped look-target, occlusion probe scheduling.
     const cameraController = new CameraController(camera);
+    // Camera Professionalization: honor prefers-reduced-motion for the 3D
+    // camera layer (title orbit, dialogue zoom/drop, corner-lift). The CSS
+    // layer already honors it for HUD animations — this closes the gap.
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    cameraController.setReducedMotion(reducedMotionQuery.matches);
+    reducedMotionQuery.addEventListener('change', (e) => {
+      cameraController.setReducedMotion(e.matches);
+    });
     const cameraSnapshot = createCameraSnapshot();
     // Overhaul Phase 2: selective building/vegetation fade (D-2). Probes are
     // interval-scheduled by the controller; fades run on per-shell clones.
@@ -1524,6 +1532,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       lastY: number;
       moved: boolean;
       action: PointerAction | null;
+      pointerType: string;
+      dragThreshold: number;
     } | null = null;
     let pinch: {
       idA: number;
@@ -1894,8 +1904,12 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     // concurrent pointer becomes a pinch-zoom.
     const YAW_SENS = 0.006;
     const PITCH_SENS = 0.0042;
-    const DRAG_THRESHOLD_PX = 6;
-    const PINCH_ZOOM_SENS = 0.0045;
+    // Touch needs a larger threshold than mouse — finger placement imprecision
+    // on glass commonly produces 4-7px of jitter on initial contact. 10px for
+    // touch (Apple HIG ~10pt), 6px for mouse/pen (keeps desktop precision).
+    const DRAG_THRESHOLD_MOUSE = 6;
+    const DRAG_THRESHOLD_TOUCH = 10;
+    const PINCH_ZOOM_SENS = 0.003;
 
     const handlePointerDown = (e: PointerEvent) => {
       if (screenStateRef.current !== 'playing' || dialogueOpenRef.current) return;
@@ -1931,6 +1945,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         lastY: e.clientY,
         moved: false,
         action: resolvePointerAction(e),
+        pointerType: e.pointerType,
+        dragThreshold: e.pointerType === 'touch' ? DRAG_THRESHOLD_TOUCH : DRAG_THRESHOLD_MOUSE,
       };
     };
 
@@ -1960,7 +1976,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       const dy = e.clientY - activePointer.lastY;
       if (!activePointer.moved) {
         const total = Math.hypot(e.clientX - activePointer.startX, e.clientY - activePointer.startY);
-        if (total <= DRAG_THRESHOLD_PX) {
+        if (total <= activePointer.dragThreshold) {
           activePointer.lastX = e.clientX;
           activePointer.lastY = e.clientY;
           return;
@@ -2024,6 +2040,11 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     renderer.domElement.addEventListener('wheel', handleWheel, { passive: false });
 
     const handleResize = () => {
+      // Clear any in-flight gesture state — a resize mid-gesture leaves stale
+      // client coordinates relative to the old viewport, which would cause a
+      // large camera jump on the next pointermove.
+      pinch = null;
+      activePointer = null;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
@@ -2681,7 +2702,11 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       if (disposed) return;
       timer.update();
       const rawDt = timer.getDelta();
-      const dt = Math.min(rawDt, 0.05);
+      // Camera Professionalization: use the same dt budget as movement (250ms)
+      // so the camera doesn't lag behind the player at low FPS. The exponential
+      // damp is unconditionally stable for any dt — the 50ms cap had no numerical
+      // justification and caused the camera to visually trail at <20 FPS.
+      const dt = Math.min(rawDt, 0.25);
       perfProbe.frame(rawDt * 1000);
       const elapsed = timer.getElapsed();
       const state = screenStateRef.current;

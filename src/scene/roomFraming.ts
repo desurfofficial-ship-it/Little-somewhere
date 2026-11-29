@@ -188,24 +188,25 @@ export function screenToWorldMove(
  * yaw π/4 the camera is in the +X/+Z quadrant ⇒ near = [E, S], far = [N, W] —
  * exactly the baked look of every existing interior (tall N/W, low E/S).
  */
+// Module-level scratch for cutawaySidesForYaw — avoids ~9 allocations/frame
+// in interiors (Camera Professionalization: zero-alloc hot path).
+const _cutawayNear: ShellSide[] = [];
+const _cutawayFar: ShellSide[] = [];
+
 export function cutawaySidesForYaw(yaw: number): { near: ShellSide[]; far: ShellSide[] } {
   // A side is "near" when its outward normal has a positive component along
   // the camera direction (sin yaw, cos yaw): E:(1,0)→sin, W:(−1,0)→−sin,
   // S:(0,1)→cos, N:(0,−1)→−cos. Fixed N/E/S/W order keeps results deterministic.
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
-  const dots: Array<[ShellSide, number]> = [
-    ['N', -cos],
-    ['E', sin],
-    ['S', cos],
-    ['W', -sin],
-  ];
-  const near: ShellSide[] = [];
-  const far: ShellSide[] = [];
-  for (const [side, dot] of dots) {
-    (dot > 1e-6 ? near : far).push(side);
-  }
-  return { near, far };
+  _cutawayNear.length = 0;
+  _cutawayFar.length = 0;
+  // Inline the 4 dot-product checks (avoids tuple-array + destructuring allocs).
+  if (-cos > 1e-6) _cutawayNear.push('N'); else _cutawayFar.push('N');
+  if (sin > 1e-6) _cutawayNear.push('E'); else _cutawayFar.push('E');
+  if (cos > 1e-6) _cutawayNear.push('S'); else _cutawayFar.push('S');
+  if (-sin > 1e-6) _cutawayNear.push('W'); else _cutawayFar.push('W');
+  return { near: _cutawayNear, far: _cutawayFar };
 }
 
 /**

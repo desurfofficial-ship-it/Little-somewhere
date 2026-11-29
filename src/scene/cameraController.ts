@@ -1,16 +1,23 @@
 /**
  * CameraController — the game's camera as a testable unit (overhaul Phase 1).
  *
- * Owns ALL camera state: continuous yaw orbit, pitch band, zoom smoothing,
- * mode/location profiles, damped position + (new) damped look-target, and the
- * interval-scheduled occlusion probe request consumed by src/scene/occlusion.ts
- * in Phase 2. Never reads DOM events — the canvas GestureRouter feeds intents.
+ * Owns ALL camera state: continuous yaw orbit, pitch band, smoothed zoom target,
+ * mode/location profiles, damped position + damped look-target, and the
+ * interval-scheduled occlusion probe request consumed by src/scene/occlusion.ts.
+ * Never reads DOM events — NeighborhoodCanvas.tsx feeds intents via method calls.
  *
  * Parity contract at the authored yaw (π/4) and zero pitch: this reproduces the
  * legacy inline camera choreography of NeighborhoodCanvas tick() exactly —
  * offset (19.5, 18.2, 19.5)·zoom, position damp 6.5, dialogue zoom 0.9 damp 5.0,
  * dialogue drop −0.42, exterior corner-lift damp 4.5, title orbit r 27 / y 16.5
  * / angle elapsed·0.14 + 0.65. Locked by src/scene/cameraController.test.ts.
+ *
+ * Zoom smoothing (Professionalization): zoomRaw is damped toward zoomTarget
+ * at ZOOM_DAMP=9, giving ~0.33s settle — matches position damp so input and
+ * camera arrive together instead of the camera chasing the scroll.
+ *
+ * Reduced motion: when setReducedMotion(true), title orbit freezes, dialogue
+ * zoom/drop snap to target (no visible motion), and corner-lift is instant.
  *
  * Zero allocations in update(): all math uses module-scratch vectors/numbers.
  */
@@ -41,6 +48,7 @@ const TITLE_DAMP = 3;
 const DIALOGUE_ZOOM_DAMP = 5.0;
 const DIALOGUE_DROP_DAMP = 5.0;
 const LIFT_DAMP = 4.5;
+const ZOOM_DAMP = 9;
 
 /** Occlusion probe scheduling (Phase 2 consumes the request). */
 const PROBE_INTERVAL = 0.15;
@@ -68,11 +76,13 @@ export class CameraController {
   private profile: RoomCameraProfile = EXTERIOR_PROFILE;
   private dialogueOpen = false;
   private elapsed = 0;
+  private reducedMotion = false;
 
   // Smoothed mirrors
   private smDialogueZoom = 1.0;
   private smDialogueDropY = 0;
   private smLift = 0;
+  private smZoom = 1.0;
   private lookX = 0;
   private lookY = 1;
   private lookZ = 0;
@@ -139,6 +149,11 @@ export class CameraController {
     this.dialogueOpen = open;
   }
 
+  /** Enable/disable reduced-motion mode (accessibility). */
+  setReducedMotion(enabled: boolean): void {
+    this.reducedMotion = enabled;
+  }
+
   /** Hard position snap used on location changes and by the QA zoom hook. */
   snapTo(focusX: number, focusZ: number, zoom: number): void {
     const distH = BASE_HORIZ * zoom;
@@ -181,25 +196,34 @@ export class CameraController {
     const p = this.profile;
     const dialogue = this.dialogueOpen;
 
-    // Zoom smoothing chain (legacy: smoothedDialogueZoom damp 5.0 toward 0.9/1.0).
-    this.smDialogueZoom = THREE.MathUtils.damp(
-      this.smDialogueZoom,
-      dialogue ? 0.9 : 1.0,
-      DIALOGUE_ZOOM_DAMP,
-      dt,
-    );
-    if (p.dialogueDrop) {
-      this.smDialogueDropY = THREE.MathUtils.damp(
-        this.smDialogueDropY,
-        dialogue ? -0.42 : 0,
-        DIALOGUE_DROP_DAMP,
+    // Zoom smoothing chain. The raw zoom target (from wheel/pinch/HUD) is
+    // damped at ZOOM_DAMP so the camera glides with the input instead of
+    // chasing it. The dialogue multiplier is damped separately.
+    if (this.reducedMotion) {
+      this.smZoom = snap.zoomRaw;
+      this.smDialogueZoom = dialogue ? 0.9 : 1.0;
+      this.smDialogueDropY = (p.dialogueDrop && dialogue) ? -0.42 : 0;
+    } else {
+      this.smZoom = THREE.MathUtils.damp(this.smZoom, snap.zoomRaw, ZOOM_DAMP, dt);
+      this.smDialogueZoom = THREE.MathUtils.damp(
+        this.smDialogueZoom,
+        dialogue ? 0.9 : 1.0,
+        DIALOGUE_ZOOM_DAMP,
         dt,
       );
-    } else {
-      this.smDialogueDropY = THREE.MathUtils.damp(this.smDialogueDropY, 0, DIALOGUE_DROP_DAMP, dt);
+      if (p.dialogueDrop) {
+        this.smDialogueDropY = THREE.MathUtils.damp(
+          this.smDialogueDropY,
+          dialogue ? -0.42 : 0,
+          DIALOGUE_DROP_DAMP,
+          dt,
+        );
+      } else {
+        this.smDialogueDropY = THREE.MathUtils.damp(this.smDialogueDropY, 0, DIALOGUE_DROP_DAMP, dt);
+      }
     }
 
-    const zoom = effectiveZoom(p, snap.zoomRaw) * (p.dialogueZoom ? this.smDialogueZoom : 1);
+    const zoom = effectiveZoom(p, this.smZoom) * (p.dialogueZoom ? this.smDialogueZoom : 1);
 
     // Focus composition.
     let focusX = snap.playerX;
@@ -216,11 +240,16 @@ export class CameraController {
       focusZ = snap.playerZ * p.focusWeight;
     }
 
-    // Legacy exterior corner-lift heuristic (Phase 2 replaces it with raycast
-    // occlusion; kept here so exterior behavior is unchanged until then).
+    // Exterior corner-lift heuristic (occlusion probe system supplements this
+    // with raycast-based building fades; the lift handles the SW quadrant gap
+    // where the probe may not fire often enough).
     if (p.cornerLift) {
       const targetLift = snap.playerZ > 8.5 && Math.abs(snap.playerX) > 8.5 ? 1.5 : 0;
-      this.smLift = THREE.MathUtils.damp(this.smLift, targetLift, LIFT_DAMP, dt);
+      if (this.reducedMotion) {
+        this.smLift = targetLift;
+      } else {
+        this.smLift = THREE.MathUtils.damp(this.smLift, targetLift, LIFT_DAMP, dt);
+      }
     }
 
     // Offset from yaw/pitch. Rooms with a bounds-derived baseDistance scale
@@ -268,13 +297,22 @@ export class CameraController {
   }
 
   private updateTitle(dt: number): void {
-    // Legacy title orbit: r 27, y 16.5, angle = elapsed·0.14 + 0.65, lerp dt·3,
-    // gaze biased east of the plaza (R-08).
-    const orbitAngle = this.elapsed * 0.14 + 0.65;
-    const r = 27;
-    this._pos.set(Math.cos(orbitAngle) * r, 16.5, Math.sin(orbitAngle) * r);
-    this.camera.position.lerp(this._pos, Math.min(1, dt * TITLE_DAMP));
-    this.camera.lookAt(1.5, 1.4, -2.5);
+    // Title orbit: r 27, y 16.5, angle = elapsed·0.14 + 0.65, lerp dt·3,
+    // gaze biased east of the plaza (R-08). Under reduced-motion, freeze at
+    // the starting angle instead of continuous rotation.
+    if (this.reducedMotion) {
+      const r = 27;
+      const orbitAngle = 0.65; // freeze at starting angle
+      this._pos.set(Math.cos(orbitAngle) * r, 16.5, Math.sin(orbitAngle) * r);
+      this.camera.position.lerp(this._pos, Math.min(1, dt * TITLE_DAMP));
+      this.camera.lookAt(1.5, 1.4, -2.5);
+    } else {
+      const orbitAngle = this.elapsed * 0.14 + 0.65;
+      const r = 27;
+      this._pos.set(Math.cos(orbitAngle) * r, 16.5, Math.sin(orbitAngle) * r);
+      this.camera.position.lerp(this._pos, Math.min(1, dt * TITLE_DAMP));
+      this.camera.lookAt(1.5, 1.4, -2.5);
+    }
     this.yaw = AUTHORED_YAW;
     this.pitch = 0;
     this.initialized = false;
@@ -283,8 +321,9 @@ export class CameraController {
     this.lookZ = -2.5;
   }
 
-  /** Re-seed the smoothed look target after exterior teleports (snap path). */
+  /** Re-seed the smoothed look target and zoom after exterior teleports (snap path). */
   resetSmoothing(): void {
     this.initialized = false;
+    this.smZoom = 1.0;
   }
 }
