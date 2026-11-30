@@ -121,6 +121,26 @@ function deriveSubjectiveRelationFromMemory(entry: NpcMemoryEntry): {
   return { tier, guarded, affinity };
 }
 
+/**
+ * Maps a topic's `requiresNpcMemory` condition spec onto the equivalent
+ * `findSpeakerMemory` opts. Single source of truth for the (condition gate →
+ * retrieval opts) mapping so eligibility, dialogue text and retirement all
+ * derive from ONE spec and can never drift apart.
+ */
+function requiresNpcMemoryToFindOpts(
+  reqMem: NonNullable<DialogueCondition['requiresNpcMemory']>,
+): Parameters<typeof findSpeakerMemory>[2] {
+  return {
+    id: reqMem.id,
+    tags: reqMem.tags ?? (reqMem.tag ? [reqMem.tag] : undefined),
+    provenance: reqMem.provenance,
+    maxDaysOld: reqMem.maxDaysOld,
+    unmentionedOnly: reqMem.unmentionedOnly,
+    subjectPlayer: reqMem.subjectPlayer,
+    subjectResidentId: reqMem.subjectResidentId,
+  };
+}
+
 export function findSpeakerMemory(
   residentId: ResidentId,
   world: WorldState,
@@ -485,16 +505,11 @@ export function evaluateDialogueCondition(
     if (blocked) return false;
   }
   if (cond.requiresNpcMemory) {
-    const reqMem = cond.requiresNpcMemory;
-    const matched = findSpeakerMemory(residentId, world, {
-      id: reqMem.id,
-      tags: reqMem.tags ?? (reqMem.tag ? [reqMem.tag] : undefined),
-      provenance: reqMem.provenance,
-      maxDaysOld: reqMem.maxDaysOld,
-      unmentionedOnly: reqMem.unmentionedOnly,
-      subjectPlayer: reqMem.subjectPlayer,
-      subjectResidentId: reqMem.subjectResidentId,
-    });
+    const matched = findSpeakerMemory(
+      residentId,
+      world,
+      requiresNpcMemoryToFindOpts(cond.requiresNpcMemory),
+    );
     if (!matched) return false;
   }
   if (cond.requiresStoryline) {
@@ -966,6 +981,9 @@ export function selectDialogueSession(
     };
   }
 
+  // INVARIANT: nothing between this build call and the surfaced-memory block
+  // below may mutate world.npcMemories (or any findSpeakerMemory input) — the
+  // surfaced eventId must be the memory the rendered text described.
   const built = chosenEntry.topic.build(residentId, world, phase);
   const nodes: Record<string, DialogueNode> = {};
   for (const [k, node] of Object.entries(built.nodes)) {
@@ -1099,6 +1117,32 @@ export function selectDialogueSession(
       subjectResidentId: chosenEntry.topic.condition.playerRelationWith.residentId,
     });
     if (subjMem) surfacedMemoryEventIds.push({ residentId, eventId: subjMem.eventId });
+  } else if (chosenEntry.topic.condition?.requiresNpcMemory?.unmentionedOnly) {
+    // Neighborhood Echoes (exact memory retirement): a topic gated by
+    // `requiresNpcMemory` with `unmentionedOnly: true` speaks FROM the memory
+    // that gated it, so that exact memory is the authoritative surfaced event.
+    // Recording its eventId here retires ONLY the event the dialogue actually
+    // told — never unrelated same-tag memories (the legacy tag-based
+    // `markMemoryTagsMentioned` path retires all of them and is no longer used
+    // by memory-gated echo topics).
+    //
+    // Scope guard: topics WITHOUT `unmentionedOnly: true` (the *_noticer
+    // family) deliberately keep memories available for their sibling witness
+    // echo (photoEcho.ts/gardenEcho.ts/fishingEcho.ts header contracts) and
+    // must never surface-and-retire here. Topics with `unmentionedOnly: true`
+    // that also carry `markMemoryTagsMentioned` on their choices keep their
+    // existing belt-and-suspenders behavior — this branch only ADDS the exact
+    // eventId, which is a subset of their tag-mark set (identical tag-OR-id
+    // matcher semantics), so their observable outcome is unchanged for every
+    // reachable memory state (hairline: a same-eventId copy carrying a
+    // different tag would additionally flip via the exact id — semantically
+    // correct, practically unreachable).
+    const mem = findSpeakerMemory(
+      residentId,
+      world,
+      requiresNpcMemoryToFindOpts(chosenEntry.topic.condition.requiresNpcMemory),
+    );
+    if (mem) surfacedMemoryEventIds.push({ residentId, eventId: mem.eventId });
   }
 
   return {

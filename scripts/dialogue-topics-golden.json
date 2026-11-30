@@ -1,5 +1,5 @@
 {
- "count": 118,
+ "count": 119,
  "topics": [
   {
    "index": 0,
@@ -1714,6 +1714,9 @@
      "tags": [
       "witnessed_chat"
      ],
+     "provenance": [
+      "firsthand"
+     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
     },
@@ -1730,7 +1733,17 @@
    "condition": {
     "requiresNpcMemory": {
      "tags": [
-      "encounter_neighbor_chat"
+      "encounter_neighbor_chat",
+      "encounter_helped_chore",
+      "encounter_evening_almanac",
+      "encounter_pond_stories",
+      "encounter_bell_chimes",
+      "encounter_orchard_tea_talk",
+      "encounter_orchard_tart_talk",
+      "encounter_orchard_blossoms"
+     ],
+     "provenance": [
+      "firsthand"
      ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
@@ -1740,6 +1753,27 @@
   },
   {
    "index": 109,
+   "id": "everyday_encounter_reconciled_echo",
+   "residentId": "any",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "encounter_reconciled_chat"
+     ],
+     "provenance": [
+      "firsthand"
+     ],
+     "unmentionedOnly": true,
+     "maxDaysOld": 4
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 110,
    "id": "everyday_encounter_friction_witness",
    "residentId": "any",
    "category": "event_reaction",
@@ -1750,6 +1784,9 @@
      "tags": [
       "witnessed_friction"
      ],
+     "provenance": [
+      "firsthand"
+     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
     },
@@ -1757,7 +1794,7 @@
    }
   },
   {
-   "index": 110,
+   "index": 111,
    "id": "everyday_encounter_friction_participant",
    "residentId": "any",
    "category": "event_reaction",
@@ -1768,6 +1805,9 @@
      "tags": [
       "encounter_friction"
      ],
+     "provenance": [
+      "firsthand"
+     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
     },
@@ -1775,7 +1815,7 @@
    }
   },
   {
-   "index": 111,
+   "index": 112,
    "id": "everyday_fountain_wish_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1786,24 +1826,8 @@
      "tags": [
       "fountain_wish"
      ],
-     "unmentionedOnly": true,
-     "maxDaysOld": 4,
-     "subjectPlayer": true
-    },
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 112,
-   "id": "everyday_pond_skip_echo",
-   "residentId": "any",
-   "category": "event_reaction",
-   "priority": 8,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcMemory": {
-     "tags": [
-      "pond_skip"
+     "provenance": [
+      "firsthand"
      ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
@@ -1814,15 +1838,18 @@
   },
   {
    "index": 113,
-   "id": "everyday_player_blunt_echo",
+   "id": "everyday_pond_skip_echo",
    "residentId": "any",
    "category": "event_reaction",
-   "priority": 10,
+   "priority": 8,
    "historyScope": null,
    "condition": {
     "requiresNpcMemory": {
      "tags": [
-      "player_blunt_observed"
+      "pond_skip"
+     ],
+     "provenance": [
+      "firsthand"
      ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
@@ -1833,7 +1860,7 @@
   },
   {
    "index": 114,
-   "id": "everyday_player_amends_echo",
+   "id": "everyday_player_blunt_echo",
    "residentId": "any",
    "category": "event_reaction",
    "priority": 10,
@@ -1841,7 +1868,10 @@
    "condition": {
     "requiresNpcMemory": {
      "tags": [
-      "player_amends"
+      "player_blunt_observed"
+     ],
+     "provenance": [
+      "firsthand"
      ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
@@ -1852,6 +1882,28 @@
   },
   {
    "index": 115,
+   "id": "everyday_player_amends_echo",
+   "residentId": "any",
+   "category": "event_reaction",
+   "priority": 10,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "player_amends"
+     ],
+     "provenance": [
+      "firsthand"
+     ],
+     "unmentionedOnly": true,
+     "maxDaysOld": 4,
+     "subjectPlayer": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 116,
    "id": "teaching_nora_featured_reading",
    "residentId": "nora",
    "category": "event_reaction",
@@ -1872,7 +1924,7 @@
    }
   },
   {
-   "index": 116,
+   "index": 117,
    "id": "teaching_arthur_escapement_basics",
    "residentId": "arthur",
    "category": "event_reaction",
@@ -1893,7 +1945,7 @@
    }
   },
   {
-   "index": 117,
+   "index": 118,
    "id": "teaching_barnaby_quiet_repair",
    "residentId": "barnaby",
    "category": "event_reaction",

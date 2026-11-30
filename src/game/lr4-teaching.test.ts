@@ -324,14 +324,15 @@ test('LR4-04: Nora teaching topic stays hidden before grant, surfaces immediatel
   );
   assert.equal(claraOnly.topicId, 'everyday_shared_visit_echo');
 
-  // Golden snapshot matches 118 topics after Neighborhood Echoes (8 encounter echo topics added)
-  // (+2 GARDEN_ECHO, +2 FISHING_ECHO appended before TEACHING_TOPICS)
+  // Golden snapshot matches 119 topics after the Neighborhood Echoes
+  // correctness pass (8 encounter echo topics + the reconciled-pair echo;
+  // GARDEN_ECHO/FISHING_ECHO appended before TEACHING_TOPICS earlier)
   const goldenPath = new URL('../../scripts/dialogue-topics-golden.json', import.meta.url);
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8')) as {
     count: number;
     topics: Array<{ id: string }>;
   };
-  assert.equal(golden.count, 118);
+  assert.equal(golden.count, 119);
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
   assert.equal(golden.topics.at(-1)?.id, 'teaching_barnaby_quiet_repair');

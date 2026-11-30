@@ -794,9 +794,10 @@ test('Neighborhood Echoes: ENCOUNTER_ECHO_TOPICS registered in DIALOGUE_TOPICS',
     t.id?.startsWith('everyday_pond_skip_') || t.id?.startsWith('everyday_player_blunt_') ||
     t.id?.startsWith('everyday_player_amends_')
   ).map((t) => t.id);
-  assert.ok(echoTopicIds.length >= 8, `ENCOUNTER_ECHO_TOPICS registered: ${echoTopicIds.length} topics`);
+  assert.ok(echoTopicIds.length >= 9, `ENCOUNTER_ECHO_TOPICS registered: ${echoTopicIds.length} topics`);
   assert.ok(echoTopicIds.includes('everyday_encounter_witness_echo'), 'encounter witness echo');
   assert.ok(echoTopicIds.includes('everyday_encounter_friction_witness'), 'friction witness echo');
+  assert.ok(echoTopicIds.includes('everyday_encounter_reconciled_echo'), 'reconciled pair echo');
   assert.ok(echoTopicIds.includes('everyday_fountain_wish_echo'), 'fountain wish echo');
   assert.ok(echoTopicIds.includes('everyday_player_amends_echo'), 'amends echo');
 });
@@ -813,6 +814,10 @@ test('Neighborhood Echoes: encounter echo topics gate on orphaned witness tags',
   assert.equal(
     witnessEcho?.condition?.requiresNpcMemory?.unmentionedOnly, true,
     'unmentionedOnly: true (surfaces once)',
+  );
+  assert.deepEqual(
+    witnessEcho?.condition?.requiresNpcMemory?.provenance, ['firsthand'],
+    'gates on firsthand provenance (hearsay copies never echo in a firsthand voice)',
   );
   // Encounter echoes should NOT set subjectPlayer: true (NPCs are the subjects, not the player)
   assert.ok(
@@ -832,12 +837,23 @@ test('Neighborhood Echoes: player-witness echoes gate with subjectPlayer: true',
     fountainEcho?.condition?.requiresNpcMemory?.subjectPlayer, true,
     'subjectPlayer: true (player is the subject)',
   );
+  assert.deepEqual(
+    fountainEcho?.condition?.requiresNpcMemory?.provenance, ['firsthand'],
+    'gates on firsthand provenance (hearsay copies never echo in a firsthand voice)',
+  );
 });
 
-test('Neighborhood Echoes: each echo topic has markMemoryTagsMentioned on its choice', () => {
+test('Neighborhood Echoes: every echo topic is buildable and retires exactly (no tag marks)', () => {
+  // The old name ("...has markMemoryTagsMentioned on its choice") never matched
+  // the body, and the contract it implied is WRONG for echoes: a tag-wide mark
+  // retires every unmentioned same-tag memory of the speaker (residents
+  // routinely hold several distinct same-tag events), silencing stories that
+  // were never told. Echoes retire EXACTLY the surfaced event via the engine's
+  // surfacedMemoryEventIds block, so their choices must carry NO tag marks.
   const echoTopicIds = [
     'everyday_encounter_witness_echo',
     'everyday_encounter_participant_echo',
+    'everyday_encounter_reconciled_echo',
     'everyday_encounter_friction_witness',
     'everyday_encounter_friction_participant',
     'everyday_fountain_wish_echo',
@@ -848,7 +864,18 @@ test('Neighborhood Echoes: each echo topic has markMemoryTagsMentioned on its ch
   for (const topicId of echoTopicIds) {
     const topic = DIALOGUE_TOPICS.find((t) => t.id === topicId);
     assert.ok(topic, `${topicId} exists`);
-    // The topic should have a build function (makeSimpleTopic creates one)
     assert.ok(typeof topic?.build === 'function', `${topicId} has build function`);
+    assert.ok(
+      topic?.condition?.requiresNpcMemory?.unmentionedOnly === true,
+      `${topicId} is unmentioned-gated (the engine surfaces its exact event)`,
+    );
+    for (const node of Object.values(topic!.build('pip', createFreshWorldState(), 'afternoon').nodes)) {
+      for (const choice of node.choices) {
+        assert.equal(
+          choice.markMemoryTagsMentioned, undefined,
+          `${topicId} choices must not tag-retire unrelated same-tag memories`,
+        );
+      }
+    }
   }
 });

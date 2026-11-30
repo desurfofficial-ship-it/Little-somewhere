@@ -70,4 +70,38 @@ Five topics were added strictly following the established LR-2/LR-3 + LR-4 appen
 
 ## 2026-11-28 — Everyday Activity Social Integration (+4 topics)
 
-Appended GARDEN_ECHO_TOPICS (2 topics: everyday_garden_witness_echo, everyday_garden_garden_noticer) and FISHING_ECHO_TOPICS (2 topics: everyday_fishing_witness_echo, everyday_fishing_noticer) between PHOTO_ECHO_TOPICS and TEACHING_TOPICS. These close the social afterlife loop for gardening (witness memories from tendResidentGardenInPlace) and fishing (witness memories from performFishingAction). Golden snapshot regenerated 101 → 105.
+Appended GARDEN_ECHO_TOPICS (2 topics: everyday_garden_witness_echo, everyday_garden_noticer) and FISHING_ECHO_TOPICS (2 topics: everyday_fishing_witness_echo, everyday_fishing_noticer) between PHOTO_ECHO_TOPICS and TEACHING_TOPICS. These close the social afterlife loop for gardening (witness memories from tendResidentGardenInPlace) and fishing (witness memories from performFishingAction). Golden snapshot regenerated 101 → 105.
+
+---
+
+## 2026-11-30 — Backfill: undocumented regenerations 105 → 110 and 110 → 118
+
+Neither of the two regenerations below received a justification entry when they
+landed; both are reconstructed here verbatim from the git record (verified
+programmatic id-diff of the golden file at each commit) so the ledger is
+complete going forward.
+
+- **105 → 110** — commit `9b30715` ("feat: implement LR-6 Barnaby quiet repair — first exterior LR activity") appended five Barnaby topics per the append-only contract: `inv_barnaby_offer_quiet_repair`, `inv_barnaby_pending_offer`, `inv_barnaby_accepted_reminder`, `inv_barnaby_repair_completion` (invitation quartet), `teaching_barnaby_quiet_repair` (tail).
+- **110 → 118** — commit `eedd565` (PR #64, "feat: Neighborhood Echoes") appended the eight ENCOUNTER_ECHO_TOPICS (`everyday_encounter_witness_echo`, `everyday_encounter_participant_echo`, `everyday_encounter_friction_witness`, `everyday_encounter_friction_participant`, `everyday_fountain_wish_echo`, `everyday_pond_skip_echo`, `everyday_player_blunt_echo`, `everyday_player_amends_echo`) at indices 107–114, before `TEACHING_TOPICS`.
+
+---
+
+## 2026-11-30 — Neighborhood Echoes correctness & coverage (118 → 119 topics)
+
+- **Generator**: `npx tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: Neighborhood Echoes memory-retirement/provenance correction mission. No quest, personal-arc, invitation, interiors, or community/photo/garden/fishing topic was touched.
+
+### What changed
+
+1. **One new topic appended inside `ENCOUNTER_ECHO_TOPICS`** (registry index `109`, after `everyday_encounter_participant_echo`):
+   - `everyday_encounter_reconciled_echo` (`any`, `event_reaction`, priority `8`, condition `requiresNpcMemory: { tags: ['encounter_reconciled_chat'], provenance: ['firsthand'], unmentionedOnly: true, maxDaysOld: 4 }`, `notSeenToday: true`) — the healed Arthur/Clara pair's everyday reminiscence. The tag is written by the simulation's social tick only for pairs whose relation is no longer socially suppressed (the rift's guarded state — baseline affinity −20 / tension 75, suppression threshold `shouldSuppressNpcSocial` — blocks their encounters, so the tag only appears once daily mediation easings have genuinely warmed the pair, which can precede the story flag; the authored line stays truthful to the relation state either way).
+2. **Eight echo conditions updated** (indices 107–108, 110–115):
+   - `everyday_encounter_witness_echo`, `everyday_encounter_participant_echo`, `everyday_encounter_friction_witness`, `everyday_encounter_friction_participant`, `everyday_fountain_wish_echo`, `everyday_pond_skip_echo`, `everyday_player_blunt_echo`, `everyday_player_amends_echo` each gained `provenance: ['firsthand']` in `requiresNpcMemory`. Encounter gossip transfers preserve the original tag with `mentionedToPlayer: false` (memories.ts `propagateEncounterGossipInPlace`), so a tag-only gate allowed a hearsay holder to speak a firsthand line ("I saw…") about an event they never witnessed. Firsthand-gating is the data-earned attribution fix.
+   - `everyday_encounter_participant_echo` additionally extended `tags` from `['encounter_neighbor_chat']` to the full warm participant family written by the social tick (`encounter_neighbor_chat`, `encounter_helped_chore`, `encounter_evening_almanac`, `encounter_pond_stories`, `encounter_bell_chimes`, `encounter_orchard_tea_talk`, `encounter_orchard_tart_talk`, `encounter_orchard_blossoms`) — one cohesive topic with a tag-grounded flavor line per ritual instead of seven new topics.
+
+### Integrity statement
+
+- Entries `0..106` are **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
+- Entries `107..115` are the encounter echo block: positions preserved for the eight pre-existing ids; `everyday_encounter_reconciled_echo` inserted at `109` shifting `everyday_encounter_friction_witness`..`everyday_player_amends_echo` right by one; the only condition changes are the documented `provenance` additions and the participant-echo tag-family extension above.
+- `TEACHING_TOPICS` remain the append-only tail at `116..118`.
+- `stage3-baseline.test.ts` registry-tail pins updated for the +1 block size (encounter block `slice(-12,-3)`; fishing/garden/photo/community slices shifted by one).
