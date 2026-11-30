@@ -36,6 +36,7 @@ import { COMMUNITY_ECHO_TOPICS } from './everyday/communityEcho';
 import { PHOTO_ECHO_TOPICS } from './everyday/photoEcho';
 import { GARDEN_ECHO_TOPICS } from './everyday/gardenEcho';
 import { FISHING_ECHO_TOPICS } from './everyday/fishingEcho';
+import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
@@ -97,6 +98,13 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // of the fishing reducer's 'fishing'-tagged witness memory writes. Appended
   // after GARDEN_ECHO_TOPICS per the append-only ordering contract.
   ...FISHING_ECHO_TOPICS,
+  // Neighborhood Echoes: dialogue echo topics for orphaned witness memory
+  // tags. Closes the action→memory→dialogue loop for NPC↔NPC encounters
+  // (witnessed_chat, encounter_neighbor_chat, witnessed_friction,
+  // encounter_friction) and player-action witnesses (fountain_wish, pond_skip,
+  // player_blunt_observed, player_amends). Appended after FISHING_ECHO_TOPICS
+  // per the append-only ordering contract.
+  ...ENCOUNTER_ECHO_TOPICS,
   // Living Relationships LR-4 (2026-11): first `requiresTeachingKnown`
   // content topic (`teaching_nora_featured_reading`), appended strictly after
   // PHOTO_ECHO_TOPICS per the append-only ordering contract. Golden snapshot
