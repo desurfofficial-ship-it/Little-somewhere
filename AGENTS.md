@@ -7,7 +7,7 @@ This document defines the mandatory architecture, design constitution, coding ru
 ## 1. Project Identity & Core Pillars
 
 - **Title**: **LITTLE SOMEWHERE**
-- **Genre**: Cozy isometric 3D low-poly life-simulation game (*"a little world filled with thousands of little stories"*).
+- **Genre**: Cozy isometric 3D low-poly life-simulation game (*\"a little world filled with thousands of little stories\"*).
 - **Selected Visual Direction**: **PREMIUM HANDCRAFTED STORYBOOK DIORAMA** *(evolving the warm personality of Sunlit Diorama & Clay Storybook to premium cozy-game craft — see `docs/art-direction/VISUAL_IDENTITY.md`)*.
 - **Primary Platforms**: Mobile-browser-first (390px+ touch ergonomics, bottom thumb-zone sheets, virtual thumbstick, tap-to-walk/interact) with full desktop browser support (1440px+ viewport, WASD/Arrows, mouse raycast, keyboard shortcuts).
 - **Core Priorities**:
@@ -110,15 +110,15 @@ Before considering any change complete, run these checks in order after your fin
 
 ---
 
-## 6. Agent Skills — Integration Workflow (Capability Enhancers)
+## 6. Agent Skills — Integration Workflow (Mandatory Capability Enhancers)
 
-The `skills/` directory contains optional skills that **improve agent capability** for high-fidelity visuals, sound design, reference assets, and related techniques. They are **not** architectural authorities.
+The `skills/` directory contains skills that agents **must** discover and use when relevant. They **improve agent capability** for high-fidelity visuals, sound design, reference assets, and related techniques. They are **not** architectural authorities.
 
 **Hard rule**: When any skill guidance conflicts with this document, `docs/MASTER-ROADMAP.md`, the art-direction docs, the three-layer architecture, or verification gates, **this document and the project authorities win**.
 
-### 6.1 When skill discovery is required
+### 6.1 Skill discovery is required
 
-For **substantial** work (new visual assets or significant visual changes, new audio, new materials/lighting, major scene composition, or any task that would benefit from specialized technique libraries), agents **must**:
+Agents **must** treat skill discovery as mandatory for any work that could benefit from the skills in `skills/`:
 
 1. Read `skills/README.md`.
 2. Inspect the local skill entry points that match the task (`skills/dream-loop/SKILL.md`, `skills/polyhaven/SKILL.md`, `skills/earshot/README.md`, `skills/mengto/README.md`, or others discovered).
@@ -128,9 +128,9 @@ For **substantial** work (new visual assets or significant visual changes, new a
 6. Produce inspectable evidence that the skill influenced the work (or a clear reason it was excluded).
 7. Allow independent review to challenge skill claims.
 
-For small, purely mechanical, or pure-simulation changes that have no visual, audio, material, or reference component, full skill discovery is **not** required. Do not force irrelevant skills.
+Only pure-simulation or purely mechanical changes with **no** visual, audio, material, lighting, or reference component may skip full discovery. In all other cases, discovery and the utilization matrix are **required**. Do not skip relevant skills.
 
-### 6.2 Skill Utilization Matrix (required for substantial work)
+### 6.2 Skill Utilization Matrix (required whenever skills may apply)
 
 Before or with the implementation, produce a concise matrix:
 
@@ -171,9 +171,9 @@ If live capture is unavailable, document the limitation honestly and do not clai
 
 ### 6.6 Governance summary
 
-- Skills enhance capability; they do not redefine product identity, storage keys, schedules, verification gates, or the six pillars.
-- Skill discovery is proportional and context-sensitive.
-- Evidence and independent review are required for substantial skill-influenced work.
+- Skills are **mandatory when applicable**; they enhance capability and do not redefine product identity, storage keys, schedules, verification gates, or the six pillars.
+- Skill discovery is required for any task that could benefit from the skills; exclusion requires a documented reason.
+- Evidence and independent review are required for skill-influenced work.
 - Unavailable tools or missing capture environments must be reported accurately — never fabricated.
 
 ---
