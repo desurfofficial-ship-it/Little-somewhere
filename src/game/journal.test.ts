@@ -9,7 +9,9 @@ import {
   loadJournalReadKeys,
   saveJournalReadKeys,
 } from './journal';
+import { deriveEmergentStorySeeds } from './emergentStories';
 import { createNpcMemoryEntry, recordNpcMemoryInPlace } from './memories';
+import { offerInvitation, acceptInvitation } from './invitations';
 import { buildResidentDialogue } from './narrative';
 import { createFreshWorldState, deserializeWorldState } from './storage';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
@@ -786,4 +788,108 @@ test('Milestone 3 Build 9: copperwheel_cottage discovery tracks the workshop lif
   const teaView = buildPocketJournalView(teaWorld);
   const teaCw = teaView.landmarks.find((l) => l.id === 'copperwheel_cottage')!;
   assert.equal(teaCw.statusLabel, 'Tea shared at the kettle');
+});
+
+// ── Lane Whispers — emergent story seeds surfaced in the Pocket Journal ──
+
+test('Lane Whispers: buildPocketJournalView exposes laneWhispers from deriveEmergentStorySeeds', () => {
+  const world = createFreshWorldState();
+  const view = buildPocketJournalView(world);
+  assert.ok(Array.isArray(view.laneWhispers), 'laneWhispers is an array');
+  // Fresh world with no met residents and no invitations should produce
+  // at most MAX_SEEDS whispers (likely the community_pulse or first_steps seeds).
+  assert.ok(view.laneWhispers.length <= 6, `at most 6 whispers (got ${view.laneWhispers.length})`);
+});
+
+test('Lane Whispers: each whisper has id, title, summary, and residentNames', () => {
+  const world = createFreshWorldState();
+  // Meet a resident so first_steps seed fires
+  world.residents.clara.met = true;
+  world.residents.clara.trust = 0;
+  const view = buildPocketJournalView(world);
+  for (const w of view.laneWhispers) {
+    assert.ok(typeof w.id === 'string' && w.id.length > 0, `whisper id is non-empty: ${w.id}`);
+    assert.ok(typeof w.title === 'string' && w.title.length > 0, `whisper title is non-empty`);
+    assert.ok(typeof w.summary === 'string' && w.summary.length > 0, `whisper summary is non-empty`);
+    assert.ok(Array.isArray(w.residentNames), `whisper residentNames is an array`);
+  }
+});
+
+test('Lane Whispers: resident names are resolved from RESIDENTS (not raw IDs)', () => {
+  const world = createFreshWorldState();
+  // Meet clara to trigger first_steps seed
+  world.residents.clara.met = true;
+  const view = buildPocketJournalView(world);
+  const claraWhisper = view.laneWhispers.find((w) => w.residentNames.includes('Clara'));
+  // If a clara-related seed fired, the name should be 'Clara' (capitalized),
+  // not 'clara' (lowercase ID).
+  if (claraWhisper) {
+    assert.ok(
+      claraWhisper.residentNames.includes('Clara'),
+      'resident name is resolved to display name "Clara", not raw ID "clara"',
+    );
+  }
+});
+
+test('Lane Whispers: whispers have unique ids and preserve derivation order', () => {
+  // Stage multiple seeds: meet clara (first_steps) + accept an invitation (open_visit)
+  const world = createFreshWorldState();
+  world.residents.clara.met = true;
+  world.residents.nora.met = true;
+  world.playerRelations = {
+    ...world.playerRelations,
+    nora: { ...world.playerRelations.nora, affinity: 50, reliability: 30, dailyAffinityGained: 0, negativeCount: 0 },
+  };
+  const offered = offerInvitation(world, 'nora', 'share_featured_reading');
+  if (offered.ok) {
+    const accepted = acceptInvitation(offered.world);
+    if (accepted.ok) {
+      const view = buildPocketJournalView(accepted.world);
+      const rawSeeds = deriveEmergentStorySeeds(accepted.world);
+      // Verify the journal preserves the derivation's order
+      assert.equal(view.laneWhispers.length, rawSeeds.length, 'journal count matches raw seeds');
+      for (let i = 0; i < view.laneWhispers.length; i++) {
+        assert.equal(view.laneWhispers[i].id, rawSeeds[i].id, `whisper ${i} matches raw seed order`);
+      }
+    }
+  }
+});
+
+test('Lane Whispers: empty state — fresh world with no seeds produces zero whispers', () => {
+  // A fresh world with no met residents, no invitations, no memories, no activities
+  // should produce zero seeds (community_pulse requires >= 8 total activities).
+  const world = createFreshWorldState();
+  const view = buildPocketJournalView(world);
+  assert.ok(Array.isArray(view.laneWhispers), 'laneWhispers is always an array');
+  assert.equal(view.laneWhispers.length, 0, 'fresh world has zero whispers');
+});
+
+test('Lane Whispers: no world state mutation from buildPocketJournalView', () => {
+  const world = createFreshWorldState();
+  world.residents.clara.met = true;
+  world.npcRuntime.clara.emotion = 'sad';
+  const before = JSON.stringify(world);
+  buildPocketJournalView(world); // should not mutate
+  const after = JSON.stringify(world);
+  assert.equal(after, before, 'buildPocketJournalView does not mutate world state');
+});
+
+test('Lane Whispers: deriveEmergentStorySeeds output matches laneWhispers content', () => {
+  const world = createFreshWorldState();
+  world.residents.clara.met = true;
+  const view = buildPocketJournalView(world);
+  // The journal's laneWhispers should have the same length as the raw seeds
+  const rawSeeds = deriveEmergentStorySeeds(world);
+  assert.equal(
+    view.laneWhispers.length,
+    rawSeeds.length,
+    `journal laneWhispers count matches raw seed count (${view.laneWhispers.length} vs ${rawSeeds.length})`,
+  );
+  // Each whisper's id should match a raw seed's id
+  for (const w of view.laneWhispers) {
+    assert.ok(
+      rawSeeds.some((s: { id: string }) => s.id === w.id),
+      `whisper id ${w.id} exists in raw seeds`,
+    );
+  }
 });

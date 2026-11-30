@@ -364,6 +364,52 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 </div>
               </section>
 
+              {/* Lane Whispers — emergent story seeds derived from the neighborhood's social state */}
+              <section aria-labelledby="journal-heading-lane-whispers">
+                <div className="flex items-baseline justify-between gap-2 mb-3">
+                  <h3
+                    id="journal-heading-lane-whispers"
+                    className="font-display text-lg font-semibold text-espresso"
+                  >
+                    Lane Whispers
+                  </h3>
+                  {journal.laneWhispers.length > 0 && (
+                    <span className="text-xs text-espresso-muted font-mono-nums shrink-0">
+                      {journal.laneWhispers.length} stirring
+                    </span>
+                  )}
+                </div>
+
+                {journal.laneWhispers.length === 0 ? (
+                  <p className="text-sm text-espresso-muted italic leading-relaxed py-2">
+                    The lane is quiet today.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {journal.laneWhispers.map((whisper) => (
+                      <div
+                        key={whisper.id}
+                        className="p-3.5 rounded-xl border bg-card-warm border-parchment"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                          <p className="text-sm font-semibold text-[#3D3128]">
+                            {whisper.title}
+                          </p>
+                          {whisper.residentNames.length > 0 && (
+                            <span className="text-[11px] font-medium text-espresso-muted shrink-0">
+                              {whisper.residentNames.join(' · ')}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs sm:text-[13px] text-umber mt-1 leading-relaxed">
+                          {whisper.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
               {/* Ongoing Personal & Neighborhood Storylines */}
               <section aria-labelledby="journal-heading-active-stories">
                 <div className="flex items-baseline justify-between gap-2 mb-3">
