@@ -163,7 +163,7 @@ class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBo
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="hidden sm:flex min-h-[44px] px-5 py-2.5 rounded-xl bg-terracotta-deep hover:bg-terracotta text-linen text-sm font-semibold cursor-pointer transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 rounded-xl bg-terracotta-deep hover:bg-terracotta text-linen text-sm font-semibold cursor-pointer transition-colors"
             >
               Reload Neighborhood
             </button>
@@ -265,20 +265,25 @@ export default function App() {
     setPlayerActionPulse({ kind, seq: pulseSeqRef.current, focusPos });
   }, []);
 
-  // WP4: two-deep toast queue — rapid chains (e.g. "Stepped inside…" +
-  // "Memory saved: …") no longer clobber each other, identical strings restart
-  // the timer, and every event gets its full confirmation window.
+  // WP4: bounded toast queue — rapid chains (e.g. "Stepped inside…" +
+  // "Memory saved: …") queue cleanly without clobbering intermediate messages,
+  // and consecutive duplicate strings are suppressed.
   const toastTextRef = useRef<string | null>(null);
-  const pendingToastRef = useRef<string | null>(null);
+  const toastQueueRef = useRef<string[]>([]);
   const [toastSeq, setToastSeq] = useState(0);
 
   const showToast = useCallback((msg: string) => {
+    const trimmed = msg.trim();
+    if (!trimmed) return;
     if (toastTextRef.current !== null) {
-      pendingToastRef.current = msg;
+      const q = toastQueueRef.current;
+      const lastQueued = q.length > 0 ? q[q.length - 1] : toastTextRef.current;
+      if (lastQueued === trimmed) return;
+      if (q.length < 4) q.push(trimmed);
       return;
     }
-    toastTextRef.current = msg;
-    setToastText(msg);
+    toastTextRef.current = trimmed;
+    setToastText(trimmed);
     setToastSeq((s) => s + 1);
   }, []);
 
@@ -301,11 +306,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    return () => {
+      for (const t of veilTimersRef.current) window.clearTimeout(t);
+      veilTimersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
     toastTextRef.current = toastText;
     if (!toastText) return;
     const t = window.setTimeout(() => {
-      const next = pendingToastRef.current;
-      pendingToastRef.current = null;
+      const next = toastQueueRef.current.shift() ?? null;
       if (next) {
         toastTextRef.current = next;
         setToastText(next);
@@ -401,6 +412,7 @@ export default function App() {
     setInventoryOpen(false);
     setCottageStationMode(null);
     setGreenhousePanelMode(null);
+    setGardenPanelGardenId(null);
     setCommunityProjectsOpen(false);
     setPhotoMode(null);
     setIntroTipDismissed(false);
@@ -722,7 +734,7 @@ export default function App() {
         setPropCard({ ...res, subjectImageKey: subjectKeyForPropId(pid) });
       }
     },
-    [commitWorld, showToast, triggerPlayerPulse],
+    [commitWorld, showToast, triggerPlayerPulse, playSceneVeil],
   );
 
   const handlePlaceHeldItem = useCallback(() => {
@@ -879,7 +891,7 @@ export default function App() {
         showToast(res.toast);
       }
     },
-    [commitWorld, showToast, triggerPlayerPulse, playSceneVeil],
+    [commitWorld, showToast, triggerPlayerPulse],
   );
 
   // M3 Build 6 — Sunbeam Greenhouse shared growing-corner handlers
@@ -1227,6 +1239,10 @@ export default function App() {
           setGreenhousePanelMode(null);
           return;
         }
+        if (gardenPanelGardenId) {
+          setGardenPanelGardenId(null);
+          return;
+        }
         if (communityProjectsOpen) {
           setCommunityProjectsOpen(false);
           return;
@@ -1263,6 +1279,7 @@ export default function App() {
         setInventoryOpen(false);
         setCottageStationMode(null);
         setGreenhousePanelMode(null);
+        setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
         setPhotoMode(null);
         setJournalOpen((o) => !o);
@@ -1274,6 +1291,7 @@ export default function App() {
         setJournalOpen(false);
         setCottageStationMode(null);
         setGreenhousePanelMode(null);
+        setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
         setPhotoMode(null);
         setInventoryOpen((o) => !o);
@@ -1291,6 +1309,7 @@ export default function App() {
         !inventoryOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
+        !gardenPanelGardenId &&
         !communityProjectsOpen
       ) {
         e.preventDefault();
@@ -1312,6 +1331,7 @@ export default function App() {
         !inventoryOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
+        !gardenPanelGardenId &&
         !communityProjectsOpen &&
         !photoMode
       ) {
@@ -1329,6 +1349,7 @@ export default function App() {
         !inventoryOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
+        !gardenPanelGardenId &&
         !communityProjectsOpen &&
         !photoMode
       ) {
@@ -1343,6 +1364,7 @@ export default function App() {
     communityProjectsOpen,
     cottageStationMode,
     dialogueSession,
+    gardenPanelGardenId,
     greenhousePanelMode,
     handlePlaceHeldItem,
     handleStartGame,
@@ -1354,6 +1376,7 @@ export default function App() {
     photoMode,
     propCard,
     screenState,
+    showToast,
   ]);
 
   // Dirty-flagged periodic background auto-save + pagehide/visibilitychange flush
@@ -1462,6 +1485,7 @@ export default function App() {
     inventoryOpen ||
     Boolean(cottageStationMode) ||
     Boolean(greenhousePanelMode) ||
+    Boolean(gardenPanelGardenId) ||
     communityProjectsOpen ||
     photoMode !== null;
 
@@ -1483,6 +1507,7 @@ export default function App() {
           playerActionPulse={playerActionPulse}
           onHudSync={handleHudSync}
           onDiscoveryFound={handleDiscoveryFound}
+          onFeedbackToast={showToast}
           onSelectTarget={openTargetInteraction}
         />
       </SceneErrorBoundary>
@@ -1515,7 +1540,7 @@ export default function App() {
                   {isIndoors ? 'Indoors' : phaseLabel}
                 </span>
                 <span className="hidden md:inline" aria-hidden="true">·</span>
-                <span className="hidden md:inline font-sans inline-flex items-center gap-1">
+                <span className="hidden md:inline-flex font-sans items-center gap-1 whitespace-nowrap">
                   <SeasonGlyph season={hudSeason} className="w-3.5 h-3.5 text-sage shrink-0" />
                   {getSeasonLabel(hudSeason)}
                   <span aria-hidden="true">·</span>
@@ -1544,7 +1569,9 @@ export default function App() {
                   setJournalOpen(false);
                   setCottageStationMode(null);
                   setGreenhousePanelMode(null);
+                  setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
+                  setPhotoMode(null);
                   setInventoryOpen(true);
                 }}
                 aria-label="Open Satchel"
@@ -1571,6 +1598,7 @@ export default function App() {
                   setInventoryOpen(false);
                   setCottageStationMode(null);
                   setGreenhousePanelMode(null);
+                  setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
                   setPhotoMode((prev) => (prev === null ? 'viewfinder' : null));
                 }}
@@ -1589,7 +1617,9 @@ export default function App() {
                   setInventoryOpen(false);
                   setCottageStationMode(null);
                   setGreenhousePanelMode(null);
+                  setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
+                  setPhotoMode(null);
                   setJournalOpen(true);
                 }}
                 aria-label={
@@ -1649,6 +1679,9 @@ export default function App() {
                   setInventoryOpen(false);
                   setCottageStationMode(null);
                   setGreenhousePanelMode(null);
+                  setGardenPanelGardenId(null);
+                  setCommunityProjectsOpen(false);
+                  setPhotoMode(null);
                   setScreenState('paused');
                 }}
                 aria-label="Pause game"
@@ -1659,18 +1692,6 @@ export default function App() {
               </button>
             </div>
           </div>
-
-          {/* Gentle Memory / Story Toast (the nearby whisper bubble moved to the bottom controls to avoid obstructing the scene focal point) */}
-          {toastText && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="self-center mt-1.5 bg-linen/95 border border-terracotta/40 rounded-xl px-3.5 py-1.5 shadow-elevation-card flex items-center gap-2 text-xs sm:text-sm font-medium text-espresso"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-terracotta shrink-0" />
-              <span>{toastText}</span>
-            </div>
-          )}
 
           {/* Bottom Controls: Nearby Whisper Bubble (moved from mid-screen) + Left Thumbstick + Contextual Interact & Held Item CTA */}
           {!anyModalOpen && screenState === 'playing' && (
@@ -1758,20 +1779,25 @@ export default function App() {
         </div>
       )}
 
-      {/* Reward & status toasts — hoisted ABOVE every modal layer (UI/UX program WP1):
-          the game's core reward signal ("Memory saved", gift results) must never be
-          dimmed underneath an espresso backdrop. pointer-events-none keeps the world
-          input path untouched. */}
+      {/* Single non-blocking storybook toast: sits at the bottom clear of controls
+          during live gameplay so the top HUD and central playfield stay unobstructed,
+          and docks near the top when a bottom sheet or modal is open. */}
       {screenState !== 'title' && toastText && (
         <div
           role="status"
           aria-live="polite"
           data-testid="hud-toast"
-          className="fixed inset-x-0 top-16 sm:top-[78px] z-[60] pointer-events-none flex justify-center px-4"
+          className={`fixed inset-x-0 z-[60] pointer-events-none flex justify-center px-3 sm:px-4 ${
+            !anyModalOpen && screenState === 'playing'
+              ? hasTouchInput
+                ? 'bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+7.75rem)]'
+                : 'bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+7.75rem)] lg:bottom-6'
+              : 'top-[max(0.75rem,env(safe-area-inset-top))] sm:top-5'
+          }`}
         >
-          <div className="bg-linen/95 border border-terracotta/40 rounded-xl px-3.5 py-1.5 shadow-elevation-card flex items-center gap-2 text-xs sm:text-sm font-medium text-espresso">
-            <Sparkles className="w-3.5 h-3.5 text-terracotta shrink-0" />
-            <span>{toastText}</span>
+          <div className="max-w-[min(calc(100vw-1.5rem),26rem)] bg-linen/95 border border-stone-line border-l-4 border-l-terracotta rounded-xl px-3.5 py-2 shadow-elevation-card flex items-center gap-2 text-xs sm:text-sm font-medium text-espresso leading-snug">
+            <Sparkles className="w-3.5 h-3.5 text-terracotta shrink-0" aria-hidden="true" />
+            <span className="min-w-0 break-words">{toastText}</span>
           </div>
         </div>
       )}
@@ -1860,9 +1886,6 @@ export default function App() {
               commitWorld(res.nextWorld);
               triggerPlayerPulse('interact');
               showToast(res.toast);
-              if (res.gainedItems) {
-                res.gainedItems.forEach((g) => showToast(`+${g.count} ${PERSONAL_ITEM_MAP[g.itemId]?.label ?? g.itemId}`));
-              }
             } else {
               showToast(res.toast);
             }
@@ -1927,6 +1950,16 @@ export default function App() {
           handleAdvanceTwoHours();
           setScreenState('playing');
         }}
+        onOpenCamera={() => {
+          setScreenState('playing');
+          if (worldRef.current.playerLocation !== 'exterior') {
+            cozyAudio.playUiTap(0.9);
+            showToast('The camera prefers daylight — step outside to frame a subject.');
+            return;
+          }
+          cozyAudio.playUiTap(1.05);
+          setPhotoMode('viewfinder');
+        }}
         onReturnToTitle={() => {
           setDialogueSession(null);
           setActivePropId(null);
@@ -1935,7 +1968,9 @@ export default function App() {
           setInventoryOpen(false);
           setCottageStationMode(null);
           setGreenhousePanelMode(null);
+          setGardenPanelGardenId(null);
           setCommunityProjectsOpen(false);
+          setPhotoMode(null);
           setScreenState('title');
         }}
       />

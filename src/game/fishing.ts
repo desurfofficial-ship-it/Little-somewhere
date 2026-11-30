@@ -417,7 +417,7 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
     ? `tucked it into your satchel`
     : `satchel already full, so the ${foundDef.label.toLowerCase()} slipped back to the water — it will swim by again another day`;
 
-  emitFeedback({ type: 'fishing_catch', pos: { x: spot.x, z: spot.z }, intensity: 3, label: foundDef.label });
+  emitFeedback({ type: 'fishing_catch', pos: { x: spot.x, z: spot.z }, intensity: 3 });
   return {
     nextWorld: {
       ...bankSpend.nextWorld,

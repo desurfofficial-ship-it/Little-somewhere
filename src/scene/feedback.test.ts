@@ -114,3 +114,13 @@ test('feedback: profiles exist for all event types', () => {
     assert.ok(typeof p.defaultIntensity === 'number', `intensity defined for ${t}`);
   }
 });
+
+test('feedback: setFeedbackChannels(null) safely clears active channels on unmount', () => {
+  const ch = makeMockChannels();
+  setFeedbackChannels(ch);
+  setFeedbackChannels(null);
+  emitFeedback({ type: 'ui_confirm', intensity: 2, label: 'Cleared' });
+  processFeedback(5000);
+  assert.equal(ch.calls.length, 0, 'cleared channels receive no dispatches');
+});
+

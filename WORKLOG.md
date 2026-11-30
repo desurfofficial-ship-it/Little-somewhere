@@ -1686,3 +1686,22 @@ conciliation for Phase C finalization)
 - **Verification**: docs-only diff (7 files: MASTER-ROADMAP, README, AGENTS, HANDOVER, WORKLOG + 2 new audit files); gates expected unchanged from `main` (zero code files touched); link targets and anchor references re-checked after editing.
 
 ---
+
+## Entry 077 — HUD Toast Bugfix & Codebase Bug Audit (2026-11-30)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (UI, modal/keyboard guards, scene listener & feedback wiring; no `WorldState` schema changes — remains **v13**)
+- **Bugs Fixed**:
+  1. **Duplicate / Gameplay-Blocking HUD Toast (`src/App.tsx`)**: Removed the duplicate center-screen toast block (`{toastText && ...}`) so only a single `data-testid="hud-toast"` renders. Repositioned it to the bottom clear of controls during active gameplay (`!anyModalOpen && screenState === 'playing'`, above the mobile thumbstick/CTA safe area and `lg:bottom-6` on desktop), docking cleanly near the top (`z-[60]`) when sheets/modals are open, styled with `@theme` linen/stone/terracotta tokens and a bounded 4-item deduplicated `toastQueueRef`.
+  2. **Top-Left Season/Weather HUD Wrapping (`src/App.tsx`)**: Fixed `hidden md:inline font-sans inline-flex` CSS specificity conflict (`md:inline-flex whitespace-nowrap`) so `<SeasonGlyph>` / `<WeatherGlyph>` stay inline with `Spring · Sunlit` on desktop instead of wrapping vertically.
+  3. **GardenPanel Unplantable New-Bed Dead-End & Token/Overlay Cleanup (`src/components/GardenPanel.tsx`)**: Replaced the bare fallback on unplanted garden beds (`getGardenState(world, gardenId) ?? createInitialGardenState(def)`) so beds like `pond_iris_bed` and `beeline_pollinator_bed` immediately display plots and `"Plant a seed"` controls on first visit; removed forbidden `backdrop-blur-sm` and undefined `amber-honey` tokens in favor of `bg-espresso/45` and `bg-honey/20 text-honey-ink`; removed duplicate harvest toast loop in `App.tsx`.
+  4. **Modal, Keyboard & Mobile Camera Wiring (`src/App.tsx`, `src/components/PauseModal.tsx`)**: Included `gardenPanelGardenId` in `anyModalOpen`, `Escape`/`KeyP` close handling, and `KeyF`/`KeyE`/`KeyG` guards; synchronized drawer/panel teardown across `KeyJ`, `KeyI`, HUD buttons, reset, and Pause return-to-title; revealed `SceneErrorBoundary` recovery button on mobile (`inline-flex`); cleaned up `veilTimersRef` on unmount; exposed `Camera Viewfinder` inside `PauseModal` on `< 640px` mobile screens (`sm:hidden`).
+  5. **Feedback Channel & Scene Lifecycle Fixes (`src/scene/feedback.ts`, `src/scene/NeighborhoodCanvas.tsx`, `src/game/actions.ts`, `src/game/fishing.ts`)**: Added `setFeedbackChannels(null)` teardown cleanup, wired `onFeedbackToast` directly to `showToast` (instead of routing through `onDiscoveryFound`), omitted duplicate `label` payloads on garden-harvest/fishing feedback chimes, unified & removed the `reducedMotionQuery` listener on unmount, and deleted stale entries from `seenDiscoveries` when starting a fresh neighborhood.
+- **Tests Added (`src/app-shell.test.ts`, `src/scene/feedback.test.ts`)**: Regression checks for single `hud-toast`, `gardenPanelGardenId` `Escape` guard, zero `backdrop-blur`/`amber-honey` tokens, `createInitialGardenState` usage in `GardenPanel.tsx`, and `setFeedbackChannels(null)` clearing.
+- **Verification**:
+  - `npm test`: **1155/1155 passed** (0 failures).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`compile_applet`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts` & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (all invariants clean).
+  - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): Desktop (`1440×900`) and Mobile (`390×844`) verified with **0 console/page errors**, `count === 1` `hud-toast` positioned clear of center gameplay and top HUD, single-line `Spring · Sunlit` badge, `PauseModal` mobile `Camera Viewfinder` entry, and `scrollWidth === innerWidth`.
+
+---
+

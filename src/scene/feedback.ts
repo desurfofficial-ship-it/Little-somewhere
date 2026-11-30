@@ -143,7 +143,7 @@ export interface FeedbackChannels {
 let _channels: FeedbackChannels | null = null;
 let _lastDrainTime = 0;
 
-export function setFeedbackChannels(channels: FeedbackChannels): void {
+export function setFeedbackChannels(channels: FeedbackChannels | null): void {
   _channels = channels;
 }
 

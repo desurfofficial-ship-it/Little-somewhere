@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Clock, Volume2, VolumeX } from 'lucide-react';
+import { Camera, Clock, Volume2, VolumeX } from 'lucide-react';
 import { RESIDENT_ORDER } from '../game/residents';
 import { WorldState } from '../game/types';
 import { useDialogA11y } from './useDialogA11y';
@@ -13,6 +13,7 @@ interface PauseModalProps {
   onReturnToTitle: () => void;
   onToggleMute?: () => void;
   onAdvanceTwoHours?: () => void;
+  onOpenCamera?: () => void;
 }
 
 /** One calm desktop shortcut row (UI/UX program WP4 — the full control set was
@@ -37,6 +38,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onReturnToTitle,
   onToggleMute,
   onAdvanceTwoHours,
+  onOpenCamera,
 }) => {
   // UI/UX program WP1: resetting the world is destructive and irreversible —
   // it must never fire on a single unconfirmed activation (keyboard users
@@ -103,6 +105,16 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             >
               <Clock className="w-4 h-4 text-terracotta" />
               Advance time 2 hours
+            </button>
+          )}
+          {onOpenCamera && (
+            <button
+              type="button"
+              onClick={onOpenCamera}
+              className="sm:hidden min-h-[44px] w-full px-4 py-2.5 rounded-xl border border-stone-line bg-[#F3EADF] hover:bg-[#EADDCB] text-sm font-medium text-espresso transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Camera className="w-4 h-4 text-terracotta" />
+              Camera Viewfinder
             </button>
           )}
         </div>
