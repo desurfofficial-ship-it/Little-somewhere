@@ -12,14 +12,13 @@ import {
   isLushStreak,
 } from '../game/greenhouse';
 import {
-  GARDENS,
+  createInitialGardenState,
   getGardenDef,
   getGardenState,
   summarizeGarden,
 } from '../game/gardens';
 import { PERSONAL_ITEM_MAP, getItemCount } from '../game/inventory';
 import {
-  GardenState,
   GreenhousePlotState,
   PersonalItemId,
   WorldState,
@@ -44,53 +43,21 @@ export function GardenPanel({
   onWaterAll,
 }: GardenPanelProps) {
   const def = getGardenDef(gardenId);
-  const panelRef = React.useRef<HTMLDialogElement>(null);
+  const panelRef = React.useRef<HTMLDivElement | null>(null);
   useDialogA11y(panelRef, Boolean(def));
 
   const state = useMemo(() => {
     if (!def) return null;
     // DEFECT-9 fix: use read-only getGardenState, NOT getOrCreateGardenState
     // (which mutates world.gardens inside useMemo — a React side-effect).
-    return getGardenState(world, gardenId);
+    // If untouched so far, synthesize an ephemeral empty initial state so the
+    // player can still browse plots and sow seeds on their first visit.
+    return getGardenState(world, gardenId) ?? createInitialGardenState(def);
   }, [world, gardenId, def]);
 
   const summary = useMemo(() => summarizeGarden(state), [state]);
 
-  // If the garden has no state yet (player hasn't interacted), show an empty
-  // placeholder so the panel doesn't crash — the first planting will lazy-init.
-  if (!def || !state) {
-    if (!def) return null;
-    // Garden exists in registry but has no state yet — show empty summary.
-    return (
-      <dialog
-        ref={panelRef}
-        className="fixed inset-x-0 bottom-0 z-50 w-full max-h-[75vh] overflow-y-auto rounded-t-3xl bg-linen/95 backdrop-blur-sm border-t-2 border-stone-line shadow-2xl open:flex open:flex-col"
-        style={{ display: 'flex' }}
-        aria-label={def.label}
-      >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-stone-line/50">
-          <div className="flex items-center gap-2">
-            <Sprout className="w-5 h-5 text-sage-deep" />
-            <h2 className="font-display text-lg sm:text-xl text-espresso">{def.label}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-linen-deep transition-colors"
-            aria-label="Close garden panel"
-          >
-            <X className="w-5 h-5 text-espresso-muted" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
-          <p className="text-sm text-espresso-muted leading-relaxed">{def.blurb}</p>
-          <p className="text-xs text-espresso-muted italic">
-            {def.plotCount} empty {def.plotCount > 1 ? 'plots' : 'plot'} wait{def.plotCount > 1 ? '' : 's'} for seeds. Plant a seed to begin.
-          </p>
-        </div>
-      </dialog>
-    );
-  }
+  if (!def || !state) return null;
 
   const allowedCrops = def.allowedCropIds
     ? GREENHOUSE_CROPS.filter((c) => def.allowedCropIds!.includes(c.id))
@@ -108,68 +75,72 @@ export function GardenPanel({
     .map((plot, idx) => ({ plot, idx }))
     .filter(({ plot }) => !plot.cropId);
 
-  const readyPlots = state.plots
-    .map((plot, idx) => ({ plot, idx }))
-    .filter(({ plot }) => plot.cropId && plot.stage >= 3);
-
   const thirstyPlots = state.plots
     .map((plot, idx) => ({ plot, idx }))
     .filter(({ plot }) => plot.cropId && plot.stage < 3 && !plot.wateredToday);
 
   return (
-    <dialog
-      ref={panelRef}
-      className="fixed inset-x-0 bottom-0 z-50 w-full max-h-[75vh] overflow-y-auto rounded-t-3xl bg-linen/95 backdrop-blur-sm border-t-2 border-stone-line shadow-2xl open:flex open:flex-col"
-      style={{ display: def ? 'flex' : 'none' }}
-      aria-label={def.label}
+    <div
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center sm:p-6 bg-espresso/45 pointer-events-auto"
+      onClick={onClose}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-stone-line/50">
-        <div className="flex items-center gap-2">
-          <Sprout className="w-5 h-5 text-sage-deep" />
-          <h2 className="font-display text-lg sm:text-xl text-espresso">{def.label}</h2>
-          {isResidentOwned && (
-            <span className="px-2 py-0.5 rounded-full bg-terracotta/15 text-xs font-semibold text-terracotta">
-              Resident's bed
-            </span>
-          )}
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={def.label}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-2xl max-h-[82vh] bg-linen border-t-2 sm:border border-stone-line rounded-t-3xl sm:rounded-2xl shadow-elevation-drawer flex flex-col overflow-hidden"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-stone-line/50">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <Sprout className="w-5 h-5 text-sage-deep shrink-0" />
+            <h2 className="font-display text-lg sm:text-xl font-bold text-espresso leading-tight">
+              {def.label}
+            </h2>
+            {isResidentOwned && (
+              <span className="px-2 py-0.5 rounded-full bg-terracotta/15 text-xs font-semibold text-terracotta shrink-0">
+                Resident&apos;s bed
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-xl hover:bg-linen-deep transition-colors cursor-pointer"
+            aria-label="Close garden panel"
+          >
+            <X className="w-5 h-5 text-espresso-muted" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-linen-deep transition-colors"
-          aria-label="Close garden panel"
-        >
-          <X className="w-5 h-5 text-espresso-muted" />
-        </button>
-      </div>
 
-      {/* Body */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
-        {/* Garden description */}
-        <p className="text-sm text-espresso-muted leading-relaxed">{def.blurb}</p>
+        {/* Body */}
+        <div tabIndex={0} className="flex-1 overflow-y-auto storybook-scroll px-4 sm:px-5 py-3.5 space-y-4">
+          {/* Garden description */}
+          <p className="text-sm text-espresso-muted leading-relaxed">{def.blurb}</p>
 
-        {/* Summary chips */}
-        <div className="flex flex-wrap gap-2">
-          <span className="px-3 py-1 rounded-full bg-sage-deep/15 text-xs font-semibold text-sage-deep">
-            {summary.emptyPlots} empty
-          </span>
-          {summary.growingPlots > 0 && (
-            <span className="px-3 py-1 rounded-full bg-amber-honey/15 text-xs font-semibold text-amber-honey">
-              {summary.growingPlots} growing
+          {/* Summary chips */}
+          <div className="flex flex-wrap gap-2">
+            <span className="px-3 py-1 rounded-full bg-sage-deep/15 text-xs font-semibold text-sage-deep">
+              {summary.emptyPlots} empty
             </span>
-          )}
-          {summary.thirstyPlots > 0 && (
-            <span className="px-3 py-1 rounded-full bg-terracotta/15 text-xs font-semibold text-terracotta">
-              {summary.thirstyPlots} thirsty
-            </span>
-          )}
-          {summary.readyPlots > 0 && (
-            <span className="px-3 py-1 rounded-full bg-sage-deep/25 text-xs font-semibold text-sage-deep">
-              {summary.readyPlots} ready
-            </span>
-          )}
-        </div>
+            {summary.growingPlots > 0 && (
+              <span className="px-3 py-1 rounded-full bg-honey/20 text-xs font-semibold text-honey-ink">
+                {summary.growingPlots} growing
+              </span>
+            )}
+            {summary.thirstyPlots > 0 && (
+              <span className="px-3 py-1 rounded-full bg-terracotta/15 text-xs font-semibold text-terracotta">
+                {summary.thirstyPlots} thirsty
+              </span>
+            )}
+            {summary.readyPlots > 0 && (
+              <span className="px-3 py-1 rounded-full bg-sage-deep/25 text-xs font-semibold text-sage-deep">
+                {summary.readyPlots} ready
+              </span>
+            )}
+          </div>
 
         {/* Plot list */}
         <div className="space-y-2">
@@ -227,13 +198,20 @@ export function GardenPanel({
           </div>
         )}
 
-        {emptyPlots.length > 0 && availableSeeds.length === 0 && (
+        {isResidentOwned && emptyPlots.length > 0 && (
+          <p className="text-xs text-espresso-muted italic">
+            The neighbor who keeps this bed sows and gathers it on their daily rounds — you are always welcome to help water thirsty sprouts.
+          </p>
+        )}
+
+        {!isResidentOwned && emptyPlots.length > 0 && availableSeeds.length === 0 && (
           <p className="text-xs text-espresso-muted italic">
             No sowable seeds in your satchel. Harvest existing plants or find new seeds around the neighborhood.
           </p>
         )}
+        </div>
       </div>
-    </dialog>
+    </div>
   );
 }
 

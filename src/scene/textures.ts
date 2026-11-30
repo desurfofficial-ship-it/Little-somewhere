@@ -369,44 +369,110 @@ export function createMeadowTexture(maxAnisotropy: number): THREE.CanvasTexture 
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
   const rand = makeSeededRandom(42);
+  const S = 512;
 
   // Warm sunlit meadow base (calibrated mid-tone green for ACESFilmicToneMapping)
-  ctx.fillStyle = '#61884A';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = '#608849';
+  ctx.fillRect(0, 0, S, S);
 
-  // Soft painterly grass patches (deeper mid-tones so the field keeps
-  // figure-ground contrast against cream cottages and pale lanes)
-  const tones = ['#527B3D', '#6C9450', '#59823F', '#75A057', '#4E7439'];
-  for (let i = 0; i < 240; i++) {
-    ctx.fillStyle = tones[Math.floor(rand() * tones.length)];
-    const x = rand() * 512;
-    const y = rand() * 512;
-    const r = 10 + rand() * 26;
-    ctx.globalAlpha = 0.3;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Seamless toroidal helper so repeat(9, 9) never shows hard tile edges
+  const wrapDraw = (x: number, y: number, margin: number, drawAt: (ox: number, oy: number) => void) => {
+    const xs = [0];
+    const ys = [0];
+    if (x < margin) xs.push(S);
+    if (x > S - margin) xs.push(-S);
+    if (y < margin) ys.push(S);
+    if (y > S - margin) ys.push(-S);
+    for (const dx of xs) {
+      for (const dy of ys) {
+        drawAt(x + dx, y + dy);
+      }
+    }
+  };
 
-  // Faint warm dry-grass streaks for painterly depth
-  ctx.globalAlpha = 0.12;
-  ctx.fillStyle = '#95A25C';
-  for (let i = 0; i < 26; i++) {
-    const x = rand() * 512;
-    const y = rand() * 512;
-    const w = 30 + rand() * 70;
-    ctx.beginPath();
-    ctx.ellipse(x, y, w, 8 + rand() * 10, rand() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 0.68;
+  // Soft radial-gradient painterly turf washes (zero hard circle edges)
+  const washTones = [
+    'rgba(78, 118, 57, 0.24)',
+    'rgba(109, 150, 81, 0.22)',
+    'rgba(87, 130, 62, 0.22)',
+    'rgba(118, 160, 87, 0.18)',
+    'rgba(73, 110, 52, 0.22)',
+    'rgba(124, 149, 79, 0.16)',
+  ];
   for (let i = 0; i < 160; i++) {
-    const x = rand() * 512;
-    const y = rand() * 512;
-    ctx.fillStyle = rand() > 0.74 ? '#EFE0B3' : '#4C6E36';
-    ctx.beginPath();
-    ctx.arc(x, y, 1.2 + rand() * 1.4, 0, Math.PI * 2);
-    ctx.fill();
+    const x = rand() * S;
+    const y = rand() * S;
+    const r = 22 + rand() * 38;
+    const color = washTones[Math.floor(rand() * washTones.length)];
+    wrapDraw(x, y, r, (ox, oy) => {
+      const grad = ctx.createRadialGradient(ox, oy, r * 0.08, ox, oy, r);
+      grad.addColorStop(0, color);
+      grad.addColorStop(0.65, color.replace(/[\d.]+\)$/, '0.09)'));
+      grad.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ox, oy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // Subtle sunlit warm meadow drift bands (soft radial ellipses)
+  for (let i = 0; i < 28; i++) {
+    const x = rand() * S;
+    const y = rand() * S;
+    const rx = 38 + rand() * 52;
+    const rot = rand() * Math.PI;
+    wrapDraw(x, y, rx, (ox, oy) => {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(rot);
+      ctx.scale(1, 0.42);
+      const grad = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+      grad.addColorStop(0, 'rgba(146, 166, 91, 0.13)');
+      grad.addColorStop(1, 'rgba(146, 166, 91, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // Delicate curved grass-blade brush strokes & tiny subtle clover micro-flecks
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 360; i++) {
+    const x = rand() * S;
+    const y = rand() * S;
+    const lean = (rand() - 0.5) * 7;
+    const h = 4.5 + rand() * 6.5;
+    const isHighlight = rand() > 0.52;
+    ctx.strokeStyle = isHighlight ? '#81AA62' : '#4C7138';
+    ctx.globalAlpha = isHighlight ? 0.24 : 0.28;
+    ctx.lineWidth = 1.0 + rand() * 0.9;
+    wrapDraw(x, y, 10, (ox, oy) => {
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.quadraticCurveTo(ox + lean * 0.55, oy - h * 0.55, ox + lean, oy - h);
+      ctx.stroke();
+    });
+  }
+
+  // Faint soft 3-leaf clover whispers in muted greens (no yellow confetti dots)
+  for (let i = 0; i < 42; i++) {
+    const x = rand() * S;
+    const y = rand() * S;
+    const r = 2.0 + rand() * 1.4;
+    const baseAng = rand() * Math.PI * 2;
+    ctx.fillStyle = rand() > 0.45 ? '#547D41' : '#7BA65C';
+    ctx.globalAlpha = 0.2;
+    wrapDraw(x, y, 8, (ox, oy) => {
+      for (let k = 0; k < 3; k++) {
+        const a = baseAng + (k * Math.PI * 2) / 3;
+        ctx.beginPath();
+        ctx.arc(ox + Math.cos(a) * r * 0.9, oy + Math.sin(a) * r * 0.9, r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
   }
   ctx.globalAlpha = 1;
 

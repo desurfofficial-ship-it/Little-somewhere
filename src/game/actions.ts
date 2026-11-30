@@ -3174,7 +3174,7 @@ export function harvestFromGardenAction(
   // Use the plot primitive.
   const newPlot = { ...plot };
   harvestPlotInPlace(newPlot, crop.harvestCount, lush);
-  emitFeedback({ type: 'crop_harvest', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 2, label: cropDef.label });
+  emitFeedback({ type: 'crop_harvest', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 2 });
   return {
     ok: true,
     nextWorld: {

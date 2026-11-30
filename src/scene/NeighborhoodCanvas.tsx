@@ -234,6 +234,7 @@ export interface NeighborhoodCanvasProps {
    * the HUD can surface the world's best beat instead of granting it silently.
    */
   onDiscoveryFound?: (discoveryName: string) => void;
+  onFeedbackToast?: (message: string) => void;
   onSelectTarget: (target: InteractiveTarget) => void;
 }
 
@@ -380,6 +381,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
   playerActionPulse = null,
   onHudSync,
   onDiscoveryFound,
+  onFeedbackToast,
   onSelectTarget,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -390,6 +392,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
   const playerActionPulseRef = useRef<PlayerActionPulse | null>(playerActionPulse);
   const onHudSyncRef = useRef(onHudSync);
   const onDiscoveryFoundRef = useRef(onDiscoveryFound);
+  const onFeedbackToastRef = useRef(onFeedbackToast);
   const onSelectTargetRef = useRef(onSelectTarget);
   const bellSwingVelRef = useRef(0);
   const lastBellCountRef = useRef(bellRingCounter);
@@ -403,6 +406,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
   playerActionPulseRef.current = playerActionPulse;
   onHudSyncRef.current = onHudSync;
   onDiscoveryFoundRef.current = onDiscoveryFound;
+  onFeedbackToastRef.current = onFeedbackToast;
   onSelectTargetRef.current = onSelectTarget;
 
   useEffect(() => {
@@ -563,18 +567,19 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     // camera layer (title orbit, dialogue zoom/drop, corner-lift). The CSS
     // layer already honors it for HUD animations — this closes the gap.
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    cameraController.setReducedMotion(reducedMotionQuery.matches);
-    reducedMotionQuery.addEventListener('change', (e) => {
+    let feedbackReducedMotion = reducedMotionQuery.matches;
+    cameraController.setReducedMotion(feedbackReducedMotion);
+    const handleReducedMotionChange = (e: MediaQueryListEvent) => {
+      feedbackReducedMotion = e.matches;
       cameraController.setReducedMotion(e.matches);
-    });
+    };
+    reducedMotionQuery.addEventListener('change', handleReducedMotionChange);
     const cameraSnapshot = createCameraSnapshot();
     // Selective building/vegetation fade. Probes are
     // interval-scheduled by the controller; fades run on per-shell clones.
     const occlusion = createOcclusionRegistry();
 
     // Game Feel Feedback System: wire channels to existing audio/particle/camera infrastructure.
-    let feedbackReducedMotion = reducedMotionQuery.matches;
-    reducedMotionQuery.addEventListener('change', (e) => { feedbackReducedMotion = e.matches; });
     const feedbackChannels: FeedbackChannels = {
       playAudio: (type: FeedbackEventType, pitch: number) => {
         switch (type) {
@@ -619,7 +624,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         cameraController.addYawDelta(nudge);
       },
       showToast: (message: string) => {
-        onDiscoveryFoundRef.current?.(message);
+        onFeedbackToastRef.current?.(message);
       },
       get reducedMotion() { return feedbackReducedMotion; },
     };
@@ -2834,13 +2839,16 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       // burst + HUD toast via onDiscoveryFound.
       for (let dIdx = 0; dIdx < EXPLORATION_DISCOVERIES.length; dIdx++) {
         const discovery = EXPLORATION_DISCOVERIES[dIdx];
-        if (seenDiscoveries.has(discovery.id)) continue;
-        if (world.sideFlags?.[discovery.sideFlag]) {
-          seenDiscoveries.add(discovery.id);
-          cozyAudio.playMemoryChime();
-          spawnChimeBurst(world.playerPos.x, 1.4, world.playerPos.z);
-          onDiscoveryFoundRef.current?.(discovery.name);
+        const flagSet = Boolean(world.sideFlags?.[discovery.sideFlag]);
+        if (!flagSet) {
+          seenDiscoveries.delete(discovery.id);
+          continue;
         }
+        if (seenDiscoveries.has(discovery.id)) continue;
+        seenDiscoveries.add(discovery.id);
+        cozyAudio.playMemoryChime();
+        spawnChimeBurst(world.playerPos.x, 1.4, world.playerPos.z);
+        onDiscoveryFoundRef.current?.(discovery.name);
       }
 
       // Update triggered player gesture pulses (wave / interact / talk)
@@ -3336,6 +3344,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       delete window.__LS_DRIFT_PROBE__;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
+      setFeedbackChannels(null);
+      reducedMotionQuery.removeEventListener('change', handleReducedMotionChange);
       resizeObs.disconnect();
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);

@@ -153,3 +153,39 @@ test('App-shell: critical component modules exist and export their components', 
     );
   }
 });
+
+test('App-shell: HUD renders a single toast surface and respects GardenPanel modal guards', () => {
+  const appSrc = readApp();
+  const toastMatches = appSrc.match(/data-testid="hud-toast"/g) ?? [];
+  assert.equal(toastMatches.length, 1, 'App.tsx must render exactly one hud-toast container');
+  assert.equal(
+    (appSrc.match(/\{toastText\}/g) ?? []).length,
+    1,
+    'toastText must render in a single toast node (never duplicated across center and top HUD)',
+  );
+  assert.ok(
+    /if\s*\(gardenPanelGardenId\)\s*\{\s*setGardenPanelGardenId\(null\);\s*return;\s*\}/.test(appSrc),
+    'Escape/KeyP handler must close gardenPanelGardenId before pausing',
+  );
+  assert.ok(
+    !/backdrop-blur/.test(appSrc),
+    'App.tsx must not use backdrop-blur over the WebGL canvas',
+  );
+});
+
+test('App-shell: GardenPanel avoids backdrop-blur, undefined tokens, and unplantable null-state dead-ends', () => {
+  const gardenSrc = readFileSync(join(PROJECT_ROOT, 'src', 'components', 'GardenPanel.tsx'), 'utf8');
+  assert.ok(
+    !/backdrop-blur/.test(gardenSrc),
+    'GardenPanel.tsx must not use backdrop-blur over WebGL',
+  );
+  assert.ok(
+    !/amber-honey/.test(gardenSrc),
+    'GardenPanel.tsx must use declared @theme tokens (honey / honey-ink), not undefined amber-honey',
+  );
+  assert.ok(
+    /createInitialGardenState/.test(gardenSrc),
+    'GardenPanel.tsx must fall back to createInitialGardenState so unplanted beds show planting controls',
+  );
+});
+

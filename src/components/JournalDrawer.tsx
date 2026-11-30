@@ -876,12 +876,17 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 <p className="font-display text-base font-semibold text-sage mb-2.5">
                   {journal.dailyPractices.keeperTitle}
                 </p>
-                <ul className="text-sm text-[#3D3128] space-y-1.5">
+                <ul className="text-sm text-[#3D3128] space-y-2">
                   {journal.dailyPractices.practices.map((practice) => (
-                    <li key={practice.id}>
-                      {practice.label} —{' '}
-                      <strong className="font-mono-nums">{practice.count}</strong> —{' '}
-                      {practice.tierLabel}
+                    <li key={practice.id} className="space-y-0.5">
+                      <span className="block">
+                        {practice.label} —{' '}
+                        <strong className="font-mono-nums">{practice.count}</strong> —{' '}
+                        {practice.tierLabel}
+                      </span>
+                      <span className="block text-xs text-umber leading-snug">
+                        {practice.tierNote}
+                      </span>
                     </li>
                   ))}
                 </ul>

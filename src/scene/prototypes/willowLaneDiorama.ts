@@ -5,6 +5,7 @@ import { CharacterRig, EyeGazeBinding } from '../models';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import { buildWinterKnitCollar, shadeHex } from '../builders/characters';
 import { addStaticContactShadow } from '../contactShadows';
+import { makeOrganicFoliageLobe } from '../builders/vegetation';
 
 export interface WillowCottageRig {
   group: THREE.Group;
@@ -95,23 +96,54 @@ function makeFlowerTuft(
   const petalMat = palette.standard(petalHex, 0.62, 0.02);
   const centerMat = palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.55, 0.04);
 
-  const leafA = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11 * scale, 0), leafMat);
-  leafA.scale.set(1.25, 0.65, 1.15);
-  leafA.position.set(0, 0.05 * scale, 0);
-  g.add(leafA);
+  const leafGeos: THREE.BufferGeometry[] = [];
+  const petalGeos: THREE.BufferGeometry[] = [];
+  const centerGeos: THREE.BufferGeometry[] = [];
+
+  for (let l = 0; l < 4; l++) {
+    const la = (l / 4) * Math.PI * 2 + 0.3;
+    const leaf = new THREE.ConeGeometry(0.045 * scale, 0.14 * scale, 5);
+    leaf.scale(1.05, 1.0, 0.28);
+    leaf.rotateX(1.0);
+    leaf.rotateY(la);
+    leaf.translate(Math.sin(la) * 0.05 * scale, 0.04 * scale, Math.cos(la) * 0.05 * scale);
+    leafGeos.push(leaf);
+  }
 
   const budCount = 3;
   for (let i = 0; i < budCount; i++) {
     const a = (i / budCount) * Math.PI * 2 + 0.4;
-    const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.065 * scale, 0), petalMat);
-    head.scale.set(1.1, 0.72, 1.1);
-    head.position.set(Math.cos(a) * 0.075 * scale, (0.12 + (i % 2) * 0.03) * scale, Math.sin(a) * 0.075 * scale);
-    g.add(head);
+    const bx = Math.cos(a) * 0.072 * scale;
+    const by = (0.125 + (i % 2) * 0.032) * scale;
+    const bz = Math.sin(a) * 0.072 * scale;
+
+    const stem = new THREE.CylinderGeometry(0.008 * scale, 0.011 * scale, by - 0.02 * scale, 4);
+    stem.translate(bx * 0.72, (by + 0.02 * scale) * 0.5, bz * 0.72);
+    leafGeos.push(stem);
+
+    for (let p = 0; p < 5; p++) {
+      const pa = (p / 5) * Math.PI * 2 + i * 0.5;
+      const petal = new THREE.SphereGeometry(0.024 * scale, 5, 4);
+      petal.scale(1.0, 0.38, 1.32);
+      petal.rotateX(-0.34);
+      petal.rotateY(pa);
+      petal.translate(bx + Math.sin(pa) * 0.024 * scale, by, bz + Math.cos(pa) * 0.024 * scale);
+      petalGeos.push(petal);
+    }
+
+    const eye = new THREE.SphereGeometry(0.016 * scale, 5, 4);
+    eye.scale(1, 0.72, 1);
+    eye.translate(bx, by + 0.009 * scale, bz);
+    centerGeos.push(eye);
   }
 
-  const center = new THREE.Mesh(new THREE.SphereGeometry(0.032 * scale, 6, 6), centerMat);
-  center.position.set(0, 0.14 * scale, 0);
-  g.add(center);
+  const leafMesh = new THREE.Mesh(mergeGeometries(leafGeos, false)!, leafMat);
+  const petalMesh = new THREE.Mesh(mergeGeometries(petalGeos, false)!, petalMat);
+  const centerMesh = new THREE.Mesh(mergeGeometries(centerGeos, false)!, centerMat);
+  for (const geo of leafGeos) geo.dispose();
+  for (const geo of petalGeos) geo.dispose();
+  for (const geo of centerGeos) geo.dispose();
+  g.add(leafMesh, petalMesh, centerMesh);
 
   return g;
 }
@@ -120,17 +152,32 @@ function makeCloverPatch(palette: MaterialPalette, radius = 0.24, count = 4): TH
   const g = new THREE.Group();
   const matA = palette.standard(STORYBOOK_PALETTE.moss, 0.88, 0.0);
   const matB = palette.standard(STORYBOOK_PALETTE.foliageSun, 0.86, 0.0);
+  const geosA: THREE.BufferGeometry[] = [];
+  const geosB: THREE.BufferGeometry[] = [];
+
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2 + 0.35;
     const r = (i % 2 === 0 ? 0.45 : 0.78) * radius;
-    const lobe = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.085 + (i % 2) * 0.025, 0),
-      i % 2 === 0 ? matA : matB,
-    );
-    lobe.scale.set(1.25, 0.55, 1.15);
-    lobe.position.set(Math.cos(angle) * r, 0.035, Math.sin(angle) * r);
-    lobe.rotation.y = angle;
-    g.add(lobe);
+    const cx = Math.cos(angle) * r;
+    const cz = Math.sin(angle) * r;
+    const target = i % 2 === 0 ? geosA : geosB;
+    for (let k = 0; k < 3; k++) {
+      const ka = angle + (k / 3) * Math.PI * 2;
+      const leaflet = new THREE.CylinderGeometry(0.036, 0.026, 0.018, 5);
+      leaflet.scale(1.05, 1.0, 1.2);
+      leaflet.rotateZ(0.14);
+      leaflet.rotateY(ka);
+      leaflet.translate(cx + Math.cos(ka) * 0.03, 0.03, cz + Math.sin(ka) * 0.03);
+      target.push(leaflet);
+    }
+  }
+  if (geosA.length > 0) {
+    g.add(new THREE.Mesh(mergeGeometries(geosA, false)!, matA));
+    for (const geo of geosA) geo.dispose();
+  }
+  if (geosB.length > 0) {
+    g.add(new THREE.Mesh(mergeGeometries(geosB, false)!, matB));
+    for (const geo of geosB) geo.dispose();
   }
   return g;
 }
@@ -606,18 +653,20 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
   group.add(potsAutumn);
   const potsWinter = new THREE.Group();
   {
-    const evergreen = new THREE.Mesh(
-      new THREE.SphereGeometry(0.13, 7, 6),
-      palette.standard(STORYBOOK_PALETTE.foliageMid, 0.86, 0.0),
-    );
-    evergreen.scale.set(0.75, 1.15, 0.75);
-    evergreen.position.set(potSeasonLoc[0], potSeasonLoc[1] + 0.1, potSeasonLoc[2]);
+    const evergreenMat = palette.standard(STORYBOOK_PALETTE.foliageMid, 0.86, 0.0);
+    const tierGeos: THREE.BufferGeometry[] = [];
+    const tierA = new THREE.ConeGeometry(0.115, 0.16, 7);
+    tierA.translate(potSeasonLoc[0], potSeasonLoc[1] + 0.08, potSeasonLoc[2]);
+    const tierB = new THREE.ConeGeometry(0.085, 0.14, 7);
+    tierB.translate(potSeasonLoc[0], potSeasonLoc[1] + 0.17, potSeasonLoc[2]);
+    tierGeos.push(tierA, tierB);
+    const evergreen = new THREE.Mesh(mergeGeometries(tierGeos, false)!, evergreenMat);
+    for (const g of tierGeos) g.dispose();
     const snowCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.085, 7, 5),
+      new THREE.ConeGeometry(0.072, 0.06, 7),
       palette.standard('#EDF4F8', 0.92, 0.0),
     );
-    snowCap.scale.set(0.85, 0.45, 0.85);
-    snowCap.position.set(potSeasonLoc[0], potSeasonLoc[1] + 0.21, potSeasonLoc[2]);
+    snowCap.position.set(potSeasonLoc[0], potSeasonLoc[1] + 0.22, potSeasonLoc[2]);
     potsWinter.add(evergreen, snowCap);
   }
   potsWinter.visible = false;
@@ -732,11 +781,11 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
 
     if (withFlowerBox) {
       const box = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.24, 0.34), potMat);
-      box.position.set(0, -0.7, 0.18);
+      box.position.set(0, -0.7, 0.22);
       wg.add(box);
 
       const blooms = new THREE.Group();
-      blooms.position.set(0, -0.56, 0.2);
+      blooms.position.set(0, -0.58, 0.26);
       const colors = [
         STORYBOOK_PALETTE.petalRose,
         STORYBOOK_PALETTE.petalMarigold,
@@ -754,19 +803,22 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
       // R5 Pass 18: seasonal box overlays — tucked at the box ends so they
       // never hide the planter blooms that carry plantersBloomed progress.
       const autumnOverlay = new THREE.Group();
+      const autumnMat = palette.standard('#C9793C', 0.85, 0.0);
+      const autumnGeos: THREE.BufferGeometry[] = [];
       for (const [ax, tilt] of [
         [-0.44, 0.3],
         [0.44, -0.3],
       ] as const) {
-        const sprig = new THREE.Mesh(
-          new THREE.SphereGeometry(0.075, 6, 5),
-          palette.standard('#C9793C', 0.85, 0.0),
-        );
-        sprig.scale.set(0.55, 0.9, 0.5);
-        sprig.position.set(ax, -0.62, 0.2);
-        sprig.rotation.z = tilt;
-        autumnOverlay.add(sprig);
+        for (let k = -1; k <= 1; k++) {
+          const leaf = new THREE.ConeGeometry(0.032, 0.095, 4);
+          leaf.scale(1.0, 1.0, 0.28);
+          leaf.rotateZ(tilt + k * 0.38);
+          leaf.translate(ax + k * 0.028, -0.61 + (k === 0 ? 0.02 : 0), 0.2);
+          autumnGeos.push(leaf);
+        }
       }
+      autumnOverlay.add(new THREE.Mesh(mergeGeometries(autumnGeos, false)!, autumnMat));
+      for (const g of autumnGeos) g.dispose();
       wg.add(autumnOverlay);
       boxAutumnOverlays.push(autumnOverlay);
 
@@ -777,15 +829,17 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
       );
       snowRidge.position.set(0, -0.55, 0.18);
       winterOverlay.add(snowRidge);
+      const evergreenBoxMat = palette.standard(STORYBOOK_PALETTE.foliageMid, 0.86, 0.0);
+      const winterSprigGeos: THREE.BufferGeometry[] = [];
       for (const ex of [-0.44, 0.44]) {
-        const evergreen = new THREE.Mesh(
-          new THREE.SphereGeometry(0.08, 6, 5),
-          palette.standard(STORYBOOK_PALETTE.foliageMid, 0.86, 0.0),
-        );
-        evergreen.scale.set(0.5, 1.0, 0.5);
-        evergreen.position.set(ex, -0.6, 0.2);
-        winterOverlay.add(evergreen);
+        const lower = new THREE.ConeGeometry(0.058, 0.1, 6);
+        lower.translate(ex, -0.61, 0.2);
+        const upper = new THREE.ConeGeometry(0.042, 0.085, 6);
+        upper.translate(ex, -0.55, 0.2);
+        winterSprigGeos.push(lower, upper);
       }
+      winterOverlay.add(new THREE.Mesh(mergeGeometries(winterSprigGeos, false)!, evergreenBoxMat));
+      for (const g of winterSprigGeos) g.dispose();
       wg.add(winterOverlay);
       boxWinterOverlays.push(winterOverlay);
     }
@@ -976,48 +1030,69 @@ function buildSculptedTree(
   variant: 'willow_birch' | 'apple_blossom' | 'sage_birch',
 ): THREE.Group {
   const tree = new THREE.Group();
-  addStaticContactShadow(tree, shadowTex, 3.2, 3.2, 0.46, 0.02);
+  addStaticContactShadow(tree, shadowTex, 3.3, 3.3, 0.46, 0.02);
 
   const barkMat =
     variant === 'willow_birch' || variant === 'sage_birch'
       ? palette.standard(STORYBOOK_PALETTE.birchBark, 0.88, 0.01)
       : palette.standard(STORYBOOK_PALETTE.oakBark, 0.9, 0.01);
 
-  // Root flare + tapered trunk + branch fork
-  const rootFlare = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 0.42, 7), barkMat);
-  rootFlare.position.y = 0.21;
-  rootFlare.castShadow = true;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, 1.75, 8), barkMat);
-  trunk.position.y = 1.08;
-  trunk.rotation.z = variant === 'willow_birch' ? 0.06 : -0.04;
-  trunk.castShadow = true;
-  tree.add(rootFlare, trunk);
+  // Root flare + 4 sculpted buttress spurs + tapered trunk + 3 natural upper forks (merged to 1 bark mesh)
+  const barkGeos: THREE.BufferGeometry[] = [];
+  const rootFlare = new THREE.CylinderGeometry(0.21, 0.34, 0.42, 8);
+  rootFlare.translate(0, 0.21, 0);
+  barkGeos.push(rootFlare);
 
-  const branchA = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.95, 6), barkMat);
-  branchA.position.set(-0.28, 1.85, 0.14);
-  branchA.rotation.z = 0.55;
-  branchA.rotation.x = 0.2;
-  branchA.castShadow = true;
-
-  const branchB = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.88, 6), barkMat);
-  branchB.position.set(0.32, 1.92, -0.16);
-  branchB.rotation.z = -0.52;
-  branchB.rotation.x = -0.22;
-  branchB.castShadow = true;
-  tree.add(branchA, branchB);
-
-  // Birch bark dark horizontal flecks
-  if (variant !== 'apple_blossom') {
-    const fleckMat = palette.standard('#4E443B', 0.88, 0.0);
-    for (let i = 0; i < 3; i++) {
-      const fleck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.32), fleckMat);
-      fleck.position.set(0, 0.65 + i * 0.38, 0);
-      fleck.rotation.y = i * 1.1;
-      tree.add(fleck);
-    }
+  for (let r = 0; r < 4; r++) {
+    const ra = (r / 4) * Math.PI * 2 + 0.35;
+    const spur = new THREE.ConeGeometry(0.11, 0.38, 5);
+    spur.scale(0.95, 1.0, 1.35);
+    spur.rotateX(0.62);
+    spur.rotateY(ra);
+    spur.translate(Math.sin(ra) * 0.2, 0.14, Math.cos(ra) * 0.2);
+    barkGeos.push(spur);
   }
 
-  // Multi-lobe organic foliage canopy (5-6 sculpted cushions, never 1 raw polyhedron)
+  const trunkTilt = variant === 'willow_birch' ? 0.06 : -0.04;
+  const trunk = new THREE.CylinderGeometry(0.14, 0.23, 1.75, 8);
+  trunk.rotateZ(trunkTilt);
+  trunk.translate(0, 1.08, 0);
+  barkGeos.push(trunk);
+
+  const branchSpecs: Array<{ pos: [number, number, number]; rz: number; rx: number; len: number; rTop: number; rBot: number }> = [
+    { pos: [-0.32, 1.88, 0.14], rz: 0.58, rx: 0.22, len: 1.02, rTop: 0.068, rBot: 0.125 },
+    { pos: [0.34, 1.94, -0.16], rz: -0.54, rx: -0.22, len: 0.94, rTop: 0.064, rBot: 0.115 },
+    { pos: [0.04, 2.02, 0.28], rz: -0.16, rx: 0.48, len: 0.78, rTop: 0.055, rBot: 0.095 },
+  ];
+  for (const b of branchSpecs) {
+    const branch = new THREE.CylinderGeometry(b.rTop, b.rBot, b.len, 6);
+    branch.rotateZ(b.rz);
+    branch.rotateX(b.rx);
+    branch.translate(...b.pos);
+    barkGeos.push(branch);
+  }
+  const barkMesh = new THREE.Mesh(mergeGeometries(barkGeos, false)!, barkMat);
+  for (const g of barkGeos) g.dispose();
+  barkMesh.castShadow = true;
+  barkMesh.receiveShadow = true;
+  tree.add(barkMesh);
+
+  // Curved birch bark lenticel collars (replacing floating rectangular boxes)
+  if (variant !== 'apple_blossom') {
+    const fleckMat = palette.standard('#4E443B', 0.88, 0.0);
+    const fleckGeos: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 4; i++) {
+      const collar = new THREE.TorusGeometry(0.185 - i * 0.012, 0.014, 4, 10, Math.PI * 0.65);
+      collar.rotateX(Math.PI / 2);
+      collar.rotateY(i * 1.45);
+      collar.translate(-Math.sin(trunkTilt) * (0.45 + i * 0.34), 0.62 + i * 0.35, 0);
+      fleckGeos.push(collar);
+    }
+    tree.add(new THREE.Mesh(mergeGeometries(fleckGeos, false)!, fleckMat));
+    for (const g of fleckGeos) g.dispose();
+  }
+
+  // Sculpted 9-lobe multi-scale organic foliage canopy merged into 3 tone meshes
   const foliageA = palette.standard(STORYBOOK_PALETTE.foliageDeep, 0.86, 0.0);
   const foliageB = palette.standard(
     variant === 'willow_birch' ? STORYBOOK_PALETTE.foliageSage : STORYBOOK_PALETTE.foliageMid,
@@ -1026,46 +1101,109 @@ function buildSculptedTree(
   );
   const foliageC = palette.standard(STORYBOOK_PALETTE.foliageSun, 0.82, 0.0);
 
-  const lobes: Array<{ pos: [number, number, number]; scale: [number, number, number]; r: number; mat: THREE.MeshStandardMaterial }> = [
-    { pos: [0, 2.66, 0], scale: [1.22, 0.94, 1.15], r: 0.96, mat: foliageB },
-    { pos: [-0.6, 2.34, 0.34], scale: [1.08, 0.86, 1.04], r: 0.76, mat: foliageA },
-    { pos: [0.62, 2.42, -0.28], scale: [1.06, 0.88, 1.06], r: 0.74, mat: foliageB },
-    { pos: [0.16, 3.12, 0.14], scale: [1.1, 0.88, 1.02], r: 0.72, mat: foliageC },
-    { pos: [-0.22, 2.42, -0.54], scale: [0.98, 0.84, 0.98], r: 0.7, mat: foliageA },
+  const lobeGeosA: THREE.BufferGeometry[] = [];
+  const lobeGeosB: THREE.BufferGeometry[] = [];
+  const lobeGeosC: THREE.BufferGeometry[] = [];
+
+  const lobes: Array<{ pos: [number, number, number]; scale: [number, number, number]; r: number; tier: 'A' | 'B' | 'C'; seed: number }> = [
+    { pos: [0, 2.66, 0], scale: [1.24, 0.9, 1.16], r: 0.9, tier: 'B', seed: 1.1 },
+    { pos: [-0.64, 2.34, 0.34], scale: [1.08, 0.82, 1.04], r: 0.72, tier: 'A', seed: 2.2 },
+    { pos: [0.64, 2.42, -0.28], scale: [1.06, 0.84, 1.04], r: 0.7, tier: 'B', seed: 3.3 },
+    { pos: [-0.22, 2.42, -0.56], scale: [1.0, 0.8, 0.98], r: 0.66, tier: 'A', seed: 4.4 },
+    { pos: [0.36, 2.38, 0.56], scale: [0.98, 0.8, 0.96], r: 0.64, tier: 'A', seed: 5.5 },
+    { pos: [0.16, 3.14, 0.14], scale: [1.1, 0.84, 1.02], r: 0.68, tier: 'C', seed: 6.6 },
+    { pos: [-0.42, 2.94, 0.22], scale: [0.95, 0.8, 0.92], r: 0.54, tier: 'C', seed: 7.7 },
+    { pos: [0.48, 2.92, -0.18], scale: [0.92, 0.8, 0.92], r: 0.52, tier: 'B', seed: 8.8 },
+    { pos: [0.02, 3.42, -0.04], scale: [0.98, 0.76, 0.94], r: 0.46, tier: 'C', seed: 9.9 },
+    // Scalloped outer leaf-cluster shoulder tufts
+    { pos: [-0.94, 2.52, -0.06], scale: [1.02, 0.74, 0.98], r: 0.42, tier: 'B', seed: 10.7 },
+    { pos: [0.92, 2.6, 0.18], scale: [1.02, 0.74, 0.98], r: 0.4, tier: 'C', seed: 11.4 },
+    { pos: [-0.14, 2.58, 0.9], scale: [1.02, 0.74, 0.98], r: 0.4, tier: 'C', seed: 12.1 },
+    { pos: [0.12, 2.62, -0.88], scale: [1.0, 0.74, 0.98], r: 0.4, tier: 'B', seed: 12.9 },
   ];
   for (const l of lobes) {
-    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(l.r, 1), l.mat);
-    puff.position.set(...l.pos);
-    puff.scale.set(...l.scale);
-    puff.castShadow = true;
-    puff.receiveShadow = true;
-    tree.add(puff);
+    const puff = makeOrganicFoliageLobe(l.r, 1, l.seed, 0.16);
+    puff.scale(...l.scale);
+    puff.translate(...l.pos);
+    if (l.tier === 'A') lobeGeosA.push(puff);
+    else if (l.tier === 'B') lobeGeosB.push(puff);
+    else lobeGeosC.push(puff);
+  }
+  for (const [geos, mat] of [
+    [lobeGeosA, foliageA],
+    [lobeGeosB, foliageB],
+    [lobeGeosC, foliageC],
+  ] as const) {
+    if (geos.length === 0) continue;
+    const mesh = new THREE.Mesh(mergeGeometries(geos, false)!, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    tree.add(mesh);
+    for (const g of geos) g.dispose();
   }
 
   if (variant === 'willow_birch') {
-    // Hanging willow leaf garlands
+    // Graceful cascading multi-segment weeping willow frond ribbons (merged to 1 mesh)
     const vineMat = palette.standard(STORYBOOK_PALETTE.foliageSage, 0.86, 0.0);
-    for (let v = 0; v < 5; v++) {
-      const a = (v / 5) * Math.PI * 2 + 0.4;
-      const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.02, 0.85, 5), vineMat);
-      vine.position.set(Math.cos(a) * 0.92, 1.98, Math.sin(a) * 0.92);
-      tree.add(vine);
+    const frondGeos: THREE.BufferGeometry[] = [];
+    for (let v = 0; v < 9; v++) {
+      const a = (v / 9) * Math.PI * 2 + 0.25;
+      const rOut = 0.92 + (v % 2) * 0.16;
+      const topY = 2.52 + (v % 3) * 0.12;
+      const segCount = 3;
+      for (let s = 0; s < segCount; s++) {
+        const segLen = 0.34 - s * 0.04;
+        const tMid = (s + 0.5) / segCount;
+        const seg = new THREE.ConeGeometry(0.058 - s * 0.015, segLen, 4);
+        seg.rotateX(Math.PI);
+        seg.scale(1.15, 1.0, 0.55);
+        seg.rotateZ(0.08 * (1 - tMid));
+        seg.rotateY(a);
+        const rHere = rOut + Math.sin(tMid * Math.PI * 0.5) * 0.12;
+        const yHere = topY - s * 0.3 - 0.16;
+        seg.translate(Math.cos(a) * rHere, yHere, Math.sin(a) * rHere);
+        frondGeos.push(seg);
+      }
     }
+    const frondMesh = new THREE.Mesh(mergeGeometries(frondGeos, false)!, vineMat);
+    frondMesh.castShadow = true;
+    for (const g of frondGeos) g.dispose();
+    tree.add(frondMesh);
   } else if (variant === 'apple_blossom') {
-    // Tiny coral-cream blossoms nestled around foliage crown
+    // Delicate 5-petal apple blossom clusters + golden stamen centers nestled across crown
     const blossomMat = palette.standard(STORYBOOK_PALETTE.petalRose, 0.58, 0.02);
+    const eyeMat = palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.55, 0.03);
+    const petalGeos: THREE.BufferGeometry[] = [];
+    const eyeGeos: THREE.BufferGeometry[] = [];
     const blossomPositions: Array<[number, number, number]> = [
-      [0.45, 2.68, 0.65],
-      [-0.55, 2.52, 0.72],
-      [0.72, 2.38, 0.25],
-      [-0.12, 3.22, 0.62],
-      [0.25, 2.95, -0.45],
+      [0.48, 2.68, 0.72],
+      [-0.58, 2.52, 0.76],
+      [0.76, 2.38, 0.28],
+      [-0.12, 3.28, 0.58],
+      [0.28, 2.98, -0.52],
+      [-0.64, 2.86, -0.22],
+      [0.54, 3.06, 0.42],
+      [-0.24, 2.36, 0.84],
     ];
-    for (const [bx, by, bz] of blossomPositions) {
-      const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.095, 0), blossomMat);
-      fl.position.set(bx, by, bz);
-      tree.add(fl);
+    for (let i = 0; i < blossomPositions.length; i++) {
+      const [bx, by, bz] = blossomPositions[i];
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2 + i * 0.6;
+        const petal = new THREE.SphereGeometry(0.044, 5, 4);
+        petal.scale(1.0, 0.42, 1.25);
+        petal.rotateX(-0.3);
+        petal.rotateY(pa);
+        petal.translate(bx + Math.sin(pa) * 0.044, by, bz + Math.cos(pa) * 0.044);
+        petalGeos.push(petal);
+      }
+      const eye = new THREE.SphereGeometry(0.026, 5, 4);
+      eye.translate(bx, by + 0.012, bz);
+      eyeGeos.push(eye);
     }
+    tree.add(new THREE.Mesh(mergeGeometries(petalGeos, false)!, blossomMat));
+    tree.add(new THREE.Mesh(mergeGeometries(eyeGeos, false)!, eyeMat));
+    for (const g of petalGeos) g.dispose();
+    for (const g of eyeGeos) g.dispose();
   }
 
   return tree;
@@ -1188,7 +1326,7 @@ export function buildWillowLaneCourtyardProps(ctx: WillowPrototypeContext): Will
   treeNW.rotation.y = 1.9;
   group.add(treeNW);
 
-  // D. LAYERED GARDEN SHRUBS & WILDFLOWER CLUSTERS (framing cottage corners & fence)
+  // D. LAYERED FLOWERING GARDEN SHRUBS (merged multi-lobe bushes + cream blossoms)
   const shrubSpots: Array<{ x: number; z: number; scale: number; warm: boolean }> = [
     { x: -18.35, z: 12.6, scale: 1.0, warm: false },
     { x: -18.4, z: 7.4, scale: 0.92, warm: true },
@@ -1196,23 +1334,56 @@ export function buildWillowLaneCourtyardProps(ctx: WillowPrototypeContext): Will
     { x: -16.8, z: 13.6, scale: 0.9, warm: true },
     { x: -14.8, z: 6.45, scale: 0.84, warm: false },
   ];
+  const shrubBloomMat = palette.standard(STORYBOOK_PALETTE.petalCream, 0.62, 0.02);
   for (const sh of shrubSpots) {
     const sg = new THREE.Group();
     sg.position.set(sh.x, 0, sh.z);
-    addStaticContactShadow(sg, shadowTex, 1.3 * sh.scale, 1.3 * sh.scale, 0.36, 0.018);
-    const mainMound = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.42 * sh.scale, 1),
-      sh.warm ? hedgeSunMat : hedgeMat,
-    );
-    mainMound.scale.set(1.2, 0.82, 1.15);
-    mainMound.position.y = 0.26 * sh.scale;
-    mainMound.castShadow = true;
-    const sideMound = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.28 * sh.scale, 1),
-      sh.warm ? hedgeMat : hedgeSunMat,
-    );
-    sideMound.position.set(0.26 * sh.scale, 0.2 * sh.scale, 0.16 * sh.scale);
-    sg.add(mainMound, sideMound);
+    addStaticContactShadow(sg, shadowTex, 1.35 * sh.scale, 1.35 * sh.scale, 0.36, 0.018);
+
+    const deepGeos: THREE.BufferGeometry[] = [];
+    const sunGeos: THREE.BufferGeometry[] = [];
+    const bloomGeos: THREE.BufferGeometry[] = [];
+    const subLobes: Array<[number, number, number, number, boolean]> = [
+      [0, 0.25, 0, 0.4, sh.warm],
+      [-0.22, 0.19, 0.14, 0.28, !sh.warm],
+      [0.24, 0.21, -0.1, 0.27, sh.warm],
+      [0.06, 0.34, 0.04, 0.24, true],
+    ];
+    for (const [lx, ly, lz, lr, isSun] of subLobes) {
+      const m = new THREE.IcosahedronGeometry(lr * sh.scale, 1);
+      m.scale(1.16, 0.8, 1.12);
+      m.translate(lx * sh.scale, ly * sh.scale, lz * sh.scale);
+      if (isSun) sunGeos.push(m);
+      else deepGeos.push(m);
+    }
+    for (let b = 0; b < 3; b++) {
+      const ba = (b / 3) * Math.PI * 2 + sh.x;
+      const fl = new THREE.SphereGeometry(0.048 * sh.scale, 5, 4);
+      fl.scale(1.0, 0.65, 1.0);
+      fl.translate(
+        Math.cos(ba) * 0.22 * sh.scale,
+        (0.35 + (b % 2) * 0.05) * sh.scale,
+        Math.sin(ba) * 0.22 * sh.scale,
+      );
+      bloomGeos.push(fl);
+    }
+
+    if (deepGeos.length > 0) {
+      const dm = new THREE.Mesh(mergeGeometries(deepGeos, false)!, hedgeMat);
+      dm.castShadow = true;
+      dm.receiveShadow = true;
+      sg.add(dm);
+      for (const g of deepGeos) g.dispose();
+    }
+    if (sunGeos.length > 0) {
+      const sm = new THREE.Mesh(mergeGeometries(sunGeos, false)!, hedgeSunMat);
+      sm.castShadow = true;
+      sm.receiveShadow = true;
+      sg.add(sm);
+      for (const g of sunGeos) g.dispose();
+    }
+    sg.add(new THREE.Mesh(mergeGeometries(bloomGeos, false)!, shrubBloomMat));
+    for (const g of bloomGeos) g.dispose();
     group.add(sg);
   }
 

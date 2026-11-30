@@ -437,6 +437,149 @@ test('EP-08: journal Daily Practices card exists for staged worlds and stays qui
   assert.equal(formatTouchedTodayLine([]), 'Nothing tended yet today — the porch is patient.');
 });
 
+// --- EP-09: authored tier notes ride the journal card (quiet tier-up acknowledgment) ------
+
+test('EP-09: journal Daily Practices card carries each tier’s authored note, and the note changes exactly when a tier-up happens', () => {
+  // Fresh world — every one of the 10 rows shows its bottom rung's authored
+  // note (the anti-pressure voice of the card), never an empty string.
+  const freshCard = buildPocketJournalView(freshWorld()).dailyPractices;
+  assert.equal(freshCard.practices.length, EVERYDAY_PRACTICE_ORDER.length);
+  for (const line of freshCard.practices) {
+    assert.ok(
+      line.tierNote.length > 0,
+      `${line.id} must carry a non-empty authored note on the bottom rung`,
+    );
+  }
+  const freshGardening = freshCard.practices.find((p) => p.id === 'gardening');
+  assert.equal(freshGardening!.tierLabel, 'Quiet Soil');
+  // Exact authored prose pin (spec of record — everyday.ts GARDENING_TIERS rung 0).
+  assert.equal(freshGardening!.tierNote, 'The beds rest easy; a seed only asks to be planted.');
+
+  // Staged world — every row still carries prose, and the mid-ladder rows pin
+  // the exact authored note for their current tier.
+  const stagedCard = buildPocketJournalView(stagedWorld()).dailyPractices;
+  for (const line of stagedCard.practices) {
+    assert.ok(
+      line.tierNote.length > 0,
+      `${line.id} must carry a non-empty authored note in the staged world`,
+    );
+  }
+  // gardening count 6 → 'Green Thumb' (EP-08 already pins the label; this pins the note).
+  const stagedGardening = stagedCard.practices.find((p) => p.id === 'gardening');
+  assert.equal(
+    stagedGardening!.tierNote,
+    'The greenhouse shelf has taken on your rhythm — sow, water, harvest, repeat.',
+  );
+  // community count 3 → 'First Helping Hand'.
+  const stagedCommunity = stagedCard.practices.find((p) => p.id === 'community');
+  assert.equal(stagedCommunity!.tierNote, 'One small find tucked into the basket started it all.');
+
+  // The acknowledgment behavior itself: crossing an authored threshold swaps
+  // the reflection prose exactly at the boundary — one below stays behind,
+  // reaching the rung speaks with the new rung's voice. Driven through the
+  // real journal projection path (buildPocketJournalView), not tier math.
+  const below = freshWorld();
+  below.greenhouseState = { ...below.greenhouseState, totalHarvests: 5 };
+  const above = freshWorld();
+  above.greenhouseState = { ...above.greenhouseState, totalHarvests: 6 };
+  const belowLine = buildPocketJournalView(below)
+    .dailyPractices.practices.find((p) => p.id === 'gardening');
+  const aboveLine = buildPocketJournalView(above)
+    .dailyPractices.practices.find((p) => p.id === 'gardening');
+  assert.equal(belowLine!.tierLabel, 'Steady Grower');
+  assert.equal(
+    belowLine!.tierNote,
+    'Mina says the shared pots perk up when your shadow passes.',
+  );
+  assert.equal(aboveLine!.tierLabel, 'Green Thumb');
+  assert.notEqual(aboveLine!.tierNote, belowLine!.tierNote);
+  assert.equal(
+    aboveLine!.tierNote,
+    'The greenhouse shelf has taken on your rhythm — sow, water, harvest, repeat.',
+  );
+
+  // Top rung — the prose still arrives with `nextAt === null` (no forward hint).
+  const maxed = freshWorld();
+  maxed.greenhouseState = { ...maxed.greenhouseState, totalHarvests: 10 };
+  const maxedLine = buildPocketJournalView(maxed)
+    .dailyPractices.practices.find((p) => p.id === 'gardening');
+  assert.equal(maxedLine!.tierLabel, 'Keeper of the Beds');
+  assert.equal(maxedLine!.tierNote, 'The beds bloom on schedule now; the lane calls them yours.');
+  assert.equal(
+    deriveEverydayPracticeProfile(maxed).practices.find((p) => p.id === 'gardening')!.nextAt,
+    null,
+    'top rung must stay forward-silent — no next-threshold hint ever surfaces',
+  );
+
+  // Curly-quote prose (U+2019) pins byte-exactly too — community's top rung.
+  const pillar = freshWorld();
+  pillar.sideFlags = { ...pillar.sideFlags, communityPlayerContributionCount: 12 };
+  const pillarLine = buildPocketJournalView(pillar)
+    .dailyPractices.practices.find((p) => p.id === 'community');
+  assert.equal(pillarLine!.tierLabel, 'Pillar of the Plaza');
+  assert.equal(
+    pillarLine!.tierNote,
+    'The town’s shelves hold a little of everything you gathered.',
+  );
+
+  // Friendship tier regression (the one ladder that can regress: completed
+  // invitations read a 12-capped, oldest-evicting history). The displayed note
+  // quietly follows the derived tier — prose swaps down, nothing latches,
+  // nothing breaks. 10 ties (5 gifts + 5 completed) vs 6 ties after eviction.
+  const tied = freshWorld();
+  tied.neighborGiftsReceived = ['clara', 'mina', 'nora', 'arthur', 'toby'];
+  tied.invitations = {
+    ...tied.invitations,
+    history: [1, 2, 3, 4, 5].map((i) => ({
+      invitationId: `inv_hist_${i}`,
+      hostId: 'nora',
+      activityId: 'tea_reading_circle',
+      day: i,
+      outcome: 'completed' as const,
+    })),
+  };
+  const tiedLine = buildPocketJournalView(tied)
+    .dailyPractices.practices.find((p) => p.id === 'friendship');
+  assert.equal(tiedLine!.tierLabel, 'Heart of the Lane');
+  assert.equal(
+    tiedLine!.tierNote,
+    'The neighborhood has quietly rearranged itself around you.',
+  );
+  const evicted = freshWorld();
+  evicted.neighborGiftsReceived = [...tied.neighborGiftsReceived];
+  evicted.invitations = {
+    ...evicted.invitations,
+    history: [
+      {
+        invitationId: 'inv_hist_1',
+        hostId: 'nora',
+        activityId: 'tea_reading_circle',
+        day: 5,
+        outcome: 'completed' as const,
+      },
+      ...[2, 3, 4, 5, 6, 7, 8].map((i) => ({
+        invitationId: `inv_hist_${i}`,
+        hostId: 'toby' as const,
+        activityId: 'pond_mosaic_evening',
+        day: i,
+        outcome: 'expired' as const,
+      })),
+    ],
+  };
+  const evictedLine = buildPocketJournalView(evicted)
+    .dailyPractices.practices.find((p) => p.id === 'friendship');
+  assert.equal(evictedLine!.tierLabel, 'Fast Friend');
+  assert.equal(
+    evictedLine!.tierNote,
+    'Your name comes up warmly at the tea tables.',
+  );
+
+  // The view build stays pure — the prose projection writes nothing back.
+  const before = JSON.stringify(below);
+  buildPocketJournalView(below);
+  assert.equal(JSON.stringify(below), before, 'journal projection must not mutate the world');
+});
+
 // ── D-1 regression: NPC contributions must NOT inflate player's community practice ──
 
 test('D-1 regression: NPC-only contributions do not inflate player community practice count', () => {

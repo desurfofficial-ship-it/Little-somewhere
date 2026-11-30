@@ -229,31 +229,81 @@ export function buildStorybookGazebo(
   bellPivot.add(rope, ropeKnot);
   group.add(bellPivot);
 
-  // 5. Creeping Ivy Vines & Leaf Clusters (hidden once cleared with Barnaby's ladder)
+  // 5. Creeping Ivy Vines & Sculpted Leaf Clusters (hidden once cleared with Barnaby's ladder)
+  // Merged into 3 draw calls (woody stems + deep/light ivy leaves) instead of 26 ball meshes.
   const ivyGroup = new THREE.Group();
+  const ivyStemMat = palette.standard('#5C4634', 0.88, 0.01);
   const ivyDeepMat = palette.standard('#466D42', 0.85, 0.01);
   const ivyLightMat = palette.standard('#5F8952', 0.82, 0.01);
+  const ivyStemGeos: THREE.BufferGeometry[] = [];
+  const ivyDeepGeos: THREE.BufferGeometry[] = [];
+  const ivyLightGeos: THREE.BufferGeometry[] = [];
+
+  const addIvyLeafCluster = (cx: number, cy: number, cz: number, outwardYaw: number, scale: number) => {
+    for (let k = 0; k < 3; k++) {
+      const leaf = new THREE.ConeGeometry(0.11 * scale, 0.2 * scale, 4);
+      leaf.scale(1.15, 1.0, 0.26);
+      leaf.rotateX(0.95 + (k % 2) * 0.28);
+      leaf.rotateY(outwardYaw + (k - 1) * 0.72);
+      leaf.translate(
+        cx + Math.cos(outwardYaw + (k - 1) * 0.5) * 0.07 * scale,
+        cy + (k - 1) * 0.045 * scale,
+        cz + Math.sin(outwardYaw + (k - 1) * 0.5) * 0.07 * scale,
+      );
+      if (k === 1) ivyLightGeos.push(leaf);
+      else ivyDeepGeos.push(leaf);
+    }
+  };
+
   for (let i = 0; i < 18; i++) {
     const angle = (i / 18) * Math.PI * 2;
-    const tuft = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.28 + (i % 3) * 0.08, 0),
-      i % 2 === 0 ? ivyDeepMat : ivyLightMat,
-    );
-    const r = 2.08 + (i % 2) * 0.14;
-    const y = 3.25 + (i % 4) * 0.42;
-    tuft.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-    tuft.scale.set(1.15, 0.88, 1.1);
-    ivyGroup.add(tuft);
+    const nextAngle = ((i + 1) / 18) * Math.PI * 2;
+    const r = 2.08 + (i % 2) * 0.1;
+    const y = 3.28 + (i % 4) * 0.34;
+    const x1 = Math.cos(angle) * r;
+    const z1 = Math.sin(angle) * r;
+    const x2 = Math.cos(nextAngle) * r;
+    const z2 = Math.sin(nextAngle) * r;
+    const dy = (3.28 + ((i + 1) % 4) * 0.34) - y;
+    const segLen = Math.hypot(x2 - x1, dy, z2 - z1);
+    const stem = new THREE.CylinderGeometry(0.024, 0.028, segLen, 5);
+    const mid = new THREE.Vector3((x1 + x2) * 0.5, y + dy * 0.5, (z1 + z2) * 0.5);
+    const dir = new THREE.Vector3(x2 - x1, dy, z2 - z1).normalize();
+    stem.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+    stem.translate(mid.x, mid.y, mid.z);
+    ivyStemGeos.push(stem);
+
+    addIvyLeafCluster(x1, y, z1, angle + Math.PI * 0.5, 0.95 + (i % 3) * 0.14);
   }
-  // Trailing vine runners hanging down two back columns
+
+  // Trailing vine runners climbing down two back columns
   for (const colIdx of [3, 5]) {
     const ca = colPositions[colIdx].angle;
-    for (let v = 0; v < 4; v++) {
-      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), ivyLightMat);
-      leaf.position.set(Math.cos(ca) * 2.18, 1.75 + v * 0.48, Math.sin(ca) * 2.18);
-      ivyGroup.add(leaf);
+    const vineRun = new THREE.CylinderGeometry(0.022, 0.032, 1.85, 5);
+    vineRun.rotateZ(0.06);
+    vineRun.translate(Math.cos(ca) * 2.16, 2.55, Math.sin(ca) * 2.16);
+    ivyStemGeos.push(vineRun);
+    for (let v = 0; v < 5; v++) {
+      const aOff = ca + Math.sin(v * 1.4) * 0.09;
+      addIvyLeafCluster(
+        Math.cos(aOff) * 2.2,
+        1.72 + v * 0.38,
+        Math.sin(aOff) * 2.2,
+        aOff + Math.PI * 0.5,
+        0.78 + (v % 2) * 0.12,
+      );
     }
   }
+
+  const ivyStemsMesh = new THREE.Mesh(mergeGeometries(ivyStemGeos, false)!, ivyStemMat);
+  const ivyDeepMesh = new THREE.Mesh(mergeGeometries(ivyDeepGeos, false)!, ivyDeepMat);
+  const ivyLightMesh = new THREE.Mesh(mergeGeometries(ivyLightGeos, false)!, ivyLightMat);
+  ivyDeepMesh.castShadow = true;
+  ivyLightMesh.castShadow = true;
+  for (const g of ivyStemGeos) g.dispose();
+  for (const g of ivyDeepGeos) g.dispose();
+  for (const g of ivyLightGeos) g.dispose();
+  ivyGroup.add(ivyStemsMesh, ivyDeepMesh, ivyLightMesh);
   group.add(ivyGroup);
 
   // 6. Nora's Marigold Festival Bunting & Ribbon Ring (toggled on reconciliation)

@@ -217,100 +217,135 @@ export function buildGardenBedRig(
     const plotOrigin = new THREE.Group();
     plotOrigin.position.set(pos.x, 0, pos.z);
 
-    // --- Stage 1 sprout: 2 squashed-sphere cotyledons + thin cylinder stem ---
+    // --- Stage 1 sprout: tapered stem + 2 angled cotyledon leaves + apical bud ---
     const sprout = new THREE.Group();
     const sproutGeos: THREE.BufferGeometry[] = [];
     {
-      const leafL = new THREE.SphereGeometry(0.06, 6, 5);
-      leafL.scale(1.0, 0.5, 0.7);
-      leafL.translate(-0.05, 0.05, 0);
-      sproutGeos.push(leafL);
-      const leafR = new THREE.SphereGeometry(0.06, 6, 5);
-      leafR.scale(1.0, 0.5, 0.7);
-      leafR.translate(0.05, 0.05, 0);
-      sproutGeos.push(leafR);
-      const stem = new THREE.CylinderGeometry(0.012, 0.014, 0.1, 5);
-      stem.translate(0, 0.05, 0);
+      const stem = new THREE.CylinderGeometry(0.009, 0.014, 0.095, 5);
+      stem.translate(0, 0.048, 0);
       sproutGeos.push(stem);
+      for (const side of [-1, 1]) {
+        const cot = new THREE.ConeGeometry(0.032, 0.085, 5);
+        cot.scale(1.0, 1.0, 0.34);
+        cot.rotateZ(-side * 1.08);
+        cot.translate(side * 0.042, 0.088, 0);
+        sproutGeos.push(cot);
+      }
+      const bud = new THREE.SphereGeometry(0.015, 5, 4);
+      bud.scale(0.9, 1.2, 0.9);
+      bud.translate(0, 0.098, 0);
+      sproutGeos.push(bud);
     }
     const sproutMesh = new THREE.Mesh(
       trackGeo(mergeGeometries(sproutGeos, false) ?? sproutGeos[0]),
       sproutMat,
     );
+    for (const g of sproutGeos) g.dispose();
     sproutMesh.castShadow = true;
     sprout.add(sproutMesh);
     sprout.position.y = STAGE_BASE_Y;
     sprout.visible = false;
     plotOrigin.add(sprout);
 
-    // --- Stage 2 leafy: 3-4 squashed-sphere clumps (foliageMid) ---
+    // --- Stage 2 leafy: radiating 6-blade herb rosette + inner heart leaves ---
     const leafy = new THREE.Group();
     const leafyGeos: THREE.BufferGeometry[] = [];
-    const clumpLayout: Array<[number, number, number, number]> = [
-      [-0.06, 0.04, 0.02, 0.85],
-      [0.06, 0.04, -0.03, 0.78],
-      [0.0, 0.04, 0.06, 0.72],
-      [0.02, 0.04, -0.04, 0.66],
-    ];
-    for (const [cx, cy, cz, s] of clumpLayout) {
-      const clump = new THREE.SphereGeometry(0.1, 7, 6);
-      clump.scale(s, s * 0.8, s);
-      clump.translate(cx, cy, cz);
-      leafyGeos.push(clump);
+    for (let l = 0; l < 6; l++) {
+      const ang = (l / 6) * Math.PI * 2 + 0.25;
+      const blade = new THREE.ConeGeometry(0.044, 0.145, 5);
+      blade.scale(1.05, 1.0, 0.3);
+      blade.rotateX(0.95);
+      blade.rotateY(ang);
+      blade.translate(Math.sin(ang) * 0.055, 0.055 + (l % 2) * 0.015, Math.cos(ang) * 0.055);
+      leafyGeos.push(blade);
+    }
+    for (let l = 0; l < 3; l++) {
+      const ang = (l / 3) * Math.PI * 2 + 0.7;
+      const inner = new THREE.ConeGeometry(0.032, 0.11, 5);
+      inner.scale(1.0, 1.0, 0.34);
+      inner.rotateX(0.5);
+      inner.rotateY(ang);
+      inner.translate(Math.sin(ang) * 0.025, 0.092, Math.cos(ang) * 0.025);
+      leafyGeos.push(inner);
     }
     const leafyMesh = new THREE.Mesh(
       trackGeo(mergeGeometries(leafyGeos, false) ?? leafyGeos[0]),
       leafyMat,
     );
+    for (const g of leafyGeos) g.dispose();
     leafyMesh.castShadow = true;
     leafy.add(leafyMesh);
     leafy.position.y = STAGE_BASE_Y;
     leafy.visible = false;
     plotOrigin.add(leafy);
 
-    // --- Stage 3 bloom: squashed base + radial stems with marigold buds ---
-    // ONE merged mesh, ONE material (petalMarigold). Generic — reads as any
-    // current crop (marigold/chamomile/sage/lavender) at diorama distance.
-    // No raw unmodified spheres: base squashed (1, 0.65, 1), buds (1, 0.85, 1).
+    // --- Stage 3 bloom: lush green basal rosette & stems + 5-petal marigold corollas ---
     const bloom = new THREE.Group();
-    const bloomGeos: THREE.BufferGeometry[] = [];
+    const bloomFoliageGeos: THREE.BufferGeometry[] = [];
+    const bloomPetalGeos: THREE.BufferGeometry[] = [];
     {
-      const base = new THREE.SphereGeometry(0.11, 7, 6);
-      base.scale(1, 0.65, 1);
-      base.translate(0, 0.06, 0);
-      bloomGeos.push(base);
+      for (let l = 0; l < 6; l++) {
+        const ang = (l / 6) * Math.PI * 2 + 0.18;
+        const leaf = new THREE.ConeGeometry(0.048, 0.15, 5);
+        leaf.scale(1.05, 1.0, 0.28);
+        leaf.rotateX(1.02);
+        leaf.rotateY(ang);
+        leaf.translate(Math.sin(ang) * 0.068, 0.055, Math.cos(ang) * 0.068);
+        bloomFoliageGeos.push(leaf);
+      }
 
       const BUD_COUNT = 5;
-      const STEM_HEIGHT = 0.14;
-      const STEM_RADIAL = 0.07; // stem base offset from plot centre
-      const TILT = 0.18; // outward tilt (radians); small-angle for clean bud placement
+      const STEM_HEIGHT = 0.15;
+      const STEM_RADIAL = 0.065;
+      const TILT = 0.2;
       for (let b = 0; b < BUD_COUNT; b++) {
         const ang = (b / BUD_COUNT) * Math.PI * 2;
         const sx = Math.cos(ang) * STEM_RADIAL;
         const sz = Math.sin(ang) * STEM_RADIAL;
-        const stem = new THREE.CylinderGeometry(0.012, 0.012, STEM_HEIGHT, 5);
-        // Tilt outward (away from plot centre): rotateZ for X-axis tilt,
-        // rotateX for Z-axis tilt. Order matters; small angles keep it clean.
+        const stemH = STEM_HEIGHT + (b % 2) * 0.025;
+        const stem = new THREE.CylinderGeometry(0.009, 0.013, stemH, 5);
         stem.rotateZ(Math.cos(ang) * TILT);
         stem.rotateX(Math.sin(ang) * -TILT);
-        stem.translate(sx, 0.06 + STEM_HEIGHT / 2, sz);
-        bloomGeos.push(stem);
+        stem.translate(sx, 0.04 + stemH / 2, sz);
+        bloomFoliageGeos.push(stem);
 
-        // Bud at the (small-angle approximated) top of the tilted stem.
-        const bud = new THREE.SphereGeometry(0.05, 6, 5);
-        bud.scale(1, 0.85, 1);
-        const topX = sx + Math.cos(ang) * TILT * STEM_HEIGHT * 0.5;
-        const topZ = sz + Math.sin(ang) * -TILT * STEM_HEIGHT * 0.5;
-        bud.translate(topX, 0.06 + STEM_HEIGHT, topZ);
-        bloomGeos.push(bud);
+        const topX = sx + Math.cos(ang) * TILT * stemH * 0.5;
+        const topZ = sz + Math.sin(ang) * -TILT * stemH * 0.5;
+        const topY = 0.04 + stemH;
+
+        const calyx = new THREE.ConeGeometry(0.024, 0.032, 5);
+        calyx.rotateX(Math.PI);
+        calyx.translate(topX, topY - 0.01, topZ);
+        bloomFoliageGeos.push(calyx);
+
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2 + b * 0.5;
+          const petal = new THREE.SphereGeometry(0.026, 5, 4);
+          petal.scale(1.0, 0.38, 1.35);
+          petal.rotateX(-0.35);
+          petal.rotateY(pa);
+          petal.translate(topX + Math.sin(pa) * 0.024, topY + 0.008, topZ + Math.cos(pa) * 0.024);
+          bloomPetalGeos.push(petal);
+        }
+        const core = new THREE.SphereGeometry(0.018, 5, 4);
+        core.scale(1.0, 0.72, 1.0);
+        core.translate(topX, topY + 0.015, topZ);
+        bloomPetalGeos.push(core);
       }
     }
-    const bloomMesh = new THREE.Mesh(
-      trackGeo(mergeGeometries(bloomGeos, false) ?? bloomGeos[0]),
+    const bloomFoliageMesh = new THREE.Mesh(
+      trackGeo(mergeGeometries(bloomFoliageGeos, false) ?? bloomFoliageGeos[0]),
+      leafyMat,
+    );
+    bloomFoliageMesh.castShadow = true;
+    const bloomPetalMesh = new THREE.Mesh(
+      trackGeo(mergeGeometries(bloomPetalGeos, false) ?? bloomPetalGeos[0]),
       bloomMat,
     );
-    bloomMesh.castShadow = true;
-    bloom.add(bloomMesh);
+    bloomPetalMesh.castShadow = true;
+    for (const g of bloomFoliageGeos) g.dispose();
+    for (const g of bloomPetalGeos) g.dispose();
+    bloom.add(bloomFoliageMesh, bloomPetalMesh);
     bloom.position.y = STAGE_BASE_Y;
     bloom.visible = false;
     plotOrigin.add(bloom);
