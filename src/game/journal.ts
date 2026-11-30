@@ -178,13 +178,16 @@ export interface JournalHomeSummary {
 /**
  * Everyday Gameplay GA-3 — one row of the 'Daily Practices' journal card:
  * a practice's label, its lifetime count (derived from existing persisted
- * counters), and its current cozy tier title.
+ * counters), its current cozy tier title, and that tier's authored reflection
+ * note (GA-D7: the card consumes the derive-only profile; nothing extra is
+ * persisted or computed here).
  */
 export interface JournalPracticeLine {
   id: EverydayPracticeId;
   label: string;
   count: number;
   tierLabel: string;
+  tierNote: string;
 }
 
 /**
@@ -1254,6 +1257,7 @@ export function buildPocketJournalView(
       label: practice.label,
       count: practice.count,
       tierLabel: practice.tierLabel,
+      tierNote: practice.tierNote,
     })),
     touchedToday: practiceProfile.touchedToday,
     touchedTodayLine: formatTouchedTodayLine(practiceProfile.touchedToday),

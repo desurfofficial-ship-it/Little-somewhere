@@ -38,6 +38,8 @@
 | `src/game/journal.ts` | `JournalPracticeCard` + `dailyPractices` field; builder in `buildPocketJournalView` |
 | `src/game/everyday.test.ts` | 8 tests, EP-01…EP-08 |
 
+> **Addendum 2026-11-30 (Practice Tier-Up Moments pass):** the GA-3 journal card now also renders each tier's authored `note` prose (dormant since the original GA-3 landing): `JournalPracticeLine.tierNote` passed through in `buildPocketJournalView`, rendered in the Daily Practices card (`JournalDrawer.tsx`). `src/game/everyday.ts` untouched; test suite for the card is now EP-01…EP-09 (9 tests). See WORKLOG Entry 078.
+
 ### GA-4 Honesty & coherence repairs (foundation/integration)
 | File | Change |
 |---|---|
