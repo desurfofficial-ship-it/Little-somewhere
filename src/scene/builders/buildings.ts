@@ -121,6 +121,8 @@ interface StorybookCottageBaseOpts {
      */
     dormer?: boolean;
   };
+  /** Curated window-box flower palette (max 4 colors) for cottage botanical variety. */
+  flowerColors?: readonly string[];
 }
 
 function addRecessedWindowWithPlanter(
@@ -135,6 +137,7 @@ function addRecessedWindowWithPlanter(
   z: number,
   rotY: number,
   hasPlanter = true,
+  customFlowerColors?: readonly string[],
 ): void {
   const wg = new THREE.Group();
   wg.position.set(x, y, z);
@@ -172,12 +175,15 @@ function addRecessedWindowWithPlanter(
     blooms.position.set(0, -0.58, 0.28);
     const leafMat = ctx.palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
     const centerMat = ctx.palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.54, 0.03);
-    const flowerColors = [
-      STORYBOOK_PALETTE.petalRose,
-      STORYBOOK_PALETTE.petalMarigold,
-      STORYBOOK_PALETTE.petalLavender,
-      STORYBOOK_PALETTE.petalCream,
-    ];
+    const flowerColors =
+      customFlowerColors && customFlowerColors.length > 0
+        ? customFlowerColors.slice(0, 4)
+        : [
+            STORYBOOK_PALETTE.petalRose,
+            STORYBOOK_PALETTE.petalMarigold,
+            STORYBOOK_PALETTE.petalLavender,
+            STORYBOOK_PALETTE.petalCream,
+          ];
     const leafGeos: THREE.BufferGeometry[] = [];
     const centerGeos: THREE.BufferGeometry[] = [];
     const petalGeos = new Map<string, THREE.BufferGeometry[]>();
@@ -640,13 +646,13 @@ function buildStorybookCottageCore(
 
   // Shuttered windows on non-door sides
   if (opts.doorSide !== 'south') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, 0, 1.95, halfD + 0.05, 0, true);
+    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, 0, 1.95, halfD + 0.05, 0, true, opts.flowerColors);
   }
   if (opts.doorSide !== 'east') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, halfW + 0.05, 1.95, 0, Math.PI / 2, true);
+    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, halfW + 0.05, 1.95, 0, Math.PI / 2, true, opts.flowerColors);
   }
   if (opts.doorSide !== 'west') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, -(halfW + 0.05), 1.95, 0, -Math.PI / 2, true);
+    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, -(halfW + 0.05), 1.95, 0, -Math.PI / 2, true, opts.flowerColors);
   }
 
   return { group, doorGroup, lanternMat };
@@ -673,6 +679,7 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
       // Phase B core back-port: the bakery is the neighborhood's food hearth —
       // full Willow-pattern craft set + a tapered chimney worth photographing
       craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true },
+      flowerColors: ['#E8B84B', '#F2E7CA', '#DF7E7A'],
     },
     ctx,
   );
@@ -915,6 +922,7 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
       // Phase B core back-port: sill band + quoins close the "recolor clone" gap;
       // box chimney kept for stack-shape variety on the lane
       craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true },
+      flowerColors: ['#A08CD6', '#DF7E7A', '#F2E7CA'],
     },
     ctx,
   );
@@ -1096,6 +1104,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
       // the tapered chimney join the clockwork identity, and the workshop oriel
       // below adds the massing break that ends the "cream box + triangle" read.
       craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true },
+      flowerColors: ['#6F92C4', '#E8B84B', '#F2E7CA'],
     },
     ctx,
   );
@@ -1255,6 +1264,7 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
       // BUILD 02 (Doc 05 §2.2): + the ridge dormer — the workbench gable gains
       // its second roof element, ending the shared gable-prism read.
       craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true, dormer: true },
+      flowerColors: ['#E8B84B', '#C86446', '#F2E7CA'],
     },
     ctx,
   );

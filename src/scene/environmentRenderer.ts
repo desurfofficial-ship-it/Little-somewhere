@@ -19,6 +19,7 @@ import { computeChimneySmokeStrength } from '../game/cottage';
 import { CANOPY_DRIFT_TARGETS } from '../game/progressionVisuals';
 import type { ProgressionPresentationRigs } from './progressionPresentation';
 import type { MeadowDressingRig } from './builders/botanicalDressing';
+import type { NeighborhoodFloraRig } from './builders/neighborhoodFlora';
 
 // ---------------------------------------------------------------------------
 // WP-2 (world-environment initiative, audit-1d): pure weather/sun visual
@@ -156,6 +157,8 @@ export interface EnvironmentRendererDeps {
   progressionRigs?: ProgressionPresentationRigs;
   /** BUILD 03: meadow dressing rig for the within-season drift (5.3b instance re-tint). */
   meadowDressing?: MeadowDressingRig;
+  /** Botanical Diversity Expansion: curated neighborhood flora seasonal tinting. */
+  neighborhoodFloraRig?: NeighborhoodFloraRig;
 }
 
 export class EnvironmentVisualController {
@@ -304,6 +307,7 @@ export class EnvironmentVisualController {
         _seasonTint.set(composed.season.groveTopTintHex);
         wilds.crownTopMat.color.copy(wilds.baseColors.crownTop).multiply(_seasonTint);
       }
+      this.deps.neighborhoodFloraRig?.setSeason(composed.season.season);
 
       const petalMat = this.petalMesh.material as THREE.MeshBasicMaterial;
       if (composed.season.season === 'autumn') {

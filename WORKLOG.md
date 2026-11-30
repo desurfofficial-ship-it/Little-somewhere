@@ -1744,3 +1744,31 @@ conciliation for Phase C finalization)
   - Duplicate-acknowledgment impossibility verified by construction: the note is a pure function of world state (same save ⇒ same sentence), no write path, no seen-state, no persisted field added.
 - **Player-facing behavior**: Journal → Discoveries → Daily Practices — every practice line now carries its current tier's authored reflection beneath it (tier-0 notes included: "The beds rest easy; a seed only asks to be planted." — the anti-pressure voice). Tier-ups are acknowledged when the prose under a practice quietly becomes a new authored sentence on the player's next journal visit. No counters, no progress bars, no badges, no toasts, no gates.
 - **Remaining risks / follow-ups (honest)**: card density on 390px is at the acceptable limit (~21-23 lines) — do not add a third line per practice; the friendship tier legitimately regresses via the 12-cap invitation history (displayed prose follows honestly, pinned by EP-09); the pre-existing sub-AA `text-sage` keeperTitle contrast (~3.8:1) and the stale "nine practices" comment are pre-existing conditions flagged for their owners; full C-03 (expressive gated actions per mastered practice) remains STEP 4 territory per the Depth Before Size input contract — this slice does not preempt it.
+
+---
+
+## Entry 080 — Botanical Catalog & Natural World Diversity Expansion (2026-11-30)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (100% procedural Three.js merged geometry + `InstancedMesh` + `MaterialPalette`; zero `WorldState` v13 schema, obstacle, schedule, or gameplay changes; zero new npm packages)
+- **Catalog & Assets (`src/scene/botanicalCatalog.ts`, `src/scene/builders/neighborhoodFlora.ts`)**:
+  - Defined `BOTANICAL_CATEGORIES` (all 7: `tree`, `shrub`, `flower`, `grass_groundcover`, `garden_plant`, `herb`, `other_natural`) and `BOTANICAL_CATALOG` (**39 species total**: `13` `origin: 'baseline'` + `26` `origin: 'expansion'`).
+  - Built and integrated **18** instanced `neighborhood_flora` species across **114** full-detail placements (`101` under `isSoftwareGl` with `18/18` `100%` species parity):
+    - **Trees (4)**: `evergreen_storybook_pine`, `weeping_pond_willow`, `cherry_blossom_ornamental`, `courtyard_linden_sapling` (cedar nursery-staked sapling).
+    - **Shrubs (3)**: `clipped_boxwood_hedge`, `hydrangea_bloom_bush`, `woodland_spirea_shrub`.
+    - **Flowers (4)**: `sunny_sunflower`, `cupped_garden_tulip`, `english_lavender_spike`, `climbing_garden_rose`.
+    - **Grass & Ground Cover (3)**: `woodland_sword_fern`, `wild_oat_plume_grass`, `creeping_flowering_thyme`.
+    - **Herbs & Useful Plants (3)**: `culinary_rosemary`, `sweet_basil_mound`, `garden_mint_patch`.
+    - **Other Natural Elements (1)**: `waterfront_arrowhead_lily`.
+  - Upgraded **Crop-Accurate Garden Plants (`src/scene/builders/gardenBed.ts`)**: Stage 2 (`leafy`) & Stage 3 (`bloom`) dynamically build crop-specific silhouettes & petal hues for all **6** `GreenhouseCropId`s (`chamomile`, `lavender`, `thyme`, `foxglove`, `marigold`, `sage`) via `buildCropStageGeometries(cropId)` (`6` expansion catalog entries).
+  - Upgraded **Architectural & Porch Botanical Props (`src/scene/botanicalCatalog.ts`, `src/scene/builders/buildings.ts`, `src/scene/NeighborhoodCanvas.tsx`)**: Added curated 3-hue window-box floral palettes (`flowerColors`) to Bakery, Linden Book Nook, Copperwheel Cottage, and Pinecone Woodshop while keeping the `<= 6` meshes / `>= 60` leaf vertices `build02Exterior.test.ts` contract; replaced raw primitive `porchHerbGroup` and `ghPlanterGroup` stubs with `buildUpgradedPorchHerbDisplay` (tiered herb box: rosemary, sweet basil, thyme) and `buildUpgradedGreenhousePlanters` (chamomile, trailing nasturtium, terracotta dwarf olive tree).
+  - **Seasonal & Wind Wiring (`src/scene/environmentRenderer.ts`, `src/scene/builders/neighborhoodFlora.ts`)**: Registered `applyAmbientSway` on foliage/blooms and wired edge-triggered `neighborhoodFloraRig.setSeason()` across `spring`, `summer`, `autumn`, and `winter` in `EnvironmentVisualController`.
+- **Visual & Adversarial Review Fixes**:
+  1. Relocated `weeping_pond_willow` from `(-11.15, 14.2)` (occluded behind `Hollow Oak` in Round 1 captures) to Mirror Pond's SE bank `(5.15, 15.85)` + `(8.4, 23.6)` (verified clear in live captures).
+  2. Relocated `courtyard_linden_sapling` clear of Greenhouse SW glass (`(11.2, 4.82) -> (11.4, 5.8)`) and Bakery roof edge (`(-8.85, -13.65) -> (-8.35, -14.15)`).
+  3. Brought perimeter/meadow clusters into playable lawns and nudged `climbing_garden_rose` & Pond South sunflower/tulip spots onto sunlit camera-facing walls and validated `walkable_margin` coordinates (`114/114` accepted).
+  4. Documented catalog, category, registration, placement, and performance standards in `docs/art-direction/VISUAL_QUALITY_STANDARDS.md`.
+- **Verification**:
+  - `npm test`: **1168/1168 passed** (`0` failures across 5 suites, incl. `6/6` tests in `src/scene/botanicalCatalog.test.ts`).
+  - `npm run lint` (`tsc --noEmit`) & `compile_applet` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts` & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (`78` game, `89` scene, `15` component files; all scenarios clean).
+  - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1&perf=1`): Desktop (`1440×900`, `scrollWidth: 1440`) across Plaza/Bakery/Book Nook, East District/Greenhouse/Copperwheel, and Mirror Pond South, plus Mobile (`390×844`, `scrollWidth: 390`) verified with **0 console errors and 0 warnings**; live `?perf=1` measured `1294` draws (`280k` tris) in Plaza and `1670–1695` draws (`311k–340k` tris) in East District / Mirror Pond / Mobile (`<= 2,242` measured baseline).

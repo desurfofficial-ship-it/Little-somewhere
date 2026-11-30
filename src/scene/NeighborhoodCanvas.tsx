@@ -139,6 +139,11 @@ import {
 } from './builders/vegetation';
 import { flushStaticContactShadows, staticContactShadows } from './contactShadows';
 import { buildMeadowDressing, buildStructureDressing } from './builders/botanicalDressing';
+import { buildNeighborhoodFloraDressing } from './builders/neighborhoodFlora';
+import {
+  buildUpgradedGreenhousePlanters,
+  buildUpgradedPorchHerbDisplay,
+} from './botanicalCatalog';
 import { buildWildHollows } from './builders/wilds';
 import { buildPlazaGarlandRig } from './builders/plazaGarland';
 import { buildOrchardLanternsRig } from './builders/orchardLanterns';
@@ -751,6 +756,12 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     // template cottages into their lawns (2 instanced draw calls).
     const structureDressing = buildStructureDressing(palette);
     exteriorRoot.add(structureDressing.group);
+    const neighborhoodFloraRig = buildNeighborhoodFloraDressing(
+      palette,
+      shadowTex,
+      isSoftwareGl,
+    );
+    exteriorRoot.add(neighborhoodFloraRig.group);
 
     // Fern Hollow Orchard — Milestone 3 north district landmark (instanced
     // crabapple trees sharing the grove season-tint materials, gate, ladder,
@@ -880,49 +891,14 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     exteriorRoot.add(wildsRig.group);
 
     // 10b. Everyday Life Outdoor Activity Props (porch herb box, greenhouse herb tray, pond driftwood nook)
+    const porchHerbGroup = buildUpgradedPorchHerbDisplay(palette, shadowTex);
+    exteriorRoot.add(porchHerbGroup);
+    const ghPlanterGroup = buildUpgradedGreenhousePlanters(palette, shadowTex);
+    exteriorRoot.add(ghPlanterGroup);
     {
       const cedarMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.72, 0.02);
-      const terraMat = palette.standard(STORYBOOK_PALETTE.terracottaPot, 0.44, 0.04);
-      const herbMat = palette.standard(STORYBOOK_PALETTE.foliageMid, 0.84, 0.0);
-      const camPetalMat = palette.standard(STORYBOOK_PALETTE.petalCream, 0.65, 0.0);
-      const lavMat = palette.standard(STORYBOOK_PALETTE.petalLavender, 0.65, 0.0);
-      const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.25, 0.85);
       const driftMat = palette.standard('#A89882', 0.86, 0.0);
       const glassMat = palette.standard('#E5A93C', 0.22, 0.15);
-
-      // Willow Cottage Porch Chamomile & Herb Box
-      const porchHerbGroup = new THREE.Group();
-      porchHerbGroup.position.set(-10.8, 0, 12.1);
-      addContactShadow(porchHerbGroup, shadowTex, 0.9, 0.9, 0.35, 0.015);
-      const trough = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.76), cedarMat);
-      trough.position.y = 0.22;
-      trough.castShadow = true;
-      const herbCluster = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), herbMat);
-      herbCluster.position.set(0, 0.42, -0.1);
-      const herbBloom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 7, 7), camPetalMat);
-      herbBloom.position.set(0.05, 0.56, 0.12);
-      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 8), brassMat);
-      can.position.set(0.24, 0.1, 0.26);
-      porchHerbGroup.add(trough, herbCluster, herbBloom, can);
-      exteriorRoot.add(porchHerbGroup);
-
-      // Greenhouse Outdoor Herb Planters
-      const ghPlanterGroup = new THREE.Group();
-      ghPlanterGroup.position.set(11.1, 0, 1.7);
-      addContactShadow(ghPlanterGroup, shadowTex, 1.0, 1.1, 0.38, 0.015);
-      const benchStand = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.46, 0.92), cedarMat);
-      benchStand.position.y = 0.23;
-      benchStand.castShadow = true;
-      const potA = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.22, 8), terraMat);
-      potA.position.set(0, 0.57, -0.22);
-      const potB = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.22, 8), terraMat);
-      potB.position.set(0, 0.57, 0.22);
-      const thyme = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), herbMat);
-      thyme.position.set(0, 0.72, -0.22);
-      const lavender = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.14, 3, 6), lavMat);
-      lavender.position.set(0, 0.76, 0.22);
-      ghPlanterGroup.add(benchStand, potA, potB, thyme, lavender);
-      exteriorRoot.add(ghPlanterGroup);
 
       // Mirror Pond East Driftwood & Curio Basket Nook
       const driftwoodGroup = new THREE.Group();
@@ -1077,6 +1053,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       reactiveRigs: buildAndMountReactiveRigs(),
       progressionRigs,
       meadowDressing: meadowDressing,
+      neighborhoodFloraRig,
       orchardRig,
       orchardMicroLife: orchardMicroLifeRig,
       orchardAmbientExtras: orchardAmbientExtrasRig,
@@ -3376,6 +3353,14 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       copperwheelInteriorRig.dispose();
       meadowDressing.dispose();
       structureDressing.dispose();
+      neighborhoodFloraRig.dispose();
+      for (const propGroup of [porchHerbGroup, ghPlanterGroup]) {
+        propGroup.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.geometry.dispose();
+          }
+        });
+      }
       orchardRig.dispose();
       orchardMicroLifeRig.dispose();
       orchardAmbientExtrasRig.dispose();

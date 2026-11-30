@@ -2,30 +2,22 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import { addStaticContactShadow } from '../contactShadows';
-import { GreenhousePlotState, SeasonType } from '../../game/types';
+import { GreenhouseCropId, GreenhousePlotState, SeasonType } from '../../game/types';
+import { buildCropStageGeometries, CropBedStageVisualSpec } from '../botanicalCatalog';
 
 /**
- * Outdoor Garden Bed Rig (Gardening Expansion — WS-C).
+ * Outdoor Garden Bed Rig (Gardening Expansion — WS-C, Botanical Diversity Expansion).
  *
  * Reusable Three.js scene builder for outdoor raised garden beds. Mirrors the
  * "Premium Handcrafted Storybook Diorama" art direction and follows the
  * Sunbeam Greenhouse interior rig pattern: per-plot stage sub-groups toggled
  * by visibility writes, two pre-instantiated soil materials swapped on
- * `plot.wateredToday`, and a gentle ambient sway on visible blooms.
- *
- * The rig is the outdoor twin of `greenhouseInterior.ts`'s plot shelf — same
- * stage vocabulary (0 empty/seeded · 1 sprout · 2 leafy · 3 bloom), same soil
- * material swap, same bloom sway phase constants — but laid out across a
- * cedar raised-bed frame instead of terracotta pots on a shelf. Geometry is
- * merged (`mergeGeometries`, same as orchard/wilds) so each plot's stage
- * sub-group is ONE mesh, keeping draw calls minimal.
+ * `plot.wateredToday`, crop-accurate Stage 2/3 silhouettes for all 6 crops
+ * (`chamomile`, `lavender`, `thyme`, `foxglove`, `marigold`, `sage`), and
+ * gentle ambient sway on visible blooms.
  *
  * Draw-call budget per bed: 1 (merged cedar frame) + N (per-plot soil, 1..4)
- * + up to N (one merged stage mesh per visible plot) + 0 (contact shadow
- * amortised into the scene-wide instanced batch) ≈ 6 typical, ≤ 9 worst case.
- *
- * The rig works for ANY `GardenBedSpec` — no hardcoded positions. All layout
- * is derived from `width` / `depth` / `plotCount`.
+ * + up to 3*N (foliage + petals + optional flower center per blooming plot).
  */
 
 export interface GardenBedSpec {
@@ -56,6 +48,15 @@ export interface GardenBedRig {
   /** Removes the group from its parent and disposes owned geometries. */
   dispose(): void;
 }
+
+const CROP_IDS: readonly GreenhouseCropId[] = [
+  'chamomile',
+  'lavender',
+  'thyme',
+  'foxglove',
+  'marigold',
+  'sage',
+];
 
 // ----- Frame & soil constants (metres) -----
 const BOARD_THICKNESS = 0.12;
@@ -104,29 +105,41 @@ export function buildGardenBedRig(
     0.0,
     { mapSet: 'foliage' },
   );
-  const leafyMat = palette.standard(
-    STORYBOOK_PALETTE.foliageMid,
-    0.8,
-    0.0,
-    { mapSet: 'foliage' },
-  );
-  // Single generic bloom material — petalMarigold reads as marigold, chamomile,
-  // sage, lavender, etc. at diorama camera distance. Subtle emissive for the
-  // storybook "warm glow" without breaking palette authority.
-  const bloomMat = palette.get('garden_bed_bloom_marigold', {
-    color: STORYBOOK_PALETTE.petalMarigold,
-    emissive: '#F2C66A',
-    emissiveIntensity: 0.12,
-    roughness: 0.6,
-    metalness: 0.0,
-  });
+
+  // Pre-build crop-accurate Stage 2 & Stage 3 geometries + shared palette mats
+  const cropSpecs = {} as Record<
+    GreenhouseCropId,
+    {
+      geo: CropBedStageVisualSpec;
+      foliageMat: THREE.MeshStandardMaterial;
+      petalMat: THREE.MeshStandardMaterial;
+      centerMat: THREE.MeshStandardMaterial;
+    }
+  >;
+  for (const cropId of CROP_IDS) {
+    const geo = buildCropStageGeometries(cropId);
+    trackGeo(geo.leafyGeo);
+    trackGeo(geo.bloomFoliageGeo);
+    trackGeo(geo.bloomPetalGeo);
+    if (geo.bloomCenterGeo) trackGeo(geo.bloomCenterGeo);
+
+    cropSpecs[cropId] = {
+      geo,
+      foliageMat: palette.standard(geo.foliageHex, 0.8, 0.0, { mapSet: 'foliage' }),
+      petalMat: palette.get(`garden_bed_bloom_${cropId}`, {
+        color: geo.petalHex,
+        emissive: geo.petalEmissiveHex,
+        emissiveIntensity: 0.1,
+        roughness: 0.58,
+        metalness: 0.02,
+      }),
+      centerMat: palette.standard(geo.centerHex, 0.62, 0.02),
+    };
+  }
 
   // ---------------------------------------------------------------------
   // 1. Cedar frame — 4 boards merged into 1 mesh
   // ---------------------------------------------------------------------
-  // Long boards (Z-aligned) at x = ±(W/2 - T/2), span the full depth.
-  // Cross boards (X-aligned) at z = ±(D/2 - T/2), span the full width.
-  // Corners overlap by T² — same lapped join real raised beds use.
   const halfW = width / 2;
   const halfD = depth / 2;
   const longX = halfW - BOARD_THICKNESS / 2;
@@ -147,6 +160,7 @@ export function buildGardenBedRig(
     trackGeo(mergeGeometries(frameGeos, false) ?? frameGeos[0]),
     cedarMat,
   );
+  for (const g of frameGeos) g.dispose();
   frameMesh.castShadow = true;
   frameMesh.receiveShadow = true;
   group.add(frameMesh);
@@ -154,8 +168,6 @@ export function buildGardenBedRig(
   // ---------------------------------------------------------------------
   // 2. Plot layout inside the frame interior
   // ---------------------------------------------------------------------
-  // Cells tile the interior (W - 2T) × (D - 2T) so soil segments never poke
-  // under the cedar boards. Grid picks the longer interior axis for rows of 2/3.
   const interiorW = width - 2 * BOARD_THICKNESS;
   const interiorD = depth - 2 * BOARD_THICKNESS;
 
@@ -187,8 +199,6 @@ export function buildGardenBedRig(
   // ---------------------------------------------------------------------
   // 3. Per-plot soil segments (material swap in update)
   // ---------------------------------------------------------------------
-  // One shared geometry, one mesh per plot — material swapped per plot so
-  // each watered plot reads dark independently.
   const soilSegW = cellW - SOIL_MARGIN * 2;
   const soilSegD = cellD - SOIL_MARGIN * 2;
   const soilGeo = trackGeo(new THREE.BoxGeometry(soilSegW, SOIL_HEIGHT, soilSegD));
@@ -204,12 +214,38 @@ export function buildGardenBedRig(
   // ---------------------------------------------------------------------
   // 4. Per-plot stage groups (sprout · leafy · bloom)
   // ---------------------------------------------------------------------
-  // Each stage sub-group is ONE merged mesh — visibility toggles in update()
-  // are pure writes (zero allocations). Bloom carries the ambient sway.
+  // Shared sprout geometry across all plots
+  const sproutGeos: THREE.BufferGeometry[] = [];
+  {
+    const stem = new THREE.CylinderGeometry(0.009, 0.014, 0.095, 5);
+    stem.translate(0, 0.048, 0);
+    sproutGeos.push(stem);
+    for (const side of [-1, 1]) {
+      const cot = new THREE.ConeGeometry(0.032, 0.085, 5);
+      cot.scale(1.0, 1.0, 0.34);
+      cot.rotateZ(-side * 1.08);
+      cot.translate(side * 0.042, 0.088, 0);
+      sproutGeos.push(cot);
+    }
+    const bud = new THREE.SphereGeometry(0.015, 5, 4);
+    bud.scale(0.9, 1.2, 0.9);
+    bud.translate(0, 0.098, 0);
+    sproutGeos.push(bud);
+  }
+  const sharedSproutGeo = trackGeo(mergeGeometries(sproutGeos, false) ?? sproutGeos[0]);
+  for (const g of sproutGeos) g.dispose();
+
+  const defaultCropSpec = cropSpecs.marigold;
+
   const plotStages: Array<{
     sprout: THREE.Group;
     leafy: THREE.Group;
     bloom: THREE.Group;
+    leafyMesh: THREE.Mesh;
+    bloomFoliageMesh: THREE.Mesh;
+    bloomPetalMesh: THREE.Mesh;
+    bloomCenterMesh: THREE.Mesh;
+    activeCropId: GreenhouseCropId | null;
   }> = [];
 
   for (let i = 0; i < plotCount; i++) {
@@ -217,140 +253,61 @@ export function buildGardenBedRig(
     const plotOrigin = new THREE.Group();
     plotOrigin.position.set(pos.x, 0, pos.z);
 
-    // --- Stage 1 sprout: tapered stem + 2 angled cotyledon leaves + apical bud ---
     const sprout = new THREE.Group();
-    const sproutGeos: THREE.BufferGeometry[] = [];
-    {
-      const stem = new THREE.CylinderGeometry(0.009, 0.014, 0.095, 5);
-      stem.translate(0, 0.048, 0);
-      sproutGeos.push(stem);
-      for (const side of [-1, 1]) {
-        const cot = new THREE.ConeGeometry(0.032, 0.085, 5);
-        cot.scale(1.0, 1.0, 0.34);
-        cot.rotateZ(-side * 1.08);
-        cot.translate(side * 0.042, 0.088, 0);
-        sproutGeos.push(cot);
-      }
-      const bud = new THREE.SphereGeometry(0.015, 5, 4);
-      bud.scale(0.9, 1.2, 0.9);
-      bud.translate(0, 0.098, 0);
-      sproutGeos.push(bud);
-    }
-    const sproutMesh = new THREE.Mesh(
-      trackGeo(mergeGeometries(sproutGeos, false) ?? sproutGeos[0]),
-      sproutMat,
-    );
-    for (const g of sproutGeos) g.dispose();
+    const sproutMesh = new THREE.Mesh(sharedSproutGeo, sproutMat);
+    sproutMesh.name = 'garden_plot_sprout';
     sproutMesh.castShadow = true;
     sprout.add(sproutMesh);
     sprout.position.y = STAGE_BASE_Y;
     sprout.visible = false;
     plotOrigin.add(sprout);
 
-    // --- Stage 2 leafy: radiating 6-blade herb rosette + inner heart leaves ---
     const leafy = new THREE.Group();
-    const leafyGeos: THREE.BufferGeometry[] = [];
-    for (let l = 0; l < 6; l++) {
-      const ang = (l / 6) * Math.PI * 2 + 0.25;
-      const blade = new THREE.ConeGeometry(0.044, 0.145, 5);
-      blade.scale(1.05, 1.0, 0.3);
-      blade.rotateX(0.95);
-      blade.rotateY(ang);
-      blade.translate(Math.sin(ang) * 0.055, 0.055 + (l % 2) * 0.015, Math.cos(ang) * 0.055);
-      leafyGeos.push(blade);
-    }
-    for (let l = 0; l < 3; l++) {
-      const ang = (l / 3) * Math.PI * 2 + 0.7;
-      const inner = new THREE.ConeGeometry(0.032, 0.11, 5);
-      inner.scale(1.0, 1.0, 0.34);
-      inner.rotateX(0.5);
-      inner.rotateY(ang);
-      inner.translate(Math.sin(ang) * 0.025, 0.092, Math.cos(ang) * 0.025);
-      leafyGeos.push(inner);
-    }
-    const leafyMesh = new THREE.Mesh(
-      trackGeo(mergeGeometries(leafyGeos, false) ?? leafyGeos[0]),
-      leafyMat,
-    );
-    for (const g of leafyGeos) g.dispose();
+    const leafyMesh = new THREE.Mesh(defaultCropSpec.geo.leafyGeo, defaultCropSpec.foliageMat);
+    leafyMesh.name = 'garden_plot_leafy';
     leafyMesh.castShadow = true;
     leafy.add(leafyMesh);
     leafy.position.y = STAGE_BASE_Y;
     leafy.visible = false;
     plotOrigin.add(leafy);
 
-    // --- Stage 3 bloom: lush green basal rosette & stems + 5-petal marigold corollas ---
     const bloom = new THREE.Group();
-    const bloomFoliageGeos: THREE.BufferGeometry[] = [];
-    const bloomPetalGeos: THREE.BufferGeometry[] = [];
-    {
-      for (let l = 0; l < 6; l++) {
-        const ang = (l / 6) * Math.PI * 2 + 0.18;
-        const leaf = new THREE.ConeGeometry(0.048, 0.15, 5);
-        leaf.scale(1.05, 1.0, 0.28);
-        leaf.rotateX(1.02);
-        leaf.rotateY(ang);
-        leaf.translate(Math.sin(ang) * 0.068, 0.055, Math.cos(ang) * 0.068);
-        bloomFoliageGeos.push(leaf);
-      }
-
-      const BUD_COUNT = 5;
-      const STEM_HEIGHT = 0.15;
-      const STEM_RADIAL = 0.065;
-      const TILT = 0.2;
-      for (let b = 0; b < BUD_COUNT; b++) {
-        const ang = (b / BUD_COUNT) * Math.PI * 2;
-        const sx = Math.cos(ang) * STEM_RADIAL;
-        const sz = Math.sin(ang) * STEM_RADIAL;
-        const stemH = STEM_HEIGHT + (b % 2) * 0.025;
-        const stem = new THREE.CylinderGeometry(0.009, 0.013, stemH, 5);
-        stem.rotateZ(Math.cos(ang) * TILT);
-        stem.rotateX(Math.sin(ang) * -TILT);
-        stem.translate(sx, 0.04 + stemH / 2, sz);
-        bloomFoliageGeos.push(stem);
-
-        const topX = sx + Math.cos(ang) * TILT * stemH * 0.5;
-        const topZ = sz + Math.sin(ang) * -TILT * stemH * 0.5;
-        const topY = 0.04 + stemH;
-
-        const calyx = new THREE.ConeGeometry(0.024, 0.032, 5);
-        calyx.rotateX(Math.PI);
-        calyx.translate(topX, topY - 0.01, topZ);
-        bloomFoliageGeos.push(calyx);
-
-        for (let p = 0; p < 5; p++) {
-          const pa = (p / 5) * Math.PI * 2 + b * 0.5;
-          const petal = new THREE.SphereGeometry(0.026, 5, 4);
-          petal.scale(1.0, 0.38, 1.35);
-          petal.rotateX(-0.35);
-          petal.rotateY(pa);
-          petal.translate(topX + Math.sin(pa) * 0.024, topY + 0.008, topZ + Math.cos(pa) * 0.024);
-          bloomPetalGeos.push(petal);
-        }
-        const core = new THREE.SphereGeometry(0.018, 5, 4);
-        core.scale(1.0, 0.72, 1.0);
-        core.translate(topX, topY + 0.015, topZ);
-        bloomPetalGeos.push(core);
-      }
-    }
     const bloomFoliageMesh = new THREE.Mesh(
-      trackGeo(mergeGeometries(bloomFoliageGeos, false) ?? bloomFoliageGeos[0]),
-      leafyMat,
+      defaultCropSpec.geo.bloomFoliageGeo,
+      defaultCropSpec.foliageMat,
     );
+    bloomFoliageMesh.name = 'garden_plot_bloom_foliage';
     bloomFoliageMesh.castShadow = true;
+
     const bloomPetalMesh = new THREE.Mesh(
-      trackGeo(mergeGeometries(bloomPetalGeos, false) ?? bloomPetalGeos[0]),
-      bloomMat,
+      defaultCropSpec.geo.bloomPetalGeo,
+      defaultCropSpec.petalMat,
     );
+    bloomPetalMesh.name = 'garden_plot_bloom_petal';
     bloomPetalMesh.castShadow = true;
-    for (const g of bloomFoliageGeos) g.dispose();
-    for (const g of bloomPetalGeos) g.dispose();
-    bloom.add(bloomFoliageMesh, bloomPetalMesh);
+
+    const bloomCenterMesh = new THREE.Mesh(
+      defaultCropSpec.geo.bloomCenterGeo ?? defaultCropSpec.geo.bloomPetalGeo,
+      defaultCropSpec.centerMat,
+    );
+    bloomCenterMesh.name = 'garden_plot_bloom_center';
+    bloomCenterMesh.visible = defaultCropSpec.geo.bloomCenterGeo !== null;
+
+    bloom.add(bloomFoliageMesh, bloomPetalMesh, bloomCenterMesh);
     bloom.position.y = STAGE_BASE_Y;
     bloom.visible = false;
     plotOrigin.add(bloom);
 
-    plotStages.push({ sprout, leafy, bloom });
+    plotStages.push({
+      sprout,
+      leafy,
+      bloom,
+      leafyMesh,
+      bloomFoliageMesh,
+      bloomPetalMesh,
+      bloomCenterMesh,
+      activeCropId: null,
+    });
     group.add(plotOrigin);
   }
 
@@ -360,7 +317,7 @@ export function buildGardenBedRig(
   addStaticContactShadow(group, shadowTex, width + 0.2, depth + 0.2, 0.5, 0.018);
 
   // ---------------------------------------------------------------------
-  // Reactive update — zero per-frame allocation, idle sway + stage visibility
+  // Reactive update — zero per-frame allocation, crop swap on crop change
   // ---------------------------------------------------------------------
   function update(plots: GreenhousePlotState[], season: SeasonType, elapsed: number): void {
     const isWinter = season === 'winter';
@@ -369,23 +326,38 @@ export function buildGardenBedRig(
       const stages = plotStages[i];
       const soil = soilMeshes[i];
 
-      const hasCrop = !!plot?.cropId;
+      const cropId = plot?.cropId ?? null;
+      const hasCrop = cropId !== null;
       const rawStage = hasCrop ? (plot?.stage ?? 0) : 0;
-      // Winter dormancy: hide every stage group regardless of plot state.
       const visibleStage = isWinter ? -1 : rawStage;
 
-      // Visibility toggle — pure writes, no allocations.
+      if (hasCrop && cropId !== stages.activeCropId) {
+        const resolved = cropSpecs[cropId] ?? defaultCropSpec;
+        stages.activeCropId = cropId;
+        stages.leafyMesh.geometry = resolved.geo.leafyGeo;
+        stages.leafyMesh.material = resolved.foliageMat;
+        stages.bloomFoliageMesh.geometry = resolved.geo.bloomFoliageGeo;
+        stages.bloomFoliageMesh.material = resolved.foliageMat;
+        stages.bloomPetalMesh.geometry = resolved.geo.bloomPetalGeo;
+        stages.bloomPetalMesh.material = resolved.petalMat;
+        if (resolved.geo.bloomCenterGeo) {
+          stages.bloomCenterMesh.geometry = resolved.geo.bloomCenterGeo;
+          stages.bloomCenterMesh.material = resolved.centerMat;
+          stages.bloomCenterMesh.visible = true;
+        } else {
+          stages.bloomCenterMesh.visible = false;
+        }
+      }
+
       stages.sprout.visible = visibleStage === 1;
       stages.leafy.visible = visibleStage === 2;
       stages.bloom.visible = visibleStage === 3;
 
-      // Gentle bloom sway (matches Sunbeam greenhouse interior rig).
       if (stages.bloom.visible) {
         stages.bloom.rotation.z = Math.sin(elapsed * 1.3 + i * 1.7) * 0.035;
         stages.bloom.rotation.x = Math.cos(elapsed * 1.1 + i) * 0.025;
       }
 
-      // Soil material swap — watered plots read darker & richer.
       if (soil) {
         soil.material = plot?.wateredToday === true ? soilWetMat : soilDryMat;
       }
@@ -395,9 +367,8 @@ export function buildGardenBedRig(
   function dispose(): void {
     group.removeFromParent();
     for (const g of ownedGeos) g.dispose();
-    // Palette-shared materials (cedarMat, soilDry/Wet, foliage mats, bloomMat)
-    // are scene-owned — intentionally left undisposed; MaterialPalette owns them.
   }
 
   return { group, update, dispose };
 }
+
