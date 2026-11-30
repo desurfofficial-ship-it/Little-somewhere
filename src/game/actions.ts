@@ -2791,6 +2791,14 @@ export function harvestPlotAction(
       ];
 
   const cropDef = PERSONAL_ITEM_MAP[crop.cropItemId];
+  // Activity Interconnection: mark the harvested crop as a discovered ingredient
+  // so hearth recipes that depend on it unlock. The legacy cottage_window_box
+  // (actions.ts:1435) and orchard_harvest (actions.ts:1524) paths both do this;
+  // the greenhouse harvest path (M3/v13) was never wired, leaving greenhouse-
+  // grown herbs unable to unlock their recipes despite being in the satchel.
+  // This closes that oversight — same pattern, same idempotent helper.
+  let nextSideFlags = { ...(world.sideFlags ?? {}), greenhouseHarvested: true } as Record<string, boolean | number | string>;
+  nextSideFlags = markIngredientDiscovered(nextSideFlags, crop.cropItemId);
   return {
     ok: true,
     nextWorld: {
@@ -2807,10 +2815,7 @@ export function harvestPlotAction(
             : p,
         ),
       },
-      sideFlags: {
-        ...(world.sideFlags ?? {}),
-        greenhouseHarvested: true,
-      },
+      sideFlags: nextSideFlags,
       memories: nextMemories,
     },
     toast: lush
@@ -3171,6 +3176,13 @@ export function harvestFromGardenAction(
   ]);
   const harvestSpend = spendMinutes(world, GARDEN_HARVEST_MINUTES);
   const cropDef = PERSONAL_ITEM_MAP[crop.cropItemId];
+  // Activity Interconnection: mark the harvested crop as a discovered ingredient
+  // (same fix as the greenhouse harvest path above — the outdoor garden beds
+  // added in v13 were never wired to markIngredientDiscovered either).
+  let nextSideFlags = markIngredientDiscovered(
+    { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
+    crop.cropItemId,
+  );
   // Use the plot primitive.
   const newPlot = { ...plot };
   harvestPlotInPlace(newPlot, crop.harvestCount, lush);
@@ -3182,7 +3194,7 @@ export function harvestFromGardenAction(
       minuteOfDay: harvestSpend.minuteOfDay,
       inventory: invRes.inventory,
       discoveredItemIds: invRes.discoveredItemIds,
-      sideFlags: { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
+      sideFlags: nextSideFlags,
       gardens: {
         ...world.gardens,
         [gardenId]: {

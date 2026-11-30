@@ -90,6 +90,13 @@ export const COMMUNITY_PROJECTS: readonly CommunityProjectDef[] = [
       { itemId: 'meadow_posy', goal: 3 },
       { itemId: 'chamomile_blossom', goal: 3 },
       { itemId: 'lavender_sprig', goal: 2 },
+      // Activity Interconnection: marigold_bloom is the namesake flower the
+      // player can grow in outdoor beds and the greenhouse (greenhouse.ts:189-196,
+      // gardens.ts pond_iris_border + beeline_pollinator_bed + barnaby_compost_garden).
+      // The project is literally titled "Marigold Garland" — accepting the
+      // marigold crop closes a naming disconnect and gives the marigold crop
+      // a downstream consumer alongside gifting and vase decor.
+      { itemId: 'marigold_bloom', goal: 2 },
     ],
     thanksFrom: ['pip', 'clara'],
     memoryId: 'mem_community_marigold_garland',

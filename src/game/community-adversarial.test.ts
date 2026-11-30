@@ -64,7 +64,7 @@ function mergeShelves(...shelves: ShelfWorld[]): ShelfWorld {
 
 test('AD-1 cross-project independence: marigold contributions do not affect orchard/pond stages', () => {
   const world = mergeShelves(
-    shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 }), // stage 2
+    shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 }), // stage 2 (5 = ceil(10/2))
     shelfWorld('orchard_lanterns', {}), // stage 0
     shelfWorld('pond_mosaic', {}), // stage 0
   );
@@ -125,7 +125,7 @@ test('AD-2 echo bit collision: each echo field maps independently to worldEchoes
       project_sorrel_garden_stage: 2, // bits 4-5
     },
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 }, // stage 3 → bits 6-7
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 }, // stage 3 → bits 6-7
       orchard_lanterns: { contributed: { crabapple: 3 }, completedDay: 0 }, // stage 2 → bits 8-9
       pond_mosaic: { contributed: { smooth_river_glass: 1 }, completedDay: 0 }, // stage 1 → bits 10-11
     } as CommunityProjectsState,
@@ -147,7 +147,7 @@ test('AD-2 echo bit collision: revision deltas are additive (no bit overlap)', (
   // State with ONLY marigold at stage 3 (bits 6-7 = 11).
   const r1 = composeWith({
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 },
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 },
     } as CommunityProjectsState,
   });
 
@@ -168,7 +168,7 @@ test('AD-2 echo bit collision: revision deltas are additive (no bit overlap)', (
   // State with all three at stage 3 simultaneously.
   const rAll = composeWith({
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 },
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 },
       orchard_lanterns: { contributed: { crabapple: 4, wild_honey: 2 }, completedDay: 0 },
       pond_mosaic: { contributed: { smooth_river_glass: 2, pressed_fern: 2, heron_feather: 1, cedar_shaving_rose: 1 }, completedDay: 0 },
     } as CommunityProjectsState,
@@ -283,7 +283,7 @@ test('AD-3 renderer independence (H1 fix): garland/lantern/mosaic rigs update WI
   const worldWith = {
     ...world,
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 }, // stage 3
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 }, // stage 3
       orchard_lanterns: { contributed: { crabapple: 3 }, completedDay: 0 }, // stage 2
       pond_mosaic: { contributed: { smooth_river_glass: 1 }, completedDay: 0 }, // stage 1
     } as CommunityProjectsState,
@@ -346,7 +346,7 @@ test('AD-3 renderer independence: rigs still receive stages WITH wildsRig presen
   const worldWith = {
     ...world,
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 },
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 },
     } as CommunityProjectsState,
   };
   const composed = composeEnvironmentState(worldWith);
@@ -379,14 +379,14 @@ test('AD-4 corrupted data: NaN completedDay silently falls through to contributi
   // getCommunityShelfStage reads progress.completedDay directly without the
   // Number.isFinite / Math.max(0,...) sanitization that getCommunityProjectProgress applies.
   // NaN > 0 is false, so it falls through to the contribution branch.
-  const world = shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, NaN);
+  const world = shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, NaN);
 
   const stage = getCommunityShelfStage(world, 'marigold_garland', 3);
 
   // If completedDay were NaN, the honest answer is stage 3 (treat as completed) or 0
   // (treat as corrupted). Currently it falls through to contribution math → stage 3
   // because contributed totals reach goal. This masks the corruption.
-  assert.equal(stage, 3, 'NaN completedDay falls through to contribution math (contributed=8 → stage 3)');
+  assert.equal(stage, 3, 'NaN completedDay falls through to contribution math (contributed=10 → stage 3)');
 });
 
 test('AD-4 corrupted data: negative completedDay treated as not-completed (falls through)', () => {
@@ -424,7 +424,7 @@ test('AD-4 corrupted data: sanitizer drops NaN contributed and clamps negative c
   );
 
   assert.deepEqual(sanitized.marigold_garland, { contributed: { lavender_sprig: 2 }, completedDay: 0 });
-  // The sanitized state must now produce stage 1 (only lavender_sprig=2 counts toward goal 8).
+  // The sanitized state must now produce stage 1 (only lavender_sprig=2 counts toward goal 10).
   assert.equal(getCommunityShelfStage({ communityProjects: sanitized }, 'marigold_garland', 3), 1);
 });
 
@@ -448,8 +448,8 @@ test('AD-4 corrupted data: unknown project id in raw state is dropped by sanitiz
 // ---------------------------------------------------------------------------
 
 test('AD-5 over-contribution: 99 of one item clamps to its goal, does not inflate total', () => {
-  // marigold_garland: meadow_posy goal=3, total goal=8. Contributing 99 posies
-  // should clamp to 3 (Math.min(a.goal, ...)), yielding total=3 → stage 1 (< ceil(8/2)=4).
+  // marigold_garland: meadow_posy goal=3, total goal=10. Contributing 99 posies
+  // should clamp to 3 (Math.min(a.goal, ...)), yielding total=3 → stage 1 (< ceil(10/2)=5).
   const world = shelfWorld('marigold_garland', { meadow_posy: 99 });
   assert.equal(getCommunityShelfStage(world, 'marigold_garland', 3), 1);
 });
@@ -459,6 +459,7 @@ test('AD-5 over-contribution: 99 of every accepted item still yields stage 3 (no
     meadow_posy: 99,
     chamomile_blossom: 99,
     lavender_sprig: 99,
+    marigold_bloom: 99,
   });
   assert.equal(getCommunityShelfStage(world, 'marigold_garland', 3), 3);
   // Stage must never exceed stageCount even with massive over-contribution.
@@ -479,7 +480,7 @@ test('AD-5 over-contribution: 99 of one item to orchard does not complete the pr
 
 test('AD-6 determinism: same state yields identical stage across 10 consecutive calls', () => {
   const world = mergeShelves(
-    shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 }), // stage 2
+    shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 }), // stage 2 (5 = ceil(10/2))
     shelfWorld('orchard_lanterns', { crabapple: 1 }), // stage 1
     shelfWorld('pond_mosaic', { smooth_river_glass: 2, pressed_fern: 2, heron_feather: 1, cedar_shaving_rose: 1 }), // stage 3
   );
@@ -502,7 +503,7 @@ test('AD-6 determinism: composed revision is stable across 10 calls', () => {
   const worldWith = {
     ...world,
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 1 }, completedDay: 0 },
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 2 }, completedDay: 0 },
     } as CommunityProjectsState,
   };
   const revisions = Array.from({ length: 10 }, () => composeEnvironmentState(worldWith).revision);
@@ -517,7 +518,7 @@ test('AD-6 determinism: composed revision is stable across 10 calls', () => {
 
 test('AD-7 save/reload: JSON.parse(JSON.stringify) preserves stage for all 3 projects', () => {
   const original = mergeShelves(
-    shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 }), // stage 2
+    shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 }), // stage 2 (5 = ceil(10/2))
     shelfWorld('orchard_lanterns', { crabapple: 4, wild_honey: 2 }, 7), // completed → stage 3
     shelfWorld('pond_mosaic', { smooth_river_glass: 1 }), // stage 1
   );
@@ -534,7 +535,7 @@ test('AD-7 save/reload: sanitized-then-serialized state preserves stage', () => 
   const warnings: string[] = [];
   const sanitized = sanitizeCommunityProjectsState(
     {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 },
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 },
       pond_mosaic: { contributed: { smooth_river_glass: 2, pressed_fern: 1 }, completedDay: 0 },
     },
     warnings,
@@ -585,7 +586,7 @@ test('AD-8 completion idempotency: completedDay respects custom stageCount', () 
 //   Stage 3: totalContributed ≥ totalGoal OR completedDay > 0
 // ---------------------------------------------------------------------------
 
-test('AD-9 threshold boundaries: marigold_garland (totalGoal=8, halfway=4)', () => {
+test('AD-9 threshold boundaries: marigold_garland (totalGoal=10, halfway=5)', () => {
   const w = shelfWorld('marigold_garland', {});
   // 0 → stage 0
   assert.equal(getCommunityShelfStage(w, 'marigold_garland', 3), 0);
@@ -594,19 +595,19 @@ test('AD-9 threshold boundaries: marigold_garland (totalGoal=8, halfway=4)', () 
     getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 1 }), 'marigold_garland', 3),
     1,
   );
-  // ceil(8/2)=4 → stage 2 (exactly halfway)
+  // ceil(10/2)=5 → stage 2 (exactly halfway)
   assert.equal(
-    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 }), 'marigold_garland', 3),
+    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 }), 'marigold_garland', 3),
     2,
   );
-  // 7 (just below goal) → stage 2
+  // 9 (just below goal) → stage 2
   assert.equal(
-    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 1 }), 'marigold_garland', 3),
+    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 1 }), 'marigold_garland', 3),
     2,
   );
-  // 8 → stage 3 (goal reached)
+  // 10 → stage 3 (goal reached)
   assert.equal(
-    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }), 'marigold_garland', 3),
+    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }), 'marigold_garland', 3),
     3,
   );
 });
@@ -662,16 +663,16 @@ test('AD-9 threshold boundaries: pond_mosaic (totalGoal=6, halfway=3)', () => {
 });
 
 test('AD-9 threshold boundaries: one-below-halfway and one-above-halfway are distinct stages', () => {
-  // marigold: halfway=4. 3→stage1, 4→stage2.
-  assert.equal(
-    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3 }), 'marigold_garland', 3),
-    1,
-    '3 (below halfway 4) → stage 1',
-  );
+  // marigold: halfway=5. 4→stage1, 5→stage2.
   assert.equal(
     getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 }), 'marigold_garland', 3),
+    1,
+    '4 (below halfway 5) → stage 1',
+  );
+  assert.equal(
+    getCommunityShelfStage(shelfWorld('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 }), 'marigold_garland', 3),
     2,
-    '4 (at halfway) → stage 2',
+    '5 (at halfway) → stage 2',
   );
 });
 

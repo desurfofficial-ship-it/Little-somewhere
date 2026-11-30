@@ -8,13 +8,13 @@ function worldWith(projectId: string, contributed: Record<string, number>, compl
   return { communityProjects: { [projectId]: { contributed, completedDay } } as CommunityProjectsState };
 }
 
-// marigold_garland (goal 8): thresholds 0, 1, 4, 8
+// marigold_garland (goal 10): thresholds 0, 1, 5, 10
 test('marigold: 0 → stage 0', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', {}), 'marigold_garland', 3), 0); });
 test('marigold: 1 → stage 1 (first contribution)', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 1 }), 'marigold_garland', 3), 1); });
-test('marigold: 3 → stage 1 (below halfway 4)', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3 }), 'marigold_garland', 3), 1); });
-test('marigold: 4 → stage 2 (halfway)', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 }), 'marigold_garland', 3), 2); });
-test('marigold: 7 → stage 2', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 1 }), 'marigold_garland', 3), 2); });
-test('marigold: 8 → stage 3', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }), 'marigold_garland', 3), 3); });
+test('marigold: 3 → stage 1 (below halfway 5)', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3 }), 'marigold_garland', 3), 1); });
+test('marigold: 5 → stage 2 (halfway)', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 }), 'marigold_garland', 3), 2); });
+test('marigold: 9 → stage 2', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 1 }), 'marigold_garland', 3), 2); });
+test('marigold: 10 → stage 3', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }), 'marigold_garland', 3), 3); });
 test('marigold: completedDay > 0 → stage 3', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 1 }, 5), 'marigold_garland', 3), 3); });
 test('marigold: completedDay > 0, zero contributed → stage 3', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', {}, 5), 'marigold_garland', 3), 3); });
 
@@ -37,12 +37,12 @@ test('invalid project ID → stage 0', () => { assert.equal(getCommunityShelfSta
 test('missing communityProjects → stage 0', () => { assert.equal(getCommunityShelfStage({} as { communityProjects?: CommunityProjectsState }, 'marigold_garland', 3), 0); });
 test('over-contribution clamp', () => { assert.equal(getCommunityShelfStage(worldWith('marigold_garland', { meadow_posy: 99 }), 'marigold_garland', 3), 1); });
 test('deterministic across 10 calls', () => {
-  const w = worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 });
+  const w = worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 });
   const r = Array.from({ length: 10 }, () => getCommunityShelfStage(w, 'marigold_garland', 3));
   assert.ok(r.every((x) => x === r[0])); assert.equal(r[0], 2);
 });
 test('save/reload round-trip', () => {
-  const w1 = worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 1 });
+  const w1 = worldWith('marigold_garland', { meadow_posy: 3, chamomile_blossom: 2 });
   const w2 = JSON.parse(JSON.stringify(w1));
   assert.equal(getCommunityShelfStage(w2, 'marigold_garland', 3), getCommunityShelfStage(w1, 'marigold_garland', 3));
 });

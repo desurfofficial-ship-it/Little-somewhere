@@ -97,10 +97,10 @@ test('S3-G §1.2: getCommunityShelfStage applies the H2 threshold policy across 
   const fixtures: ProjectFix[] = [
     {
       id: 'marigold_garland',
-      totalGoal: 8,
-      halfway: 4,
-      halfwayContrib: { meadow_posy: 3, chamomile_blossom: 1 },
-      goalContrib: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 },
+      totalGoal: 10,
+      halfway: 5,
+      halfwayContrib: { meadow_posy: 3, chamomile_blossom: 2 },
+      goalContrib: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 },
       firstItem: 'meadow_posy',
     },
     {
@@ -681,7 +681,7 @@ test('S3-G §4.3: renderer calls to the 3 rigs are OUTSIDE the wildsRig guard (H
   const world: WorldState = {
     ...fresh,
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2 }, completedDay: 0 }, // stage 3
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 3, lavender_sprig: 2, marigold_bloom: 2 }, completedDay: 0 }, // stage 3
       orchard_lanterns: { contributed: { crabapple: 3 }, completedDay: 0 }, // stage 2
       pond_mosaic: { contributed: { smooth_river_glass: 1 }, completedDay: 0 }, // stage 1
     } as CommunityProjectsState,
@@ -712,7 +712,7 @@ test('S3-G §5.1: community projects state survives a JSON round-trip', () => {
   const world: WorldState = {
     ...fresh,
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 1 }, completedDay: 0 }, // stage 2
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 2 }, completedDay: 0 }, // stage 2
       orchard_lanterns: { contributed: { crabapple: 4, wild_honey: 2 }, completedDay: 7 }, // completed
       pond_mosaic: { contributed: { smooth_river_glass: 1 }, completedDay: 0 }, // stage 1
     },
@@ -772,7 +772,7 @@ test('S3-G §5.3: stage derivation is deterministic after a JSON round-trip', ()
   const world: WorldState = {
     ...fresh,
     communityProjects: {
-      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 1 }, completedDay: 0 }, // stage 2
+      marigold_garland: { contributed: { meadow_posy: 3, chamomile_blossom: 2 }, completedDay: 0 }, // stage 2
       orchard_lanterns: { contributed: { crabapple: 4, wild_honey: 2 }, completedDay: 7 }, // stage 3 (completed)
       pond_mosaic: { contributed: { smooth_river_glass: 1 }, completedDay: 0 }, // stage 1
     },
