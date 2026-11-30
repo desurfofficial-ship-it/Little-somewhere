@@ -3,6 +3,11 @@ import React, { useState } from 'react';
 interface TitleOverlayProps {
   hasSavedProgress: boolean;
   savedDay: number;
+  /** A warm, present-tense atmospheric line for returning players. Shown under
+   * the Continue button when the player has saved progress. Derived purely
+   * from in-game state (season, weather, phase) — no wall-clock, no absence
+   * language. See `welcomeHome.ts`. */
+  welcomeHomeLine?: string | undefined;
   onStart: () => void;
   onResetAndStart: () => void;
 }
@@ -10,6 +15,7 @@ interface TitleOverlayProps {
 export const TitleOverlay: React.FC<TitleOverlayProps> = ({
   hasSavedProgress,
   savedDay,
+  welcomeHomeLine,
   onStart,
   onResetAndStart,
 }) => {
@@ -91,6 +97,12 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
             </button>
           )}
         </div>
+
+        {hasSavedProgress && welcomeHomeLine && (
+          <p className="mt-3 text-xs sm:text-sm italic text-[#6B5D4F] leading-relaxed">
+            {welcomeHomeLine}
+          </p>
+        )}
       </div>
 
       {/* Calm bottom control guide with generous breathing room */}

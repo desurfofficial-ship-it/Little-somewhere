@@ -45,6 +45,7 @@ import { advanceClockAndReconcile } from './game/invitations';
 import { completeSharedActivity, getSharedActivityDef } from './game/activities';
 import { buildMorningWakeLine, buildResidentDialogue } from './game/narrative';
 import { countJournalUnread, loadJournalReadKeys } from './game/journal';
+import { deriveWelcomeHomeLine } from './game/welcomeHome';
 import {
   composeEnvironmentState,
   getSeasonLabel,
@@ -259,6 +260,13 @@ export default function App() {
     initialLoaded.bellRungCount > 0 ||
     Object.values(initialLoaded.residents).some((r) => r.met),
   );
+
+  // Welcome-home line: a single warm, present-tense atmospheric clause for
+  // returning players, shown on the title screen under "Continue Day N".
+  // Computed from `initialLoaded` (the boot snapshot), NOT `worldSnapshot`, to
+  // avoid in-session false-positives (Specialist E risk E2.3). Pure derive —
+  // no wall-clock, no persistence, no absence language. See welcomeHome.ts.
+  const welcomeHomeLine = deriveWelcomeHomeLine(initialLoaded);
 
   const triggerPlayerPulse = useCallback((kind: PlayerActionPulse['kind'], focusPos?: Vec2) => {
     pulseSeqRef.current += 1;
@@ -1492,6 +1500,7 @@ export default function App() {
         <TitleOverlay
           hasSavedProgress={hasSavedProgress}
           savedDay={worldSnapshot.day}
+          welcomeHomeLine={welcomeHomeLine}
           onStart={handleStartGame}
           onResetAndStart={handleResetAndStart}
         />
