@@ -277,7 +277,7 @@ export function createDefaultWorldState(): WorldState {
     playerHeldItem: null,
     worldProps: createInitialWorldProps(),
     residents,
-    npcRuntime: createInitialNpcRuntime(minuteOfDay, flags.claraArthurReconciled),
+    npcRuntime: createInitialNpcRuntime(minuteOfDay, flags),
     playerRelations: createInitialPlayerRelations(residents),
     npcRelations: createInitialNpcRelations(flags.claraArthurReconciled),
     activeEncounters: [],
@@ -468,10 +468,10 @@ function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMem
 function sanitizeNpcRuntime(
   rawRuntime: unknown,
   minuteOfDay: number,
-  reconciled: boolean,
+  flags: StoryFlags,
   warnings: string[],
 ): Record<ResidentId, NpcRuntimeState> {
-  const defaults = createInitialNpcRuntime(minuteOfDay, reconciled);
+  const defaults = createInitialNpcRuntime(minuteOfDay, flags);
   if (!isRecord(rawRuntime)) {
     return defaults;
   }
@@ -1370,7 +1370,7 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
   const npcRuntime = sanitizeNpcRuntime(
     candidate.npcRuntime,
     minuteOfDay,
-    flags.claraArthurReconciled,
+    flags,
     warnings,
   );
   const playerRelations = sanitizePlayerRelations(candidate.playerRelations, residents);
@@ -2251,7 +2251,7 @@ export function migrateV1ToV2(v1Raw: Record<string, unknown>, warnings: string[]
   const flags = sanitizeFlags(v1Raw.flags, warnings);
   const residents = sanitizeResidents(v1Raw.residents, warnings);
   const season = getSeasonForDay(day).season;
-  const npcRuntime = createInitialNpcRuntime(minuteOfDay, flags.claraArthurReconciled);
+  const npcRuntime = createInitialNpcRuntime(minuteOfDay, flags);
   const playerRelations = createInitialPlayerRelations(residents);
   const npcRelations = createInitialNpcRelations(flags.claraArthurReconciled);
 

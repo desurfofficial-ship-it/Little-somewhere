@@ -1376,7 +1376,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     if (!worldRef.current.npcRuntime) {
       worldRef.current.npcRuntime = createInitialNpcRuntime(
         worldRef.current.minuteOfDay,
-        worldRef.current.flags.claraArthurReconciled,
+        worldRef.current.flags,
       );
     }
 

@@ -642,8 +642,29 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
  * Resident iteration order. Derived from RESIDENTS to guarantee completeness —
  * a resident in RESIDENTS but missing from this array would be silently
  * invisible (never simulated, never saved, never rendered). Deriving from
- * Object.keys eliminates that failure mode. The sort is explicit for
- * deterministic save ordering.
+ * Object.keys eliminates that failure mode.
+ *
+ * ORDERING CONTRACT: alphabetical (UTF-16 code-unit) sort of the RESIDENTS
+ * keys. This is deterministic across JS engines for the current lowercase-ASCII
+ * resident IDs. The order is pinned by `resident-registry.test.ts`.
+ *
+ * What this order affects:
+ *  - In-memory simulation stepping order (seat claims, crowding, social-encounter
+ *    pairing). Per-resident RNG streams are seeded by id (simulation.ts), so
+ *    reordering does NOT break determinism — it shifts tie-breaks.
+ *  - Render/animation update order in NeighborhoodCanvas (visually order-
+ *    independent in the final frame).
+ *  - The waveBackId first-match selection in NeighborhoodCanvas (a cosmetic
+ *    tie-break; the first resident in this order within range wins).
+ *
+ * What this order does NOT affect:
+ *  - Save-file key order. Save serialization (storage.ts) sorts keys
+ *    independently via Object.keys(state.residents).sort(), so saves are
+ *    byte-stable regardless of this array's order.
+ *
+ * The previous hand-maintained insertion order (clara, arthur, mina, ...) was
+ * replaced with this derivation to close the silent-drift failure mode where a
+ * resident added to RESIDENTS but not to RESIDENT_ORDER would be invisible.
  */
 export const RESIDENT_ORDER: ResidentId[] = (
   Object.keys(RESIDENTS) as ResidentId[]

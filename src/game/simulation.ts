@@ -95,18 +95,29 @@ function pushBounded<T>(arr: T[] | undefined, value: T, cap: number): T[] {
   return next;
 }
 
-/** Data-driven: reads defaultPoseByPhase from ResidentDefinition. Falls back to 'idle'. */
-function getDefaultPoseForSlot(id: ResidentId, phase: TimePhase): NpcAnimationState {
+/**
+ * Data-driven default pose. Reads `defaultPoseByPhase` from the resident
+ * definition; falls back to `'idle'` for unspecified phases. Exported so the
+ * 40-cell behavioral-equivalence regression test can pin every (resident, phase)
+ * output directly — see `resident-behavior.test.ts`.
+ */
+export function getDefaultPoseForSlot(id: ResidentId, phase: TimePhase): NpcAnimationState {
   return RESIDENTS[id].defaultPoseByPhase?.[phase] ?? 'idle';
 }
 
-/** Data-driven: reads initialEmotion and preFlagEmotion from ResidentDefinition. */
-function getInitialEmotionForResident(id: ResidentId, reconciled: boolean): CharacterEmotion {
+/**
+ * Data-driven initial emotion. Reads `initialEmotion` (and `preFlagEmotion` when
+ * the named story flag is NOT yet set) from the resident definition; falls back
+ * to `'relaxed'` when neither applies.
+ *
+ * The `preFlagEmotion.flag` field is load-bearing: this function consults
+ * `flags[def.preFlagEmotion.flag]` rather than a single hardcoded boolean, so
+ * any resident can express a pre-flag emotion for ANY story flag via pure data.
+ * Exported for the 20-cell behavioral-equivalence regression test.
+ */
+export function getInitialEmotionForResident(id: ResidentId, flags: StoryFlags): CharacterEmotion {
   const def = RESIDENTS[id];
-  if (def.preFlagEmotion && !reconciled) {
-    // preFlagEmotion applies when the flag is NOT set
-    // The 'reconciled' boolean is a proxy for the flag state — caller passes
-    // world.flags.claraArthurReconciled. This keeps the signature compatible.
+  if (def.preFlagEmotion && !flags[def.preFlagEmotion.flag]) {
     return def.preFlagEmotion.emotion;
   }
   return def.initialEmotion ?? 'relaxed';
@@ -708,7 +719,7 @@ function updateResidentEmotionInPlace(
   // restored-bell as a gentle mood BOOST rather than a short-circuit override.
   // Previously `bellRestored` flattened every NPC to permanently "happy",
   // erasing tired/frustrated/sad states even when their needs warranted them.
-  let nextEmotion: CharacterEmotion = getInitialEmotionForResident(id, world.flags.claraArthurReconciled);
+  let nextEmotion: CharacterEmotion = getInitialEmotionForResident(id, world.flags);
   let nextIntensity = 0.55;
 
   if (needs.energy < 28) {
@@ -757,13 +768,14 @@ function updateResidentEmotionInPlace(
 
 export function createInitialNpcRuntime(
   minuteOfDay: number,
-  reconciled: boolean,
+  flags: StoryFlags,
 ): Record<ResidentId, NpcRuntimeState> {
   const phase = getTimePhase(minuteOfDay);
+  const reconciled = flags.claraArthurReconciled;
   const out = {} as Record<ResidentId, NpcRuntimeState>;
   for (const id of RESIDENT_ORDER) {
     const slot = getResidentScheduleSlot(id, phase, reconciled);
-    const baseEmotion = getInitialEmotionForResident(id, reconciled);
+    const baseEmotion = getInitialEmotionForResident(id, flags);
     const needs: NpcNeeds = {
       energy: id === 'pip' || id === 'jun' ? 88 : 82,
       social: RESIDENTS[id].traits.sociability > 0.65 ? 74 : 62,
