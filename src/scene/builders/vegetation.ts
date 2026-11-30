@@ -41,6 +41,38 @@ export interface GroveTreesRig {
 }
 
 /**
+ * Deterministic sculpted foliage cushion — nudges shared icosahedron vertices
+ * coherently by direction so canopies read as handcrafted scalloped leaf masses
+ * instead of smooth uniform spheres (zero seams, smooth normals preserved).
+ */
+export function makeOrganicFoliageLobe(
+  radius: number,
+  detail = 1,
+  seed = 0,
+  bumpAmp = 0.14,
+): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(radius, detail);
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len;
+    const ny = y / len;
+    const nz = z / len;
+    const wave =
+      Math.sin(nx * 3.8 + seed) * Math.cos(nz * 3.5 - seed * 0.7) +
+      0.45 * Math.sin((ny + nx * 0.8) * 4.7 + seed * 1.4);
+    const k = 1 + bumpAmp * wave;
+    pos.setXYZ(i, x * k, y * k, z * k);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Multi-layer instanced grove framing the diorama perimeter (46 trees, 3 draw calls total).
  * Uses flared LatheGeometry trunks + two sculpted overlapping foliage cushions per tree.
  */
@@ -51,46 +83,81 @@ export function buildGroveTreesInstanced(
   const group = new THREE.Group();
   const treeCount = 46;
 
-  // Tapered flared trunk via LatheGeometry — with a forked bough hint merged
-  // into the same geometry (BUILD 02 Doc 05 §5.2: branch fork without a 4th
-  // instanced mesh). The fork reads differently per tree because each instance
-  // carries its own rotation hash.
+  // Tapered flared trunk via LatheGeometry + 4 root buttress spurs + 2 spreading forks
+  // merged into a single instanced bark geometry (1 draw call).
   const trunkPoints = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.36, 0.0),
-    new THREE.Vector2(0.27, 0.35),
-    new THREE.Vector2(0.21, 1.35),
-    new THREE.Vector2(0.15, 1.78),
-    new THREE.Vector2(0.0, 1.8),
+    new THREE.Vector2(0.4, 0.0),
+    new THREE.Vector2(0.28, 0.34),
+    new THREE.Vector2(0.21, 1.32),
+    new THREE.Vector2(0.15, 1.85),
+    new THREE.Vector2(0.0, 1.88),
   ];
-  const trunkGeo = new THREE.LatheGeometry(trunkPoints, 8);
-  const forkGeo = new THREE.CylinderGeometry(0.055, 0.085, 1.05, 6);
-  forkGeo.translate(0, 0.52, 0);
-  forkGeo.rotateZ(0.62);
-  forkGeo.translate(0.12, 1.52, 0);
-  const trunkWithFork = mergeGeometries([trunkGeo, forkGeo])!;
-  trunkGeo.dispose();
-  forkGeo.dispose();
+  const trunkParts: THREE.BufferGeometry[] = [new THREE.LatheGeometry(trunkPoints, 8)];
+  for (let r = 0; r < 4; r++) {
+    const a = (r / 4) * Math.PI * 2 + 0.35;
+    const root = new THREE.CylinderGeometry(0.08, 0.16, 0.56, 6);
+    root.translate(0, 0.22, 0);
+    root.rotateZ(-0.72);
+    root.rotateY(a);
+    root.translate(Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24);
+    trunkParts.push(root);
+  }
+  const forkA = new THREE.CylinderGeometry(0.055, 0.09, 1.08, 6);
+  forkA.translate(0, 0.52, 0);
+  forkA.rotateZ(0.64);
+  forkA.rotateY(0.4);
+  forkA.translate(0.12, 1.54, 0.04);
+  trunkParts.push(forkA);
+  const forkB = new THREE.CylinderGeometry(0.048, 0.08, 0.92, 6);
+  forkB.translate(0, 0.44, 0);
+  forkB.rotateZ(-0.58);
+  forkB.rotateY(-1.8);
+  forkB.translate(-0.1, 1.62, -0.06);
+  trunkParts.push(forkB);
+  const trunkWithFork = mergeGeometries(trunkParts, false)!;
+  for (const g of trunkParts) g.dispose();
   const trunkMat = palette.standard(STORYBOOK_PALETTE.oakBark, 0.9, 0.01);
 
-  // Lower main canopy cushion + asymmetrical upper canopy lobe. BUILD 02
-  // (Doc 05 §5.2): a THIRD crown lobe merges into the top geometry — per-tree
-  // variation comes from the instance rotation hash, so the grove keeps its
-  // 3 draw calls while the 2-lobe stack read breaks at every angle.
-  const crownBaseGeo = new THREE.IcosahedronGeometry(1.08, 1);
-  crownBaseGeo.scale(1.18, 0.86, 1.12);
-  crownBaseGeo.translate(0, 2.28, 0);
+  // Multi-scale sculpted canopy (13 overlapping scalloped leaf cushions split across
+  // base shadow foliage and sunlit upper tufts) — eliminates smooth lollipop spheres
+  // while keeping exact 2-layer instanced draw count and breeze sway profile.
+  const baseLobes: THREE.BufferGeometry[] = [];
+  for (const [r, sx, sy, sz, x, y, z, ry, seed] of [
+    [0.84, 1.18, 0.78, 1.1, 0.0, 2.18, 0.0, 0.0, 0.3],
+    [0.64, 1.12, 0.74, 1.02, -0.58, 2.08, 0.34, 0.9, 1.4],
+    [0.62, 1.08, 0.76, 1.06, 0.56, 2.14, -0.32, 2.1, 2.7],
+    [0.54, 1.05, 0.72, 1.0, -0.26, 2.04, -0.56, 3.6, 3.9],
+    [0.56, 1.08, 0.74, 0.96, 0.34, 2.06, 0.54, 5.0, 5.1],
+    [0.36, 1.05, 0.72, 1.02, -0.78, 2.22, -0.14, 1.2, 6.2],
+    [0.36, 1.02, 0.72, 1.04, 0.76, 2.24, 0.22, 4.1, 7.3],
+  ] as const) {
+    const g = makeOrganicFoliageLobe(r, 1, seed, 0.16);
+    g.scale(sx, sy, sz);
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    baseLobes.push(g);
+  }
+  const crownBaseGeo = mergeGeometries(baseLobes, false)!;
+  for (const g of baseLobes) g.dispose();
 
-  const crownTopLobe = new THREE.IcosahedronGeometry(0.82, 1);
-  crownTopLobe.scale(1.12, 0.84, 1.04);
-  crownTopLobe.translate(0.24, 2.84, -0.14);
-  const crownMidLobe = new THREE.IcosahedronGeometry(0.62, 1);
-  crownMidLobe.scale(1.05, 0.9, 1.0);
-  crownMidLobe.rotateY(2.1);
-  crownMidLobe.translate(-0.42, 2.62, 0.28);
-  const crownTopGeo = mergeGeometries([crownTopLobe, crownMidLobe])!;
-  crownTopLobe.dispose();
-  crownMidLobe.dispose();
+  const topLobes: THREE.BufferGeometry[] = [];
+  for (const [r, sx, sy, sz, x, y, z, ry, seed] of [
+    [0.7, 1.12, 0.76, 1.06, 0.14, 2.74, -0.1, 0.4, 1.1],
+    [0.52, 1.08, 0.8, 1.0, -0.42, 2.54, 0.24, 1.7, 2.4],
+    [0.48, 1.04, 0.78, 0.98, 0.48, 2.56, 0.22, 3.2, 3.7],
+    [0.42, 1.06, 0.74, 1.02, -0.06, 2.98, -0.22, 4.6, 4.9],
+    [0.34, 1.08, 0.76, 0.98, -0.24, 2.86, 0.36, 2.2, 6.0],
+    [0.32, 1.04, 0.76, 1.02, 0.34, 2.9, -0.34, 5.4, 7.1],
+  ] as const) {
+    const g = makeOrganicFoliageLobe(r, 1, seed, 0.16);
+    g.scale(sx, sy, sz);
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    topLobes.push(g);
+  }
+  const crownTopGeo = mergeGeometries(topLobes, false)!;
+  for (const g of topLobes) g.dispose();
 
   // BUILD 04 (VISUAL_IDENTITY §7): the grove gains a shader-driven breeze sway —
   // a distinct cache key keeps the orchard's JS instance sway authoritative
@@ -183,9 +250,26 @@ export function buildPerimeterBorder(
   const darkStoneMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.92, 0.02);
   const cedarDarkMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.78, 0.04);
   const cedarWarmMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.76, 0.04);
-  const hedgeDeepMat = palette.standard(STORYBOOK_PALETTE.foliageDeep, 0.86, 0.0);
-  const hedgeMidMat = palette.standard(STORYBOOK_PALETTE.foliageMid, 0.84, 0.0);
+  const hedgeBaseMat = palette.get('perimeter_hedge_base', {
+    color: '#FFFFFF',
+    roughness: 0.88,
+    metalness: 0.0,
+    mapSet: 'foliage',
+  });
+  const hedgeCrownMat = palette.get('perimeter_hedge_crown', {
+    color: '#FFFFFF',
+    roughness: 0.84,
+    metalness: 0.0,
+    mapSet: 'foliage',
+  });
+  const hedgeBlossomMat = palette.get('perimeter_hedge_blossom', {
+    color: '#FFFFFF',
+    roughness: 0.62,
+    metalness: 0.02,
+  });
   const hillMat = palette.standard('#648B4B', 0.92, 0.0);
+
+  const shrubPlacements: Array<{ x: number; z: number; sx: number; sy: number; sz: number; yaw: number; idx: number }> = [];
 
   // North & South border runs (z = +/- 23.6) combining low stone walls + cedar split-rail spans + hedges
   for (const side of [-1, 1]) {
@@ -224,14 +308,16 @@ export function buildPerimeterBorder(
         group.add(railSeg);
       }
 
-      // Asymmetric shrub mound behind fence/wall
-      const shrub = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.68 + (idx % 2) * 0.18, 1),
-        idx % 2 === 0 ? hedgeDeepMat : hedgeMidMat,
-      );
-      shrub.scale.set(1.35, 0.8, 1.05);
-      shrub.position.set(x + (idx % 2 === 0 ? 1.1 : -0.9), 0.38, zPos + side * 0.85);
-      group.add(shrub);
+      const s = 0.92 + (idx % 3) * 0.14;
+      shrubPlacements.push({
+        x: x + (idx % 2 === 0 ? 1.1 : -0.9),
+        z: zPos + side * 0.85,
+        sx: 1.18 * s,
+        sy: 0.94 * s,
+        sz: 0.98 * s,
+        yaw: idx * 1.3 + side * 0.5,
+        idx: shrubPlacements.length,
+      });
     }
   }
 
@@ -239,15 +325,96 @@ export function buildPerimeterBorder(
   for (const side of [-1, 1]) {
     const xPos = side * 25.5;
     for (let z = -19; z <= 19; z += 6.3) {
-      const hedge = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.75, 1),
-        Math.abs(Math.round(z)) % 2 === 0 ? hedgeDeepMat : hedgeMidMat,
-      );
-      hedge.scale.set(1.05, 0.85, 1.45);
-      hedge.position.set(xPos + side * 0.5, 0.42, z);
-      group.add(hedge);
+      const k = Math.abs(Math.round(z));
+      const s = 0.98 + (k % 2) * 0.16;
+      shrubPlacements.push({
+        x: xPos + side * 0.5,
+        z,
+        sx: 1.0 * s,
+        sy: 0.96 * s,
+        sz: 1.24 * s,
+        yaw: k * 0.9 + (side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5),
+        idx: shrubPlacements.length,
+      });
     }
   }
+
+  // Instanced 3-layer flowering hedgerow bushes (24 bushes in 3 draw calls total, saving 21 draws)
+  const bushBaseParts: THREE.BufferGeometry[] = [];
+  for (const [r, x, y, z, sx, sy, sz] of [
+    [0.5, 0.0, 0.34, 0.0, 1.28, 0.78, 1.12],
+    [0.36, -0.44, 0.25, 0.2, 1.05, 0.74, 0.96],
+    [0.34, 0.42, 0.24, -0.18, 1.08, 0.72, 1.0],
+    [0.3, -0.1, 0.22, -0.34, 1.0, 0.7, 0.95],
+  ] as const) {
+    const g = new THREE.IcosahedronGeometry(r, 1);
+    g.scale(sx, sy, sz);
+    g.translate(x, y, z);
+    bushBaseParts.push(g);
+  }
+  const bushBaseGeo = mergeGeometries(bushBaseParts, false)!;
+  for (const g of bushBaseParts) g.dispose();
+
+  const bushCrownParts: THREE.BufferGeometry[] = [];
+  for (const [r, x, y, z, sx, sy, sz] of [
+    [0.34, 0.1, 0.6, 0.06, 1.12, 0.78, 1.06],
+    [0.25, -0.34, 0.5, -0.08, 1.04, 0.76, 0.96],
+    [0.24, 0.32, 0.46, 0.22, 1.0, 0.75, 0.96],
+  ] as const) {
+    const g = new THREE.IcosahedronGeometry(r, 1);
+    g.scale(sx, sy, sz);
+    g.translate(x, y, z);
+    bushCrownParts.push(g);
+  }
+  const bushCrownGeo = mergeGeometries(bushCrownParts, false)!;
+  for (const g of bushCrownParts) g.dispose();
+
+  const bushBlossomParts: THREE.BufferGeometry[] = [];
+  for (const [bx, by, bz] of [
+    [-0.36, 0.46, 0.38],
+    [0.24, 0.66, 0.32],
+    [0.48, 0.38, -0.08],
+    [-0.12, 0.68, -0.26],
+    [0.02, 0.42, 0.46],
+  ] as const) {
+    const fl = new THREE.DodecahedronGeometry(0.072, 0);
+    fl.scale(1.15, 0.75, 1.15);
+    fl.translate(bx, by, bz);
+    bushBlossomParts.push(fl);
+  }
+  const bushBlossomGeo = mergeGeometries(bushBlossomParts, false)!;
+  for (const g of bushBlossomParts) g.dispose();
+
+  const shrubCount = shrubPlacements.length;
+  const shrubBaseInst = new THREE.InstancedMesh(bushBaseGeo, hedgeBaseMat, shrubCount);
+  const shrubCrownInst = new THREE.InstancedMesh(bushCrownGeo, hedgeCrownMat, shrubCount);
+  const shrubBlossomInst = new THREE.InstancedMesh(bushBlossomGeo, hedgeBlossomMat, shrubCount);
+  shrubBaseInst.receiveShadow = true;
+  shrubCrownInst.receiveShadow = true;
+
+  const bushDummy = new THREE.Object3D();
+  const bushColor = new THREE.Color();
+  const bushBaseTones = [STORYBOOK_PALETTE.foliageDeep, '#476F40', '#547D4A', '#4B7245'];
+  const bushCrownTones = [STORYBOOK_PALETTE.foliageMid, STORYBOOK_PALETTE.foliageSun, '#6D9559'];
+  const bushBlossomTones = [STORYBOOK_PALETTE.petalCream, '#F4C9B8', STORYBOOK_PALETTE.petalMarigold, '#E89B96'];
+
+  for (let i = 0; i < shrubCount; i++) {
+    const sp = shrubPlacements[i];
+    bushDummy.position.set(sp.x, 0, sp.z);
+    bushDummy.rotation.set(0, sp.yaw, 0);
+    bushDummy.scale.set(sp.sx, sp.sy, sp.sz);
+    bushDummy.updateMatrix();
+    shrubBaseInst.setMatrixAt(i, bushDummy.matrix);
+    shrubCrownInst.setMatrixAt(i, bushDummy.matrix);
+    shrubBlossomInst.setMatrixAt(i, bushDummy.matrix);
+    shrubBaseInst.setColorAt(i, bushColor.set(bushBaseTones[i % bushBaseTones.length]));
+    shrubCrownInst.setColorAt(i, bushColor.set(bushCrownTones[(i + 1) % bushCrownTones.length]));
+    shrubBlossomInst.setColorAt(i, bushColor.set(bushBlossomTones[i % bushBlossomTones.length]));
+  }
+  shrubBaseInst.computeBoundingSphere();
+  shrubCrownInst.computeBoundingSphere();
+  shrubBlossomInst.computeBoundingSphere();
+  group.add(shrubBaseInst, shrubCrownInst, shrubBlossomInst);
 
   // Soft distant rolling hills in the outer ring so horizon fog feels rich
   const hills: Array<{ x: number; z: number; rx: number; ry: number; rz: number }> = [
@@ -399,17 +566,34 @@ export function buildHollowOakLandmark(
   oakGlint.position.set(0.92, 0.48, -0.62);
   group.add(oakGlint);
 
-  // Five expressive forked boughs carrying the broad crown
+  // Five primary boughs + spreading secondary limbs supporting canopy pockets
   const boughs: Array<{ pos: [number, number, number]; rot: [number, number, number]; len: number; r0: number; r1: number }> = [
     { pos: [-0.95, 3.35, 0.5], rot: [0.24, 0, 0.72], len: 2.5, r0: 0.2, r1: 0.34 },
     { pos: [1.0, 3.45, -0.4], rot: [-0.2, 0, -0.68], len: 2.4, r0: 0.2, r1: 0.32 },
     { pos: [0.12, 3.6, -1.0], rot: [-0.66, 0, 0.1], len: 2.2, r0: 0.18, r1: 0.3 },
     { pos: [-0.4, 3.5, 1.05], rot: [0.6, 0, 0.24], len: 2.1, r0: 0.16, r1: 0.28 },
     { pos: [0.55, 3.7, 0.45], rot: [0.12, 0, -0.2], len: 1.9, r0: 0.16, r1: 0.26 },
+    // Secondary forks reaching outward so structural wood peeks beneath foliage
+    { pos: [-1.85, 4.1, 1.05], rot: [0.32, 0, 0.92], len: 1.5, r0: 0.11, r1: 0.19 },
+    { pos: [1.92, 4.18, -0.82], rot: [-0.28, 0, -0.88], len: 1.45, r0: 0.11, r1: 0.18 },
+    { pos: [0.24, 4.28, -1.78], rot: [-0.82, 0, 0.18], len: 1.35, r0: 0.1, r1: 0.17 },
+    { pos: [-0.72, 4.12, 1.72], rot: [0.78, 0, 0.36], len: 1.35, r0: 0.1, r1: 0.17 },
   ];
   for (const b of boughs) {
     barkGeos.push(
       baked(new THREE.CylinderGeometry(b.r0, b.r1, b.len, 7), b.pos, [b.rot[0], 0, b.rot[2]]),
+    );
+  }
+  // Extra root moss pillows tucked along the buttress valleys
+  for (let m = 0; m < 5; m++) {
+    const a = (m / 5) * Math.PI * 2 + 0.7;
+    mossGeos.push(
+      baked(
+        new THREE.IcosahedronGeometry(0.22, 0),
+        [Math.cos(a) * 0.92, 0.18, Math.sin(a) * 0.92],
+        [0, a, 0],
+        [1.4, 0.52, 1.1],
+      ),
     );
   }
 
@@ -419,23 +603,52 @@ export function buildHollowOakLandmark(
   barkMerged.receiveShadow = true;
   group.add(barkMerged);
 
-  // Eight multi-lobe sculpted foliage cushions (deep → mid → sunlit top
-  // highlights), baked + merged per tone: canopy top ≈ 7.5u, spread ≈ 7.3u.
-  const canopyLobes: Array<{ pos: [number, number, number]; scale: [number, number, number]; r: number; mat: THREE.MeshStandardMaterial }> = [
-    { pos: [0, 5.6, 0], scale: [1.35, 0.95, 1.3], r: 2.1, mat: foliageMid },
-    { pos: [-1.7, 5.0, 0.9], scale: [1.2, 0.88, 1.15], r: 1.6, mat: foliageDeep },
-    { pos: [1.9, 5.15, -1.0], scale: [1.18, 0.9, 1.16], r: 1.65, mat: foliageMid },
-    { pos: [0.5, 6.35, 0.3], scale: [1.15, 0.85, 1.1], r: 1.5, mat: foliageSun },
-    { pos: [-1.2, 4.7, -1.6], scale: [1.12, 0.84, 1.1], r: 1.5, mat: foliageDeep },
-    { pos: [1.3, 4.75, 1.5], scale: [1.1, 0.84, 1.08], r: 1.45, mat: foliageSun },
-    { pos: [-0.6, 6.0, -1.3], scale: [1.08, 0.82, 1.06], r: 1.4, mat: foliageMid },
-    { pos: [0.1, 4.4, 2.1], scale: [1.06, 0.8, 1.04], r: 1.3, mat: foliageDeep },
+  // 32 multi-scale sculpted foliage cushions (deep interior shade → lush mid crown →
+  // sunlit scalloped outer leaf tufts), merged per tone into 3 meshes: top ≈ 7.5u, spread ≈ 7.6u.
+  const canopyLobes: Array<{ pos: [number, number, number]; scale: [number, number, number]; r: number; mat: THREE.MeshStandardMaterial; rotY?: number; seed?: number }> = [
+    // Deep lower/interior shade pockets
+    { pos: [-1.75, 4.88, 0.95], scale: [1.15, 0.82, 1.1], r: 1.44, mat: foliageDeep, rotY: 0.4, seed: 1.1 },
+    { pos: [-1.25, 4.62, -1.55], scale: [1.1, 0.8, 1.08], r: 1.38, mat: foliageDeep, rotY: 1.2, seed: 2.3 },
+    { pos: [0.15, 4.42, 2.02], scale: [1.08, 0.78, 1.02], r: 1.24, mat: foliageDeep, rotY: 2.3, seed: 3.4 },
+    { pos: [1.55, 4.6, -1.65], scale: [1.06, 0.78, 1.04], r: 1.22, mat: foliageDeep, rotY: 0.8, seed: 4.5 },
+    { pos: [-2.45, 4.65, -0.35], scale: [1.02, 0.74, 0.98], r: 1.02, mat: foliageDeep, rotY: 3.1, seed: 5.6 },
+    { pos: [2.42, 4.72, 0.55], scale: [1.04, 0.76, 1.0], r: 1.05, mat: foliageDeep, rotY: 2.0, seed: 6.7 },
+    // Lush mid-story structural cushions
+    { pos: [0.0, 5.55, 0.0], scale: [1.26, 0.86, 1.2], r: 1.84, mat: foliageMid, rotY: 0.2, seed: 0.8 },
+    { pos: [1.85, 5.15, -0.95], scale: [1.14, 0.84, 1.12], r: 1.42, mat: foliageMid, rotY: 1.5, seed: 1.9 },
+    { pos: [-0.68, 5.95, -1.28], scale: [1.08, 0.8, 1.04], r: 1.28, mat: foliageMid, rotY: 2.7, seed: 3.1 },
+    { pos: [-1.72, 5.55, 0.12], scale: [1.05, 0.78, 1.02], r: 1.16, mat: foliageMid, rotY: 3.9, seed: 4.2 },
+    { pos: [1.15, 5.65, 1.25], scale: [1.04, 0.78, 1.02], r: 1.14, mat: foliageMid, rotY: 4.8, seed: 5.3 },
+    { pos: [0.05, 5.25, -2.05], scale: [1.02, 0.76, 0.98], r: 1.05, mat: foliageMid, rotY: 0.6, seed: 6.4 },
+    // Sunlit crown caps
+    { pos: [0.46, 6.45, 0.26], scale: [1.12, 0.82, 1.08], r: 1.32, mat: foliageSun, rotY: 0.9, seed: 2.0 },
+    { pos: [1.35, 4.92, 1.48], scale: [1.06, 0.78, 1.04], r: 1.2, mat: foliageSun, rotY: 1.9, seed: 3.2 },
+    { pos: [-0.92, 6.18, 0.88], scale: [1.04, 0.78, 1.02], r: 1.1, mat: foliageSun, rotY: 2.8, seed: 4.4 },
+    { pos: [1.62, 5.88, -0.25], scale: [1.0, 0.76, 0.98], r: 1.0, mat: foliageSun, rotY: 3.6, seed: 5.5 },
+    { pos: [-2.28, 5.28, 1.45], scale: [0.98, 0.74, 0.98], r: 0.9, mat: foliageSun, rotY: 4.2, seed: 6.6 },
+    { pos: [-0.22, 6.82, -0.42], scale: [1.02, 0.74, 0.98], r: 0.94, mat: foliageSun, rotY: 5.1, seed: 7.7 },
+    // 14 scalloped outer leaf-cluster rim tufts breaking up silhouette edge
+    { pos: [-2.88, 4.95, 0.65], scale: [1.05, 0.72, 1.0], r: 0.68, mat: foliageSun, rotY: 0.5, seed: 8.1 },
+    { pos: [-1.92, 4.65, 2.12], scale: [1.04, 0.74, 1.0], r: 0.64, mat: foliageMid, rotY: 1.4, seed: 8.9 },
+    { pos: [-0.62, 4.78, 2.74], scale: [1.06, 0.72, 0.98], r: 0.62, mat: foliageSun, rotY: 2.1, seed: 9.4 },
+    { pos: [0.92, 4.7, 2.52], scale: [1.04, 0.72, 1.02], r: 0.64, mat: foliageMid, rotY: 2.9, seed: 10.2 },
+    { pos: [2.48, 4.95, 1.56], scale: [1.05, 0.74, 1.0], r: 0.66, mat: foliageSun, rotY: 3.5, seed: 11.1 },
+    { pos: [2.94, 5.12, -0.35], scale: [1.02, 0.74, 1.04], r: 0.62, mat: foliageMid, rotY: 4.1, seed: 12.0 },
+    { pos: [2.36, 4.92, -1.96], scale: [1.04, 0.72, 1.0], r: 0.6, mat: foliageSun, rotY: 4.9, seed: 12.8 },
+    { pos: [0.88, 4.98, -2.58], scale: [1.05, 0.74, 1.0], r: 0.62, mat: foliageDeep, rotY: 5.5, seed: 13.5 },
+    { pos: [-1.18, 4.86, -2.42], scale: [1.04, 0.72, 1.02], r: 0.6, mat: foliageSun, rotY: 0.3, seed: 14.2 },
+    { pos: [-2.72, 4.94, -1.28], scale: [1.04, 0.74, 1.0], r: 0.64, mat: foliageMid, rotY: 1.7, seed: 15.1 },
+    { pos: [-1.42, 6.52, -0.22], scale: [1.06, 0.74, 1.02], r: 0.64, mat: foliageSun, rotY: 2.5, seed: 16.0 },
+    { pos: [1.18, 6.44, 0.85], scale: [1.04, 0.74, 1.02], r: 0.62, mat: foliageSun, rotY: 3.3, seed: 16.9 },
+    { pos: [0.42, 6.95, -0.95], scale: [1.02, 0.72, 1.0], r: 0.58, mat: foliageMid, rotY: 4.4, seed: 17.6 },
+    { pos: [-0.36, 7.12, 0.44], scale: [1.04, 0.72, 1.02], r: 0.56, mat: foliageSun, rotY: 5.2, seed: 18.4 },
   ];
   const canopyByTone = new Map<THREE.MeshStandardMaterial, THREE.BufferGeometry[]>();
-  for (const lobe of canopyLobes) {
-    const geo = new THREE.IcosahedronGeometry(lobe.r, 1);
+  for (let i = 0; i < canopyLobes.length; i++) {
+    const lobe = canopyLobes[i];
+    const geo = makeOrganicFoliageLobe(lobe.r, 1, lobe.seed ?? i * 1.1, 0.16);
     scratch.position.set(lobe.pos[0], lobe.pos[1], lobe.pos[2]);
-    scratch.rotation.set(0, 0, 0);
+    scratch.rotation.set(0, lobe.rotY ?? 0, 0);
     scratch.scale.set(lobe.scale[0], lobe.scale[1], lobe.scale[2]);
     scratch.updateMatrix();
     geo.applyMatrix4(scratch.matrix);
@@ -826,7 +1039,7 @@ export function buildMirrorPondAndBridge(
     pondGroup.add(koi.group);
   }
 
-  // 6 Notched Lily Pads & 3 Layered Water Lily Blossoms
+  // 6 Notched Lily Pads & 3 Multi-Ring Water Lily Blossoms
   const padSpecs: Array<[number, number, number, boolean]> = [
     [-1.45, -0.82, 0.34, true],
     [-0.95, -0.45, 0.25, false],
@@ -837,22 +1050,54 @@ export function buildMirrorPondAndBridge(
   ];
   const lilyPadGroups: THREE.Group[] = [];
   const lilyBlooms: THREE.Mesh[] = [];
-  for (const [lx, lz, lr, hasFlower] of padSpecs) {
+
+  // Shared cupped lotus flower geometry (6 outer petals + 5 inner cupped petals)
+  const makeLotusRingGeo = (count: number, petalLen: number, tilt: number, yOff: number): THREE.BufferGeometry => {
+    const parts: THREE.BufferGeometry[] = [];
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2;
+      const p = new THREE.SphereGeometry(petalLen, 6, 5);
+      p.scale(0.54, 0.32, 1.35);
+      p.translate(0, 0, petalLen * 0.85);
+      p.rotateX(-tilt);
+      p.rotateY(a);
+      p.translate(0, yOff, 0);
+      parts.push(p);
+    }
+    const merged = mergeGeometries(parts, false)!;
+    for (const g of parts) g.dispose();
+    return merged;
+  };
+  const outerLotusGeo = makeLotusRingGeo(6, 0.056, 0.28, 0);
+  const innerLotusGeo = makeLotusRingGeo(5, 0.042, 0.62, 0.018);
+
+  for (let i = 0; i < padSpecs.length; i++) {
+    const [lx, lz, lr, hasFlower] = padSpecs[i];
     const padGroup = new THREE.Group();
     padGroup.position.set(lx, 0.128, lz);
     padGroup.rotation.y = lx * 1.4;
     const pad = new THREE.Mesh(
-      new THREE.CylinderGeometry(lr, lr, 0.026, 12, 1, false, 0.3, Math.PI * 1.78),
+      new THREE.CylinderGeometry(lr, lr, 0.026, 14, 1, false, 0.3, Math.PI * 1.78),
       lilyMat,
     );
     padGroup.add(pad);
+    if (i % 2 === 0) {
+      const babyPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(lr * 0.45, lr * 0.45, 0.022, 10, 1, false, 0.9, Math.PI * 1.74),
+        lilyMat,
+      );
+      babyPad.position.set(lr * 0.95, -0.002, lr * 0.45);
+      padGroup.add(babyPad);
+    }
     if (hasFlower) {
-      const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.095, 0), lilyFlowerMat);
-      bloom.position.set(0, 0.05, 0);
-      bloom.scale.set(1.18, 0.68, 1.18);
-      const centerCore = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), lilyCoreMat);
-      centerCore.position.set(0, 0.045, 0);
-      bloom.add(centerCore);
+      const bloom = new THREE.Mesh(outerLotusGeo, lilyFlowerMat);
+      bloom.position.set(0, 0.03, 0);
+      const innerCrown = new THREE.Mesh(innerLotusGeo, lilyFlowerMat);
+      innerCrown.rotation.y = Math.PI / 5;
+      const centerCore = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 6), lilyCoreMat);
+      centerCore.scale.set(1.1, 0.72, 1.1);
+      centerCore.position.set(0, 0.028, 0);
+      bloom.add(innerCrown, centerCore);
       padGroup.add(bloom);
       lilyBlooms.push(bloom);
     }
@@ -860,8 +1105,8 @@ export function buildMirrorPondAndBridge(
     lilyPadGroups.push(padGroup);
   }
 
-  // 4 Swaying Cattail & Blue-Flag Iris Clumps around shallow banks + 2 streamside
-  // clumps on the new West Brook run (Slice W1)
+  // 4 Swaying Cattail, Sedge & Blue-Flag Iris Clumps around shallow banks + 3 streamside
+  // clumps on the West Brook run (Slice W1)
   const reedStalks: THREE.Group[] = [];
   const reeds: Array<[number, number, boolean]> = [
     [2.95, -1.35, true],
@@ -872,29 +1117,64 @@ export function buildMirrorPondAndBridge(
     [-9.1, 0.9, false],
     [-11.4, -0.78, true],
   ];
+  const makeIrisBlossomGeo = (): THREE.BufferGeometry => {
+    const parts: THREE.BufferGeometry[] = [];
+    for (let p = 0; p < 3; p++) {
+      const a = (p / 3) * Math.PI * 2;
+      const fall = new THREE.SphereGeometry(0.042, 6, 5);
+      fall.scale(0.65, 0.35, 1.45);
+      fall.translate(0, 0, 0.04);
+      fall.rotateX(0.45);
+      fall.rotateY(a);
+      parts.push(fall);
+      const std = new THREE.SphereGeometry(0.034, 6, 5);
+      std.scale(0.55, 1.35, 0.65);
+      std.translate(0, 0.035, 0.015);
+      std.rotateY(a + Math.PI / 3);
+      parts.push(std);
+    }
+    const merged = mergeGeometries(parts, false)!;
+    for (const g of parts) g.dispose();
+    return merged;
+  };
+  const irisBlossomGeo = makeIrisBlossomGeo();
+
   for (const [rx, rz, withIris] of reeds) {
     const clump = new THREE.Group();
     clump.position.set(rx, 0.08, rz);
+    const bladeGeos: THREE.BufferGeometry[] = [];
+    for (let b = 0; b < 5; b++) {
+      const ba = (b / 5) * Math.PI * 2 + rx * 0.4;
+      const bh = 0.48 + (b % 3) * 0.14;
+      const blade = new THREE.ConeGeometry(0.036, bh, 4);
+      blade.scale(1.0, 1.0, 0.32);
+      blade.translate(0, bh * 0.48, 0);
+      blade.rotateX(0.26 + (b % 2) * 0.14);
+      blade.rotateY(ba);
+      bladeGeos.push(blade);
+    }
     for (let s = 0; s < 4; s++) {
-      const stalk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02, 0.03, 0.72 + s * 0.14, 5),
-        reedMat,
-      );
-      stalk.position.set((s - 1.5) * 0.09, 0.36 + s * 0.04, (s % 2) * 0.08);
-      stalk.rotation.z = (s - 1.5) * 0.1;
-      clump.add(stalk);
+      const stalkH = 0.72 + s * 0.14;
+      const stalk = new THREE.CylinderGeometry(0.016, 0.026, stalkH, 5);
+      stalk.translate(0, stalkH * 0.5, 0);
+      stalk.rotateZ((s - 1.5) * 0.1);
+      stalk.translate((s - 1.5) * 0.08, 0, (s % 2) * 0.07);
+      bladeGeos.push(stalk);
       if (s === 1) {
-        const tip = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.14, 3, 6), cattailMat);
-        tip.position.set(-0.045, 0.78, 0.08);
+        const tip = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.14, 3, 6), cattailMat);
+        tip.position.set(-0.042, 0.76, 0.07);
+        tip.rotation.z = -0.05;
         clump.add(tip);
       }
       if (withIris && s === 2) {
-        const irisBloom = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), irisMat);
-        irisBloom.scale.set(1.1, 1.4, 1.1);
-        irisBloom.position.set(0.05, 0.82, 0);
+        const irisBloom = new THREE.Mesh(irisBlossomGeo, irisMat);
+        irisBloom.position.set(0.04, 0.84, 0.01);
         clump.add(irisBloom);
       }
     }
+    const clumpFoliage = new THREE.Mesh(mergeGeometries(bladeGeos, false)!, reedMat);
+    for (const g of bladeGeos) g.dispose();
+    clump.add(clumpFoliage);
     pondGroup.add(clump);
     reedStalks.push(clump);
   }

@@ -1705,3 +1705,19 @@ conciliation for Phase C finalization)
 
 ---
 
+## Entry 078 — Production-Grade Vegetation Visual Polish (2026-11-30)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (100% procedural Three.js / `CanvasTexture`; zero gameplay, obstacle, schedule, or `WorldState` schema changes — remains **v13**)
+- **Deliverables**:
+  - **Meadow Turf & Ground Transitions (`src/scene/textures.ts`, `src/scene/builders/botanicalDressing.ts`)**: Rebuilt `createMeadowTexture` (`512×512` toroidal watercolor turf washes, dry-grass drifts, 360 quadratic grass strokes, 42 subtle 3-leaf clover whispers — replacing polka-dot speckles); upgraded meadow dressing to 3-leaflet trefoils, 5-blade curved tufts, basal rosette + calyx stems, and 5-petal cupped blossoms (`118/56/32` full, `68/32/20` software-GL, preserving exact 3 ambient-sway keys). Added 3-leaflet clovers and 3-cushion moss tufts around structure plinths.
+  - **Sculpted Trees, Perimeter Hedgerows & Mirror Pond Flora (`src/scene/builders/vegetation.ts`, `src/scene/builders/orchard.ts`, `src/scene/environmentRenderer.ts`, `src/scene/prototypes/willowLaneDiorama.ts`)**: Added deterministic `makeOrganicFoliageLobe()` coherent radial vertex sculpting and applied it across Grove Trees (`3` instanced draws, 4 root spurs, 2 forks), the Hollow Oak (`32` sculpted lobes + 4 sub-boughs + 5 root-valley moss pillows), Fern Hollow Orchard (`13` sculpted cushions + seasonal `crownBaseMat`/`crownTopMat` sync in `EnvironmentVisualController`), and Willow Lane hero trees (with curved birch bark collars & 9 cascading willow fronds). Consolidated `32` perimeter hedgerow bushes into `3` `InstancedMesh` draws (`-21` to `-29` draw calls) and upgraded Mirror Pond lotus blooms + 7 blue-flag iris/sedge clumps.
+  - **Wilds, Landmarks, Garden Beds & Window Planters (`src/scene/builders/wilds.ts`, `src/scene/builders/gardenBed.ts`, `src/scene/builders/landmarks.ts`, `src/scene/builders/buildings.ts`)**: Added Foxglove Rise swaying spire/bell/leaf rigs, 4-leaflet Sorrel Hollow wood-sorrel + forked birches, and consolidated Marigold Lane (`6 -> 3` `InstancedMesh`es); rebuilt `gardenBed` stages (`sprout`, `leafy`, `bloom`) with cleanly separated foliage/petal merges; replaced `26` dodecahedron gazebo `ivyGroup` balls with `3` merged woody vine + angled leaf meshes (`-23` draws); lifted and brought building/cottage window planter boxes (`+` soil strip) and 5-petal blossoms cleanly forward of sills (`<= 6` meshes per planter).
+  - **Tests & Art-Direction Docs (`src/scene/vegetationPolish.test.ts`, `docs/art-direction/VISUAL_QUALITY_STANDARDS.md`)**: Added 7 contract tests covering hedgerow instancing, Hollow Oak silhouette/glint, Grove draw count, meadow sway/blossom bounds, Orchard seasonal crown sync, Wilds budget/bounds, and Gazebo ivy / `gardenBed` isolation; locked vegetation standards in `VISUAL_QUALITY_STANDARDS.md`.
+- **Verification**:
+  - `npm test`: **1162/1162 passed** (`0` failures across 5 suites, incl. `7/7` new tests in `vegetationPolish.test.ts`).
+  - `npm run lint` (`tsc --noEmit`) & `compile_applet` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts` (`78` game, `86` scene, `15` component files) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (all invariants clean).
+  - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): Desktop (`1440×900`) across Willow Lane, Sunlit Fountain Plaza, Fern Hollow Orchard, Old Bell Gazebo, and Mobile (`390×844`, `scrollWidth === innerWidth`) verified with **0 console/page errors**; live `?perf=1` probe measured `draws 1276` (`-86` net draws vs `1362` baseline), `tris 228k` (vs `118.4k` baseline), `geo 1444`, `tex 22`, `prog 39`.
+
+---
+

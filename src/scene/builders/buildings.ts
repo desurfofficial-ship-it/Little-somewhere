@@ -157,18 +157,21 @@ function addRecessedWindowWithPlanter(
 
   if (hasPlanter) {
     const box = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.24, 0.34), potMat);
-    box.position.set(0, -0.72, 0.18);
+    box.position.set(0, -0.72, 0.23);
     wg.add(box);
+    const soil = new THREE.Mesh(
+      new THREE.BoxGeometry(1.06, 0.04, 0.26),
+      ctx.palette.standard('#4D3A2A', 0.94, 0.0),
+    );
+    soil.position.set(0, -0.595, 0.23);
+    wg.add(soil);
 
-    // BUILD 02 (Doc 05 §2.2): the "5 identical dodecahedra" template fingerprint
-    // becomes the Willow 3-bud tuft language (willowLaneDiorama makeFlowerTuft
-    // pattern): squashed leaf lobe + 3 ringed, height-staggered buds per tuft,
-    // tint-rotated per bud. MERGED per material (1 leaf mesh + one mesh per
-    // petal color) so the upgrade removes template sameness while REDUCING the
-    // per-window mesh count 10 → 5.
+    // Merged multi-leaf rosettes + 5-petal cupped blossoms + warm golden eyes
+    // (1 leaf mesh + up to 4 petal color meshes + 1 center mesh = 6 meshes <= build02 limit).
     const blooms = new THREE.Group();
-    blooms.position.set(0, -0.54, 0.2);
+    blooms.position.set(0, -0.58, 0.28);
     const leafMat = ctx.palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
+    const centerMat = ctx.palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.54, 0.03);
     const flowerColors = [
       STORYBOOK_PALETTE.petalRose,
       STORYBOOK_PALETTE.petalMarigold,
@@ -176,24 +179,50 @@ function addRecessedWindowWithPlanter(
       STORYBOOK_PALETTE.petalCream,
     ];
     const leafGeos: THREE.BufferGeometry[] = [];
+    const centerGeos: THREE.BufferGeometry[] = [];
     const petalGeos = new Map<string, THREE.BufferGeometry[]>();
     for (let i = -2; i <= 2; i++) {
-      const leaf = new THREE.DodecahedronGeometry(0.115, 0);
-      leaf.scale(1.2, 0.8, 1.0);
-      leaf.translate(i * 0.21, 0, 0);
-      leafGeos.push(leaf);
+      const tx = i * 0.21;
+      for (let l = 0; l < 4; l++) {
+        const la = (l / 4) * Math.PI * 2 + i * 0.9;
+        const leaf = new THREE.ConeGeometry(0.056, 0.17, 5);
+        leaf.scale(1.1, 1.0, 0.3);
+        leaf.rotateX(0.95);
+        leaf.rotateY(la);
+        leaf.translate(tx + Math.sin(la) * 0.065, 0.045, Math.cos(la) * 0.06);
+        leafGeos.push(leaf);
+      }
+      if (i % 2 === 0) {
+        const trail = new THREE.ConeGeometry(0.05, 0.16, 4);
+        trail.scale(1.05, 1.0, 0.26);
+        trail.rotateX(1.92);
+        trail.translate(tx, -0.04, 0.13);
+        leafGeos.push(trail);
+      }
       for (let b = 0; b < 3; b++) {
-        const a = (b / 3) * Math.PI * 2 + i * 1.3; // deterministic per-tuft rotation
-        const bud = new THREE.DodecahedronGeometry(0.055, 0);
-        bud.translate(
-          i * 0.21 + Math.cos(a) * 0.062,
-          0.1 + (b % 2) * 0.032,
-          0.03 + Math.sin(a) * 0.05,
-        );
+        const a = (b / 3) * Math.PI * 2 + i * 1.3;
+        const bx = tx + Math.cos(a) * 0.072;
+        const by = 0.165 + (b % 2) * 0.055;
+        const bz = 0.045 + Math.sin(a) * 0.055;
         const colorHex = flowerColors[(i + b + 2) % flowerColors.length];
-        const arr = petalGeos.get(colorHex);
-        if (arr) arr.push(bud);
-        else petalGeos.set(colorHex, [bud]);
+        let arr = petalGeos.get(colorHex);
+        if (!arr) {
+          arr = [];
+          petalGeos.set(colorHex, arr);
+        }
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2 + b * 0.4;
+          const petal = new THREE.SphereGeometry(0.036, 5, 4);
+          petal.scale(1.0, 0.42, 1.32);
+          petal.rotateX(-0.34);
+          petal.rotateY(pa);
+          petal.translate(bx + Math.sin(pa) * 0.033, by, bz + Math.cos(pa) * 0.033);
+          arr.push(petal);
+        }
+        const eye = new THREE.SphereGeometry(0.024, 5, 4);
+        eye.scale(1, 0.72, 1);
+        eye.translate(bx, by + 0.012, bz);
+        centerGeos.push(eye);
       }
     }
     const leaves = new THREE.Mesh(mergeGeometries(leafGeos)!, leafMat);
@@ -205,8 +234,12 @@ function addRecessedWindowWithPlanter(
         ctx.palette.standard(colorHex, 0.6, 0.02),
       );
       blooms.add(petals);
+      for (const g of geos) g.dispose();
     }
+    const centers = new THREE.Mesh(mergeGeometries(centerGeos)!, centerMat);
+    blooms.add(centers);
     for (const g of leafGeos) if (g.dispose) g.dispose();
+    for (const g of centerGeos) g.dispose();
     ctx.flowerGroups.push(blooms);
     wg.add(blooms);
   }
@@ -1782,8 +1815,14 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   thermoDial.position.set(-3.29, 1.8, 0.47);
   group.add(thermoBoard, thermoDial);
 
-  const vineBeads: THREE.BufferGeometry[] = [];
+  // Climbing rose vines up both porch posts (woody stems + fanned leaves + cupped roses)
+  const vineStems: THREE.BufferGeometry[] = [];
+  const vineLeaves: THREE.BufferGeometry[] = [];
   const vineBlooms: THREE.BufferGeometry[] = [];
+  const vineCenters: THREE.BufferGeometry[] = [];
+  for (const pz of [0.62, 2.36]) {
+    vineStems.push(cylAt(0.018, 0.024, 1.55, -3.28, 1.18, pz, 0, 0.05, 5));
+  }
   const vineSpots: Array<[number, number, number]> = [
     [-3.22, 0.55, 0.66],
     [-3.32, 0.95, 0.56],
@@ -1794,17 +1833,40 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     [-3.24, 1.4, 2.3],
     [-3.34, 1.8, 2.4],
   ];
-  for (const [vx, vy, vz] of vineSpots) {
-    vineBeads.push(cylAt(0.055, 0.07, 0.1, vx, vy, vz, Math.PI / 2, 0, 6));
+  for (let i = 0; i < vineSpots.length; i++) {
+    const [vx, vy, vz] = vineSpots[i];
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.ConeGeometry(0.042, 0.12, 4);
+      leaf.scale(1.05, 1.0, 0.25);
+      leaf.rotateX(1.0);
+      leaf.rotateY(i * 0.8 + side * 0.7);
+      leaf.translate(vx - 0.03, vy, vz + side * 0.04);
+      vineLeaves.push(leaf);
+    }
   }
   for (const [vx, vy, vz] of [
-    [-3.32, 1.15, 0.62],
-    [-3.32, 1.58, 2.36],
+    [-3.34, 0.98, 0.6],
+    [-3.35, 1.48, 0.64],
+    [-3.34, 1.12, 2.38],
+    [-3.35, 1.62, 2.34],
   ]) {
-    vineBlooms.push(cylAt(0.06, 0.06, 0.09, vx, vy, vz, Math.PI / 2, 0, 6));
+    for (let p = 0; p < 5; p++) {
+      const pa = (p / 5) * Math.PI * 2;
+      const petal = new THREE.SphereGeometry(0.032, 5, 4);
+      petal.scale(1.0, 0.42, 1.25);
+      petal.rotateZ(1.2);
+      petal.rotateX(pa);
+      petal.translate(vx - 0.02, vy + Math.sin(pa) * 0.024, vz + Math.cos(pa) * 0.024);
+      vineBlooms.push(petal);
+    }
+    const eye = new THREE.SphereGeometry(0.018, 5, 4);
+    eye.translate(vx - 0.03, vy, vz);
+    vineCenters.push(eye);
   }
-  addMerged(vineBeads, leafMat);
+  addMerged(vineStems, cedarDarkMat);
+  addMerged(vineLeaves, leafMat);
   addMerged(vineBlooms, palette.standard(STORYBOOK_PALETTE.petalRose, 0.6, 0.02));
+  addMerged(vineCenters, palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.55, 0.03));
 
   // ---------------------------------------------------------------------
   // 4. Interior-faithful furniture read through the glass — mirrors the
@@ -2006,11 +2068,18 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     [-0.05, 0.2],
     [0.06, 0.45],
   ] as Array<[number, number]>) {
-    const tuft = new THREE.DodecahedronGeometry(0.08, 0);
-    tuft.translate(tx, 0.34, tz);
-    cfTufts.push(tuft);
+    for (let l = 0; l < 3; l++) {
+      const ang = (l / 3) * Math.PI * 2 + tx * 4;
+      const blade = new THREE.ConeGeometry(0.032, 0.09, 4);
+      blade.scale(1.0, 1.0, 0.28);
+      blade.rotateX(0.9);
+      blade.rotateY(ang);
+      blade.translate(tx + Math.sin(ang) * 0.03, 0.32, tz + Math.cos(ang) * 0.03);
+      cfTufts.push(blade);
+    }
   }
   const cfTuftsMesh = new THREE.Mesh(mergeGeometries(cfTufts, false)!, leafMat);
+  for (const g of cfTufts) g.dispose();
   coldFrame.add(cfTuftsMesh);
   group.add(coldFrame);
 
@@ -2043,6 +2112,7 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   const bedSoils: THREE.BufferGeometry[] = [];
   const bedTufts: THREE.BufferGeometry[] = [];
   const bedBlooms: THREE.BufferGeometry[] = [];
+  const bedCenters: THREE.BufferGeometry[] = [];
   for (const bx of [-1.55, 0.9]) {
     bedEdges.push(
       boxAt(1.14, 0.16, 0.09, bx, 0.08, -3.05 - 0.26),
@@ -2052,24 +2122,45 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     );
     bedSoils.push(boxAt(1.02, 0.1, 0.46, bx, 0.09, -3.05));
     for (let t = 0; t < 5; t++) {
-      const tuft = new THREE.DodecahedronGeometry(0.09, 0);
-      tuft.translate(bx - 0.38 + t * 0.19, 0.18, -3.05 + ((t % 2 === 0 ? 1 : -1) * 0.1));
-      bedTufts.push(tuft);
+      const tx = bx - 0.38 + t * 0.19;
+      const tz = -3.05 + ((t % 2 === 0 ? 1 : -1) * 0.1);
+      for (let l = 0; l < 4; l++) {
+        const ang = (l / 4) * Math.PI * 2 + t * 0.7;
+        const blade = new THREE.ConeGeometry(0.038, 0.125, 5);
+        blade.scale(1.0, 1.0, 0.28);
+        blade.rotateX(0.95);
+        blade.rotateY(ang);
+        blade.translate(tx + Math.sin(ang) * 0.04, 0.16, tz + Math.cos(ang) * 0.04);
+        bedTufts.push(blade);
+      }
     }
     for (const [ox, oz] of [
       [-0.3, 0.06],
       [0.05, -0.08],
       [0.34, 0.04],
     ] as Array<[number, number]>) {
-      const bloom = new THREE.SphereGeometry(0.05, 6, 5);
-      bloom.translate(bx + ox, 0.26, -3.05 + oz);
-      bedBlooms.push(bloom);
+      const fx = bx + ox;
+      const fz = -3.05 + oz;
+      bedTufts.push(cylAt(0.008, 0.011, 0.13, fx, 0.2, fz, 0.06, -0.05, 5));
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2 + ox * 4;
+        const petal = new THREE.SphereGeometry(0.022, 5, 4);
+        petal.scale(1.0, 0.38, 1.3);
+        petal.rotateX(-0.32);
+        petal.rotateY(pa);
+        petal.translate(fx + Math.sin(pa) * 0.022, 0.268, fz + Math.cos(pa) * 0.022);
+        bedBlooms.push(petal);
+      }
+      const eye = new THREE.SphereGeometry(0.014, 5, 4);
+      eye.translate(fx, 0.275, fz);
+      bedCenters.push(eye);
     }
   }
   addMerged(bedEdges, stoneMat, true);
   addMerged(bedSoils, soilMat);
   addMerged(bedTufts, leafMat);
   addMerged(bedBlooms, palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.6, 0.02));
+  addMerged(bedCenters, palette.standard('#8C5A2B', 0.65, 0.02));
 
   return group;
 }

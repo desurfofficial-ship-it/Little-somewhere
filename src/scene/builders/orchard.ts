@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import {
   addContactShadow,
+  makeOrganicFoliageLobe,
 } from './vegetation';
 import { addStaticContactShadow } from '../contactShadows';
 
@@ -46,6 +47,9 @@ export const ORCHARD_TASTING_TABLE = { x: 1.8, z: -19.4, radius: 0.68 } as const
 
 export interface OrchardRig {
   group: THREE.Group;
+  /** Shared un-swayed orchard crown materials for season & within-season tint sync. */
+  crownBaseMat?: THREE.MeshStandardMaterial;
+  crownTopMat?: THREE.MeshStandardMaterial;
   /**
    * Wind-driven crown sway hook (orchard micro-life). `windStrength` 0..1 —
    * 0 freezes crowns/fruit back at their authored rest pose, 1 is a brisk
@@ -96,46 +100,87 @@ function createAppleGeometry(): THREE.BufferGeometry {
   return apple;
 }
 
-/** Gnarled fruit-tree trunk: flared lathe + two low bough stubs, merged. */
+/** Gnarled fruit-tree trunk: flared lathe + 4 root spurs + 3 spreading crabapple boughs, merged. */
 function createOrchardTrunkGeometry(): THREE.BufferGeometry {
   const points = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.4, 0.0),
+    new THREE.Vector2(0.42, 0.0),
     new THREE.Vector2(0.3, 0.3),
-    new THREE.Vector2(0.22, 1.1),
+    new THREE.Vector2(0.22, 1.08),
     new THREE.Vector2(0.17, 1.85),
     new THREE.Vector2(0.13, 2.2),
     new THREE.Vector2(0.0, 2.24),
   ];
-  const trunk = new THREE.LatheGeometry(points, 8);
+  const parts: THREE.BufferGeometry[] = [new THREE.LatheGeometry(points, 8)];
 
-  const boughA = new THREE.CylinderGeometry(0.085, 0.13, 0.85, 6);
-  boughA.translate(0, 0.42, 0);
-  boughA.rotateZ(-0.85);
-  boughA.translate(0.12, 1.72, 0);
+  for (let r = 0; r < 4; r++) {
+    const a = (r / 4) * Math.PI * 2 + 0.45;
+    const spur = new THREE.CylinderGeometry(0.075, 0.14, 0.48, 6);
+    spur.translate(0, 0.2, 0);
+    spur.rotateZ(-0.74);
+    spur.rotateY(a);
+    spur.translate(Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24);
+    parts.push(spur);
+  }
 
-  const boughB = new THREE.CylinderGeometry(0.075, 0.115, 0.72, 6);
-  boughB.translate(0, 0.36, 0);
-  boughB.rotateZ(0.95);
-  boughB.rotateY(1.9);
-  boughB.translate(-0.1, 1.94, 0.05);
+  for (const [len, rz, ry, tx, ty, tz] of [
+    [0.95, -0.88, 0.15, 0.12, 1.72, 0.04],
+    [0.86, 0.94, 2.15, -0.1, 1.9, 0.06],
+    [0.82, -0.82, 4.15, -0.02, 1.82, -0.1],
+  ] as const) {
+    const bough = new THREE.CylinderGeometry(0.068, 0.12, len, 6);
+    bough.translate(0, len * 0.48, 0);
+    bough.rotateZ(rz);
+    bough.rotateY(ry);
+    bough.translate(tx, ty, tz);
+    parts.push(bough);
+  }
 
-  const merged = mergeGeometries([trunk, boughA, boughB], false) ?? trunk;
-  trunk.dispose();
-  boughA.dispose();
-  boughB.dispose();
+  const merged = mergeGeometries(parts, false) ?? parts[0];
+  for (const g of parts) {
+    if (g !== merged) g.dispose();
+  }
   return merged;
 }
 
-/** Wider, flatter two-lobe orchard canopy (distinct from the round grove oaks). */
+/** Wide multi-cluster scalloped crabapple canopy (13 overlapping cushions across 2 tonal tiers). */
 function createOrchardCrownGeometries(): { base: THREE.BufferGeometry; top: THREE.BufferGeometry } {
-  const base = new THREE.IcosahedronGeometry(1.05, 1);
-  base.scale(1.42, 0.78, 1.3);
-  base.translate(0, 2.62, 0);
+  const baseParts: THREE.BufferGeometry[] = [];
+  for (const [r, sx, sy, sz, x, y, z, ry, seed] of [
+    [0.86, 1.3, 0.72, 1.22, 0.0, 2.52, 0.0, 0.0, 0.5],
+    [0.62, 1.2, 0.7, 1.12, -0.78, 2.42, 0.34, 0.9, 1.7],
+    [0.62, 1.18, 0.72, 1.14, 0.76, 2.46, -0.32, 2.1, 2.9],
+    [0.52, 1.14, 0.68, 1.08, -0.28, 2.38, -0.7, 3.6, 4.1],
+    [0.54, 1.16, 0.68, 1.06, 0.34, 2.4, 0.68, 5.0, 5.3],
+    [0.36, 1.12, 0.7, 1.04, -1.04, 2.54, -0.18, 1.2, 6.4],
+    [0.36, 1.1, 0.7, 1.06, 1.02, 2.56, 0.24, 4.0, 7.5],
+  ] as const) {
+    const g = makeOrganicFoliageLobe(r, 1, seed, 0.16);
+    g.scale(sx, sy, sz);
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    baseParts.push(g);
+  }
+  const base = mergeGeometries(baseParts, false)!;
+  for (const g of baseParts) g.dispose();
 
-  const top = new THREE.IcosahedronGeometry(0.78, 1);
-  top.scale(1.25, 0.8, 1.1);
-  top.translate(0.34, 3.14, -0.2);
+  const topParts: THREE.BufferGeometry[] = [];
+  for (const [r, sx, sy, sz, x, y, z, ry, seed] of [
+    [0.66, 1.2, 0.72, 1.08, 0.24, 3.04, -0.14, 0.4, 1.3],
+    [0.5, 1.12, 0.72, 1.04, -0.52, 2.86, 0.28, 1.7, 2.6],
+    [0.46, 1.08, 0.72, 1.02, 0.56, 2.84, 0.34, 3.1, 3.8],
+    [0.4, 1.1, 0.68, 1.04, -0.14, 3.24, -0.32, 4.5, 5.0],
+    [0.32, 1.08, 0.7, 1.0, -0.36, 3.08, 0.42, 2.4, 6.1],
+    [0.3, 1.06, 0.7, 1.0, 0.42, 3.1, -0.36, 5.3, 7.2],
+  ] as const) {
+    const g = makeOrganicFoliageLobe(r, 1, seed, 0.16);
+    g.scale(sx, sy, sz);
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    topParts.push(g);
+  }
+  const top = mergeGeometries(topParts, false)!;
+  for (const g of topParts) g.dispose();
 
   return { base, top };
 }
@@ -552,15 +597,28 @@ export function buildFernHollowOrchard(ctx: OrchardBuildContext): OrchardRig {
   );
   dipperStick.position.set(0.39, 0.285, 0.24);
   const cloverMat = palette.standard(STORYBOOK_PALETTE.moss, 0.88, 0.0);
-  const cloverGeo = own(new THREE.DodecahedronGeometry(0.075, 0).scale(1.3, 0.35, 1.3));
+  const cloverParts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const leaf = new THREE.IcosahedronGeometry(0.052, 0);
+    leaf.scale(1.2, 0.4, 0.96);
+    leaf.rotateX(0.14);
+    leaf.translate(0, 0, 0.044);
+    leaf.rotateY(a);
+    cloverParts.push(leaf);
+  }
+  const cloverGeo = own(mergeGeometries(cloverParts, false)!);
+  for (const g of cloverParts) g.dispose();
   const cloverPositions: Array<[number, number]> = [
     [-0.26, 0.26],
     [0.2, -0.28],
     [0.54, 0.08],
   ];
-  for (const [cx, cz] of cloverPositions) {
+  for (let ci = 0; ci < cloverPositions.length; ci++) {
+    const [cx, cz] = cloverPositions[ci];
     const tuft = new THREE.Mesh(cloverGeo, cloverMat);
-    tuft.position.set(cx, 0.025, cz);
+    tuft.position.set(cx, 0.018, cz);
+    tuft.rotation.y = ci * 1.1;
     skepGroup.add(tuft);
   }
   skepGroup.add(skepMesh, entrance, honeyCrock, dipperStick);
@@ -731,9 +789,25 @@ export function buildFernHollowOrchard(ctx: OrchardBuildContext): OrchardRig {
   tableHoneyJar.position.set(0.28, 0.815, 0.16);
   const budVase = new THREE.Mesh(own(new THREE.CylinderGeometry(0.04, 0.055, 0.12, 8)), glazeMat);
   budVase.position.set(-0.26, 0.82, 0.14);
-  const camBloom = new THREE.Mesh(own(new THREE.SphereGeometry(0.055, 7, 6)), camomileBloomMat);
-  camBloom.position.set(-0.26, 0.91, 0.14);
-  blossomPicnicGroup.add(teapot, teapotSpout, tableHoneyJar, budVase, camBloom);
+  const camParts: THREE.BufferGeometry[] = [];
+  for (let p = 0; p < 6; p++) {
+    const pa = (p / 6) * Math.PI * 2;
+    const petal = new THREE.SphereGeometry(0.024, 5, 4);
+    petal.scale(0.75, 0.34, 1.3);
+    petal.translate(0, 0, 0.032);
+    petal.rotateX(-0.2);
+    petal.rotateY(pa);
+    camParts.push(petal);
+  }
+  const camBloom = new THREE.Mesh(own(mergeGeometries(camParts, false)!), camomileBloomMat);
+  for (const g of camParts) g.dispose();
+  camBloom.position.set(-0.26, 0.915, 0.14);
+  const camEye = new THREE.Mesh(
+    own(new THREE.SphereGeometry(0.018, 6, 5)),
+    palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.6, 0.02),
+  );
+  camEye.position.set(-0.26, 0.923, 0.14);
+  blossomPicnicGroup.add(teapot, teapotSpout, tableHoneyJar, budVase, camBloom, camEye);
 
   gatheringGroup.add(tabletop, stretcher, runnerTop, runnerDropF, runnerDropB, spicedTartGroup, blossomPicnicGroup);
   gatheringGroup.visible = false;
@@ -759,6 +833,8 @@ export function buildFernHollowOrchard(ctx: OrchardBuildContext): OrchardRig {
 
   return {
     group,
+    crownBaseMat,
+    crownTopMat,
     updateWind(elapsed: number, windStrength: number) {
       const wind = Math.min(1, Math.max(0, windStrength));
       // Fully calm (and unchanged) — leave matrices untouched

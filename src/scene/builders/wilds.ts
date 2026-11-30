@@ -330,7 +330,7 @@ export function buildWildHollows(
   railCap.visible = false; // brass cap reserved; cedar rail reads cleaner in software GL
   RISE.add(railCap);
 
-  // Wild foxgloves on the slopes (instanced spires + bells)
+  // Wild foxgloves on the slopes (instanced arching spires + basal leaf rosettes + drooping tubular bells)
   const foxgloveSpots: Array<{ x: number; z: number; s: number }> = [];
   for (let i = 0; i < 34; i++) {
     const a = rand() * Math.PI * 2;
@@ -341,16 +341,57 @@ export function buildWildHollows(
     if (fx > -1.2 && fx < 1.2 && fz > -1.35 && fz < 1.15) continue;
     foxgloveSpots.push({ x: fx, z: fz, s: 0.9 + rand() * 0.7 });
   }
-  const foxSpireGeo = own(new THREE.CylinderGeometry(0.018, 0.034, 0.62, 5));
-  foxSpireGeo.translate(0, 0.31, 0);
+  const foxSpireParts: THREE.BufferGeometry[] = [];
+  const mainFoxStem = new THREE.CylinderGeometry(0.014, 0.032, 0.64, 5);
+  mainFoxStem.translate(0, 0.32, 0);
+  foxSpireParts.push(mainFoxStem);
+  for (let br = 0; br < 3; br++) {
+    const bract = new THREE.ConeGeometry(0.022, 0.08, 4);
+    bract.scale(1.0, 1.0, 0.35);
+    bract.translate(0, 0.04, 0);
+    bract.rotateX(0.95);
+    bract.rotateY((br - 1) * 0.85);
+    bract.translate(0, 0.24 + br * 0.11, 0.015);
+    foxSpireParts.push(bract);
+  }
+  const foxSpireGeo = own(mergeGeometries(foxSpireParts, false)!);
+  for (const g of foxSpireParts) g.dispose();
+
   const foxSpireMat = palette.get('wilds_fox_stem', { color: '#4F6E3F', roughness: 0.85, metalness: 0.0 });
+  applyAmbientSway(foxSpireMat, { key: 'wilds_fox_stem', maskStart: 0.08, maskEnd: 0.6, amp: 0.018, freq: 2.0 });
   const foxSpires = new THREE.InstancedMesh(foxSpireGeo, foxSpireMat, foxgloveSpots.length);
-  const foxBellGeo = own(new THREE.SphereGeometry(0.055, 6, 5, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.55));
-  const foxBellMat = palette.get('wilds_fox_bell', { color: '#FFFFFF', roughness: 0.6, metalness: 0.0 });
-  const foxBells = new THREE.InstancedMesh(foxBellGeo, foxBellMat, foxgloveSpots.length * 4);
-  const foxBellTints = [new THREE.Color('#C98BA8'), new THREE.Color('#D79DB6'), new THREE.Color('#B97C9B'), new THREE.Color('#E0AFC2')];
-  const foxLeafGeo = own(new THREE.SphereGeometry(0.1, 6, 5));
-  foxLeafGeo.scale(1.4, 0.5, 1.0);
+
+  // Tubular drooping foxglove bell oriented outward/downward
+  const bellTube = new THREE.CylinderGeometry(0.018, 0.046, 0.095, 6);
+  bellTube.translate(0, -0.045, 0);
+  bellTube.rotateX(-0.55);
+  const bellCollar = new THREE.SphereGeometry(0.02, 5, 4);
+  bellCollar.translate(0, 0.005, 0);
+  const foxBellGeo = own(mergeGeometries([bellTube, bellCollar], false)!);
+  bellTube.dispose();
+  bellCollar.dispose();
+
+  const foxBellMat = palette.get('wilds_fox_bell', { color: '#FFFFFF', roughness: 0.58, metalness: 0.0 });
+  applyAmbientSway(foxBellMat, { key: 'wilds_fox_bell', maskStart: 0.05, maskEnd: 0.5, amp: 0.018, freq: 2.0 });
+  const foxBells = new THREE.InstancedMesh(foxBellGeo, foxBellMat, foxgloveSpots.length * 5);
+  const foxBellTints = [
+    new THREE.Color('#C98BA8'),
+    new THREE.Color('#D79DB6'),
+    new THREE.Color('#B97C9B'),
+    new THREE.Color('#E3B6C8'),
+  ];
+
+  // Basal rosette pair of broad pointed foxglove leaves
+  const foxLeafA = new THREE.ConeGeometry(0.072, 0.24, 4);
+  foxLeafA.scale(1.0, 1.0, 0.28);
+  foxLeafA.translate(0, 0.11, 0);
+  foxLeafA.rotateX(1.12);
+  const foxLeafB = foxLeafA.clone();
+  foxLeafB.rotateY(2.35);
+  const foxLeafGeo = own(mergeGeometries([foxLeafA, foxLeafB], false)!);
+  foxLeafA.dispose();
+  foxLeafB.dispose();
+
   const foxLeaves = new THREE.InstancedMesh(foxLeafGeo, crownBaseMat, foxgloveSpots.length * 2);
   const dummy = new THREE.Object3D();
   let bellIdx = 0;
@@ -363,17 +404,24 @@ export function buildWildHollows(
     const zDist = Math.abs(spot.z) / TIER_Z_SCALE;
     const effDist = Math.max(dist, zDist);
     const baseY = effDist > 2.5 ? 0.21 : effDist > 2.1 ? 0.42 : 0.63;
+    const spireYaw = rand() * Math.PI * 2;
     dummy.position.set(spot.x, baseY, spot.z);
-    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+    dummy.rotation.set(0.04, spireYaw, 0);
     dummy.scale.setScalar(spot.s);
     dummy.updateMatrix();
     foxSpires.setMatrixAt(i, dummy.matrix);
-    for (let b = 0; b < 4; b++) {
-      const ang = rand() * Math.PI * 2;
-      const rad = 0.05 + rand() * 0.06;
-      dummy.position.set(spot.x + Math.cos(ang) * rad * spot.s, baseY + (0.42 + rand() * 0.2) * spot.s, spot.z + Math.sin(ang) * rad * spot.s);
-      dummy.rotation.set(rand() * 0.5 - 0.25, ang, 0);
-      dummy.scale.setScalar(spot.s * (0.8 + rand() * 0.4));
+    for (let b = 0; b < 5; b++) {
+      // Raceme spiral of bells climbing the upper half of the spire
+      const ang = spireYaw + (b - 2) * 0.55;
+      const rad = 0.045 + (4 - b) * 0.006;
+      const by = 0.34 + b * 0.068;
+      dummy.position.set(
+        spot.x + Math.sin(ang) * rad * spot.s,
+        baseY + by * spot.s,
+        spot.z + Math.cos(ang) * rad * spot.s,
+      );
+      dummy.rotation.set(0, ang, 0);
+      dummy.scale.setScalar(spot.s * (1.05 - b * 0.08));
       dummy.updateMatrix();
       foxBells.setMatrixAt(bellIdx, dummy.matrix);
       foxTint.copy(foxBellTints[(i + b) % foxBellTints.length]);
@@ -381,15 +429,18 @@ export function buildWildHollows(
       bellIdx++;
     }
     for (let l = 0; l < 2; l++) {
-      const ang = rand() * Math.PI * 2;
-      dummy.position.set(spot.x + Math.cos(ang) * 0.09, baseY + 0.05, spot.z + Math.sin(ang) * 0.09);
-      dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-      dummy.scale.setScalar(spot.s * (0.8 + rand() * 0.5));
+      const ang = spireYaw + l * Math.PI + (rand() - 0.5) * 0.5;
+      dummy.position.set(spot.x, baseY + 0.015, spot.z);
+      dummy.rotation.set(0, ang, 0);
+      dummy.scale.setScalar(spot.s * (0.85 + rand() * 0.4));
       dummy.updateMatrix();
       foxLeaves.setMatrixAt(leafIdx, dummy.matrix);
       leafIdx++;
     }
   }
+  foxSpires.count = foxgloveSpots.length;
+  foxBells.count = bellIdx;
+  foxLeaves.count = leafIdx;
   foxSpires.instanceMatrix.needsUpdate = true;
   foxBells.instanceMatrix.needsUpdate = true;
   foxLeaves.instanceMatrix.needsUpdate = true;
@@ -475,17 +526,27 @@ export function buildWildHollows(
   bucketBand.rotation.x = Math.PI / 2;
   bucketBand.position.y = 1.05;
   well.add(bucketBand);
-  // Wild sorrel tufts around the base
-  const sorrelGeo = own(new THREE.IcosahedronGeometry(0.11, 0));
-  sorrelGeo.scale(1.2, 0.6, 1.0);
-  const sorrelMat = palette.get('wilds_sorrel', { color: '#8A9A4E', roughness: 0.85, metalness: 0.0 });
-  const sorrelTufts = new THREE.InstancedMesh(sorrelGeo, sorrelMat, 7);
-  for (let i = 0; i < 7; i++) {
-    const a = rand() * Math.PI * 2;
-    const rr = 1.0 + rand() * 0.5;
-    dummy.position.set(Math.cos(a) * rr, 0.06, Math.sin(a) * rr);
+  // Wild wood-sorrel trefoil rosettes around the stone well base
+  const sorrelParts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.25;
+    const leaflet = new THREE.IcosahedronGeometry(0.065, 0);
+    leaflet.scale(1.18, 0.38, 0.94);
+    leaflet.rotateX(0.18);
+    leaflet.translate(0, 0.02, 0.058);
+    leaflet.rotateY(a);
+    sorrelParts.push(leaflet);
+  }
+  const sorrelGeo = own(mergeGeometries(sorrelParts, false)!);
+  for (const g of sorrelParts) g.dispose();
+  const sorrelMat = palette.get('wilds_sorrel', { color: '#7D9850', roughness: 0.85, metalness: 0.0 });
+  const sorrelTufts = new THREE.InstancedMesh(sorrelGeo, sorrelMat, 8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + rand() * 0.35;
+    const rr = 0.98 + rand() * 0.45;
+    dummy.position.set(Math.cos(a) * rr, 0.018, Math.sin(a) * rr);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-    dummy.scale.setScalar(0.8 + rand() * 0.7);
+    dummy.scale.setScalar(0.85 + rand() * 0.6);
     dummy.updateMatrix();
     sorrelTufts.setMatrixAt(i, dummy.matrix);
   }
@@ -496,31 +557,80 @@ export function buildWildHollows(
   // ------------------------------------------------------------------
   // 3. Sorrel Hollow birches (visual twins of hollow_birch_w/s/nw)
   // ------------------------------------------------------------------
-  const birchTrunkProto = new THREE.LatheGeometry(
-    [
-      new THREE.Vector2(0.0, 0.0),
-      new THREE.Vector2(0.2, 0.0),
-      new THREE.Vector2(0.16, 0.5),
-      new THREE.Vector2(0.12, 1.9),
-      new THREE.Vector2(0.07, 2.9),
-      new THREE.Vector2(0.0, 3.0),
-    ],
-    7,
-  );
-  const birchDashProto = new THREE.BoxGeometry(0.035, 0.09, 0.02);
-  const birchCrownProto = new THREE.IcosahedronGeometry(0.85, 1);
-  birchCrownProto.scale(1.15, 0.85, 1.1);
-  birchCrownProto.translate(0, 3.1, 0);
-  const birchCrownTopProto = new THREE.IcosahedronGeometry(0.62, 1);
-  birchCrownTopProto.scale(1.1, 0.8, 1.05);
-  birchCrownTopProto.translate(0.18, 3.72, -0.1);
+  const birchTrunkParts: THREE.BufferGeometry[] = [
+    new THREE.LatheGeometry(
+      [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.24, 0.0),
+        new THREE.Vector2(0.165, 0.42),
+        new THREE.Vector2(0.12, 1.9),
+        new THREE.Vector2(0.075, 2.75),
+        new THREE.Vector2(0.0, 2.85),
+      ],
+      7,
+    ),
+  ];
+  // 3 slender forked upper birch branches reaching into airy foliage clouds
+  for (const [len, rz, ry, tx, ty, tz] of [
+    [0.95, 0.56, 0.3, 0.06, 2.22, 0.04],
+    [0.86, -0.52, 2.2, -0.05, 2.34, 0.02],
+    [0.78, 0.48, 4.1, 0.02, 2.42, -0.05],
+  ] as const) {
+    const bough = new THREE.CylinderGeometry(0.032, 0.062, len, 5);
+    bough.translate(0, len * 0.48, 0);
+    bough.rotateZ(rz);
+    bough.rotateY(ry);
+    bough.translate(tx, ty, tz);
+    birchTrunkParts.push(bough);
+  }
+  const birchTrunkProto = mergeGeometries(birchTrunkParts, false)!;
+  for (const g of birchTrunkParts) g.dispose();
+
+  // Curved horizontal bark lenticel collars hugging the trunk cylinder (never floating boxes)
+  const birchDashProto = new THREE.TorusGeometry(0.135, 0.015, 4, 8, Math.PI * 0.9);
+  birchDashProto.rotateX(Math.PI / 2);
+
+  // Airy multi-cluster birch canopies (6 lower/mid + 5 upper tufts; max local Y ~4.35 <= 5.2 / 1.12)
+  const birchBaseLobes: THREE.BufferGeometry[] = [];
+  for (const [r, sx, sy, sz, x, y, z, ry] of [
+    [0.64, 1.15, 0.72, 1.08, 0.0, 2.94, 0.0, 0.2],
+    [0.48, 1.08, 0.68, 1.02, -0.52, 2.84, 0.28, 1.2],
+    [0.46, 1.08, 0.7, 1.0, 0.54, 2.92, -0.22, 2.4],
+    [0.42, 1.05, 0.68, 0.98, -0.22, 2.78, -0.46, 3.8],
+    [0.44, 1.06, 0.68, 1.0, 0.28, 2.8, 0.44, 5.1],
+  ] as const) {
+    const g = new THREE.IcosahedronGeometry(r, 1);
+    g.scale(sx, sy, sz);
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    birchBaseLobes.push(g);
+  }
+  const birchCrownProto = own(mergeGeometries(birchBaseLobes, false)!);
+  for (const g of birchBaseLobes) g.dispose();
+
+  const birchTopLobes: THREE.BufferGeometry[] = [];
+  for (const [r, sx, sy, sz, x, y, z, ry] of [
+    [0.52, 1.1, 0.72, 1.04, 0.14, 3.5, -0.08, 0.5],
+    [0.4, 1.06, 0.72, 0.98, -0.36, 3.34, 0.2, 1.9],
+    [0.36, 1.04, 0.72, 0.98, 0.4, 3.32, 0.22, 3.3],
+    [0.34, 1.06, 0.7, 1.0, -0.06, 3.82, -0.14, 4.7],
+  ] as const) {
+    const g = new THREE.IcosahedronGeometry(r, 1);
+    g.scale(sx, sy, sz);
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    birchTopLobes.push(g);
+  }
+  const birchCrownTopProto = own(mergeGeometries(birchTopLobes, false)!);
+  for (const g of birchTopLobes) g.dispose();
+
   const birchSpots = [
-    { x: -22.6, z: 16.3, s: 1.0, tilt: 0.08 },
-    { x: -19.15, z: 20.7, s: 0.88, tilt: -0.1 },
-    { x: -23.1, z: 19.7, s: 1.12, tilt: 0.05 },
+    { x: -22.6, z: 16.3, s: 1.0, tilt: 0.06 },
+    { x: -19.15, z: 20.7, s: 0.88, tilt: -0.08 },
+    { x: -23.1, z: 19.7, s: 1.12, tilt: 0.04 },
   ];
   {
-    // Merge trunks + bark dashes into two meshes; crowns ride two instanced meshes
+    // Merge trunks + bark lenticels into two meshes; crowns ride two instanced meshes
     const trunkGeos: THREE.BufferGeometry[] = [];
     const dashGeos: THREE.BufferGeometry[] = [];
     for (const b of birchSpots) {
@@ -531,8 +641,10 @@ export function buildWildHollows(
       for (let d = 0; d < 5; d++) {
         const a = rand() * Math.PI * 2;
         const dash = birchDashProto.clone();
+        const ringScale = (1.06 - d * 0.1) * b.s;
+        dash.scale(ringScale, b.s, ringScale);
         dash.rotateY(a);
-        dash.translate(b.x + Math.cos(a) * 0.16 * b.s, (0.4 + d * 0.42) * b.s, b.z + Math.sin(a) * 0.16 * b.s);
+        dash.translate(b.x, (0.45 + d * 0.44) * b.s, b.z);
         dashGeos.push(dash);
       }
     }
@@ -621,47 +733,86 @@ export function buildWildHollows(
     const rr = rand() * 1.9;
     laneFlowerSpecs.push({ x: 20.3 + Math.cos(a) * rr * 1.3, z: 2.5 + Math.sin(a) * rr, kind: Math.floor(rand() * 3) });
   }
-  const stemGeo = own(new THREE.CylinderGeometry(0.014, 0.024, 0.28, 4));
-  stemGeo.translate(0, 0.14, 0);
-  const headGeo = own(new THREE.IcosahedronGeometry(0.085, 0));
-  const flowerMatSpecs = [
-    { mat: palette.get('wilds_marigold', { color: '#E5A93C', roughness: 0.62, metalness: 0.0 }), tint: '#E5A93C' },
-    { mat: palette.get('wilds_cornflower', { color: '#7B9EC7', roughness: 0.62, metalness: 0.0 }), tint: '#7B9EC7' },
-    { mat: palette.get('wilds_alyssum', { color: '#F5F0E2', roughness: 0.62, metalness: 0.0 }), tint: '#F5F0E2' },
-  ];
-  const stemMats: THREE.InstancedMesh[] = [];
-  const headMats: THREE.InstancedMesh[] = [];
-  const stemMatShared = palette.get('wilds_lane_stem', { color: '#5E8062', roughness: 0.85, metalness: 0.0 });
-  for (let k = 0; k < 3; k++) {
-    const count = laneFlowerSpecs.filter((f) => f.kind === k).length;
-    const stems = new THREE.InstancedMesh(stemGeo, stemMatShared, count);
-    const heads = new THREE.InstancedMesh(headGeo, flowerMatSpecs[k].mat, count);
-    stems.castShadow = false;
-    heads.castShadow = false;
-    stemMats.push(stems);
-    headMats.push(heads);
+  // Leafy stem + basal rosette + calyx, cupped 5-petal corolla, and flower center (3 instanced draws total, saving 3 draws)
+  const laneStemParts: THREE.BufferGeometry[] = [];
+  const lStem = new THREE.CylinderGeometry(0.015, 0.024, 0.28, 5);
+  lStem.translate(0, 0.14, 0);
+  laneStemParts.push(lStem);
+  for (let l = 0; l < 3; l++) {
+    const la = (l / 3) * Math.PI * 2 + 0.2;
+    const leaf = new THREE.ConeGeometry(0.038, 0.14, 4);
+    leaf.scale(1.0, 1.0, 0.34);
+    leaf.translate(0, 0.065, 0);
+    leaf.rotateX(0.95);
+    leaf.rotateY(la);
+    leaf.translate(Math.sin(la) * 0.018, 0.02, Math.cos(la) * 0.018);
+    laneStemParts.push(leaf);
   }
-  const kindCursor = [0, 0, 0];
-  for (const f of laneFlowerSpecs) {
-    const k = f.kind;
-    const idx = kindCursor[k]++;
+  const lCalyx = new THREE.ConeGeometry(0.034, 0.045, 5);
+  lCalyx.rotateX(Math.PI);
+  lCalyx.translate(0, 0.265, 0);
+  laneStemParts.push(lCalyx);
+  const stemGeo = own(mergeGeometries(laneStemParts, false)!);
+  for (const g of laneStemParts) g.dispose();
+
+  const lanePetalParts: THREE.BufferGeometry[] = [];
+  for (let p = 0; p < 5; p++) {
+    const pa = (p / 5) * Math.PI * 2;
+    const petal = new THREE.SphereGeometry(0.038, 5, 4);
+    petal.scale(0.84, 0.36, 1.32);
+    petal.translate(0, 0, 0.048);
+    petal.rotateX(-0.24);
+    petal.rotateY(pa);
+    petal.translate(0, 0.292, 0);
+    lanePetalParts.push(petal);
+  }
+  const headGeo = own(mergeGeometries(lanePetalParts, false)!);
+  for (const g of lanePetalParts) g.dispose();
+
+  const centerGeo = own(new THREE.SphereGeometry(0.026, 6, 5));
+  centerGeo.scale(1.0, 0.68, 1.0);
+  centerGeo.translate(0, 0.304, 0);
+
+  const marigoldBloomMat = palette.get('wilds_marigold', { color: '#E5A93C', roughness: 0.62, metalness: 0.0 });
+  const lanePetalMat = palette.get('wilds_lane_petal', { color: '#FFFFFF', roughness: 0.6, metalness: 0.02 });
+  const laneCenterMat = palette.get('wilds_lane_center', { color: '#FFFFFF', roughness: 0.56, metalness: 0.02 });
+  const stemMatShared = palette.get('wilds_lane_stem', { color: '#5E8062', roughness: 0.85, metalness: 0.0 });
+
+  applyAmbientSway(stemMatShared, { key: 'wilds_lane_stem', maskStart: 0.04, maskEnd: 0.24, amp: 0.015, freq: 2.3 });
+  applyAmbientSway(lanePetalMat, { key: 'wilds_lane_petal', maskStart: 0.12, maskEnd: 0.3, amp: 0.018, freq: 2.3 });
+  applyAmbientSway(laneCenterMat, { key: 'wilds_lane_center', maskStart: 0.12, maskEnd: 0.3, amp: 0.018, freq: 2.3 });
+
+  const laneTotal = laneFlowerSpecs.length;
+  const laneStemsInst = new THREE.InstancedMesh(stemGeo, stemMatShared, laneTotal);
+  const laneHeadsInst = new THREE.InstancedMesh(headGeo, lanePetalMat, laneTotal);
+  const laneCentersInst = new THREE.InstancedMesh(centerGeo, laneCenterMat, laneTotal);
+
+  const petalTints = ['#E5A93C', '#7B9EC7', '#F5F0E2', '#EDBE66'];
+  const centerTints = ['#A45B2A', '#E8B84B', '#E5A93C', '#8F4D26'];
+  const flColor = new THREE.Color();
+
+  for (let i = 0; i < laneTotal; i++) {
+    const f = laneFlowerSpecs[i];
     const jitterX = (rand() - 0.5) * 0.1;
     const jitterZ = (rand() - 0.5) * 0.1;
-    const s = 0.75 + rand() * 0.6;
+    const s = 0.78 + rand() * 0.55;
     dummy.position.set(f.x + jitterX, 0, f.z + jitterZ);
-    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+    dummy.rotation.set((rand() - 0.5) * 0.14, rand() * Math.PI * 2, (rand() - 0.5) * 0.14);
     dummy.scale.setScalar(s);
     dummy.updateMatrix();
-    stemMats[k].setMatrixAt(idx, dummy.matrix);
-    dummy.position.y = 0.29 * s;
-    dummy.updateMatrix();
-    headMats[k].setMatrixAt(idx, dummy.matrix);
+    laneStemsInst.setMatrixAt(i, dummy.matrix);
+    laneHeadsInst.setMatrixAt(i, dummy.matrix);
+    laneCentersInst.setMatrixAt(i, dummy.matrix);
+    const ci = f.kind === 0 && rand() > 0.65 ? 3 : f.kind;
+    laneHeadsInst.setColorAt(i, flColor.set(petalTints[ci]));
+    laneCentersInst.setColorAt(i, flColor.set(centerTints[ci]));
   }
-  for (let k = 0; k < 3; k++) {
-    stemMats[k].instanceMatrix.needsUpdate = true;
-    headMats[k].instanceMatrix.needsUpdate = true;
-    group.add(stemMats[k], headMats[k]);
-  }
+  laneStemsInst.instanceMatrix.needsUpdate = true;
+  laneHeadsInst.instanceMatrix.needsUpdate = true;
+  laneCentersInst.instanceMatrix.needsUpdate = true;
+  if (laneHeadsInst.instanceColor) laneHeadsInst.instanceColor.needsUpdate = true;
+  if (laneCentersInst.instanceColor) laneCentersInst.instanceColor.needsUpdate = true;
+  group.add(laneStemsInst, laneHeadsInst, laneCentersInst);
 
   // Mossy boulders (visual twins of lane_boulder_n/s)
   for (const [bx, bz, bs] of [
@@ -818,23 +969,45 @@ export function buildWildHollows(
   cairn.add(cairnMoss);
   group.add(cairn);
 
-  // Clover cushions along the Bee Line trail
-  const cloverGeo = own(new THREE.IcosahedronGeometry(0.17, 0));
-  cloverGeo.scale(1.25, 0.55, 1.0);
+  // Sculpted 3-leaflet clover cushions + tiny cream-pink clover blooms along the Bee Line trail
+  const beeCloverParts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const leaf = new THREE.IcosahedronGeometry(0.095, 0);
+    leaf.scale(1.22, 0.4, 0.96);
+    leaf.rotateX(0.14);
+    leaf.translate(0, 0.02, 0.078);
+    leaf.rotateY(a);
+    beeCloverParts.push(leaf);
+  }
+  const cloverGeo = own(mergeGeometries(beeCloverParts, false)!);
+  for (const g of beeCloverParts) g.dispose();
   const cloverMat = palette.get('wilds_clover', { color: '#5E8F55', roughness: 0.88, metalness: 0.0 });
   const clovers = new THREE.InstancedMesh(cloverGeo, cloverMat, 16);
+  const cloverBloomGeo = own(new THREE.DodecahedronGeometry(0.036, 0).scale(1.0, 0.85, 1.0));
+  const cloverBloomMat = palette.get('wilds_clover_bloom', { color: '#F3DFDA', roughness: 0.68, metalness: 0.0 });
+  const cloverBlooms = new THREE.InstancedMesh(cloverBloomGeo, cloverBloomMat, 8);
+  let cbIdx = 0;
   for (let i = 0; i < 16; i++) {
     const t = rand();
     const cx = 7.6 + t * 6.6 + (rand() - 0.5) * 1.6;
     const cz = -18.3 - rand() * 2.2;
-    dummy.position.set(cx, 0.09, cz);
+    const s = 0.78 + rand() * 0.5;
+    dummy.position.set(cx, 0.022, cz);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-    dummy.scale.setScalar(0.7 + rand() * 0.5);
+    dummy.scale.setScalar(s);
     dummy.updateMatrix();
     clovers.setMatrixAt(i, dummy.matrix);
+    if (i % 2 === 0 && cbIdx < 8) {
+      dummy.position.set(cx + (rand() - 0.5) * 0.09, 0.085 * s, cz + (rand() - 0.5) * 0.09);
+      dummy.scale.setScalar(s);
+      dummy.updateMatrix();
+      cloverBlooms.setMatrixAt(cbIdx++, dummy.matrix);
+    }
   }
   clovers.instanceMatrix.needsUpdate = true;
-  group.add(clovers);
+  cloverBlooms.instanceMatrix.needsUpdate = true;
+  group.add(clovers, cloverBlooms);
 
   // ------------------------------------------------------------------
   // WP-3 counter→visual echo rigs (EnvironmentVisualController static block
@@ -936,44 +1109,90 @@ export function buildWildHollows(
   const gardenTilled = new THREE.Group();
   gardenTilled.add(frameMesh, soilMesh);
 
-  // Stage 2 — sprouting: young green spikes (merged with the shared stem material).
+  // Stage 2 — sprouting: 2-leaf sculpted seedlings (merged with shared stem material).
   const gardenSprouts = new THREE.Group();
   const sproutGeos: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 9; i++) {
-    const spike = new THREE.ConeGeometry(0.035, 0.16 + rand() * 0.1, 5);
-    spike.translate(-0.5 + rand() * 1.0, 0.2, -0.3 + rand() * 0.6);
-    sproutGeos.push(spike);
+    const sx = -0.48 + (i % 3) * 0.44 + (rand() - 0.5) * 0.16;
+    const sz = -0.28 + Math.floor(i / 3) * 0.26 + (rand() - 0.5) * 0.12;
+    const yaw = rand() * Math.PI * 2;
+    const stalk = new THREE.CylinderGeometry(0.011, 0.014, 0.1, 4);
+    stalk.translate(sx, 0.2, sz);
+    sproutGeos.push(stalk);
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.SphereGeometry(0.032, 5, 4);
+      leaf.scale(0.65, 0.35, 1.35);
+      leaf.translate(0, 0, 0.032);
+      leaf.rotateX(-0.35);
+      leaf.rotateY(yaw + (side > 0 ? 0 : Math.PI));
+      leaf.translate(sx, 0.24, sz);
+      sproutGeos.push(leaf);
+    }
   }
   const sproutMesh = new THREE.Mesh(own(mergeGeometries(sproutGeos, false) ?? sproutGeos[0]), stemMatShared);
+  for (const g of sproutGeos) g.dispose();
   gardenSprouts.add(sproutMesh);
 
-  // Stage 3 — blooming: foxglove bells + marigold crowns (one merged mesh per color).
+  // Stage 3 — blooming: lush foliage + arched foxglove bells + multi-petal marigold blooms.
   const gardenBloom = new THREE.Group();
   const foxStemGeos: THREE.BufferGeometry[] = [];
   const foxBellGeos: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 5; i++) {
-    const sx = -0.5 + i * 0.24;
-    const sz = -0.28 + (i % 2) * 0.5;
-    const stemH = 0.34 + (i % 3) * 0.08;
-    const stem = new THREE.CylinderGeometry(0.018, 0.024, stemH, 4);
+    const sx = -0.48 + i * 0.24;
+    const sz = -0.26 + (i % 2) * 0.48;
+    const stemH = 0.36 + (i % 3) * 0.08;
+    const stem = new THREE.CylinderGeometry(0.015, 0.024, stemH, 5);
     stem.translate(sx, 0.16 + stemH / 2, sz);
     foxStemGeos.push(stem);
+    // Basal leaves per foxglove spike
+    for (let l = 0; l < 2; l++) {
+      const leaf = new THREE.ConeGeometry(0.045, 0.15, 4);
+      leaf.scale(1.0, 1.0, 0.32);
+      leaf.translate(0, 0.07, 0);
+      leaf.rotateX(1.05);
+      leaf.rotateY(i * 1.4 + l * Math.PI);
+      leaf.translate(sx, 0.17, sz);
+      foxStemGeos.push(leaf);
+    }
     for (let b = 0; b < 3; b++) {
-      const bell = new THREE.DodecahedronGeometry(0.05, 0);
-      bell.scale(1, 1.25, 1);
-      bell.translate(sx + (rand() - 0.5) * 0.05, 0.22 + stemH * 0.55 + b * 0.07, sz + (rand() - 0.5) * 0.05);
+      const bell = new THREE.CylinderGeometry(0.016, 0.036, 0.072, 6);
+      bell.translate(0, -0.03, 0);
+      bell.rotateX(-0.55);
+      bell.rotateY((b - 1) * 0.65);
+      bell.translate(sx + (b % 2 === 0 ? 0.035 : -0.035), 0.24 + stemH * 0.52 + b * 0.068, sz + 0.028);
       foxBellGeos.push(bell);
+    }
+  }
+  // Low marigold foliage cushions
+  const marigoldGeos: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) {
+    const mx = -0.48 + (i % 3) * 0.45 + (rand() - 0.5) * 0.12;
+    const mz = -0.28 + Math.floor(i / 3) * 0.5 + (rand() - 0.5) * 0.12;
+    for (let l = 0; l < 3; l++) {
+      const leaf = new THREE.ConeGeometry(0.032, 0.11, 4);
+      leaf.scale(1.0, 1.0, 0.34);
+      leaf.translate(0, 0.05, 0);
+      leaf.rotateX(0.96);
+      leaf.rotateY((l / 3) * Math.PI * 2 + i);
+      leaf.translate(mx, 0.16, mz);
+      foxStemGeos.push(leaf);
+    }
+    for (let p = 0; p < 5; p++) {
+      const petal = new THREE.SphereGeometry(0.024, 5, 4);
+      petal.scale(0.84, 0.36, 1.28);
+      petal.translate(0, 0, 0.03);
+      petal.rotateX(-0.22);
+      petal.rotateY((p / 5) * Math.PI * 2 + i * 0.4);
+      petal.translate(mx, 0.23, mz);
+      marigoldGeos.push(petal);
     }
   }
   const foxStemMesh = new THREE.Mesh(own(mergeGeometries(foxStemGeos, false) ?? foxStemGeos[0]), stemMatShared);
   const foxBellMesh = new THREE.Mesh(own(mergeGeometries(foxBellGeos, false) ?? foxBellGeos[0]), foxgloveMat);
-  const marigoldGeos: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 6; i++) {
-    const head = new THREE.IcosahedronGeometry(0.055, 0);
-    head.translate(-0.55 + rand() * 1.1, 0.2, -0.35 + rand() * 0.7);
-    marigoldGeos.push(head);
-  }
-  const marigoldMesh = new THREE.Mesh(own(mergeGeometries(marigoldGeos, false) ?? marigoldGeos[0]), flowerMatSpecs[0].mat);
+  const marigoldMesh = new THREE.Mesh(own(mergeGeometries(marigoldGeos, false) ?? marigoldGeos[0]), marigoldBloomMat);
+  for (const g of foxStemGeos) g.dispose();
+  for (const g of foxBellGeos) g.dispose();
+  for (const g of marigoldGeos) g.dispose();
   gardenBloom.add(foxStemMesh, foxBellMesh, marigoldMesh);
 
   gardenBed.add(gardenForgotten, gardenTilled, gardenSprouts, gardenBloom);

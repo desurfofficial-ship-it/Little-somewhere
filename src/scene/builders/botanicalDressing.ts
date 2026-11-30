@@ -118,8 +118,8 @@ export function buildMeadowDressing(
   const rand = makeSeededRandom(1337);
 
   const budget: DressingBudget = isSoftwareGl
-    ? { tufts: 64, flowers: 28, pebbles: 20 }
-    : { tufts: 104, flowers: 44, pebbles: 32 };
+    ? { tufts: 68, flowers: 32, pebbles: 20 }
+    : { tufts: 118, flowers: 56, pebbles: 32 };
 
   const placementPoints: MeadowDressingRig['placementPoints'] = [];
 
@@ -154,13 +154,28 @@ export function buildMeadowDressing(
   const dummy = new THREE.Object3D();
   const setColor = new THREE.Color();
 
-  // 1. Clover cushions — soft squashed icosahedra in two botanical greens
-  const cloverGeo = new THREE.IcosahedronGeometry(0.15, 0);
-  cloverGeo.scale(1.0, 0.52, 1.0);
+  // 1. Clover cushions — sculpted 3-leaflet trefoil rosettes (merged, 1 instanced draw)
+  const makeTrefoilGeo = (leafletR: number, spread: number): THREE.BufferGeometry => {
+    const parts: THREE.BufferGeometry[] = [];
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2;
+      const leaf = new THREE.IcosahedronGeometry(leafletR, 0);
+      leaf.scale(1.18, 0.42, 0.96);
+      leaf.rotateX(0.14);
+      leaf.translate(0, 0, spread);
+      leaf.rotateY(a);
+      parts.push(leaf);
+    }
+    const merged = mergeGeometries(parts, false)!;
+    for (const g of parts) g.dispose();
+    return merged;
+  };
+  const cloverGeo = makeTrefoilGeo(0.088, 0.072);
   const cloverMat = palette.get('dressing_clover', {
     color: '#FFFFFF',
     roughness: 0.86,
     metalness: 0.0,
+    mapSet: 'foliage',
   });
   const cloverInst = new THREE.InstancedMesh(cloverGeo, cloverMat, budget.tufts);
   const cloverTones = ['#649254', '#55814A', '#6F9C5C', '#4E7C43', '#7AA563'];
@@ -168,10 +183,10 @@ export function buildMeadowDressing(
   for (let i = 0; i < budget.tufts; i++) {
     const pt = samplePoint(0.55);
     if (!pt) continue;
-    const s = 0.72 + rand() * 0.62;
-    dummy.position.set(pt.x, 0.07 * s, pt.z);
+    const s = 0.78 + rand() * 0.62;
+    dummy.position.set(pt.x, 0.025 * s, pt.z);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-    dummy.scale.set(s, s * (0.8 + rand() * 0.4), s);
+    dummy.scale.set(s, s * (0.85 + rand() * 0.35), s);
     dummy.updateMatrix();
     cloverInst.setMatrixAt(placed, dummy.matrix);
     cloverInst.setColorAt(placed, setColor.set(cloverTones[Math.floor(rand() * cloverTones.length)]));
@@ -184,18 +199,18 @@ export function buildMeadowDressing(
   cloverInst.computeBoundingSphere();
   group.add(cloverInst);
 
-  // 2. Grass tufts — sculpted 3-blade tufts (R-04: replaces the primitive single cone).
-  //    Three open-ended tapered blades fanned at 120° with staggered heights/leans, merged
-  //    into one BufferGeometry so each instance still costs a single instanced draw slot
-  //    (same InstancedMesh budget & placement legality as before; 12 tris per tuft).
+  // 2. Grass tufts — sculpted 5-blade asymmetric fans with outward curve/lean
   const bladeGeos: THREE.BufferGeometry[] = [];
   const bladeSpecs = [
-    { h: 0.36, r: 0.052, lean: 0.17, yaw: 0.0 },
-    { h: 0.3, r: 0.046, lean: -0.13, yaw: (Math.PI * 2) / 3 },
-    { h: 0.25, r: 0.04, lean: 0.22, yaw: (Math.PI * 4) / 3 },
+    { h: 0.37, r: 0.048, lean: 0.16, yaw: 0.1 },
+    { h: 0.32, r: 0.044, lean: 0.24, yaw: 1.35 },
+    { h: 0.28, r: 0.04, lean: 0.28, yaw: 2.55 },
+    { h: 0.34, r: 0.045, lean: 0.18, yaw: 3.85 },
+    { h: 0.24, r: 0.036, lean: 0.3, yaw: 5.05 },
   ];
   for (const spec of bladeSpecs) {
     const blade = new THREE.ConeGeometry(spec.r, spec.h, 4, 1, true);
+    blade.scale(1.0, 1.0, 0.48);
     blade.translate(0, spec.h / 2, 0);
     blade.rotateX(spec.lean);
     blade.rotateY(spec.yaw);
@@ -220,7 +235,7 @@ export function buildMeadowDressing(
   for (let i = 0; i < budget.tufts; i++) {
     const pt = samplePoint(0.55);
     if (!pt) continue;
-    const s = 0.66 + rand() * 0.6;
+    const s = 0.68 + rand() * 0.6;
     dummy.position.set(pt.x, 0, pt.z);
     dummy.rotation.set((rand() - 0.5) * 0.24, rand() * Math.PI * 2, (rand() - 0.5) * 0.24);
     dummy.scale.set(s, s * (0.85 + rand() * 0.5), s);
@@ -236,9 +251,28 @@ export function buildMeadowDressing(
   grassInst.computeBoundingSphere();
   group.add(grassInst);
 
-  // 3. Wildflower stems + 4. blossom heads (>= 2 distinct colors per bed)
-  const stemGeo = new THREE.CylinderGeometry(0.018, 0.026, 0.26, 5);
-  stemGeo.translate(0, 0.13, 0);
+  // 3. Wildflower stems + basal foliage rosette + 4. cupped 5-petal corolla heads
+  const stemParts: THREE.BufferGeometry[] = [];
+  const mainStem = new THREE.CylinderGeometry(0.015, 0.024, 0.27, 5);
+  mainStem.translate(0, 0.135, 0);
+  stemParts.push(mainStem);
+  for (let l = 0; l < 3; l++) {
+    const la = (l / 3) * Math.PI * 2 + 0.3;
+    const basalLeaf = new THREE.ConeGeometry(0.036, 0.13, 4);
+    basalLeaf.scale(1.0, 1.0, 0.35);
+    basalLeaf.translate(0, 0.06, 0);
+    basalLeaf.rotateX(0.92);
+    basalLeaf.rotateY(la);
+    basalLeaf.translate(Math.sin(la) * 0.018, 0.02, Math.cos(la) * 0.018);
+    stemParts.push(basalLeaf);
+  }
+  const calyx = new THREE.ConeGeometry(0.032, 0.045, 5);
+  calyx.rotateX(Math.PI);
+  calyx.translate(0, 0.255, 0);
+  stemParts.push(calyx);
+  const stemGeo = mergeGeometries(stemParts, false)!;
+  for (const g of stemParts) g.dispose();
+
   const stemMat = palette.get('dressing_stem', {
     color: STORYBOOK_PALETTE.foliageMid,
     roughness: 0.85,
@@ -246,12 +280,30 @@ export function buildMeadowDressing(
   });
   applyAmbientSway(stemMat, { key: 'tuft_stem', maskStart: 0.04, maskEnd: 0.22, amp: 0.014, freq: 2.4 });
   const stemInst = new THREE.InstancedMesh(stemGeo, stemMat, budget.flowers);
-  const blossomGeo = new THREE.DodecahedronGeometry(0.075, 0);
-  blossomGeo.scale(1.0, 0.78, 1.0);
-  blossomGeo.translate(0, 0.3, 0);
+
+  // Sculpted 5-petal cupped wildflower head (keeps local boundingSphere.radius < 0.12 for test contract)
+  const petalParts: THREE.BufferGeometry[] = [];
+  for (let p = 0; p < 5; p++) {
+    const pa = (p / 5) * Math.PI * 2;
+    const petal = new THREE.SphereGeometry(0.034, 5, 4);
+    petal.scale(0.86, 0.38, 1.28);
+    petal.translate(0, 0, 0.044);
+    petal.rotateX(-0.24);
+    petal.rotateY(pa);
+    petal.translate(0, 0.285, 0);
+    petalParts.push(petal);
+  }
+  const flowerEye = new THREE.SphereGeometry(0.025, 5, 4);
+  flowerEye.scale(1.0, 0.65, 1.0);
+  flowerEye.translate(0, 0.295, 0);
+  petalParts.push(flowerEye);
+  const blossomGeo = mergeGeometries(petalParts, false)!;
+  for (const g of petalParts) g.dispose();
+  blossomGeo.computeBoundingSphere();
+
   const blossomMat = palette.get('dressing_blossom', {
     color: '#FFFFFF',
-    roughness: 0.62,
+    roughness: 0.6,
     metalness: 0.02,
   });
   applyAmbientSway(blossomMat, { key: 'tuft_blossom', maskStart: 0.12, maskEnd: 0.3, amp: 0.018, freq: 2.4 });
@@ -425,13 +477,47 @@ export function buildStructureDressing(palette: MaterialPalette): { group: THREE
   const dummy = new THREE.Object3D();
   const setColor = new THREE.Color();
 
-  const cloverGeo = new THREE.IcosahedronGeometry(0.11, 0);
-  cloverGeo.scale(1.25, 0.55, 1.0);
-  const cloverMat = palette.get('structure_clover', { color: '#FFFFFF', roughness: 0.85, metalness: 0.0 });
+  const cloverParts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const leaf = new THREE.IcosahedronGeometry(0.078, 0);
+    leaf.scale(1.22, 0.42, 0.96);
+    leaf.rotateX(0.15);
+    leaf.translate(0, 0, 0.064);
+    leaf.rotateY(a);
+    cloverParts.push(leaf);
+  }
+  const cloverGeo = mergeGeometries(cloverParts, false)!;
+  for (const g of cloverParts) g.dispose();
+
+  const cloverMat = palette.get('structure_clover', {
+    color: '#FFFFFF',
+    roughness: 0.85,
+    metalness: 0.0,
+    mapSet: 'foliage',
+  });
   const cloverInst = new THREE.InstancedMesh(cloverGeo, cloverMat, 64);
-  const mossGeo = new THREE.IcosahedronGeometry(0.14, 0);
-  mossGeo.scale(1.3, 0.42, 1.1);
-  const mossMat = palette.get('structure_moss', { color: '#FFFFFF', roughness: 0.9, metalness: 0.0 });
+
+  const mossParts: THREE.BufferGeometry[] = [];
+  for (const [r, mx, my, mz] of [
+    [0.105, 0.0, 0.02, 0.0],
+    [0.078, 0.095, 0.014, 0.04],
+    [0.072, -0.075, 0.012, -0.05],
+  ] as const) {
+    const m = new THREE.IcosahedronGeometry(r, 0);
+    m.scale(1.25, 0.42, 1.08);
+    m.translate(mx, my, mz);
+    mossParts.push(m);
+  }
+  const mossGeo = mergeGeometries(mossParts, false)!;
+  for (const g of mossParts) g.dispose();
+
+  const mossMat = palette.get('structure_moss', {
+    color: '#FFFFFF',
+    roughness: 0.9,
+    metalness: 0.0,
+    mapSet: 'foliage',
+  });
   const mossInst = new THREE.InstancedMesh(mossGeo, mossMat, 48);
 
   const cloverTones = [STORYBOOK_PALETTE.foliageMid, STORYBOOK_PALETTE.foliageSage, '#5E8062'];
@@ -440,31 +526,34 @@ export function buildStructureDressing(palette: MaterialPalette): { group: THREE
   let cloversPlaced = 0;
   let mossPlaced = 0;
   for (const [ax, az, hw, hd] of anchors) {
-    // Two tuft runs along the south edge (+z, sun side) and one per gable end
+    // Grounded base tufts tucked around south, east, west, and north plinth edges
     const spots: Array<[number, number]> = [
-      [ax - hw * 0.5, az + hd + 0.22],
+      [ax - hw * 0.55, az + hd + 0.22],
       [ax + hw * 0.25, az + hd + 0.26],
+      [ax + hw * 0.72, az + hd + 0.24],
       [ax + hw + 0.24, az + hd * 0.3],
+      [ax + hw + 0.22, az - hd * 0.35],
       [ax - hw - 0.26, az - hd * 0.25],
+      [ax - hw - 0.24, az + hd * 0.42],
       [ax + hw * 0.6, az - hd - 0.24],
     ];
     for (const [sx, sz] of spots) {
       if (isOnCobble(sx, sz, 0.5)) continue;
       if (!isPointWalkable(sx, sz, 0.3)) continue;
       if (cloversPlaced < 64) {
-        dummy.position.set(sx + (rand() - 0.5) * 0.3, 0.035, sz + (rand() - 0.5) * 0.3);
+        dummy.position.set(sx + (rand() - 0.5) * 0.26, 0.025, sz + (rand() - 0.5) * 0.26);
         dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-        const s = 0.75 + rand() * 0.5;
+        const s = 0.8 + rand() * 0.52;
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
         cloverInst.setMatrixAt(cloversPlaced, dummy.matrix);
         cloverInst.setColorAt(cloversPlaced, setColor.set(cloverTones[Math.floor(rand() * cloverTones.length)]));
         cloversPlaced++;
       }
-      if (mossPlaced < 48 && rand() > 0.45) {
-        dummy.position.set(sx + (rand() - 0.5) * 0.5, 0.028, sz + (rand() - 0.5) * 0.5);
+      if (mossPlaced < 48 && rand() > 0.32) {
+        dummy.position.set(sx + (rand() - 0.5) * 0.42, 0.018, sz + (rand() - 0.5) * 0.42);
         dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-        const s = 0.7 + rand() * 0.5;
+        const s = 0.75 + rand() * 0.5;
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
         mossInst.setMatrixAt(mossPlaced, dummy.matrix);

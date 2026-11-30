@@ -20,9 +20,10 @@ This document translates **PREMIUM HANDCRAFTED STORYBOOK DIORAMA** (`docs/art-di
 4. **Pose & Rig Contract**: Must expose `CharacterRig` joints (`root`, `bodyGroup`, `leftLeg`, `rightLeg`, `leftArm`, `rightArm`, `headGroup`, `ringMesh`, `questPip`) cleanly pivoted at hip/shoulder/neck joints rather than mid-limb centers.
 
 ### C. Vegetation (Trees, Shrubs, Flowers & Grass)
-1. **Multi-Cluster Canopy**: Trees MUST combine a tapered trunk (optional root flare + 1–2 branch forks) with **3–6 overlapping sculpted foliage lobes** (`IcosahedronGeometry`/`DodecahedronGeometry` squashed asymmetrically), never a single bare lollipop polyhedron on a straight pole.
-2. **Botanical Variety**: Mix warm sage, olive moss, and sunlit leaf greens (`setColorAt` tint variation `±8–12%`); flower clusters must show visible greenery base + raised blossom heads (`>= 2` distinct colors per bed).
-3. **Perimeter Polish**: Natural perimeter boundaries use layered tree clusters, hedges, and weathered split-rail or low fieldstone walls—never floating uniform gray blocks.
+1. **Multi-Cluster Sculpted Canopy**: Trees MUST combine a flared, root-buttressed trunk (`1–3` visible branch forks) with **overlapping radially sculpted foliage lobes** (`makeOrganicFoliageLobe` coherent vertex displacement so silhouettes read as scalloped leaf masses rather than bare geometric spheres or lollipop polyhedra).
+2. **Botanical Variety & Sill Clearance**: Ground-level clovers use 3-leaflet trefoils (`4`-leaflet rare accents in Sorrel Hollow); grass clumps use curved multi-blade tufts (`>= 3–5` blades); blossoms show a visible foliage base + stems/calyx + cupped petals (`3–5` petals) with warm centers (`>= 2` hues per bed); building window planters sit cleanly clear of window sills so buds and blooms read from isometric distance across all growth scales (`0.55`–`1.15`).
+3. **Instanced & Merged Craft**: Perimeter boundaries use layered grove trees, `InstancedMesh` flowering hedgerows (`3` draws for `32` bushes), and weathered split-rail/fieldstone walls; climbing ivy (`Gazebo`) and `gardenBed` growth stages merge stems, foliage, and petals by material (`<= 3` draws per cluster) with seasonal tinting wired for orchard crowns as well as grove/wilds canopies.
+4. **Watercolor Meadow Grounding**: Ground meadow textures (`createMeadowTexture`) must pair soft multi-scale watercolor turf washes and curved grass strokes with macro lightmap variation—never uniform high-contrast polka-dot speckles.
 
 ### D. Pathways & Street Furniture
 1. **Clean Edges**: Cobblestone lanes and plazas must meet grass cleanly with **curb stones, moss/clover edge tufts, or stepped flagstones**—zero accidental green sliver gaps or overlapping Z-fighting planes (`>= 0.02m` vertical separation).

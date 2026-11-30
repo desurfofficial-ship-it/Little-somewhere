@@ -285,8 +285,14 @@ export class EnvironmentVisualController {
       }
       _seasonTint.set(composed.season.groveBaseTintHex);
       groveRig.crownBaseMat.color.copy(_seasonTint);
+      if (this.deps.orchardRig?.crownBaseMat) {
+        this.deps.orchardRig.crownBaseMat.color.copy(_seasonTint);
+      }
       _seasonTint.set(composed.season.groveTopTintHex);
       groveRig.crownTopMat.color.copy(_seasonTint);
+      if (this.deps.orchardRig?.crownTopMat) {
+        this.deps.orchardRig.crownTopMat.color.copy(_seasonTint);
+      }
       if (this.deps.wildsRig) {
         // The season hexes are near-white washes; untextured wilds materials must
         // compose base × wash (same result a textured material gets for free).
@@ -905,14 +911,19 @@ export class EnvironmentVisualController {
     const drift = composed.progression.seasonDrift;
     const progress = drift.canopyProgress;
     const grove = this.deps.groveRig;
+    const orchard = this.deps.orchardRig;
     this._driftBase.set(composed.season.groveBaseTintHex);
     grove.crownBaseMat.color.copy(this._driftBase);
+    orchard?.crownBaseMat?.color.copy(this._driftBase);
     this._driftTarget.set(composed.season.groveTopTintHex);
     grove.crownTopMat.color.copy(this._driftTarget);
+    orchard?.crownTopMat?.color.copy(this._driftTarget);
     if (progress > 0 && drift.season !== 'winter') {
       const target = CANOPY_DRIFT_TARGETS[drift.season];
       grove.crownBaseMat.color.lerp(this._driftTarget.set(target.base), progress);
+      orchard?.crownBaseMat?.color.copy(grove.crownBaseMat.color);
       grove.crownTopMat.color.lerp(this._driftBase.set(target.top), progress);
+      orchard?.crownTopMat?.color.copy(grove.crownTopMat.color);
     }
     const wilds = this.deps.wildsRig;
     if (wilds) {
