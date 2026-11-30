@@ -11,7 +11,75 @@ import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import { CharacterRig, EyeGazeBinding } from '../models';
 import { addContactShadow } from './vegetation';
 
+import {
+  buildContouredBeretGeo,
+  buildContouredCapCrownGeo,
+  buildContouredCapVisorGeo,
+  buildContouredHoodGeo,
+  buildContouredStrawHatParts,
+  buildEarsAndNeckGeo,
+  buildFruitBasketParts,
+  buildLoafBasketParts,
+  buildSculptedBootGeo,
+  buildSculptedBunGeo,
+  buildSculptedHairpinGeo,
+  buildSculptedHeadGeo,
+  buildSculptedPantGeo,
+  buildTailoredHair,
+  buildViolinParts,
+  buildWateringCanParts,
+  paintGeometryColor,
+  safeMerge,
+  sculptCoatChestGeo,
+  sculptCoatSkirtGeo,
+} from './characterGeometry';
+
 export type CharacterArchetypeId = ResidentId | 'player';
+
+// Module-shared static indicator resources (zero per-rig geometry/material churn)
+let sharedRingGeo: THREE.RingGeometry | null = null;
+let sharedQuestPipGeo: THREE.OctahedronGeometry | null = null;
+let sharedQuestPipMat: THREE.MeshStandardMaterial | null = null;
+
+function getSharedRingGeo(): THREE.RingGeometry {
+  if (!sharedRingGeo) {
+    sharedRingGeo = new THREE.RingGeometry(0.55, 0.68, 24);
+  }
+  return sharedRingGeo;
+}
+
+function getSharedQuestPipResources(): {
+  geo: THREE.OctahedronGeometry;
+  mat: THREE.MeshStandardMaterial;
+} {
+  if (!sharedQuestPipGeo) {
+    sharedQuestPipGeo = new THREE.OctahedronGeometry(0.14, 0);
+  }
+  if (!sharedQuestPipMat) {
+    sharedQuestPipMat = new THREE.MeshStandardMaterial({
+      color: '#FFD466',
+      emissive: '#E59A28',
+      emissiveIntensity: 0.5,
+      roughness: 0.25,
+    });
+  }
+  return { geo: sharedQuestPipGeo, mat: sharedQuestPipMat };
+}
+
+/**
+ * Clones a MeshStandardMaterial while preserving `onBeforeCompile` and
+ * `customProgramCacheKey` (Three.js Material.copy drops custom shader hooks).
+ */
+function cloneMaterialWithShaderState(
+  src: THREE.MeshStandardMaterial,
+): THREE.MeshStandardMaterial {
+  const clone = src.clone();
+  if (src.onBeforeCompile) {
+    clone.onBeforeCompile = src.onBeforeCompile;
+    clone.customProgramCacheKey = src.customProgramCacheKey;
+  }
+  return clone;
+}
 
 export interface CharacterAnimationOptions {
   emotion?: CharacterEmotion;
@@ -241,15 +309,23 @@ export function buildWinterKnitCollar(
   palette: MaterialPalette,
   appearance: ResidentAppearance,
 ): { group: THREE.Group; material: THREE.MeshStandardMaterial } {
-  const material = palette.standard(appearance.coatColor, 0.86, 0.01);
+  const baseMat = palette.standard(appearance.coatColor, 0.86, 0.01, {
+    mapSet: 'wool',
+    clayWrap: true,
+  });
+  const material = cloneMaterialWithShaderState(baseMat);
   const group = new THREE.Group();
   group.name = 'winter_knit_collar';
-  const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.075, 7, 14), material);
+  const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.062, 8, 16), material);
   wrap.rotation.x = Math.PI / 2;
-  wrap.position.y = 0.595;
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.2, 0.05), material);
-  tail.position.set(0.1, 0.48, 0.24);
-  tail.rotation.z = -0.14;
+  wrap.position.y = 0.562;
+  const tailUpper = new THREE.CapsuleGeometry(0.052, 0.14, 4, 7);
+  tailUpper.rotateZ(-0.14);
+  tailUpper.translate(0.1, 0.445, 0.235);
+  const tailTip = new THREE.BoxGeometry(0.088, 0.036, 0.044);
+  tailTip.rotateZ(-0.14);
+  tailTip.translate(0.114, 0.352, 0.238);
+  const tail = new THREE.Mesh(safeMerge([tailUpper, tailTip]), material);
   group.add(wrap, tail);
   group.visible = false;
   return { group, material };
@@ -306,14 +382,13 @@ export function buildStorybookCharacter(
 ): CharacterRig {
   const root = new THREE.Group();
   const s = appearance.heightScale;
-  // Build 01 (Doc 04 §3): archetype massing layer — additive configuration
-  // under the existing builder; unassigned ids keep the exact standard body.
-  const archetype = BODY_ARCHETYPES[ARCHETYPE_ASSIGNMENT[characterId] ?? 'standard'];
+  const archetypeName = ARCHETYPE_ASSIGNMENT[characterId] ?? 'standard';
+  const archetype = BODY_ARCHETYPES[archetypeName];
 
   addContactShadow(root, shadowTex, 1.12, 1.12, 0.54, 0.024);
 
   const ringMesh = new THREE.Mesh(
-    new THREE.RingGeometry(0.55, 0.68, 24),
+    getSharedRingGeo(),
     new THREE.MeshBasicMaterial({
       color: '#E5A93C',
       side: THREE.DoubleSide,
@@ -331,63 +406,58 @@ export function buildStorybookCharacter(
   bodyGroup.scale.setScalar(s);
   root.add(bodyGroup);
 
-  const bootMat = palette.standard('#46342A', 0.72, 0.05);
-  // Fabric-family garments carry the weave roughness map (Doc 03 §5.1 T2) so
-  // clothing reads as stitched fibre rather than painted plastic at gameplay
-  // distance. Brass gains its per-family environment response (Doc 06 §2.2).
-  const trousersMat = palette.standard(
-    characterId === 'pip' ? '#466886' : characterId === 'barnaby' ? '#584B42' : '#404552',
-    0.84,
-    0.02,
-    { mapSet: 'fabric' },
-  );
-  const coatMat = palette.standard(appearance.coatColor, 0.78, 0.02, { mapSet: 'fabric' });
+  // Calibrated storybook materials: matte wool & woven linen contrast cleanly against
+  // oiled pebble leather, warm polymer clay skin, carved timber props, and brushed brass.
+  const bootMat = palette.standard('#46342A', 0.58, 0.04, { mapSet: 'leather' });
+  const trousersColor =
+    characterId === 'pip'
+      ? '#466886'
+      : characterId === 'barnaby'
+        ? '#584B42'
+        : characterId === 'jun'
+          ? '#344A61'
+          : '#404552';
+  const trousersMat = palette.standard(trousersColor, 0.84, 0.02, { mapSet: 'fabric' });
+  const coatMat = palette.standard(appearance.coatColor, 0.86, 0.02, {
+    mapSet: 'wool',
+    clayWrap: true,
+  });
   const shirtMat = palette.standard(appearance.shirtColor, 0.84, 0.01, { mapSet: 'fabric' });
-  const accentMat = palette.standard(appearance.accentColor, 0.74, 0.04, { mapSet: 'fabric' });
-  const skinMat = palette.standard(appearance.skinColor, 0.7, 0.02);
-  const blushMat = palette.standard('#E59580', 0.74, 0.0);
-  const hairMat = palette.standard(appearance.hairColor, 0.82, 0.03);
-  const eyeMat = palette.standard('#1E1814', 0.16, 0.08);
-  const highlightMat = palette.standard('#FAF5EC', 0.12, 0.0);
+  const accentMat = palette.standard(appearance.accentColor, 0.8, 0.03, {
+    mapSet: 'wool',
+    clayWrap: true,
+  });
+  const skinMat = palette.standard(appearance.skinColor, 0.72, 0.02, {
+    mapSet: 'clay-skin',
+    clayWrap: true,
+  });
+  const blushMat = palette.standard('#E59580', 0.74, 0.0, { clayWrap: true });
+  const hairMat = palette.standard(appearance.hairColor, 0.78, 0.03, { clayWrap: true });
+  const eyeMat = palette.standard('#1E1814', 0.14, 0.08);
+  const highlightMat = palette.standard('#FAF5EC', 0.08, 0.0);
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.85, {
     envMapIntensity: 1.0,
   });
-  const leatherMat = palette.standard('#7C4F32', 0.68, 0.06);
+  const leatherMat = palette.standard('#7C4F32', 0.58, 0.06, { mapSet: 'leather' });
+  const vertexClayMat = palette.standard('#FFFFFF', 0.76, 0.02, {
+    clayWrap: true,
+    vertexColors: true,
+  });
 
-  // 1. Articulated Legs (hip pivot at y = 0.42) — boots gain toe-cap massing
-  // and a heel block (Doc 04 §4.3) for grounded, chunky stances. The three
-  // boot parts merge into ONE geometry so the visual upgrade stays
-  // draw-call neutral (review finding: Phase 2 must not grow mesh count).
+  // 1. Articulated Legs (hip pivot at y = 0.42) — sculpted trousers with rolled cuffs
+  // and handcrafted leather boots (shared left/right geometries).
+  const pantR = 0.105 * (archetype.pantScale ?? 1);
+  const sharedPantGeo = buildSculptedPantGeo(pantR);
+  const sharedBootGeo = buildSculptedBootGeo(archetype.pantScale ?? 1);
+
   const bootMeshes: THREE.Mesh[] = [];
   const makeLeg = (xPos: number) => {
     const legPivot = new THREE.Group();
     legPivot.position.set(xPos, 0.42, 0);
-    const pantR = 0.105 * (archetype.pantScale ?? 1);
-    const pantGeo = new THREE.CylinderGeometry(pantR, pantR * 0.876, 0.22, 8);
-    // BUILD 04 pre-bent knee (Doc 04 §8.2.3): the stride reads as a gait, not a
-    // scissor — a gentle forward arc is baked into the pant vertices below the
-    // knee. No new DOF (the hip pivot stays the only joint); the cylinder keeps
-    // its name and parameter contract (geometry.parameters stay readable).
-    const pantPos = pantGeo.attributes.position as THREE.BufferAttribute;
-    for (let vi = 0; vi < pantPos.count; vi++) {
-      const y = pantPos.getY(vi);
-      if (y < 0) {
-        const t = Math.min(1, -y / 0.11);
-        pantPos.setZ(vi, pantPos.getZ(vi) + 0.026 * Math.pow(t, 1.6));
-      }
-    }
-    pantGeo.computeVertexNormals();
-    const pant = new THREE.Mesh(pantGeo, trousersMat);
+    const pant = new THREE.Mesh(sharedPantGeo, trousersMat);
     pant.position.y = -0.11;
     pant.castShadow = true;
-    const bootCapsule = new THREE.CapsuleGeometry(0.095, 0.1, 4, 8);
-    bootCapsule.translate(0, -0.28, 0.058); // rides the baked knee bend (+0.028)
-    const toeGeo = new THREE.SphereGeometry(0.072, 8, 6);
-    toeGeo.scale(1.0, 0.78, 1.1);
-    toeGeo.translate(0, -0.3, 0.143); // rides the baked knee bend (+0.028)
-    const heelGeo = new THREE.BoxGeometry(0.1, 0.09, 0.09);
-    heelGeo.translate(0, -0.295, -0.065); // heel stays planted (boot bb.min.z contract)
-    const boot = new THREE.Mesh(mergeGeometries([bootCapsule, toeGeo, heelGeo])!, bootMat);
+    const boot = new THREE.Mesh(sharedBootGeo, bootMat);
     boot.name = 'boot';
     boot.castShadow = true;
     legPivot.add(pant, boot);
@@ -403,45 +473,41 @@ export function buildStorybookCharacter(
   torsoPivot.position.set(0, 0.45, 0);
   bodyGroup.add(torsoPivot);
 
-  // Coat massing (Hearth-Round widens Clara's lower mass; Doc 04 §3.1).
-  // The skirt z-flatten keeps the seated-clearance contract green while the
-  // wider flare reads as a soft welcoming silhouette from the gameplay camera.
   const skirtFlareBase =
-    characterId === 'clara' || characterId === 'mina' || characterId === 'nora' ? 0.37 : 0.34;
+    characterId === 'clara' || characterId === 'mina' || characterId === 'nora'
+      ? 0.37
+      : characterId === 'jun'
+        ? 0.35
+        : 0.34;
   const skirtFlare = archetype.coatSkirtFlare ?? skirtFlareBase;
-  const coatSkirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, skirtFlare, 0.35, 12),
-    coatMat,
-  );
+  const coatSkirt = new THREE.Mesh(sculptCoatSkirtGeo(0.24, skirtFlare), coatMat);
   coatSkirt.position.y = 0.1;
   if (archetype.coatSkirtFlattenZ !== undefined) {
     coatSkirt.scale.z = archetype.coatSkirtFlattenZ;
   }
   coatSkirt.castShadow = true;
+
   const coatChest = new THREE.Mesh(
-    new THREE.CylinderGeometry(
+    sculptCoatChestGeo(
       archetype.coatChestTop ?? 0.23,
       archetype.coatChestBottom ?? 0.26,
-      0.38,
-      12,
+      archetypeName,
     ),
     coatMat,
   );
   coatChest.position.y = 0.42;
   coatChest.castShadow = true;
-  const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.06), shirtMat);
-  lapel.position.set(0, 0.43, 0.22);
+
+  const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.3, 0.055), shirtMat);
+  lapel.position.set(0, 0.42, 0.206);
   torsoPivot.add(coatSkirt, coatChest, lapel);
 
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.062, 8, 14), accentMat);
+  // Trimmer sculpted collar seated lower so chin & neck column read clearly
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.052, 8, 16), accentMat);
   collar.rotation.x = Math.PI / 2;
-  collar.position.y = 0.6;
+  collar.position.y = 0.562;
   torsoPivot.add(collar);
 
-  // Articulated extras exposed as optional fields on the rig contract:
-  // scarf tail pivot + satchel are player-only; swayTail (hanging cloth) is NPC-facing.
-  // Knit accent meshes (scarf / shawl pieces) get per-rig material clones so the
-  // winter tint never mutates the shared palette cache.
   const rigExtras: {
     scarfPivot?: THREE.Group;
     satchelGroup?: THREE.Group;
@@ -449,72 +515,137 @@ export function buildStorybookCharacter(
     knitAccentMeshes: THREE.Mesh[];
   } = { knitAccentMeshes: [] };
 
-  // Bespoke chest/waist tailoring by character role
+  // Bespoke chest/waist tailoring by character role (with material-bucket merging)
   if (characterId === 'player') {
-    // The player reads as a gentle wanderer: warm coat buttons, a cross-body
-    // traveller satchel (the same satchel the inventory UI speaks of), and a
-    // hand-knit scarf whose tail sways with speed & wind. Kept within the
-    // arm/nose silhouette envelope so prop-clearance guarantees hold.
+    const btnGeos: THREE.BufferGeometry[] = [];
     for (let b = 0; b < 3; b++) {
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.023, 6, 6), brassMat);
-      btn.position.set(0, 0.27 + b * 0.11, 0.26);
-      torsoPivot.add(btn);
+      const btn = new THREE.SphereGeometry(0.022, 8, 6);
+      btn.scale(1.0, 1.0, 0.65);
+      btn.translate(0, 0.26 + b * 0.105, 0.242);
+      btnGeos.push(btn);
     }
+    torsoPivot.add(new THREE.Mesh(safeMerge(btnGeos), brassMat));
 
     const satchelGroup = new THREE.Group();
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.02), leatherMat);
-    strap.position.set(0, 0.4, 0.26);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.048, 0.022), leatherMat);
+    strap.position.set(0, 0.39, 0.238);
     strap.rotation.z = 0.62;
     const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.026), brassMat);
-    buckle.position.set(-0.07, 0.47, 0.268);
-    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.09), leatherMat);
-    pouch.position.set(-0.19, 0.16, -0.27);
-    const pouchFlap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.1), bootMat);
-    pouchFlap.position.set(-0.19, 0.235, -0.27);
+    buckle.position.set(-0.07, 0.46, 0.246);
+    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.088), leatherMat);
+    pouch.position.set(-0.185, 0.16, -0.255);
+    const pouchFlap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.098), bootMat);
+    pouchFlap.position.set(-0.185, 0.235, -0.255);
     const pouchPin = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), brassMat);
-    pouchPin.position.set(-0.19, 0.2, -0.322);
+    pouchPin.position.set(-0.185, 0.2, -0.306);
     satchelGroup.add(strap, buckle, pouch, pouchFlap, pouchPin);
     torsoPivot.add(satchelGroup);
 
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.055, 7, 14), accentMat);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.048, 8, 16), accentMat);
     scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.585;
+    scarf.position.y = 0.556;
     torsoPivot.add(scarf);
     rigExtras.knitAccentMeshes.push(scarf);
 
     const scarfPivot = new THREE.Group();
-    scarfPivot.position.set(0.075, 0.545, 0.235);
-    const scarfTailUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.1, 4, 7), accentMat);
+    scarfPivot.position.set(0.075, 0.525, 0.228);
+    const scarfTailUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.1, 4, 8), accentMat);
     scarfTailUpper.position.set(0, -0.08, 0.01);
-    const scarfTailLower = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 4, 7), accentMat);
+    const scarfTailLower = new THREE.Mesh(new THREE.CapsuleGeometry(0.043, 0.1, 4, 8), accentMat);
     scarfTailLower.position.set(0.008, -0.19, 0.024);
-    const scarfFringe = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.045, 0.05), accentMat);
+    const scarfFringe = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.042, 0.046), accentMat);
     scarfFringe.position.set(0.01, -0.265, 0.03);
     scarfPivot.add(scarfTailUpper, scarfTailLower, scarfFringe);
     torsoPivot.add(scarfPivot);
     rigExtras.knitAccentMeshes.push(scarfTailUpper, scarfTailLower, scarfFringe);
 
-    // Two-tone panel (Doc 04 §6.1): a lighter button placket behind the brass
-    // buttons separates the coat front at the 3/4 view.
     const placket = new THREE.Mesh(
-      new THREE.BoxGeometry(0.05, 0.34, 0.02),
-      palette.standard(shadeHex(appearance.coatColor, 0.1), 0.78, 0.02, { mapSet: 'fabric' }),
+      new THREE.BoxGeometry(0.05, 0.32, 0.02),
+      palette.standard(shadeHex(appearance.coatColor, 0.1), 0.84, 0.02, {
+        mapSet: 'wool',
+        clayWrap: true,
+      }),
     );
     placket.name = 'coat_placket_strip';
-    placket.position.set(0, 0.36, 0.262);
+    placket.position.set(0, 0.35, 0.236);
     torsoPivot.add(placket);
 
     rigExtras.scarfPivot = scarfPivot;
     rigExtras.satchelGroup = satchelGroup;
+  } else if (characterId === 'jun') {
+    const btnGeos: THREE.BufferGeometry[] = [];
+    for (let b = 0; b < 3; b++) {
+      const btn = new THREE.SphereGeometry(0.022, 8, 6);
+      btn.scale(1.0, 1.0, 0.65);
+      btn.translate(0, 0.26 + b * 0.105, 0.242);
+      btnGeos.push(btn);
+    }
+    torsoPivot.add(new THREE.Mesh(safeMerge(btnGeos), brassMat));
+
+    const junYoke = new THREE.Mesh(
+      new THREE.BoxGeometry(0.33, 0.056, 0.02),
+      palette.standard(shadeHex(appearance.coatColor, 0.12), 0.84, 0.02, {
+        mapSet: 'wool',
+        clayWrap: true,
+      }),
+    );
+    junYoke.name = 'courier_yoke_band';
+    junYoke.position.set(0, 0.538, 0.228);
+    torsoPivot.add(junYoke);
+
+    // Jun's collar IS his knit courier scarf ring — avoids stacking two neck rings
+    rigExtras.knitAccentMeshes.push(collar);
+
+    const scarfTailPivot = new THREE.Group();
+    scarfTailPivot.name = 'scarf_tail_pivot';
+    scarfTailPivot.position.set(0.115, 0.545, 0.218);
+    const tailBody = new THREE.CapsuleGeometry(0.048, 0.18, 4, 8);
+    tailBody.translate(0, -0.105, 0.008);
+    const tailFringe = new THREE.BoxGeometry(0.095, 0.04, 0.045);
+    tailFringe.translate(0, -0.22, 0.012);
+    const scarfTail = new THREE.Mesh(safeMerge([tailBody, tailFringe]), accentMat);
+    scarfTail.rotation.z = -0.16;
+    scarfTail.rotation.x = -0.12;
+    scarfTailPivot.add(scarfTail);
+    torsoPivot.add(scarfTailPivot);
+    rigExtras.knitAccentMeshes.push(scarfTail);
+    rigExtras.swayTail = scarfTailPivot;
+
+    // Cross-body leather courier satchel + peeking stamped envelope
+    const satchelStrap = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.025, 6, 16), leatherMat);
+    satchelStrap.position.set(-0.02, 0.33, 0);
+    satchelStrap.rotation.y = Math.PI / 2;
+    satchelStrap.rotation.x = 0.65;
+    torsoPivot.add(satchelStrap);
+
+    const bagGroup = new THREE.Group();
+    bagGroup.position.set(-0.315, 0.135, 0.04);
+    bagGroup.rotation.z = -0.08;
+    const bagBody = new THREE.BoxGeometry(0.155, 0.23, 0.285);
+    const bagFlap = new THREE.BoxGeometry(0.175, 0.11, 0.295);
+    bagFlap.translate(-0.01, 0.072, 0);
+    const bagMesh = new THREE.Mesh(safeMerge([bagBody, bagFlap]), leatherMat);
+    bagMesh.castShadow = true;
+    const bagBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.052, 0.056), brassMat);
+    bagBuckle.position.set(-0.095, 0.02, 0);
+
+    const letterPeek = paintGeometryColor(new THREE.BoxGeometry(0.028, 0.15, 0.19), '#FAF2E1');
+    letterPeek.rotateX(-0.18);
+    letterPeek.translate(0.02, 0.12, -0.03);
+    const letterStamp = paintGeometryColor(new THREE.BoxGeometry(0.033, 0.044, 0.044), '#C86446');
+    letterStamp.translate(0.02, 0.16, 0.03);
+    const mailMesh = new THREE.Mesh(safeMerge([letterPeek, letterStamp], true), vertexClayMat);
+    bagGroup.add(bagMesh, bagBuckle, mailMesh);
+    torsoPivot.add(bagGroup);
   } else if (characterId === 'clara' || characterId === 'mina') {
-    const apronBib = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.05), shirtMat);
-    apronBib.position.set(0, 0.39, 0.24);
+    const apronBib = new THREE.Mesh(new THREE.BoxGeometry(0.265, 0.25, 0.046), shirtMat);
+    apronBib.position.set(0, 0.38, 0.22);
     const apronSkirt = new THREE.Mesh(
       new THREE.CylinderGeometry(
-        0.255,
+        0.252,
         archetype.coatSkirtFlare !== undefined ? archetype.coatSkirtFlare + 0.02 : 0.38,
         0.34,
-        12,
+        14,
         1,
         false,
         -Math.PI * 0.38,
@@ -526,11 +657,8 @@ export function buildStorybookCharacter(
     if (archetype.coatSkirtFlattenZ !== undefined) {
       apronSkirt.scale.z = archetype.coatSkirtFlattenZ;
     }
-    torsoPivot.add(apronBib, apronSkirt);
-    // Two-tone panels (Doc 04 §6.1): a deepened waistband wraps the apron top
-    // and a lighter bib trim crowns it — front/back reads separate instantly.
     const waistband = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.262, 0.262, 0.055, 12, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
+      new THREE.CylinderGeometry(0.258, 0.258, 0.055, 14, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
       palette.standard(shadeHex(appearance.shirtColor, -0.1), 0.84, 0.01, { mapSet: 'fabric' }),
     );
     waistband.name = 'apron_waistband';
@@ -539,247 +667,238 @@ export function buildStorybookCharacter(
       waistband.scale.z = archetype.coatSkirtFlattenZ;
     }
     const bibTrim = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.045, 0.052),
+      new THREE.BoxGeometry(0.285, 0.042, 0.048),
       palette.standard(shadeHex(appearance.shirtColor, 0.14), 0.84, 0.01, { mapSet: 'fabric' }),
     );
     bibTrim.name = 'apron_bib_trim';
-    bibTrim.position.set(0, 0.492, 0.24);
-    torsoPivot.add(waistband, bibTrim);
+    bibTrim.position.set(0, 0.482, 0.222);
+    torsoPivot.add(apronBib, apronSkirt, waistband, bibTrim);
   } else if (characterId === 'barnaby') {
-    const leatherApron = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.52, 0.06), leatherMat);
-    leatherApron.position.set(0, 0.23, 0.25);
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.08), accentMat);
-    pocket.position.set(0, 0.21, 0.26);
-    torsoPivot.add(leatherApron, pocket);
-    // Two-tone panel (Doc 04 §6.1): a worn-lighter top band where the apron
-    // meets the chest — the leather reads as handled, not painted.
+    const leatherApron = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.51, 0.056), leatherMat);
+    leatherApron.position.set(0, 0.225, 0.234);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.075), accentMat);
+    pocket.position.set(0, 0.205, 0.245);
     const bibBand = new THREE.Mesh(
-      new THREE.BoxGeometry(0.33, 0.055, 0.024),
-      palette.standard(shadeHex('#7C4F32', 0.16), 0.66, 0.06),
+      new THREE.BoxGeometry(0.32, 0.052, 0.024),
+      palette.standard(shadeHex('#7C4F32', 0.16), 0.58, 0.06, { mapSet: 'leather' }),
     );
     bibBand.name = 'apron_bib_band';
-    bibBand.position.set(0, 0.452, 0.283);
-    torsoPivot.add(bibBand);
+    bibBand.position.set(0, 0.448, 0.264);
+    torsoPivot.add(leatherApron, pocket, bibBand);
   } else if (characterId === 'arthur') {
-    const pocketChain = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 5, 10, Math.PI), brassMat);
-    pocketChain.position.set(0.06, 0.23, 0.27);
-    pocketChain.rotation.z = Math.PI;
-    const watch = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 10), brassMat);
-    watch.rotation.x = Math.PI / 2;
-    watch.position.set(0.16, 0.23, 0.28);
-    torsoPivot.add(pocketChain, watch);
-    // Two-tone panel (Doc 04 §6.1): a deepened waistcoat front under the lapel
-    // gives the clockmaker his precise vertical dress.
+    const chainGeo = new THREE.TorusGeometry(0.105, 0.015, 6, 12, Math.PI);
+    chainGeo.rotateZ(Math.PI);
+    chainGeo.translate(0.06, 0.23, 0.246);
+    const watchGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.024, 12);
+    watchGeo.rotateX(Math.PI / 2);
+    watchGeo.translate(0.155, 0.23, 0.255);
+    torsoPivot.add(new THREE.Mesh(safeMerge([chainGeo, watchGeo]), brassMat));
+
     const waistcoat = new THREE.Mesh(
-      new THREE.BoxGeometry(0.17, 0.22, 0.028),
+      new THREE.BoxGeometry(0.165, 0.22, 0.028),
       palette.standard(shadeHex(appearance.shirtColor, -0.12), 0.84, 0.01, { mapSet: 'fabric' }),
     );
     waistcoat.name = 'waistcoat_panel';
-    waistcoat.position.set(0, 0.295, 0.235);
+    waistcoat.position.set(0, 0.295, 0.218);
     torsoPivot.add(waistcoat);
   } else if (characterId === 'sora' || characterId === 'nora') {
-    // The shawl tail hangs from a pivot so it sways with each stride and at rest
-    // (Pass 20 secondary motion — cloth that answers movement reads alive).
     const shawlPivot = new THREE.Group();
     shawlPivot.name = 'shawl_tail_pivot';
-    shawlPivot.position.set(0.12, 0.575, 0.235);
-    const shawlTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.05), accentMat);
-    shawlTail.position.set(0, -0.135, 0.005);
-    shawlTail.rotation.z = -0.18;
+    shawlPivot.position.set(0.115, 0.545, 0.218);
+    const tailUpper = new THREE.BoxGeometry(0.115, 0.22, 0.046);
+    tailUpper.rotateZ(-0.18);
+    tailUpper.translate(0, -0.115, 0.005);
+    const tailTip = new THREE.BoxGeometry(0.1, 0.05, 0.042);
+    tailTip.rotateZ(-0.18);
+    tailTip.translate(0.024, -0.235, 0.006);
+    const shawlTail = new THREE.Mesh(safeMerge([tailUpper, tailTip]), accentMat);
     shawlPivot.add(shawlTail);
     torsoPivot.add(shawlPivot);
     rigExtras.knitAccentMeshes.push(shawlTail);
     rigExtras.swayTail = shawlPivot;
-    // Two-tone panel (Doc 04 §6.1): a light trim band where the shawl folds
-    // over the shoulder — the weave's front face separates from its fall.
+
     const shawlTrim = new THREE.Mesh(
-      new THREE.BoxGeometry(0.135, 0.032, 0.058),
-      palette.standard(shadeHex(appearance.accentColor, 0.16), 0.78, 0.02, { mapSet: 'fabric' }),
+      new THREE.BoxGeometry(0.132, 0.03, 0.054),
+      palette.standard(shadeHex(appearance.accentColor, 0.16), 0.8, 0.02, {
+        mapSet: 'wool',
+        clayWrap: true,
+      }),
     );
     shawlTrim.name = 'shawl_trim_band';
-    shawlTrim.position.set(0.12, 0.545, 0.235);
+    shawlTrim.position.set(0.115, 0.525, 0.218);
     torsoPivot.add(shawlTrim);
   } else if (characterId === 'toby') {
-    // The wandering sketcher (Pass 20 identity): paint smudges dot the coat, and a
-    // cross-body sketch strap carries a rolled canvas at the hip — makers never stay clean.
-    const smudges = new THREE.Group();
-    smudges.name = 'paint_smudges';
     const smudgeSpecs: Array<[number, number, number, string, number]> = [
-      [0.11, 0.52, 0.235, '#7A9E76', 0.05],
-      [-0.09, 0.36, 0.245, '#C8764F', 0.042],
-      [0.06, 0.2, 0.25, '#7FA8C9', 0.036],
+      [0.105, 0.505, 0.224, '#7A9E76', 0.048],
+      [-0.088, 0.355, 0.234, '#C8764F', 0.04],
+      [0.058, 0.2, 0.238, '#7FA8C9', 0.035],
     ];
-    for (const [px, py, pz, col, pr] of smudgeSpecs) {
-      const smudge = new THREE.Mesh(
-        new THREE.SphereGeometry(pr, 7, 6),
-        palette.standard(col, 0.85, 0.0),
-      );
-      smudge.scale.set(1.3, 0.8, 0.4);
-      smudge.position.set(px, py, pz);
-      smudges.add(smudge);
-    }
+    const smudgeGeos = smudgeSpecs.map(([px, py, pz, col, pr]) => {
+      const g = new THREE.SphereGeometry(pr, 8, 6);
+      g.scale(1.3, 0.8, 0.4);
+      g.translate(px, py, pz);
+      return paintGeometryColor(g, col);
+    });
+    const smudges = new THREE.Mesh(safeMerge(smudgeGeos, true), vertexClayMat);
+    smudges.name = 'paint_smudges';
     torsoPivot.add(smudges);
 
     const sketchRoll = new THREE.Group();
     sketchRoll.name = 'sketch_roll';
     const sketchStrap = new THREE.Mesh(
-      new THREE.BoxGeometry(0.62, 0.05, 0.02),
-      palette.standard('#A99A82', 0.85, 0.0),
+      new THREE.BoxGeometry(0.58, 0.048, 0.02),
+      palette.standard('#A99A82', 0.85, 0.0, { mapSet: 'fabric' }),
     );
-    sketchStrap.position.set(0, 0.36, 0.255);
+    sketchStrap.position.set(0, 0.36, 0.238);
     sketchStrap.rotation.z = 0.55;
-    const rollMat = palette.standard('#EFE6D2', 0.88, 0.0);
-    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 8), rollMat);
+    const roll = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.045, 0.24, 10),
+      palette.standard('#EFE6D2', 0.88, 0.0),
+    );
     roll.rotation.z = Math.PI / 2;
     roll.position.set(-0.26, 0.14, -0.08);
     roll.castShadow = true;
-    const bandMat = palette.standard('#7A9E76', 0.85, 0.0);
-    const rollBandA = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.03, 8), bandMat);
-    rollBandA.rotation.z = Math.PI / 2;
-    rollBandA.position.set(-0.33, 0.14, -0.08);
-    const rollBandB = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.03, 8), bandMat);
-    rollBandB.rotation.z = Math.PI / 2;
-    rollBandB.position.set(-0.19, 0.14, -0.08);
-    sketchRoll.add(sketchStrap, roll, rollBandA, rollBandB);
+    const bandA = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 10);
+    bandA.rotateZ(Math.PI / 2);
+    bandA.translate(-0.33, 0.14, -0.08);
+    const bandB = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 10);
+    bandB.rotateZ(Math.PI / 2);
+    bandB.translate(-0.19, 0.14, -0.08);
+    const rollBands = new THREE.Mesh(
+      safeMerge([bandA, bandB]),
+      palette.standard('#7A9E76', 0.84, 0.0, { mapSet: 'fabric' }),
+    );
+    sketchRoll.add(sketchStrap, roll, rollBands);
     torsoPivot.add(sketchRoll);
-    // Two-tone panel (Doc 04 §6.1): a lighter shoulder yoke under the paint
-    // smudges — the maker's coat reads worn-in, not uniform.
+
     const tobyYoke = new THREE.Mesh(
-      new THREE.BoxGeometry(0.34, 0.06, 0.02),
-      palette.standard(shadeHex(appearance.coatColor, 0.12), 0.78, 0.02, { mapSet: 'fabric' }),
+      new THREE.BoxGeometry(0.32, 0.056, 0.02),
+      palette.standard(shadeHex(appearance.coatColor, 0.12), 0.84, 0.02, {
+        mapSet: 'wool',
+        clayWrap: true,
+      }),
     );
     tobyYoke.name = 'coat_yoke_strip';
-    tobyYoke.position.set(0, 0.565, 0.25);
+    tobyYoke.position.set(0, 0.54, 0.23);
     torsoPivot.add(tobyYoke);
   } else if (characterId === 'rowan') {
-    // The orchard keeper (Pass 20 identity): a working belt with a brass buckle,
-    // pruning shears hung at the hip, and a folded neckerchief at the collar.
     const orchardBelt = new THREE.Group();
     orchardBelt.name = 'orchard_belt';
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.03, 6, 14), leatherMat);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.248, 0.028, 7, 16), leatherMat);
     belt.rotation.x = Math.PI / 2;
-    belt.position.y = 0.275;
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.062, 0.03), brassMat);
-    buckle.position.set(0, 0.275, 0.245);
+    belt.position.y = 0.272;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.06, 0.028), brassMat);
+    buckle.position.set(0, 0.272, 0.236);
     orchardBelt.add(belt, buckle);
     torsoPivot.add(orchardBelt);
 
     const shears = new THREE.Group();
     shears.name = 'pruning_shears';
-    const steelMat = palette.standard('#9AA3AB', 0.42, 0.55);
-    const bladeA = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.185, 0.012), steelMat);
-    bladeA.rotation.z = 0.3;
-    const bladeB = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.185, 0.012), steelMat);
-    bladeB.rotation.z = -0.3;
-    const pivotDot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), brassMat);
+    const bladeA = new THREE.BoxGeometry(0.026, 0.18, 0.012);
+    bladeA.rotateZ(0.3);
+    const bladeB = new THREE.BoxGeometry(0.026, 0.18, 0.012);
+    bladeB.rotateZ(-0.3);
+    const blades = new THREE.Mesh(
+      safeMerge([bladeA, bladeB]),
+      palette.standard('#9AA3AB', 0.36, 0.65, { envMapIntensity: 0.9 }),
+    );
+    const pivotDot = new THREE.Mesh(new THREE.SphereGeometry(0.019, 6, 6), brassMat);
     pivotDot.position.z = 0.01;
-    shears.add(bladeA, bladeB, pivotDot);
+    shears.add(blades, pivotDot);
     shears.position.set(0.23, 0.17, 0.1);
     shears.rotation.y = 0.5;
     torsoPivot.add(shears);
 
-    const neckerchief = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.15, 4), accentMat);
+    const kerchiefTri = new THREE.ConeGeometry(0.072, 0.14, 4);
+    kerchiefTri.scale(1.1, 1.0, 0.35);
+    kerchiefTri.rotateZ(0.12);
+    const kerchiefKnot = new THREE.SphereGeometry(0.032, 8, 6);
+    kerchiefKnot.translate(0, 0.062, 0.008);
+    const neckerchief = new THREE.Mesh(safeMerge([kerchiefTri, kerchiefKnot]), accentMat);
     neckerchief.name = 'neckerchief';
-    neckerchief.scale.set(1.1, 1.0, 0.35);
-    neckerchief.position.set(0.04, 0.5, 0.255);
-    neckerchief.rotation.z = 0.12;
+    neckerchief.position.set(0.036, 0.485, 0.238);
     torsoPivot.add(neckerchief);
-    // Two-tone panel (Doc 04 §6.1): a deepened shoulder yoke — sun-faded coat,
-    // darker where the orchard basket rides.
+
     const rowanYoke = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.06, 0.02),
-      palette.standard(shadeHex(appearance.coatColor, -0.14), 0.78, 0.02, { mapSet: 'fabric' }),
+      new THREE.BoxGeometry(0.34, 0.056, 0.02),
+      palette.standard(shadeHex(appearance.coatColor, -0.14), 0.84, 0.02, {
+        mapSet: 'wool',
+        clayWrap: true,
+      }),
     );
     rowanYoke.name = 'coat_shoulder_yoke';
-    rowanYoke.position.set(0, 0.558, 0.248);
+    rowanYoke.position.set(0, 0.538, 0.23);
     torsoPivot.add(rowanYoke);
   } else if (characterId === 'pip') {
-    const bib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.05), accentMat);
-    bib.position.set(0, 0.37, 0.24);
+    const bib = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.27, 0.046), accentMat);
+    bib.position.set(0, 0.365, 0.222);
     torsoPivot.add(bib);
-    // Two-tone panel (Doc 04 §6.1): brass buttons cap the dungaree straps.
+
     const strapButtons = new THREE.Group();
     strapButtons.name = 'bib_strap_buttons';
-    for (const sx of [-1, 1]) {
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), brassMat);
-      btn.position.set(sx * 0.08, 0.485, 0.262);
-      strapButtons.add(btn);
-    }
+    const bGeos = [-1, 1].map((sx) => {
+      const g = new THREE.SphereGeometry(0.019, 7, 6);
+      g.translate(sx * 0.078, 0.478, 0.244);
+      return g;
+    });
+    strapButtons.add(new THREE.Mesh(safeMerge(bGeos), brassMat));
     torsoPivot.add(strapButtons);
-    // Pass 20: a patched knee on the trousers — the youngest resident plays hard.
-    // BUILD 04 review fix: the pre-bent pant (vertex arc, +0.026 max at the cuff)
-    // pushed the trouser surface outward, so the patch rides forward with it to
-    // stay visibly proud of the cloth instead of sinking into the mesh.
-    const kneePatch = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.016, 7), accentMat);
+
+    const kneePatch = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.016, 8), accentMat);
     kneePatch.name = 'knee_patch';
     kneePatch.rotation.x = Math.PI / 2 - 0.2;
     kneePatch.position.set(0, -0.17, 0.11);
     rightLeg.add(kneePatch);
   } else {
+    const btnGeos: THREE.BufferGeometry[] = [];
     for (let b = 0; b < 3; b++) {
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.023, 6, 6), brassMat);
-      btn.position.set(0, 0.27 + b * 0.11, 0.26);
-      torsoPivot.add(btn);
+      const btn = new THREE.SphereGeometry(0.022, 7, 6);
+      btn.scale(1.0, 1.0, 0.65);
+      btn.translate(0, 0.26 + b * 0.105, 0.242);
+      btnGeos.push(btn);
     }
+    torsoPivot.add(new THREE.Mesh(safeMerge(btnGeos), brassMat));
   }
 
-  // Carry socket positioned neatly at chest/hand cradle height
   const carrySocket = new THREE.Group();
   carrySocket.position.set(0, 0.31, 0.37);
   torsoPivot.add(carrySocket);
 
-  // 3. Articulated Sleeved Arms with Cuffs & Sculpted Mitten Hands (shoulder pivot at
-  // y = 0.53 inside torsoPivot). Mittens (Doc 04 §4): two-lobe squashed-sphere palm
-  // + opposable thumb capsule — hands become a readability asset at gameplay
-  // distance, and `handAnchor` lets grip props ride the hand through every pose.
+  // 3. Articulated Sleeved Arms with Cuffs, Elbows & Sculpted Mitten Hands
+  const sleeveR = 0.074 * (archetype.sleeveScale ?? 1);
+  const sharedSleeveGeo = new THREE.CylinderGeometry(sleeveR, sleeveR * 1.27, 0.33, 10);
+  const sharedCuffGeo = new THREE.CylinderGeometry(sleeveR * 1.216, sleeveR * 1.216, 0.056, 10);
+
   const makeArm = (side: -1 | 1) => {
     const armPivot = new THREE.Group();
-    // Barrel archetype spreads the shoulder pivots (Doc 04 §3.1: ±0.30 → ±0.324).
-    armPivot.position.set(side * 0.3 * (archetype.shoulderScale ?? 1), 0.53, 0);
-    const sleeveR = 0.074 * (archetype.sleeveScale ?? 1);
-    const sleeve = new THREE.Mesh(
-      new THREE.CylinderGeometry(sleeveR, sleeveR * 1.27, 0.33, 8),
-      coatMat,
-    );
+    armPivot.position.set(side * 0.3 * (archetype.shoulderScale ?? 1), 0.525, 0);
+    const sleeve = new THREE.Mesh(sharedSleeveGeo, coatMat);
     sleeve.position.set(side * 0.04, -0.155, 0);
     sleeve.rotation.z = side * 0.18;
     sleeve.castShadow = true;
-    const cuff = new THREE.Mesh(
-      new THREE.CylinderGeometry(sleeveR * 1.216, sleeveR * 1.216, 0.06, 8),
-      shirtMat,
-    );
+    const cuff = new THREE.Mesh(sharedCuffGeo, shirtMat);
     cuff.position.set(side * 0.07, -0.31, 0);
     cuff.rotation.z = side * 0.18;
 
-    // BUILD 04 two-segment arms (Doc 04 §8.2.2): a clamped elbow pivot under
-    // the sleeve — the wave gains a forearm snap, work/music gain articulation.
-    // The mitten and its anchor ride the elbow (world-space hand position is
-    // unchanged: elbow + hand offsets sum to the historical −0.38 hang), and the
-    // merged palm gains a skin wrist bridge so a bent elbow never shows a gap
-    // (the hand remains exactly ONE merged mesh — draw-call neutral).
     const elbow = new THREE.Group();
     elbow.position.set(side * 0.055, -0.305, 0.008);
     const hand = new THREE.Group();
     hand.name = 'hand';
     hand.position.set(side * 0.035, -0.075, 0.012);
-    // Two-lobe mitten (Doc 04 §4: ≈0.095 equiv volume — the "single cheapest
-    // quality win"): wrist bridge + palm + knuckle lobe + thumb merged into one
-    // geometry so the fuller hand stays draw-call neutral.
-    const wristGeo = new THREE.CapsuleGeometry(0.05, 0.055, 4, 6);
+
+    const wristGeo = new THREE.CapsuleGeometry(0.05, 0.055, 4, 7);
     wristGeo.translate(side * -0.018, 0.042, -0.006);
-    const palmGeo = new THREE.SphereGeometry(0.078, 8, 7);
+    const palmGeo = new THREE.SphereGeometry(0.078, 10, 8);
     palmGeo.scale(1.15, 0.8, 1.25);
-    const knuckleGeo = new THREE.SphereGeometry(0.062, 8, 6);
+    const knuckleGeo = new THREE.SphereGeometry(0.062, 9, 7);
     knuckleGeo.scale(1.1, 0.7, 1.05);
     knuckleGeo.translate(0, 0.014, 0.05);
     const thumbGeo = new THREE.CapsuleGeometry(0.028, 0.032, 4, 6);
     thumbGeo.rotateX(0.5);
     thumbGeo.rotateZ(side * 0.35);
     thumbGeo.translate(side * -0.03, -0.012, 0.062);
-    const palm = new THREE.Mesh(
-      mergeGeometries([wristGeo, palmGeo, knuckleGeo, thumbGeo])!,
-      skinMat,
-    );
+
+    const palm = new THREE.Mesh(safeMerge([wristGeo, palmGeo, knuckleGeo, thumbGeo]), skinMat);
     palm.castShadow = true;
     hand.add(palm);
 
@@ -797,57 +916,58 @@ export function buildStorybookCharacter(
   const rightArm = rightArmResult.armPivot;
   torsoPivot.add(leftArm, rightArm);
 
-  // 4. Expressive Head + Blush + Catchlight Eyes + Eyelids + Brows + Nose + Hair + Hats
-  // Build 01 face v2 (Doc 04 §2.1): the head grows to r 0.310 (head:height ≈ 1:2.6)
-  // and every facial part rescales to resolve at ~30 m / 28° FOV — eyes, brows and
-  // mouth carry personality at gameplay distance. All part names and visibility
-  // rules are unchanged (identity contract, Doc 04 §9).
+  // 4. Sculpted Expressive Head + Neck + Clay Ears + Face + Bespoke Hair + Headwear
   const HEAD_R = 0.31 * (archetype.headScale ?? 1);
-  // Faces re-seat on the archetype head sphere (Bean's ×1.05, Barrel's ×0.96):
-  // every facial z rides the radius ratio so parts stay ON the larger/smaller
-  // face — the same re-seat discipline BUILD 01 applied to the 0.285→0.310 growth.
   const faceReSeat = HEAD_R / 0.31;
   const face = FACE_ACCENTS[characterId] ?? {};
   const eyeR = 0.052 * (face.eyeScale ?? 1);
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 0.9, 0);
+  headGroup.position.set(0, 0.916, 0);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R, 14, 12), skinMat);
+  const head = new THREE.Mesh(buildSculptedHeadGeo(HEAD_R), skinMat);
   head.castShadow = true;
   headGroup.add(head);
 
+  const earsAndNeck = new THREE.Mesh(buildEarsAndNeckGeo(faceReSeat), skinMat);
+  earsAndNeck.castShadow = true;
+  headGroup.add(earsAndNeck);
+
   const noseR = 0.052 * (face.noseScale ?? 1);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(noseR, 8, 8), skinMat);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(noseR, 10, 8), skinMat);
+  nose.scale.set(0.95, 0.9, 1.05);
   nose.position.set(0, -0.02 * faceReSeat, 0.283 * faceReSeat);
   headGroup.add(nose);
 
-  // Curved lids: squashed spherical lens caps that slide/scale over the eye
-  // (Doc 04 §5.1 upgrade 1) instead of the v1 skin boxes. The lid radius
-  // tracks the per-resident eye scale so blink coverage stays exact.
   const lidGeo = new THREE.SphereGeometry(0.062 * (face.eyeScale ?? 1), 8, 6);
-  const browGeo = new THREE.BoxGeometry(0.096, 0.024, 0.03);
+  const browGeo = new THREE.CapsuleGeometry(0.013, 0.068, 4, 6);
+  browGeo.rotateZ(Math.PI / 2);
+  const sharedBlushGeo = new THREE.SphereGeometry(0.062, 8, 8);
+  const sharedEyeGeo = new THREE.SphereGeometry(eyeR, 10, 8);
+  const sharedCatchlightGeo = new THREE.SphereGeometry(0.02 * (face.eyeScale ?? 1), 6, 6);
 
   let leftEyelid!: THREE.Mesh;
   let rightEyelid!: THREE.Mesh;
   let leftBrow!: THREE.Mesh;
   let rightBrow!: THREE.Mesh;
 
-  // Character-quality program: capture the face parts the animation driver can
-  // steer — blush warmth answers emotion; eye pairs ride a damped micro-gaze.
   const blushMeshes: THREE.Mesh[] = [];
   const eyeBindings: EyeGazeBinding[] = [];
 
   for (const sx of [-1, 1] as const) {
-    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), blushMat);
+    const blush = new THREE.Mesh(sharedBlushGeo, blushMat);
     blush.scale.set(1.2, 0.72, 0.45);
-    blush.position.set(sx * 0.155 * faceReSeat, -0.06 * faceReSeat, 0.245 * faceReSeat);
+    blush.position.set(sx * 0.155 * faceReSeat, -0.06 * faceReSeat, 0.246 * faceReSeat);
     headGroup.add(blush);
     blushMeshes.push(blush);
 
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 8, 8), eyeMat);
+    const eye = new THREE.Mesh(sharedEyeGeo, eyeMat);
     eye.position.set(sx * 0.12, 0.025 * faceReSeat, 0.272 * faceReSeat);
-    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.02 * (face.eyeScale ?? 1), 6, 6), highlightMat);
-    catchlight.position.set(sx * 0.12 + 0.014, 0.042 * faceReSeat, 0.272 * faceReSeat + 0.05 * (face.eyeScale ?? 1));
+    const catchlight = new THREE.Mesh(sharedCatchlightGeo, highlightMat);
+    catchlight.position.set(
+      sx * 0.12 + 0.014,
+      0.042 * faceReSeat,
+      0.272 * faceReSeat + 0.05 * (face.eyeScale ?? 1),
+    );
     headGroup.add(eye, catchlight);
     eyeBindings.push({
       eye,
@@ -862,14 +982,14 @@ export function buildStorybookCharacter(
 
     const eyelid = new THREE.Mesh(lidGeo, skinMat);
     eyelid.position.set(sx * 0.12, 0.07 * faceReSeat, 0.272 * faceReSeat);
-    eyelid.scale.set(1.0, 0.2, 0.55); // z-flattened lens cap — stays behind the bangs
+    eyelid.scale.set(1.0, 0.2, 0.55);
     headGroup.add(eyelid);
 
     const brow = new THREE.Mesh(browGeo, hairMat);
     if (face.browScale) {
       brow.scale.set(...face.browScale);
     }
-    brow.position.set(sx * 0.12, 0.078 * faceReSeat, 0.29 * faceReSeat);
+    brow.position.set(sx * 0.12, 0.08 * faceReSeat, 0.288 * faceReSeat);
     headGroup.add(brow);
 
     if (sx === -1) {
@@ -881,64 +1001,58 @@ export function buildStorybookCharacter(
     }
   }
 
-  // Expressive mouth (Pass 20, universal): a soft smile arc that reads mood at
-  // gameplay camera distance, plus a small "o" ring for surprise. animateCharacterRig
-  // steers arc rotation (smile vs frown) and scale from the character's emotion.
-  const mouthMat = palette.standard('#A85546', 0.62, 0.0);
+  const mouthMat = palette.standard('#A85546', 0.62, 0.0, { clayWrap: true });
   const mouthSmile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.07, 0.018, 6, 14, Math.PI * 0.72),
+    new THREE.TorusGeometry(0.068, 0.017, 7, 14, Math.PI * 0.72),
     mouthMat,
   );
   mouthSmile.name = 'mouth_smile';
   mouthSmile.rotation.z = Math.PI * 1.14;
   mouthSmile.position.set(0, -0.118 * faceReSeat, 0.268 * faceReSeat);
-  const mouthO = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.015, 6, 12), mouthMat);
+  const mouthO = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.014, 6, 12), mouthMat);
   mouthO.name = 'mouth_o';
   mouthO.position.set(0, -0.125 * faceReSeat, 0.266 * faceReSeat);
   mouthO.visible = false;
   headGroup.add(mouthSmile, mouthO);
 
-  // Character-specific eyewear / mustache accents
+  // Character-specific eyewear / facial hair / smudges (material-bucket merged)
   if (characterId === 'nora') {
-    for (const sx of [-1, 1]) {
-      const lensRim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.013, 6, 12), brassMat);
-      lensRim.position.set(sx * 0.12, 0.025 * faceReSeat, 0.302 * faceReSeat);
-      headGroup.add(lensRim);
-    }
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.014, 0.014), brassMat);
-    bridge.position.set(0, 0.03 * faceReSeat, 0.302 * faceReSeat);
-    headGroup.add(bridge);
+    const rimL = new THREE.TorusGeometry(0.068, 0.012, 7, 14);
+    rimL.translate(-0.12, 0.025 * faceReSeat, 0.302 * faceReSeat);
+    const rimR = new THREE.TorusGeometry(0.068, 0.012, 7, 14);
+    rimR.translate(0.12, 0.025 * faceReSeat, 0.302 * faceReSeat);
+    const bridge = new THREE.BoxGeometry(0.096, 0.014, 0.014);
+    bridge.translate(0, 0.03 * faceReSeat, 0.302 * faceReSeat);
+    headGroup.add(new THREE.Mesh(safeMerge([rimL, rimR, bridge]), brassMat));
   } else if (characterId === 'arthur') {
-    const loupe = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.016, 6, 12), brassMat);
+    const loupe = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.016, 7, 14), brassMat);
     loupe.position.set(0.12, 0.028 * faceReSeat, 0.304 * faceReSeat);
     headGroup.add(loupe);
   } else if (characterId === 'barnaby') {
-    const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.14, 4, 6), hairMat);
-    stache.rotation.z = Math.PI / 2;
-    stache.position.set(0, -0.075 * faceReSeat, 0.26 * faceReSeat);
-    // Pass 20: full smith's beard under the mustache + a soot smudge on the cheek —
-    // hours at the forge leave their mark.
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 8), hairMat);
+    const stache = new THREE.CapsuleGeometry(0.044, 0.14, 4, 7);
+    stache.rotateZ(Math.PI / 2);
+    stache.translate(0, -0.075 * faceReSeat, 0.26 * faceReSeat);
+    const beardCore = new THREE.SphereGeometry(0.155, 12, 9);
+    beardCore.scale(1.18, 0.65, 0.56);
+    beardCore.translate(0, -0.175 * faceReSeat, 0.16 * faceReSeat);
+    const beard = new THREE.Mesh(safeMerge([stache, beardCore]), hairMat);
     beard.name = 'beard';
-    beard.scale.set(1.2, 0.62, 0.55);
-    beard.position.set(0, -0.175 * faceReSeat, 0.16 * faceReSeat);
     const soot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.045, 7, 6),
+      new THREE.SphereGeometry(0.044, 7, 6),
       palette.standard('#57514C', 0.9, 0.0),
     );
     soot.name = 'soot_smudge';
     soot.scale.set(1.25, 0.75, 0.4);
     soot.position.set(-0.16 * faceReSeat, 0.015 * faceReSeat, 0.235 * faceReSeat);
-    headGroup.add(stache, beard, soot);
+    headGroup.add(beard, soot);
   } else if (characterId === 'rowan') {
-    // Weathered orchard-keeper beard framing the chin below the smile
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), hairMat);
+    const beardCore = new THREE.SphereGeometry(0.148, 12, 9);
+    beardCore.scale(1.12, 0.62, 0.54);
+    beardCore.translate(0, -0.174 * faceReSeat, 0.166 * faceReSeat);
+    const beard = new THREE.Mesh(beardCore, hairMat);
     beard.name = 'beard';
-    beard.scale.set(1.15, 0.6, 0.55);
-    beard.position.set(0, -0.175 * faceReSeat, 0.165 * faceReSeat);
     headGroup.add(beard);
   } else if (characterId === 'toby') {
-    // Charcoal smudged on the sketcher's cheek — he wipes with the back of his hand
     const charcoal = new THREE.Mesh(
       new THREE.SphereGeometry(0.035, 7, 6),
       palette.standard('#4E4844', 0.9, 0.0),
@@ -948,10 +1062,10 @@ export function buildStorybookCharacter(
     charcoal.position.set(0.165 * faceReSeat, -0.055 * faceReSeat, 0.225 * faceReSeat);
     headGroup.add(charcoal);
   } else if (characterId === 'pip') {
-    // Freckles scattered across cheeks and nose bridge — unmistakably the youngest
     const freckles = new THREE.Group();
     freckles.name = 'freckles';
     const freckleMat = palette.standard('#D8997B', 0.75, 0.0);
+    const freckleGeo = new THREE.SphereGeometry(0.014, 6, 5);
     const freckleSpecs: Array<[number, number]> = [
       [-0.28, 0.02],
       [-0.5, -0.07],
@@ -961,7 +1075,7 @@ export function buildStorybookCharacter(
       [0.32, -0.16],
     ];
     for (const [fx, fy] of freckleSpecs) {
-      const freckle = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), freckleMat);
+      const freckle = new THREE.Mesh(freckleGeo, freckleMat);
       const fxLen = Math.hypot(fx, fy, 1);
       freckle.position.set(
         (fx / fxLen) * 0.307 * faceReSeat,
@@ -973,182 +1087,142 @@ export function buildStorybookCharacter(
     headGroup.add(freckles);
   }
 
-  // Hair cap + sculpted bangs (scaled to the v2 head radius, re-seated per archetype)
-  const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.325 * faceReSeat, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    hairMat,
-  );
-  hairCap.rotation.x = -0.32;
-  headGroup.add(hairCap);
+  // Character-tailored sculpted hairstyle (1 merged crown mesh + 0–1 named hair accent mesh)
+  const hairStyle = buildTailoredHair(characterId, faceReSeat, appearance.hatStyle);
+  const hairCrown = new THREE.Mesh(hairStyle.crownGeo, hairMat);
+  hairCrown.castShadow = true;
+  headGroup.add(hairCrown);
 
-  for (const bx of [-0.11, 0, 0.11]) {
-    const bang = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07, 0), hairMat);
-    bang.scale.set(1.1, 0.72, 0.8);
-    bang.position.set(bx * faceReSeat, 0.135 * faceReSeat, 0.26 * faceReSeat);
-    headGroup.add(bang);
-  }
-
-  // Per-resident hair sculpting (Pass 20) — silhouette variety beyond the shared cap+bangs
-  if (characterId === 'mina' || characterId === 'sora') {
-    // Face-framing side locks falling from under the hat brim — Mina's reach her
-    // shoulders, Sora's stop at chin length for her bob.
-    const locks = new THREE.Group();
+  if (hairStyle.sideLocksGeo) {
+    const locks = new THREE.Mesh(hairStyle.sideLocksGeo, hairMat);
     locks.name = 'hair_side_locks';
-    const lockLen = characterId === 'mina' ? 0.3 : 0.2;
-    for (const sx of [-1, 1]) {
-      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, lockLen, 4, 6), hairMat);
-      lock.position.set(sx * 0.265, 0.02 - lockLen * 0.45, 0.04);
-      lock.rotation.z = sx * 0.05;
-      lock.castShadow = true;
-      locks.add(lock);
-    }
+    locks.castShadow = true;
     headGroup.add(locks);
-  } else if (characterId === 'nora') {
-    // The elder's silver hair sweeps softly down her back beneath the bun
-    const backFall = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), hairMat);
+  }
+  if (hairStyle.backFallGeo) {
+    const backFall = new THREE.Mesh(hairStyle.backFallGeo, hairMat);
     backFall.name = 'hair_back_fall';
-    backFall.scale.set(0.85, 1.25, 0.5);
-    backFall.position.set(0, -0.14, -0.185);
+    backFall.castShadow = true;
     headGroup.add(backFall);
-  } else if (characterId === 'clara') {
-    // Two neat temple strands framing the baker's bun
-    const strands = new THREE.Group();
+  }
+  if (hairStyle.templeStrandsGeo) {
+    const strands = new THREE.Mesh(hairStyle.templeStrandsGeo, hairMat);
     strands.name = 'hair_temple_strands';
-    for (const sx of [-1, 1]) {
-      const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.15, 4, 5), hairMat);
-      strand.position.set(sx * 0.245, -0.03, 0.13);
-      strand.rotation.z = sx * 0.1;
-      strands.add(strand);
-    }
     headGroup.add(strands);
-  } else if (characterId === 'pip') {
-    // A messy tuft escapes the cap at the back — kid energy
-    const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.075, 0), hairMat);
+  }
+  if (hairStyle.escapedTuftGeo) {
+    const tuft = new THREE.Mesh(hairStyle.escapedTuftGeo, hairMat);
     tuft.name = 'hair_escaped_tuft';
-    tuft.scale.set(1.1, 0.8, 0.9);
-    tuft.position.set(0.02, 0.1, -0.26);
-    tuft.rotation.set(0.3, 0.5, 0.2);
     headGroup.add(tuft);
   }
 
-  // Hat / Hair Style Variants (scaled to the v2 head)
+  // Contoured Hat / Hair Style Variants
   if (appearance.hatStyle === 'beret') {
-    const beretCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.245, 0.11, 12), accentMat);
-    beretCrown.position.set(0.04, 0.25, -0.02);
-    beretCrown.rotation.z = -0.18;
-    const beretStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.06, 6), accentMat);
-    beretStem.position.set(0.06, 0.32, -0.02);
-    headGroup.add(beretCrown, beretStem);
+    const beret = new THREE.Mesh(buildContouredBeretGeo(), accentMat);
+    beret.castShadow = true;
+    headGroup.add(beret);
   } else if (appearance.hatStyle === 'straw') {
-    const strawMat = palette.standard('#E5C97B', 0.85, 0.0);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.47, 0.05, 16), strawMat);
-    brim.position.y = 0.21;
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.18, 14), strawMat);
-    crown.position.y = 0.31;
-    const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.05, 14), accentMat);
-    ribbon.position.y = 0.25;
-    headGroup.add(brim, crown, ribbon);
+    const strawMat = palette.standard('#E5C97B', 0.84, 0.0, {
+      mapSet: 'fabric',
+      clayWrap: true,
+    });
+    const { strawGeo, ribbonGeo } = buildContouredStrawHatParts();
+    const hatMesh = new THREE.Mesh(strawGeo, strawMat);
+    hatMesh.castShadow = true;
+    const ribbonMesh = new THREE.Mesh(ribbonGeo, accentMat);
+    headGroup.add(hatMesh, ribbonMesh);
     if (characterId === 'mina') {
-      // Pass 20: a blossom tucked into the straw hat ribbon — the gardener wears
-      // her own flowerbed (five petals + a sun-gold center).
-      const flower = new THREE.Group();
-      flower.name = 'hat_flower';
-      const petalMat = palette.standard('#E48397', 0.7, 0.0);
-      const flowerCenterMat = palette.standard('#F6D26B', 0.7, 0.0);
+      const flowerParts: THREE.BufferGeometry[] = [];
       for (let p = 0; p < 5; p++) {
-        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), petalMat);
-        petal.scale.set(1.25, 0.55, 0.8);
+        const petal = paintGeometryColor(new THREE.SphereGeometry(0.03, 7, 6), '#E48397');
+        petal.scale(1.25, 0.55, 0.8);
         const a = (p / 5) * Math.PI * 2;
-        petal.position.set(Math.cos(a) * 0.038, 0.012, Math.sin(a) * 0.038);
-        petal.rotation.y = -a;
-        flower.add(petal);
+        petal.rotateY(-a);
+        petal.translate(Math.cos(a) * 0.038, 0.012, Math.sin(a) * 0.038);
+        flowerParts.push(petal);
       }
-      const flowerCenter = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), flowerCenterMat);
-      flowerCenter.position.y = 0.022;
-      flower.add(flowerCenter);
-      flower.position.set(0.21, 0.27, 0.2);
+      const center = paintGeometryColor(new THREE.SphereGeometry(0.022, 7, 6), '#F6D26B');
+      center.translate(0, 0.022, 0);
+      flowerParts.push(center);
+      const flower = new THREE.Mesh(safeMerge(flowerParts, true), vertexClayMat);
+      flower.name = 'hat_flower';
+      flower.position.set(0.21, 0.258, 0.2);
       flower.rotation.y = -0.75;
       headGroup.add(flower);
     }
   } else if (appearance.hatStyle === 'cap') {
-    // Cap radii ride the archetype head scale (Pip's Bean head ×1.05 keeps the
-    // crown clear of the skull).
-    const capCrown = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.325 * faceReSeat, 0.295 * faceReSeat, 0.15, 12),
-      accentMat,
-    );
+    const capCrown = new THREE.Mesh(buildContouredCapCrownGeo(faceReSeat), coatMat);
+    if (characterId !== 'jun') {
+      capCrown.material = accentMat;
+    }
     capCrown.position.set(0, 0.21 * faceReSeat, -0.02);
     capCrown.rotation.x = -0.14;
-    const visor = new THREE.Mesh(
-      new THREE.CylinderGeometry(
-        0.27 * faceReSeat,
-        0.29 * faceReSeat,
-        0.04,
-        12,
-        1,
-        false,
-        -Math.PI * 0.36,
-        Math.PI * 0.72,
-      ),
-      accentMat,
-    );
-    visor.position.set(0, 0.12 * faceReSeat, 0.06);
-    visor.rotation.x = 0.08;
+    capCrown.castShadow = true;
+
+    const visorMat =
+      characterId === 'jun'
+        ? palette.standard('#3B5F87', 0.82, 0.02, { mapSet: 'wool', clayWrap: true })
+        : accentMat;
+    const visor = new THREE.Mesh(buildContouredCapVisorGeo(faceReSeat), visorMat);
     headGroup.add(capCrown, visor);
+
+    if (characterId === 'jun') {
+      const capBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.302, 0.302, 0.056, 16),
+        visorMat,
+      );
+      capBand.position.set(0, 0.142, 0);
+      capBand.rotation.x = -0.14;
+
+      const badgeDisc = new THREE.CylinderGeometry(0.042, 0.042, 0.022, 10);
+      badgeDisc.rotateX(Math.PI / 2);
+      const badgeHorn = new THREE.TorusGeometry(0.024, 0.008, 5, 10);
+      badgeHorn.translate(0, 0, 0.012);
+      const capBadge = new THREE.Mesh(safeMerge([badgeDisc, badgeHorn]), brassMat);
+      capBadge.position.set(0, 0.218, 0.298);
+      headGroup.add(capBand, capBadge);
+    }
   } else if (appearance.hatStyle === 'bun') {
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 10), hairMat);
-    bun.position.set(0, 0.23, -0.225);
-    const hairPin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.025), accentMat);
-    hairPin.position.set(0, 0.24, -0.225);
-    hairPin.rotation.z = 0.35;
+    const bun = new THREE.Mesh(buildSculptedBunGeo(), hairMat);
+    bun.castShadow = true;
+    const hairPin = new THREE.Mesh(buildSculptedHairpinGeo(), accentMat);
     headGroup.add(bun, hairPin);
   } else if (appearance.hatStyle === 'hood') {
-    const hood = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 1), coatMat);
-    hood.scale.set(1.02, 0.95, 1.08);
-    hood.position.set(0, 0.05, -0.07);
+    const hood = new THREE.Mesh(buildContouredHoodGeo(), coatMat);
+    hood.castShadow = true;
     headGroup.add(hood);
   }
 
   torsoPivot.add(headGroup);
 
-  // 5. Detailed Signature Props — grip props (watering can, book, loaf basket,
-  // fruit basket) parent to the right-hand `hand_anchor` (Doc 04 §4.2) so they
-  // visibly ride the mitten through every pose; torso-mounted two-hand props
-  // (violin) stay where they are.
+  // 5. Handcrafted Signature Props (grip props ride `hand_anchor`)
   if (appearance.propType === 'watering_can') {
     const canMat = palette.standard('#6EA6B5', 0.34, 0.55, { envMapIntensity: 0.85 });
+    const { canBodyAndHandleGeo, roseGeo } = buildWateringCanParts();
     const canGroup = new THREE.Group();
     canGroup.name = 'watering_can_prop';
-    // Offsets relative to the right hand anchor (0.09, -0.38, 0.02 in arm space)
-    const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.24, 10), canMat);
-    canBody.position.set(0.01, -0.06, 0.06);
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.22, 6), canMat);
-    spout.position.set(0.01, -0.02, 0.2);
-    spout.rotation.x = 0.72;
-    const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.03, 0.04, 8), brassMat);
-    rose.position.set(0.01, 0.06, 0.28);
-    rose.rotation.x = 0.72;
-    canGroup.add(canBody, spout, rose);
+    const bodyAndHandle = new THREE.Mesh(canBodyAndHandleGeo, canMat);
+    bodyAndHandle.castShadow = true;
+    const rose = new THREE.Mesh(roseGeo, brassMat);
+    canGroup.add(bodyAndHandle, rose);
     rightArmResult.handAnchor.add(canGroup);
   } else if (appearance.propType === 'violin') {
-    const violinWood = palette.standard('#8C4A2B', 0.45, 0.08);
+    const violinWood = palette.standard('#8C4A2B', 0.42, 0.08, { mapSet: 'timber-dark' });
+    const { woodBodyGeo, trimGeo } = buildViolinParts();
     const violinGroup = new THREE.Group();
-    violinGroup.position.set(-0.22, 0.37, -0.26);
+    violinGroup.position.set(-0.22, 0.37, -0.25);
     violinGroup.rotation.z = 0.38;
-    const bodyLow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 10), violinWood);
-    bodyLow.rotation.x = Math.PI / 2;
-    const bodyTop = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 10), violinWood);
-    bodyTop.rotation.x = Math.PI / 2;
-    bodyTop.position.y = 0.15;
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.03), bootMat);
-    neck.position.y = 0.3;
-    violinGroup.add(bodyLow, bodyTop, neck);
+    const vBody = new THREE.Mesh(woodBodyGeo, violinWood);
+    vBody.castShadow = true;
+    const vTrim = new THREE.Mesh(trimGeo, bootMat);
+    violinGroup.add(vBody, vTrim);
     torsoPivot.add(violinGroup);
   } else if (appearance.propType === 'book' || appearance.propType === 'sketchbook') {
     const coverMat = palette.standard(
       appearance.propType === 'sketchbook' ? '#6D5543' : '#5878A3',
-      0.72,
+      0.68,
       0.03,
+      { mapSet: 'leather' },
     );
     const pageMat = palette.standard('#FAF2E1', 0.88, 0.0);
     const book = new THREE.Group();
@@ -1159,78 +1233,50 @@ export function buildStorybookCharacter(
     const cover = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.3), coverMat);
     const pages = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.052, 0.28), pageMat);
     pages.position.x = 0.01;
-    book.add(cover, pages);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.01, 0.08), accentMat);
+    ribbon.position.set(0.05, 0.025, 0.16);
+    ribbon.rotation.y = 0.2;
+    book.add(cover, pages, ribbon);
     rightArmResult.handAnchor.add(book);
   } else if (appearance.propType === 'loaf') {
-    const basketMat = palette.standard('#B48653', 0.84, 0.02);
-    const loafMat = palette.standard('#D8964B', 0.82, 0.0);
+    const basketMat = palette.standard('#B48653', 0.84, 0.02, { mapSet: 'timber-light' });
+    const loafMat = palette.standard('#D8964B', 0.78, 0.0, { clayWrap: true });
+    const { basketGeo, loafGeo } = buildLoafBasketParts();
     const loafGroup = new THREE.Group();
     loafGroup.name = 'loaf_basket_prop';
-    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.12, 10), basketMat);
-    basket.position.set(-0.03, 0, 0.12);
-    const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.16, 4, 6), loafMat);
-    loaf.rotation.z = Math.PI / 2;
-    loaf.position.set(-0.03, 0.07, 0.12);
+    const basket = new THREE.Mesh(basketGeo, basketMat);
+    basket.castShadow = true;
+    const loaf = new THREE.Mesh(loafGeo, loafMat);
+    loaf.castShadow = true;
     loafGroup.add(basket, loaf);
     rightArmResult.handAnchor.add(loafGroup);
   } else if (appearance.propType === 'fruit_basket') {
-    // Orchard-keeper's woven gathering basket with a high rim + heaped crabapples
-    const basketMat = palette.standard('#A9804F', 0.84, 0.02);
-    const basketShadeMat = palette.standard('#8B6540', 0.86, 0.02);
-    const basketProfile = [
-      new THREE.Vector2(0.02, 0.0),
-      new THREE.Vector2(0.13, 0.015),
-      new THREE.Vector2(0.17, 0.1),
-      new THREE.Vector2(0.185, 0.17),
-      new THREE.Vector2(0.165, 0.185),
-    ];
-    const basketGeo = new THREE.LatheGeometry(basketProfile, 9);
+    const basketMat = palette.standard('#A9804F', 0.84, 0.02, { mapSet: 'timber-light' });
+    const basketShadeMat = palette.standard('#8B6540', 0.86, 0.02, { mapSet: 'timber-dark' });
+    const appleMat = palette.standard('#C8553D', 0.48, 0.02, { clayWrap: true });
+    const leafMat = palette.standard('#5F8B4C', 0.78, 0.0);
+    const { basketGeo, rimAndHandleGeo, applesGeo, leavesGeo } = buildFruitBasketParts();
     const fruitBasketGroup = new THREE.Group();
     fruitBasketGroup.name = 'fruit_basket_prop';
     const basket = new THREE.Mesh(basketGeo, basketMat);
-    basket.position.set(-0.02, -0.12, 0.11);
     basket.castShadow = true;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.02, 5, 12), basketShadeMat);
-    rim.rotation.x = Math.PI / 2;
-    rim.position.set(-0.02, 0.065, 0.11);
-    const appleMat = palette.standard('#C8553D', 0.5, 0.02);
-    const leafMat = palette.standard('#5F8B4C', 0.8, 0.0);
-    for (const [ax, ay, az] of [
-      [-0.05, 0.02, 0.0],
-      [0.05, 0.015, -0.02],
-      [0.0, 0.075, 0.01],
-    ] as const) {
-      const apple = new THREE.Mesh(new THREE.SphereGeometry(0.052, 7, 6), appleMat);
-      apple.scale.set(1.0, 0.88, 1.0);
-      apple.position.set(-0.02 + ax, 0.09 + ay, 0.11 + az);
-      apple.castShadow = true;
-      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.055, 4), leafMat);
-      leaf.rotation.z = 0.5;
-      leaf.position.set(-0.02 + ax + 0.02, 0.09 + ay + 0.055, 0.11 + az);
-      fruitBasketGroup.add(apple, leaf);
-    }
-    fruitBasketGroup.add(basket, rim);
+    const rimAndHandle = new THREE.Mesh(rimAndHandleGeo, basketShadeMat);
+    const apples = new THREE.Mesh(applesGeo, appleMat);
+    apples.castShadow = true;
+    const leaves = new THREE.Mesh(leavesGeo, leafMat);
+    fruitBasketGroup.add(basket, rimAndHandle, apples, leaves);
     rightArmResult.handAnchor.add(fruitBasketGroup);
   }
 
-  // Story quest indicator diamond overhead
-  const questPip = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.14, 0),
-    new THREE.MeshStandardMaterial({
-      color: '#FFD466',
-      emissive: '#E59A28',
-      emissiveIntensity: 0.5,
-      roughness: 0.25,
-    }),
-  );
+  // Story quest indicator diamond overhead (shared geometry + material across all rigs)
+  const { geo: pipGeo, mat: pipMat } = getSharedQuestPipResources();
+  const questPip = new THREE.Mesh(pipGeo, pipMat);
   questPip.position.set(0, 2.08 * s, 0);
   questPip.visible = false;
   root.add(questPip);
 
-  // Winter knit kit (per-rig, zero shared-cache mutation):
-  // 1. Clone the coat material and swap every coat mesh onto the clone — the
-  //    season tint then deepens this neighbor's knit only.
-  const knitCoatMat = coatMat.clone();
+  // Winter knit kit (per-rig, zero shared-cache mutation, shader hooks preserved)
+  const knitCoatMat = cloneMaterialWithShaderState(coatMat);
   for (const child of root.children) {
     child.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -1239,16 +1285,15 @@ export function buildStorybookCharacter(
       }
     });
   }
-  // 2. Clone the accent yarn for scarf/shawl knit pieces only (collar band, hat
-  //    ribbon and other accent details keep the shared color year-round).
   let knitAccentMat: THREE.MeshStandardMaterial | null = null;
   if (rigExtras.knitAccentMeshes.length > 0) {
-    knitAccentMat = (rigExtras.knitAccentMeshes[0].material as THREE.MeshStandardMaterial).clone();
+    knitAccentMat = cloneMaterialWithShaderState(
+      rigExtras.knitAccentMeshes[0].material as THREE.MeshStandardMaterial,
+    );
     for (const mesh of rigExtras.knitAccentMeshes) {
       mesh.material = knitAccentMat;
     }
   }
-  // 3. Winter-only hand-knit neck warmer, tinted from the coat yarn.
   const winterCollar = buildWinterKnitCollar(palette, appearance);
   torsoPivot.add(winterCollar.group);
 
@@ -1292,14 +1337,12 @@ export function buildStorybookCharacter(
     knitMaterials,
     knitBaseColors,
     winterKnitCollar: winterCollar.group,
-    // Character-quality program: expression & seated-grounding kit.
     eyeBindings: eyeBindings as [EyeGazeBinding, EyeGazeBinding],
     eyeGazeState: { x: 0, y: 0 },
     blushMeshes,
     blushWarmState: 1,
     leftBoot: bootMeshes[0],
     rightBoot: bootMeshes[1],
-    // Ankle pivot sits where the pant cuff meets the boot shaft (legPivot-local).
     bootAnkle: { y: -0.24, z: 0.05 },
   };
 }
@@ -1406,6 +1449,9 @@ export function animateCharacterRig(
     targetRightArmZ = -0.08;
     targetTorsoX = gaitTorsoPitch;
     targetTorsoY = -Math.sin(walkPhase) * gaitTorsoYawAmp;
+    if (Math.abs(bankAngle) < 0.005) {
+      targetTorsoZ += Math.cos(walkPhase) * 0.022;
+    }
     targetBodyY = Math.abs(Math.sin(walkPhase)) * gaitBobAmp;
   } else if (animState === 'run') {
     const rSwing = Math.sin(walkPhase) * gaitLegAmp;
@@ -1417,6 +1463,9 @@ export function animateCharacterRig(
     targetRightArmZ = -0.1;
     targetTorsoX = gaitTorsoPitch;
     targetTorsoY = -Math.sin(walkPhase) * gaitTorsoYawAmp;
+    if (Math.abs(bankAngle) < 0.005) {
+      targetTorsoZ += Math.cos(walkPhase) * 0.028;
+    }
     targetBodyY = Math.abs(Math.sin(walkPhase)) * gaitBobAmp;
   } else if (animState === 'sprint') {
     const rSwing = Math.sin(walkPhase) * gaitLegAmp;
@@ -1428,6 +1477,9 @@ export function animateCharacterRig(
     targetRightArmZ = -0.12;
     targetTorsoX = gaitTorsoPitch;
     targetTorsoY = -Math.sin(walkPhase) * gaitTorsoYawAmp;
+    if (Math.abs(bankAngle) < 0.005) {
+      targetTorsoZ += Math.cos(walkPhase) * 0.032;
+    }
     targetBodyY = Math.abs(Math.sin(walkPhase)) * gaitBobAmp;
   } else if (animState === 'carry') {
     if (opts?.isMoving) {

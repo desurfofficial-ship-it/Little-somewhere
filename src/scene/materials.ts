@@ -4,6 +4,9 @@ import {
   createPlasterToothMaps,
   createStoneCourseMaps,
   createFabricAlbedoMaps,
+  createWoolKnitMaps,
+  createLeatherGrainMaps,
+  createClaySkinMaps,
   createNoiseRoughnessTexture,
   type ProceduralMapBundle,
 } from './textures';
@@ -32,6 +35,10 @@ export interface StandardMaterialSpec {
   envMapIntensity?: number;
   /** Height in meters over which the ground-contact luminance ramp runs (§3.3). */
   groundGradient?: number;
+  /** Subtle polymer-clay / wool silhouette rim warmth for characters (shared cache key). */
+  clayWrap?: boolean;
+  /** Enable per-vertex albedo tinting when multiple colored parts merge into one draw call. */
+  vertexColors?: boolean;
 }
 
 /**
@@ -49,6 +56,9 @@ export type MapSetId =
   | 'plaster'
   | 'stone'
   | 'fabric'
+  | 'wool'
+  | 'leather'
+  | 'clay-skin'
   | 'foliage';
 
 type MapBundleOrNull = ProceduralMapBundle | null;
@@ -78,11 +88,22 @@ function makeGradientFragmentChunk(height: number): string {
 `;
 }
 
+const CLAY_WRAP_FRAG_CHUNK = `
+  #include <opaque_fragment>
+  // Subtle handcrafted polymer-clay / brushed-wool silhouette rim warmth
+  float lsClayRim = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.1);
+  gl_FragColor.rgb += diffuseColor.rgb * vec3(0.085, 0.062, 0.042) * lsClayRim;
+`;
+
 export interface StandardMaterialOpts {
   mapSet?: MapSetId;
   envMapIntensity?: number;
   /** Height in meters over which the ground-contact luminance ramp runs. */
   groundGradient?: number;
+  /** Subtle polymer-clay / wool silhouette rim warmth for characters. */
+  clayWrap?: boolean;
+  /** Enable per-vertex albedo tinting on merged multi-tone geometries. */
+  vertexColors?: boolean;
 }
 /**
  * Shared palette material registry for scene & diorama builders.
@@ -106,6 +127,7 @@ export class MaterialPalette {
       opacity: spec.opacity ?? 1,
       depthWrite: spec.depthWrite ?? true,
       side: spec.side ?? THREE.FrontSide,
+      vertexColors: spec.vertexColors ?? false,
     };
     if (spec.emissive) {
       params.emissive = new THREE.Color(spec.emissive);
@@ -115,17 +137,27 @@ export class MaterialPalette {
     if (spec.envMapIntensity !== undefined) {
       mat.envMapIntensity = spec.envMapIntensity;
     }
-    if (spec.groundGradient !== undefined) {
+    if (spec.groundGradient !== undefined || spec.clayWrap) {
       const gradientHeight = spec.groundGradient;
+      const useClayWrap = Boolean(spec.clayWrap);
       mat.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', `#include <common>\n  ${GRADIENT_VARYING_DECL}`)
-          .replace('#include <begin_vertex>', GRADIENT_VERTEX_CHUNK);
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', `#include <common>\n  ${GRADIENT_VARYING_DECL}`)
-          .replace('#include <color_fragment>', makeGradientFragmentChunk(gradientHeight));
+        if (gradientHeight !== undefined) {
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', `#include <common>\n  ${GRADIENT_VARYING_DECL}`)
+            .replace('#include <begin_vertex>', GRADIENT_VERTEX_CHUNK);
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>\n  ${GRADIENT_VARYING_DECL}`)
+            .replace('#include <color_fragment>', makeGradientFragmentChunk(gradientHeight));
+        }
+        if (useClayWrap) {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            CLAY_WRAP_FRAG_CHUNK,
+          );
+        }
       };
-      mat.customProgramCacheKey = () => `ls-ground-gradient-${gradientHeight.toFixed(2)}`;
+      mat.customProgramCacheKey = () =>
+        `ls-${gradientHeight !== undefined ? `gg-${gradientHeight.toFixed(2)}` : ''}-${useClayWrap ? 'clay' : ''}`;
     }
     if (spec.mapSet) {
       const bundle = this.getMapSet(spec.mapSet);
@@ -150,7 +182,7 @@ export class MaterialPalette {
     metalness = 0.02,
     opts?: StandardMaterialOpts,
   ): THREE.MeshStandardMaterial {
-    const key = `std:${color}:${roughness.toFixed(2)}:${metalness.toFixed(2)}:${opts?.mapSet ?? ''}:${opts?.envMapIntensity ?? ''}:${opts?.groundGradient ?? ''}`;
+    const key = `std:${color}:${roughness.toFixed(2)}:${metalness.toFixed(2)}:${opts?.mapSet ?? ''}:${opts?.envMapIntensity ?? ''}:${opts?.groundGradient ?? ''}:${opts?.clayWrap ? 'cw' : ''}:${opts?.vertexColors ? 'vc' : ''}`;
     return this.get(key, {
       color,
       roughness,
@@ -158,6 +190,8 @@ export class MaterialPalette {
       mapSet: opts?.mapSet,
       envMapIntensity: opts?.envMapIntensity,
       groundGradient: opts?.groundGradient,
+      clayWrap: opts?.clayWrap,
+      vertexColors: opts?.vertexColors,
     });
   }
 
@@ -192,6 +226,15 @@ export class MaterialPalette {
         // BUILD 02 (§8.1): albedo weave + roughness weave — near-white thread
         // rows let garments read as stitched fibre; hue stays palette-owned.
         bundle = createFabricAlbedoMaps();
+        break;
+      case 'wool':
+        bundle = createWoolKnitMaps();
+        break;
+      case 'leather':
+        bundle = createLeatherGrainMaps();
+        break;
+      case 'clay-skin':
+        bundle = createClaySkinMaps();
         break;
       case 'foliage':
         bundle = { roughnessMap: createNoiseRoughnessTexture() };

@@ -1772,3 +1772,29 @@ conciliation for Phase C finalization)
   - `npm run lint` (`tsc --noEmit`) & `compile_applet` (`vite build`): **0 errors**.
   - `npx --yes tsx scripts/check_layer_boundaries.ts` & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (`78` game, `89` scene, `15` component files; all scenarios clean).
   - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1&perf=1`): Desktop (`1440×900`, `scrollWidth: 1440`) across Plaza/Bakery/Book Nook, East District/Greenhouse/Copperwheel, and Mirror Pond South, plus Mobile (`390×844`, `scrollWidth: 390`) verified with **0 console errors and 0 warnings**; live `?perf=1` measured `1294` draws (`280k` tris) in Plaza and `1670–1695` draws (`311k–340k` tris) in East District / Mirror Pond / Mobile (`<= 2,242` measured baseline).
+
+---
+
+## Entry 081 — Character Visual Quality Evolution (2026-11-30)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (100% procedural Three.js / `CanvasTexture` & GLSL clay-wrap extension; zero `WorldState` v13 schema, obstacle, schedule, or gameplay changes; zero new npm packages)
+- **Deliverables**:
+  - **Procedural Tactile Material & Clay-Wrap Lighting (`src/scene/textures.ts`, `src/scene/materials.ts`)**:
+    - Added deterministic 128×128 seeded `CanvasTexture` albedo+roughness generators `createWoolKnitMaps`, `createLeatherGrainMaps`, and `createClaySkinMaps` (`wool`, `leather`, `clay-skin` in `MaterialPalette`).
+    - Added opt-in half-Lambert clay wrap fragment shader injection (`clayWrap: true` in `MaterialPalette`, using view-space `normal` for `FLAT_SHADED` compatibility) and `vertexColors` cache-key support (`ls-${gg}-${clay}`), creating clear calibrated roughness contrast across wool (`0.86`), woven linen (`0.84`), leather (`0.58`), clay skin (`0.72`), and aged brass (`0.24`).
+  - **Sculpted Anatomy, Tailored Hair & Handcrafted Props (`src/scene/builders/characterGeometry.ts`, `src/scene/builders/characters.ts`)**:
+    - Sculpted `buildSculptedHeadGeo` (soft cheekbones, jaw/chin taper, eye orbital planes while preserving `.parameters.radius`), merged `buildEarsAndNeckGeo` eliminating head/collar air gaps, `sculptCoatSkirtGeo` / `sculptCoatChestGeo` (soft pleats, rolled hem, shoulder slope), `buildSculptedPantGeo` (knee arc + turned cuffs), and single-draw `buildSculptedBootGeo` (shaft, ankle welt, rounded toe cap, sole rim, heel).
+    - Built bespoke per-resident sculpted hair (`buildTailoredHair`: nape hairline coverage, swept fringes, side locks, Clara temple curls, Pip escaped tuft) and contoured headwear (`LatheGeometry` fluted straw hat + wave brim, plump beret + stalk, curved-visor cap, sculpted bun + hairpin, contoured hood).
+    - Upgraded signature props (`buildWateringCanParts` with arched carry handle + top rim, `buildViolinParts`, `buildLoafBasketParts`, `buildFruitBasketParts`, and `vertexColors` merged `paint_smudges` / `hat_flower` / courier postcard).
+    - Unified `buildStorybookJun` in `src/scene/prototypes/willowLaneDiorama.ts` to delegate to `buildStorybookCharacter(..., 'jun')`, eliminating ~390 lines of duplicate rig code and giving Jun full sculpted boot massing, clay-wrap textures, and articulated elbow/animation parity.
+    - Added shared module-scope `questPip` geometry/material and `ringMesh` geometry across all rigs, preserved `onBeforeCompile`/`customProgramCacheKey` across winter knit clones, and added subtle hip/shoulder counter-roll in `animateCharacterRig`.
+  - **New Verification Suite (`src/scene/characterVisualQuality.test.ts`)**: Added 6 contract tests locking rig mesh budgets (`<= 48` total, `<= 43` spring-visible), shared static indicator & L/R limb geometry instancing, unified `Jun` boot massing, neck-to-collar anatomical coverage, crafted props, PBR contrast & winter clay-wrap hook preservation, and walk hip roll.
+- **Visual & Technical Review Fixes**:
+  - Audited Three.js `meshphysical.glsl.js` / `normal_fragment_begin.glsl.js` and fixed `CLAY_WRAP_FRAG_CHUNK` to read `normal` instead of `vNormal` (`FLAT_SHADED` safety).
+  - Tightened front hair crown arc (`R = 0.319`) so tilted head poses clear the Fountain `2.450` interact reach (`environmentRenderer.test.ts`).
+  - Caught and fixed two live-render defects in Playwright Chromium close-ups: extended sculpted nape coverage across the lower back of hair crowns to eliminate bare back-skull skin crescents on Player/Jun, and tucked `hatStyle === 'hood'` hair domes (`0.304`) inside an expanded `0.368` hood shell + forward rim (`z = 0.165`) while smoothing Toby's fringe locks.
+- **Verification**:
+  - `npm test`: **1190/1190 passed** (`0` failures across 5 suites, incl. `6/6` in `characterVisualQuality.test.ts`).
+  - `npm run lint` (`tsc --noEmit`) & `compile_applet` (`vite build`): **0 errors**.
+  - Headless Chromium (`playwright-cli` at `1440×900` Desktop overview + zoomed Plaza/Bakery close-ups + Jun dialogue + `390×844` Mobile `scrollWidth === 390`): **0 console errors and 0 warnings**; live `?perf=1` measured **1,268 draw calls** (down from `1,294`, `-26`) and **1,190 live geometries** (down from `1,258`, `-68`) in Desktop Plaza, and **596 draws** (`193k` tris) on Mobile.
+

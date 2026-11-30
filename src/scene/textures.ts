@@ -314,6 +314,162 @@ export function createFabricAlbedoMaps(aniso = 4): ProceduralMapBundle {
 }
 
 /**
+ * Wool & brushed knit (Character Quality Evolution): cozy herringbone-ribbed
+ * luminance with noticeably matte fibre-tuft roughness so winter coats, knit
+ * scarves, and berets read softer and warmer than crisp linen aprons.
+ */
+export function createWoolKnitMaps(aniso = 4): ProceduralMapBundle {
+  const size = 128;
+  const rand = makeSeededRandom(1709);
+
+  const albedo = document.createElement('canvas');
+  albedo.width = size;
+  albedo.height = size;
+  const a = albedo.getContext('2d')!;
+  a.fillStyle = '#FAF8F5';
+  a.fillRect(0, 0, size, size);
+
+  // Subtle ribbed knit V-chevron columns (±3.5% luminance)
+  const cols = 12;
+  const colW = size / cols;
+  for (let c = 0; c < cols; c++) {
+    a.globalAlpha = 0.42;
+    a.fillStyle = c % 2 === 0 ? '#FFFFFF' : '#EEE9E0';
+    a.fillRect(c * colW, 0, colW * 0.55, size);
+    a.strokeStyle = '#E6E0D5';
+    a.lineWidth = 1.1;
+    a.globalAlpha = 0.28;
+    for (let y = 0; y < size; y += 8) {
+      a.beginPath();
+      a.moveTo(c * colW, y);
+      a.lineTo(c * colW + colW * 0.5, y + 4);
+      a.lineTo((c + 1) * colW, y);
+      a.stroke();
+    }
+  }
+  // Soft brushed wool fuzz wisps
+  a.globalAlpha = 0.16;
+  for (let i = 0; i < 64; i++) {
+    a.fillStyle = rand() > 0.5 ? '#FFFFFF' : '#E7E1D6';
+    a.beginPath();
+    a.arc(rand() * size, rand() * size, 1.2 + rand() * 1.8, 0, Math.PI * 2);
+    a.fill();
+  }
+  a.globalAlpha = 1;
+
+  const rough = document.createElement('canvas');
+  rough.width = size;
+  rough.height = size;
+  const r = rough.getContext('2d')!;
+  r.fillStyle = '#EEEEEE';
+  r.fillRect(0, 0, size, size);
+  for (let c = 0; c < cols; c++) {
+    r.globalAlpha = 0.22;
+    r.fillStyle = c % 2 === 0 ? '#FAFAFA' : '#D2D2D2';
+    r.fillRect(c * colW, 0, colW * 0.5, size);
+  }
+  r.globalAlpha = 0.18;
+  for (let i = 0; i < 180; i++) {
+    r.fillStyle = rand() > 0.5 ? '#FFFFFF' : '#C8C8C8';
+    r.fillRect(rand() * size, rand() * size, 1.8, 1.8);
+  }
+  r.globalAlpha = 1;
+
+  return { map: finishColorMap(albedo, aniso), roughnessMap: finishDataMap(rough, aniso) };
+}
+
+/**
+ * Burnished saddle leather (boots, belts, satchels, smith apron): subtle
+ * warm pebble variation and semi-burnished roughness contrast so leather parts
+ * catch a soft satin highlight distinct from matte wool and cotton.
+ */
+export function createLeatherGrainMaps(aniso = 4): ProceduralMapBundle {
+  const size = 128;
+  const rand = makeSeededRandom(1787);
+
+  const albedo = document.createElement('canvas');
+  albedo.width = size;
+  albedo.height = size;
+  const a = albedo.getContext('2d')!;
+  a.fillStyle = '#F7F4F0';
+  a.fillRect(0, 0, size, size);
+  for (let i = 0; i < 95; i++) {
+    a.globalAlpha = 0.14;
+    a.fillStyle = rand() > 0.45 ? '#FFFFFF' : '#E3DAD0';
+    a.beginPath();
+    a.ellipse(
+      rand() * size,
+      rand() * size,
+      3 + rand() * 5,
+      2 + rand() * 3.5,
+      rand() * Math.PI,
+      0,
+      Math.PI * 2,
+    );
+    a.fill();
+  }
+  a.globalAlpha = 1;
+
+  const rough = document.createElement('canvas');
+  rough.width = size;
+  rough.height = size;
+  const r = rough.getContext('2d')!;
+  r.fillStyle = '#D6D6D6';
+  r.fillRect(0, 0, size, size);
+  for (let i = 0; i < 140; i++) {
+    r.globalAlpha = 0.24;
+    r.fillStyle = rand() > 0.5 ? '#B8B8B8' : '#ECECEC';
+    r.beginPath();
+    r.arc(rand() * size, rand() * size, 1.5 + rand() * 3.2, 0, Math.PI * 2);
+    r.fill();
+  }
+  r.globalAlpha = 1;
+
+  return { map: finishColorMap(albedo, aniso), roughnessMap: finishDataMap(rough, aniso) };
+}
+
+/**
+ * Sculpted polymer-clay skin (characters): whisper-quiet tactile tooth that keeps
+ * sunlit cheeks and hands warm and sculpted rather than flat plastic.
+ */
+export function createClaySkinMaps(aniso = 4): ProceduralMapBundle {
+  const size = 128;
+  const rand = makeSeededRandom(1823);
+
+  const albedo = document.createElement('canvas');
+  albedo.width = size;
+  albedo.height = size;
+  const a = albedo.getContext('2d')!;
+  a.fillStyle = '#FDFBF8';
+  a.fillRect(0, 0, size, size);
+  a.globalAlpha = 0.08;
+  for (let i = 0; i < 40; i++) {
+    a.fillStyle = rand() > 0.5 ? '#FFFFFF' : '#F4ECE2';
+    a.beginPath();
+    a.arc(rand() * size, rand() * size, 6 + rand() * 14, 0, Math.PI * 2);
+    a.fill();
+  }
+  a.globalAlpha = 1;
+
+  const rough = document.createElement('canvas');
+  rough.width = size;
+  rough.height = size;
+  const r = rough.getContext('2d')!;
+  r.fillStyle = '#DCDCDC';
+  r.fillRect(0, 0, size, size);
+  r.globalAlpha = 0.1;
+  for (let i = 0; i < 80; i++) {
+    r.fillStyle = rand() > 0.5 ? '#EAEAEA' : '#CFCFCF';
+    r.beginPath();
+    r.arc(rand() * size, rand() * size, 3 + rand() * 8, 0, Math.PI * 2);
+    r.fill();
+  }
+  r.globalAlpha = 1;
+
+  return { map: finishColorMap(albedo, aniso), roughnessMap: finishDataMap(rough, aniso) };
+}
+
+/**
  * Shared scalar-noise roughness (T1–T3 families without a dedicated map):
  * gentle broad patches so matte surfaces never read as flat plastic.
  */
