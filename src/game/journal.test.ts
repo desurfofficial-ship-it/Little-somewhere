@@ -10,6 +10,7 @@ import {
   saveJournalReadKeys,
 } from './journal';
 import { deriveEmergentStorySeeds } from './emergentStories';
+import { RESIDENTS, RESIDENT_ORDER } from './residents';
 import { createNpcMemoryEntry, recordNpcMemoryInPlace } from './memories';
 import { offerInvitation, acceptInvitation } from './invitations';
 import { buildResidentDialogue } from './narrative';
@@ -820,14 +821,22 @@ test('Lane Whispers: resident names are resolved from RESIDENTS (not raw IDs)', 
   // Meet clara to trigger first_steps seed
   world.residents.clara.met = true;
   const view = buildPocketJournalView(world);
-  const claraWhisper = view.laneWhispers.find((w) => w.residentNames.includes('Clara'));
-  // If a clara-related seed fired, the name should be 'Clara' (capitalized),
-  // not 'clara' (lowercase ID).
-  if (claraWhisper) {
-    assert.ok(
-      claraWhisper.residentNames.includes('Clara'),
-      'resident name is resolved to display name "Clara", not raw ID "clara"',
-    );
+  // Every resident name in every whisper must be a display name (from RESIDENTS),
+  // never a raw ResidentId. This catches regressions where the mapping is removed
+  // and raw IDs like 'clara' leak through instead of 'Clara'.
+  const validNames = new Set(Object.values(RESIDENTS).map((r) => r.name));
+  const rawIds = new Set(RESIDENT_ORDER as readonly string[]);
+  for (const w of view.laneWhispers) {
+    for (const name of w.residentNames) {
+      assert.ok(
+        validNames.has(name),
+        `resident name "${name}" is a valid display name, not a raw ID`,
+      );
+      assert.ok(
+        !rawIds.has(name),
+        `resident name "${name}" is not a raw ResidentId`,
+      );
+    }
   }
 });
 
