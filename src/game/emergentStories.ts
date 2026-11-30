@@ -4,6 +4,7 @@ import {
 } from './types';
 import {
   getEmotionLabel,
+  getNpcPairKey,
   getNpcRelation,
   getNpcRelationTier,
   getRelationshipTier,
@@ -14,8 +15,10 @@ import { isInvitationLive } from './invitations';
 import {
   deriveSharedHistory,
   getEffectivePlayerAffinity,
+  getNotableNpcBonds,
   getSuppressedNpcPairs,
   isMemoryPlayerKnown,
+  NpcBondSummary,
 } from './socialProfile';
 import { isMemoryExpired } from './memories';
 
@@ -309,6 +312,31 @@ function deriveCommunityPulseSeeds(world: WorldState): EmergentStorySeed[] {
 // ---------------------------------------------------------------------------
 
 /**
+ * The suppressed pair whose quiet rift the player currently knows about AND is
+ * warmly positioned to bridge — the exact pair deriveResidentChapter's
+ * bridging line covers for this resident, or `null` when no bridging line
+ * fires. Extracted so the chapter line and the bond-line derivation (below)
+ * stay in lockstep: the chapter owns the bridging window of a known rift,
+ * bond lines own the pre-bridging window, and a card never states the same
+ * rift twice.
+ */
+function findBridgingAwarePair(
+  world: WorldState,
+  residentId: ResidentId,
+): { a: ResidentId; b: ResidentId } | null {
+  for (const pair of getSuppressedNpcPairs(world)) {
+    const other = pair.a === residentId ? pair.b : pair.b === residentId ? pair.a : null;
+    if (!other) continue;
+    const myTier = TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, residentId))];
+    const otherTier = TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, other))];
+    if (myTier < BRIDGING_MIN_TIER_RANK || otherTier < BRIDGING_MIN_TIER_RANK) continue;
+    if (!playerKnowsTie(world, pair.a, pair.b)) continue;
+    return { a: pair.a, b: pair.b };
+  }
+  return null;
+}
+
+/**
  * One lived-experience line for a resident's Pocket Journal People card, or
  * `undefined` when nothing has been lived worth recording yet. Deterministic;
  * degrades to `undefined` whenever the underlying evidence is gone.
@@ -326,14 +354,9 @@ export function deriveResidentChapter(
   const name = RESIDENTS[residentId].name;
 
   // Bridging awareness: this resident is one suppressed side the player knows.
-  for (const pair of getSuppressedNpcPairs(world)) {
-    const other = pair.a === residentId ? pair.b : pair.b === residentId ? pair.a : null;
-    if (!other) continue;
-    const myTier = TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, residentId))];
-    const otherTier = TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, other))];
-    if (myTier < BRIDGING_MIN_TIER_RANK || otherTier < BRIDGING_MIN_TIER_RANK) continue;
-    if (!playerKnowsTie(world, pair.a, pair.b)) continue;
-    return `You're on warm terms with both sides of the quiet rift between ${RESIDENTS[pair.a].name} and ${RESIDENTS[pair.b].name}.`;
+  const bridging = findBridgingAwarePair(world, residentId);
+  if (bridging) {
+    return `You're on warm terms with both sides of the quiet rift between ${RESIDENTS[bridging.a].name} and ${RESIDENTS[bridging.b].name}.`;
   }
 
   const history = deriveSharedHistory(world, residentId);
@@ -371,4 +394,124 @@ export function deriveResidentChapter(
   }
 
   return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Resident bond lines — the People-card resident-to-resident whispers
+// ---------------------------------------------------------------------------
+
+/** A card whispers at most two bond lines — the People card is not a ledger. */
+const MAX_BOND_LINES = 2;
+
+/**
+ * Player-safe evidence that the player knows THIS SPECIFIC pair's tie — the
+ * card-surface gate, deliberately stricter than `playerKnowsTie` above:
+ *
+ *  - The Clara–Arthur rift is the canonical journal-discovery tie: hearing
+ *    the bell mystery (or witnessing the reconciliation) is player-visible
+ *    evidence for exactly this pair, mirroring the scoping journal's
+ *    `collectDiscoveredConnections` has always used. Lane-wide lore must not
+ *    turn into omniscient knowledge of every bond on the lane (audit R-03) —
+ *    the flag is therefore scoped to this pair here, not taken globally.
+ *  - Every other pair needs a player-known, unexpired memory naming both
+ *    residents (the same per-pair evidence branch `playerKnowsTie` uses).
+ *
+ * Pure and read-only.
+ */
+function playerKnowsPairTie(world: WorldState, a: ResidentId, b: ResidentId): boolean {
+  const isClaraArthurPair =
+    (a === 'clara' && b === 'arthur') || (a === 'arthur' && b === 'clara');
+  if (
+    isClaraArthurPair &&
+    (world.flags.heardBellMystery || world.flags.claraArthurReconciled)
+  ) {
+    return true;
+  }
+  for (const id of [a, b]) {
+    const mems = world.npcMemories?.[id] ?? [];
+    for (const mem of mems) {
+      if (isMemoryExpired(mem, world.day)) continue;
+      if (!isMemoryPlayerKnown(mem)) continue;
+      const subjects = mem.subjectResidents ?? [];
+      if (subjects.includes(a) && subjects.includes(b)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Observational, tier-derived phrasing for one bond. Observable companionship
+ * or distance only — never feelings, never tier labels, never numbers, never
+ * certainty the evidence ledger cannot support. The estranged line reuses the
+ * seed layer's established wording so the same rift sounds the same everywhere.
+ */
+function formatBondLine(bond: NpcBondSummary, selfName: string, otherName: string): string {
+  switch (bond.tier) {
+    case 'confidant':
+      return `${selfName} and ${otherName} are close companions.`;
+    case 'warm':
+      return `${selfName} and ${otherName} often fall into easy talk when their paths cross.`;
+    case 'guarded':
+      return `${selfName} and ${otherName} have been keeping a polite distance lately.`;
+    case 'estranged':
+      return `${selfName} and ${otherName} haven't truly spoken in a while.`;
+    default:
+      return '';
+  }
+}
+
+/**
+ * Up to two knowledge-gated resident-to-resident bond lines for a resident's
+ * Pocket Journal People card — or `[]` when no bond is both real and
+ * player-knowable. An empty result is a correct answer: the card simply shows
+ * no bond section rather than inventing social history.
+ *
+ * Every line is grounded in the authoritative `world.npcRelations` web via
+ * `getNotableNpcBonds` (no second relationship engine), and filtered by:
+ *
+ *  1. Persisted record only — lazy behavior priors (the synthesized defaults
+ *     `getNpcRelation` hands to never-encountered pairs) are behavior inputs,
+ *     not social history, and would otherwise fabricate "guarded" bonds on a
+ *     fresh save (audit R-11). Mirrors `getSuppressedNpcPairs`, which also
+ *     reads persisted records only.
+ *  2. Both residents met — a People card never names a neighbor the player
+ *     has yet to be introduced to.
+ *  3. Pair-scoped knowledge gate (`playerKnowsPairTie`) — the player must
+ *     hold evidence of this specific tie.
+ *  4. Chapter partition — when the bridging-awareness chapter line already
+ *     tells this card the story of a suppressed pair, the bond line for that
+ *     same pair stays silent (the chapter owns the bridging window).
+ *
+ * Order is story-first and deterministic: a known rift outranks warmth,
+ * otherwise the bond web's affinity-descending order stands, ties broken by
+ * resident id. Capped at `MAX_BOND_LINES`. Derive-only, never persisted.
+ */
+export function deriveResidentBondLines(
+  world: WorldState,
+  residentId: ResidentId,
+): string[] {
+  if (!world.residents[residentId]?.met) return [];
+
+  const bridging = findBridgingAwarePair(world, residentId);
+  const gated: NpcBondSummary[] = [];
+  for (const bond of getNotableNpcBonds(world, residentId)) {
+    if (!world.npcRelations?.[getNpcPairKey(residentId, bond.otherId)]) continue;
+    if (!world.residents[bond.otherId]?.met) continue;
+    if (!playerKnowsPairTie(world, residentId, bond.otherId)) continue;
+    if (bridging && (bridging.a === bond.otherId || bridging.b === bond.otherId)) continue;
+    gated.push(bond);
+  }
+  if (gated.length === 0) return [];
+
+  gated.sort((x, y) => {
+    if (x.suppressed !== y.suppressed) return x.suppressed ? -1 : 1;
+    if (y.affinity !== x.affinity) return y.affinity - x.affinity;
+    return x.otherId < y.otherId ? -1 : x.otherId > y.otherId ? 1 : 0;
+  });
+
+  const selfName = RESIDENTS[residentId].name;
+  return gated
+    .slice(0, MAX_BOND_LINES)
+    .map((bond) => formatBondLine(bond, selfName, RESIDENTS[bond.otherId].name))
+    .filter((line) => line.length > 0);
 }

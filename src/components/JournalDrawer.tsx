@@ -712,6 +712,15 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                               Connected with {person.discoveredConnections.join(', ')}
                             </p>
                           )}
+
+                          {/* SF-3 bond whispers: knowledge-gated resident-to-resident
+                             observations from the simulated social web. Renders
+                             nothing when no bond is real and player-known. */}
+                          {person.bondLines.length > 0 && (
+                            <p className="text-xs text-espresso-muted italic leading-snug">
+                              {person.bondLines.join(' ')}
+                            </p>
+                          )}
                         </>
                       )}
                     </div>

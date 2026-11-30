@@ -22,6 +22,7 @@ import { createNpcMemoryEntry } from './memories';
 import type { NpcMemoryEntry, WorldState } from './types';
 import {
   deriveEmergentStorySeeds,
+  deriveResidentBondLines,
   deriveResidentChapter,
   MAX_SEEDS,
 } from './emergentStories';
@@ -368,4 +369,288 @@ test('SF3-16: the early-acquaintance chapter is the final fallback', () => {
   const chapter = deriveResidentChapter(world, 'rowan');
   assert.ok(chapter);
   assert.ok(chapter.toLowerCase().includes('face becoming a name'));
+});
+
+// ---------------------------------------------------------------------------
+// Resident bond lines (People cards)
+// ---------------------------------------------------------------------------
+
+/**
+ * Fabricates a pair-naming memory held by `holder`. `mentionedToPlayer`
+ * defaults to false so tests can exercise both sides of the knowledge gate.
+ */
+function pairMemoryAbout(
+  world: WorldState,
+  holder: keyof WorldState['residents'],
+  subjects: Array<keyof WorldState['residents']>,
+  id: string,
+  mentionedToPlayer = false,
+): void {
+  const entry = createNpcMemoryEntry({
+    id,
+    eventId: id,
+    tag: 'shared_memory',
+    category: 'interaction',
+    subjectPlayer: false,
+    subjectResidents: subjects as Array<keyof WorldState['residents']>,
+    provenance: 'firsthand',
+    sourceKind: 'participant',
+    createdDay: world.day,
+    createdMinute: 600,
+    importance: 3,
+    retention: 'permanent',
+    valence: 'warm',
+    emotionalWeight: 50,
+  });
+  entry.mentionedToPlayer = mentionedToPlayer;
+  world.npcMemories[holder] = [
+    entry as NpcMemoryEntry,
+    ...(world.npcMemories[holder] ?? []),
+  ];
+}
+
+test('SF3-17: bond lines stay silent until the player holds pair-specific evidence', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'arthur', 30);
+  stageFriendly(world, 'mina', 30);
+
+  // Fresh world carries the persisted estranged arthur:clara baseline and the
+  // confidant clara:mina bond — but the player holds no evidence of either
+  // tie, so the card fabricates nothing.
+  assert.deepEqual(deriveResidentBondLines(world, 'clara'), []);
+
+  // Hearing the bell mystery is canonical evidence for exactly the
+  // Clara–Arthur pair — and must not vouch for unrelated pairs.
+  world.flags.heardBellMystery = true;
+  const lines = deriveResidentBondLines(world, 'clara');
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].includes('Arthur'));
+  assert.ok(
+    !lines.some((line) => line.includes('Mina')),
+    'bell knowledge must not leak unrelated pairs',
+  );
+});
+
+test('SF3-17b: a player-known memory naming the pair opens the same bond lines', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'mina', 30);
+  assert.deepEqual(deriveResidentBondLines(world, 'clara'), []);
+
+  // An unmentioned memory is not player knowledge — the gate stays shut.
+  pairMemoryAbout(world, 'clara', ['clara', 'mina'], 'ev_clara_mina_private');
+  assert.deepEqual(deriveResidentBondLines(world, 'clara'), []);
+
+  // Once Clara actually shares the memory with the player, the confidant
+  // bond line surfaces from the persisted baseline bond.
+  const entry = world.npcMemories.clara[0];
+  entry.mentionedToPlayer = true;
+  const lines = deriveResidentBondLines(world, 'clara');
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].includes('Mina'));
+  assert.match(lines[0], /close companions/);
+});
+
+test('SF3-18: bond lines require a lived persisted record — lazy priors never fabricate', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'arthur', 30);
+  world.flags.heardBellMystery = true;
+  assert.ok(
+    deriveResidentBondLines(world, 'clara').some((line) => line.includes('Arthur')),
+  );
+
+  // Erase the lived record. The lazy behavior prior (the synthesized default
+  // Arthur carries toward neighbors he has never encountered in simulation)
+  // must not be presented as social history.
+  delete world.npcRelations['arthur:clara'];
+  assert.deepEqual(deriveResidentBondLines(world, 'clara'), []);
+  assert.deepEqual(deriveResidentBondLines(world, 'arthur'), []);
+
+  // A save with no persisted social web fabricates nothing at all.
+  const emptyWeb = freshWorld();
+  stageFriendly(emptyWeb, 'clara', 30);
+  stageFriendly(emptyWeb, 'arthur', 30);
+  emptyWeb.npcRelations = {};
+  emptyWeb.flags.heardBellMystery = true;
+  assert.deepEqual(deriveResidentBondLines(emptyWeb, 'clara'), []);
+});
+
+test('SF3-19: bond lines are story-first, capped at two, and deterministic', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'arthur', 30);
+  stageFriendly(world, 'mina', 30);
+  stageFriendly(world, 'jun', 30);
+  world.flags.heardBellMystery = true;
+  pairMemoryAbout(world, 'clara', ['clara', 'mina'], 'ev_clara_mina_known', true);
+  pairMemoryAbout(world, 'clara', ['clara', 'jun'], 'ev_clara_jun_known', true);
+
+  // Three gated notable bonds exist (estranged arthur rift, confidant mina,
+  // warm jun): the rift leads, the strongest warm bond follows, the rest are
+  // dropped — a whisper, not a log.
+  const lines = deriveResidentBondLines(world, 'clara');
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /Clara and Arthur/);
+  assert.match(lines[0], /haven't truly spoken in a while/);
+  assert.match(lines[1], /Clara and Mina/);
+  assert.ok(!lines.some((line) => line.includes('Jun')));
+
+  const again = deriveResidentBondLines(world, 'clara');
+  assert.equal(JSON.stringify(lines), JSON.stringify(again));
+});
+
+test('SF3-20: bond lines speak in observable names — never numbers, slugs, or tiers', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'arthur', 30);
+  stageFriendly(world, 'mina', 30);
+  world.flags.heardBellMystery = true;
+  pairMemoryAbout(world, 'clara', ['clara', 'mina'], 'ev_clara_mina_known', true);
+
+  const lines = deriveResidentBondLines(world, 'clara');
+  assert.ok(lines.length >= 1);
+  for (const line of lines) {
+    assert.ok(!/\d/.test(line), `no raw numbers in bond line: ${line}`);
+    assert.ok(!line.includes('_'), `no raw content slugs in bond line: ${line}`);
+    assert.ok(
+      !/affinity|tension|tier|suppressed/i.test(line),
+      `no simulation vocabulary in bond line: ${line}`,
+    );
+    assert.ok(
+      !/must|need to|before it'?s too late/i.test(line),
+      `no obligation language in bond line: ${line}`,
+    );
+  }
+  assert.ok(lines.some((line) => line.startsWith('Clara and Arthur ')));
+});
+
+test('SF3-21: the bond-line derivation never mutates WorldState', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'arthur', 30);
+  stageFriendly(world, 'mina', 30);
+  world.flags.heardBellMystery = true;
+  pairMemoryAbout(world, 'clara', ['clara', 'mina'], 'ev_clara_mina_known', true);
+  const before = JSON.stringify(world);
+  deriveResidentBondLines(world, 'clara');
+  deriveResidentBondLines(world, 'arthur');
+  deriveResidentChapter(world, 'clara');
+  assert.equal(JSON.stringify(world), before);
+});
+
+test('SF3-22: the chapter line and the bond lines never tell the same rift twice', () => {
+  // Bridging window: both sides friendly with the player + tie known — the
+  // chapter owns the rift and the bond line stays silent.
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 50);
+  stageFriendly(world, 'arthur', 50);
+  world.flags.heardBellMystery = true;
+  const chapter = deriveResidentChapter(world, 'clara');
+  assert.ok(chapter);
+  assert.ok(chapter.includes('both sides of the quiet rift'));
+  assert.deepEqual(deriveResidentBondLines(world, 'clara'), []);
+
+  // Pre-bridging window: the player knows the tie but is not yet warm with
+  // both sides — the bond line owns it. (Clara's authored pre-reconciliation
+  // feeling may still give her card a wistful chapter line; the partition
+  // contract is that the chapter's *bridging branch* stays silent.)
+  const world2 = freshWorld();
+  stageFriendly(world2, 'clara', 50);
+  stageFriendly(world2, 'arthur', 30);
+  world2.flags.heardBellMystery = true;
+  const chapter2 = deriveResidentChapter(world2, 'clara');
+  assert.ok(
+    !chapter2?.includes('both sides of the quiet rift'),
+    'pre-bridging, the chapter must not claim bridging awareness',
+  );
+  assert.ok(
+    deriveResidentBondLines(world2, 'clara').some((line) => line.includes('Arthur')),
+  );
+});
+
+test('SF3-23: reconciliation flips the rift line instead of leaving it stale', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 50);
+  stageFriendly(world, 'arthur', 50);
+  world.flags.claraArthurReconciled = true;
+  // The reconciliation writer's exact persisted shape (relationships.ts
+  // reconcileClaraAndArthurRelation): warm 55/5 with the reconciled tag.
+  world.npcRelations['arthur:clara'] = {
+    pair: 'arthur:clara',
+    affinity: 55,
+    tension: 5,
+    sharedTags: ['reconciled_bell'],
+    lastInteractionDay: world.day,
+    familiarity: 3,
+    encounterCount: 1,
+  };
+
+  // The pair is no longer suppressed, so the bridging chapter vacates and the
+  // bond line flips from estranged to warm — the stale rift phrasing is gone.
+  // (Clara's authored pre-rift-healing feeling may still give her card a
+  // wistful chapter line; the contract is that the *bridging branch* and the
+  // stale rift phrasing both vacate.)
+  const chapter = deriveResidentChapter(world, 'clara');
+  assert.ok(
+    !chapter?.includes('both sides of the quiet rift'),
+    'a reconciled pair must not keep the bridging chapter',
+  );
+  const lines = deriveResidentBondLines(world, 'clara');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /Clara and Arthur/);
+  assert.match(lines[0], /often fall into easy talk/);
+  assert.ok(!/haven't truly spoken/.test(lines[0]));
+});
+
+test('SF3-24: bond lines degrade silently when their evidence expires or the bond is neutral', () => {
+  const world = freshWorld();
+  stageFriendly(world, 'clara', 30);
+  stageFriendly(world, 'mina', 30);
+  world.day = 3;
+
+  // A durable memory naming the pair, expiring soon.
+  const entry = createNpcMemoryEntry({
+    id: 'ev_clara_mina_durable',
+    eventId: 'ev_clara_mina_durable',
+    tag: 'shared_memory',
+    category: 'interaction',
+    subjectPlayer: false,
+    subjectResidents: ['clara', 'mina'],
+    provenance: 'firsthand',
+    sourceKind: 'participant',
+    createdDay: world.day,
+    createdMinute: 600,
+    importance: 3,
+    retention: 'durable',
+    expiresDay: world.day + 1,
+    valence: 'warm',
+    emotionalWeight: 50,
+  });
+  entry.mentionedToPlayer = true;
+  world.npcMemories.clara = [entry as NpcMemoryEntry];
+
+  assert.ok(deriveResidentBondLines(world, 'clara').some((line) => line.includes('Mina')));
+
+  // After the memory expires, the line degrades silently — never dangles.
+  world.day = world.day + 2;
+  assert.deepEqual(deriveResidentBondLines(world, 'clara'), []);
+
+  // A persisted but neutral (acquainted) record is not story material even
+  // with fresh evidence — notable tiers only.
+  const world2 = freshWorld();
+  stageFriendly(world2, 'clara', 30);
+  stageFriendly(world2, 'toby', 30);
+  world2.npcRelations['clara:toby'] = {
+    pair: 'clara:toby',
+    affinity: 30,
+    tension: 0,
+    sharedTags: [],
+    lastInteractionDay: world2.day,
+    familiarity: 1,
+    encounterCount: 1,
+  };
+  pairMemoryAbout(world2, 'clara', ['clara', 'toby'], 'ev_clara_toby_known', true);
+  assert.deepEqual(deriveResidentBondLines(world2, 'clara'), []);
 });

@@ -18,7 +18,7 @@ import {
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
 import { getSharedActivityDef } from './activities';
-import { deriveResidentChapter } from './emergentStories';
+import { deriveResidentBondLines, deriveResidentChapter } from './emergentStories';
 import { isInvitationLive } from './invitations';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP } from './inventory';
 import { describePlacedFlower } from './cottage';
@@ -141,6 +141,14 @@ export interface JournalPersonCard {
   chapter?: string;
   knownNotes: JournalNpcNote[];
   discoveredConnections: string[];
+  /**
+   * Social Foundation SF-3: up to two knowledge-gated, presentation-ready
+   * resident-to-resident bond lines derived from the authoritative
+   * `world.npcRelations` web (via `getNotableNpcBonds`). Derive-only, never
+   * persisted; empty when no bond is both real and player-known — the card
+   * renders nothing rather than inventing social history.
+   */
+  bondLines: string[];
   isNew: boolean;
 }
 
@@ -801,6 +809,7 @@ function buildPeopleList(
         ...(starterCue === 'story' ? { cueTitle: 'Looking to chat in the square' } : {}),
         knownNotes: [],
         discoveredConnections: [],
+        bondLines: [],
         isNew: false,
       };
     }
@@ -849,6 +858,9 @@ function buildPeopleList(
     // Social Foundation SF-3: the derived lived-experience chapter line
     // (pure derivation; undefined when nothing worth recording).
     const chapter = deriveResidentChapter(world, id);
+    // Social Foundation SF-3: knowledge-gated resident-to-resident bond
+    // whispers (pure derivation; [] when no bond is real and player-known).
+    const bondLines = deriveResidentBondLines(world, id);
 
     return {
       id,
@@ -869,6 +881,7 @@ function buildPeopleList(
       ...(chapter ? { chapter } : {}),
       knownNotes,
       discoveredConnections,
+      bondLines,
       isNew,
     };
   });

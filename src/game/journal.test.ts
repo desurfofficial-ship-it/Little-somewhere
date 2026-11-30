@@ -787,3 +787,66 @@ test('Milestone 3 Build 9: copperwheel_cottage discovery tracks the workshop lif
   const teaCw = teaView.landmarks.find((l) => l.id === 'copperwheel_cottage')!;
   assert.equal(teaCw.statusLabel, 'Tea shared at the kettle');
 });
+
+test('People cards surface player-known bond lines for met residents and none for unmet neighbors', () => {
+  const base = createFreshWorldState();
+  const w: WorldState = structuredClone(base);
+  w.residents.clara.met = true;
+  w.residents.arthur.met = true;
+  w.residents.mina.met = true;
+
+  const view = buildPocketJournalView(w);
+  const claraCard = view.people.find((p) => p.id === 'clara');
+  assert.ok(claraCard);
+  // No player evidence of any tie yet: no bond lines, no fabricated history.
+  assert.deepEqual(claraCard.bondLines, []);
+
+  // Hearing the bell mystery opens exactly the Clara–Arthur pair.
+  w.flags.heardBellMystery = true;
+  const viewAfter = buildPocketJournalView(w);
+  const claraAfter = viewAfter.people.find((p) => p.id === 'clara');
+  assert.ok(claraAfter);
+  assert.equal(claraAfter.bondLines.length, 1);
+  assert.ok(claraAfter.bondLines[0].includes('Arthur'));
+  assert.ok(!claraAfter.bondLines.some((line) => line.includes('Mina')));
+
+  // Unmet neighbors never carry bond lines, even when the rift is persisted
+  // and the lore is known.
+  const unmetWorld: WorldState = structuredClone(base);
+  unmetWorld.flags.heardBellMystery = true;
+  const viewUnmet = buildPocketJournalView(unmetWorld);
+  const arthurCard = viewUnmet.people.find((p) => p.id === 'arthur');
+  assert.ok(arthurCard);
+  assert.equal(arthurCard.met, false);
+  assert.deepEqual(arthurCard.bondLines, []);
+  const claraUnmetPair = viewUnmet.people.find((p) => p.id === 'clara');
+  assert.ok(claraUnmetPair);
+  // Clara's card must not name Arthur while he remains unmet.
+  assert.ok(!claraUnmetPair.bondLines.some((line) => line.includes('Arthur')));
+});
+
+test('People cards never fabricate bond lines from an empty or unknown social web', () => {
+  const base = createFreshWorldState();
+
+  // Empty social web: even with lore known and both residents met, nothing
+  // can be fabricated without a lived persisted record.
+  const emptyWeb: WorldState = structuredClone(base);
+  emptyWeb.residents.clara.met = true;
+  emptyWeb.residents.arthur.met = true;
+  emptyWeb.flags.heardBellMystery = true;
+  emptyWeb.npcRelations = {};
+  const view = buildPocketJournalView(emptyWeb);
+  const claraCard = view.people.find((p) => p.id === 'clara');
+  assert.ok(claraCard);
+  assert.deepEqual(claraCard.bondLines, []);
+
+  // Known lore with no lived record and no pair memory stays silent, and the
+  // bond whisper never leaks into the unmet card shape.
+  const quietWorld: WorldState = structuredClone(base);
+  quietWorld.residents.clara.met = true;
+  const quietView = buildPocketJournalView(quietWorld);
+  const quietClara = quietView.people.find((p) => p.id === 'clara');
+  assert.ok(quietClara);
+  assert.deepEqual(quietClara.bondLines, []);
+  assert.deepEqual(quietClara.discoveredConnections, []);
+});
