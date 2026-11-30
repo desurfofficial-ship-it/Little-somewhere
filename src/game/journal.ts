@@ -18,7 +18,7 @@ import {
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
 import { getSharedActivityDef } from './activities';
-import { deriveResidentChapter } from './emergentStories';
+import { deriveResidentChapter, deriveEmergentStorySeeds } from './emergentStories';
 import { isInvitationLive } from './invitations';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP } from './inventory';
 import { describePlacedFlower } from './cottage';
@@ -83,6 +83,20 @@ export interface JournalMainStoryStep {
   status: 'ongoing' | 'completed';
   detailText: string;
   isNew: boolean;
+}
+
+/**
+ * Lane Whispers — emergent story seeds surfaced in the Pocket Journal.
+ * Each whisper is a gentle observation about the neighborhood's current
+ * social state, derived from the simulation (not authored). Whispers are
+ * never obligations; they orient the player toward meaningful interactions
+ * that already exist in the world.
+ */
+export interface JournalLaneWhisper {
+  id: string;
+  title: string;
+  summary: string;
+  residentNames: string[];
 }
 
 export interface JournalStorylineCard {
@@ -240,6 +254,8 @@ export interface PocketJournalView {
   memories: JournalMemoryItem[];
   mainStoryTitle: string;
   mainStorySteps: JournalMainStoryStep[];
+  /** Lane Whispers — emergent story seeds derived from simulation state. */
+  laneWhispers: JournalLaneWhisper[];
   activeInvitation: JournalActiveInvitation | null;
   activeStorylines: JournalStorylineCard[];
   completedStorylines: JournalStorylineCard[];
@@ -1194,6 +1210,17 @@ export function buildPocketJournalView(
   );
   const allDiscoveredStorylines = [...activeStorylines, ...completedStorylines];
 
+  // Lane Whispers — derive emergent story seeds from simulation state.
+  // Pure derive-only; no writes to world. Seeds are already sorted by
+  // priority and capped at MAX_SEEDS (6) by the derivation function.
+  const rawSeeds = deriveEmergentStorySeeds(world);
+  const laneWhispers: JournalLaneWhisper[] = rawSeeds.map((seed) => ({
+    id: seed.id,
+    title: seed.title,
+    summary: seed.summary,
+    residentNames: seed.residentIds.map((rid) => RESIDENTS[rid]?.name ?? rid),
+  }));
+
   const memories = buildMemoriesList(world.memories, seenKeys);
   const people = buildPeopleList(
     world,
@@ -1309,6 +1336,7 @@ export function buildPocketJournalView(
     memories,
     mainStoryTitle: 'The Silent Gazebo Bell',
     mainStorySteps,
+    laneWhispers,
     activeInvitation,
     activeStorylines,
     completedStorylines,
