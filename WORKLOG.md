@@ -1798,3 +1798,21 @@ conciliation for Phase C finalization)
   - `npm run lint` (`tsc --noEmit`) & `compile_applet` (`vite build`): **0 errors**.
   - Headless Chromium (`playwright-cli` at `1440×900` Desktop overview + zoomed Plaza/Bakery close-ups + Jun dialogue + `390×844` Mobile `scrollWidth === 390`): **0 console errors and 0 warnings**; live `?perf=1` measured **1,268 draw calls** (down from `1,294`, `-26`) and **1,190 live geometries** (down from `1,258`, `-68`) in Desktop Plaza, and **596 draws** (`193k` tris) on Mobile.
 
+---
+
+## Entry 082 — STEP 3 Depth Before Size (C-01): Emergent Story Threads in Pocket Journal (2026-11-30)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (pure derive-only journal projection + Stories tab UI + knowledge-boundary hardening; `WorldState` remains **v13** with zero schema, timer, or checklist additions)
+- **Deliverables**:
+  - **Knowledge-Boundary Hardening (`src/game/emergentStories.ts`)**: Scoped `playerKnowsTie` so `world.flags.heardBellMystery` exclusively unlocks the canonical `clara:arthur` pair (matching `playerKnowsPairTie`, preventing unrelated suppressed pairs from leaking under bell lore), and guarded `deriveRiftBridgingSeeds` + `deriveThankYouOwedSeeds` on `world.residents[id]?.met`.
+  - **Journal Projection (`src/game/journal.ts`)**: Added `JournalEmergentThread` (`id`, `entryKey`, `kind`, `kindLabel`, `title`, `summary`, `residentIds`, `residentNames`, `isNew`) and `buildEmergentThreads` calling `deriveEmergentStorySeeds(world)` (deterministic, capped at `MAX_SEEDS = 6`, zero `evidenceCount` / `priority` numbers leaked to UI). Wired `emergent_${seed.id}` keys into `tabEntryKeys.stories` and `newCounts.stories`.
+  - **Pocket Journal UI (`src/components/JournalDrawer.tsx`)**: Rendered the **Whispers & Threads Around the Lane** section on the **Stories** tab between *Ongoing Developments* and *Completed Stories* using `@theme` linen/stone/terracotta tokens (no `backdrop-blur`, no numeric counters or FOMO language), staying clean and hidden when `0` seeds qualify on a fresh neighborhood.
+  - **Tests (`src/game/emergentStories.test.ts`, `src/game/journal.test.ts`, `src/app-shell.test.ts`)**: Added `SF3-25` (pair scoping + unmet guard), STEP 3 C-01 end-to-end `PocketJournalView` projection/cap/purity/unread-clearing tests, and `JournalDrawer` app-shell regression coverage.
+  - **Roadmap Truth (`docs/MASTER-ROADMAP.md`, `HANDOVER.md`)**: Reconciled STEP 3 status accurately (`C-01` wired + `D-02` shipped via `encounterEcho.ts` in PR #64; `C-02`/`C-03`/`C-04` remain open).
+- **Verification**:
+  - `npm test`: **1193/1193 passed** (`0` failures across 5 suites).
+  - `npm run lint` (`tsc --noEmit`) & `vite build` (`compile_applet`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts` (`79` game, `91` scene, `15` component files) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (all invariants clean).
+  - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): verified fresh state (`0` threads rendered) and a lived `WorldState` v13 save across Desktop (`1440×900`, `scrollW === innerW`), Mobile (`390×844`, `scrollW === innerW`), and live `Mark read` clearing (`New ·` removed cleanly), with **0 console errors and 0 page errors**.
+
+

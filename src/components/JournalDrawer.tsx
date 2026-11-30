@@ -445,6 +445,51 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 )}
               </section>
 
+              {/* Quiet Emergent Neighborhood Threads (STEP 3 C-01) */}
+              {journal.emergentThreads.length > 0 && (
+                <section aria-labelledby="journal-heading-emergent-threads">
+                  <div className="flex items-baseline justify-between gap-2 mb-3">
+                    <h3
+                      id="journal-heading-emergent-threads"
+                      className="font-display text-lg font-semibold text-espresso"
+                    >
+                      Whispers &amp; Threads Around the Lane
+                    </h3>
+                    <span className="text-xs text-espresso-muted shrink-0">
+                      Quietly noticed
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {journal.emergentThreads.map((thread) => (
+                      <article
+                        key={thread.id}
+                        className={`p-3.5 sm:p-4 rounded-xl border space-y-1.5 ${
+                          thread.isNew
+                            ? 'bg-[#F7EFE2] border-[#D9BC96]'
+                            : 'bg-card-warm border-parchment'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h4 className="font-display text-base font-semibold text-espresso">
+                            {thread.title}
+                          </h4>
+                          <span className="text-xs text-espresso-muted shrink-0">
+                            {thread.isNew ? (
+                              <span className="text-clay-ink font-semibold">New · </span>
+                            ) : null}
+                            {thread.kindLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#3D3128] leading-relaxed">
+                          {thread.summary}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* Completed Stories */}
               {journal.completedStorylines.length > 0 && (
                 <section aria-labelledby="journal-heading-completed-stories">

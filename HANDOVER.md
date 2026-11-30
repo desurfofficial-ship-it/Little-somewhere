@@ -1,9 +1,9 @@
 # HANDOVER.md — Agent & Engineer Handover Brief
 
 **Project**: LITTLE SOMEWHERE  
-**Current Phase**: **Trusted Trunk reliability gate closed (PR #57, VERIFIED) · documentation truth & strategic-audit integration landed (2026-11-30) · next: STEP 3 Depth Before Size** atop `WorldState v13` (Living Relationships LR-1..LR-6 incl. first exterior activity Barnaby PR #56; Gardening Expansion, Fishing v1.1, Photography, Everyday Gameplay GA-0..GA-6, NPC Intelligence Evolution, Camera Professionalization PR #55)
-  *[Reconciled 2026-11-30: `WorldState` remains **v13**; **1139/1139** unit tests (incl. 7 app-shell protection tests), `tsc` clean, build green, CI green on `main` — independently executed by the documentation agent; **110** dialogue topics in `scripts/dialogue-topics-golden.json`. Trusted Trunk (PR #57) closed audit foundations F-01/F-02; LR-6 Barnaby merged (PR #56). See `docs/MASTER-ROADMAP.md` §5 and `docs/audits/2026-11-30-lifetime-game-strategic-audit.md`.]*
-**Target Next Milestone**: **STEP 3 — Depth Before Size** per `docs/MASTER-ROADMAP.md` §8 (wire the dormant emergent-story seeds into a journal People/Stories surface first; design-first, no new engine).
+**Current Phase**: **Trusted Trunk reliability gate closed (PR #57, VERIFIED) · STEP 3 Depth Before Size active (`C-01` emergent story threads wired in Pocket Journal & `D-02` witness echoes shipped in PR #64)** atop `WorldState v13` (Living Relationships LR-1..LR-6 incl. Barnaby PR #56; Gardening Expansion, Fishing v1.1, Photography, Everyday Gameplay GA-0..GA-6, Botanical Catalog PR #64, Character Visual Evolution, Camera Professionalization PR #55)
+  *[Reconciled 2026-11-30: `WorldState` remains **v13**; **1193/1193** unit tests (incl. 8 app-shell protection tests), `tsc` clean, build green, layer boundaries clean. See `docs/MASTER-ROADMAP.md` §5 and `WORKLOG.md` Entry 082.]*
+**Target Next Milestone**: **Complete STEP 3 — Depth Before Size** per `docs/MASTER-ROADMAP.md` §8 (seasonal slice topics + Rowan slice pool `C-02`, mastery consequences `C-03`, seasonal registry rotation `C-04`; design-first, no new engine).
 
 > **Authoritative product vision & roadmap:** [`docs/MASTER-ROADMAP.md`](docs/MASTER-ROADMAP.md) — the single source of truth for the product vision, six pillars, product boundaries, implementation status, milestone sequence, and strategic development order. Audit evidence: [`docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md`](docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md). Every agent reads this before starting a feature (AGENTS.md §7 rule 1).
 >

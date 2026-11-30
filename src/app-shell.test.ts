@@ -189,3 +189,16 @@ test('App-shell: GardenPanel avoids backdrop-blur, undefined tokens, and unplant
   );
 });
 
+test('App-shell: JournalDrawer renders emergentThreads in Stories tab without backdrop-blur', () => {
+  const journalSrc = readFileSync(join(PROJECT_ROOT, 'src', 'components', 'JournalDrawer.tsx'), 'utf8');
+  assert.ok(
+    /journal\.emergentThreads/.test(journalSrc),
+    'JournalDrawer.tsx must render journal.emergentThreads on the Stories tab',
+  );
+  assert.ok(
+    !/backdrop-blur/.test(journalSrc),
+    'JournalDrawer.tsx must not use backdrop-blur over WebGL',
+  );
+});
+
+

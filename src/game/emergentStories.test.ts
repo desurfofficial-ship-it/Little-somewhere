@@ -654,3 +654,38 @@ test('SF3-24: bond lines degrade silently when their evidence expires or the bon
   pairMemoryAbout(world2, 'clara', ['clara', 'toby'], 'ev_clara_toby_known', true);
   assert.deepEqual(deriveResidentBondLines(world2, 'clara'), []);
 });
+
+test('SF3-25: heardBellMystery never unlocks rift_bridging for unrelated pairs or unmet residents', () => {
+  const world = freshWorld();
+  world.flags.heardBellMystery = true;
+  stageFriendly(world, 'nora', 55);
+  stageFriendly(world, 'toby', 55);
+  world.npcRelations['nora:toby'] = {
+    pair: 'nora:toby',
+    affinity: 5,
+    tension: 75,
+    sharedTags: ['lantern_debate'],
+    lastInteractionDay: world.day,
+    familiarity: 2,
+    encounterCount: 2,
+  };
+
+  // heardBellMystery is strictly Clara–Arthur lore; without a known nora:toby
+  // memory, nora:toby must remain silent.
+  assert.equal(
+    deriveEmergentStorySeeds(world).some((s) => s.id === 'seed_rift_bridging_nora_toby'),
+    false,
+  );
+
+  // Even Clara–Arthur must stay silent if an unmet flag slipped onto one side.
+  const unmetRift = freshWorld();
+  unmetRift.flags.heardBellMystery = true;
+  stageFriendly(unmetRift, 'clara', 55);
+  stageFriendly(unmetRift, 'arthur', 55);
+  unmetRift.residents.arthur.met = false;
+  assert.equal(
+    deriveEmergentStorySeeds(unmetRift).some((s) => s.kind === 'rift_bridging'),
+    false,
+  );
+});
+

@@ -83,16 +83,17 @@ const BRIDGING_MIN_TIER_RANK = TIER_RANK['friendly'];
 
 /**
  * Player-visible evidence that the player knows a tie between two residents:
- * the bell mystery discovery, or a player-known NPC memory naming both.
- * (`heardBellMystery` is the canonical journal gate for the Clara–Arthur
- * connection; a known memory mentioning both covers future pairs.)
+ * `heardBellMystery` (strictly scoped to the canonical Clara–Arthur rift) or
+ * a player-known, unexpired NPC memory naming both residents.
  */
 function playerKnowsTie(
   world: WorldState,
   a: ResidentId,
   b: ResidentId,
 ): boolean {
-  if (world.flags.heardBellMystery) return true;
+  const isClaraArthurPair =
+    (a === 'clara' && b === 'arthur') || (a === 'arthur' && b === 'clara');
+  if (isClaraArthurPair && world.flags.heardBellMystery) return true;
   for (const id of [a, b]) {
     const mems = world.npcMemories?.[id] ?? [];
     for (const mem of mems) {
@@ -157,14 +158,15 @@ function deriveOpenVisitSeeds(world: WorldState): EmergentStorySeed[] {
 }
 
 /**
- * The bridging seed: a suppressed NPC pair whose BOTH sides are friendly with
- * the player, and whose tie the player actually knows about. The quintessential
- * emergent story of a cozy lane — the player is the one person positioned to
- * let a kind word travel.
+ * The bridging seed: a suppressed NPC pair whose BOTH sides are met and
+ * friendly with the player, and whose tie the player actually knows about. The
+ * quintessential emergent story of a cozy lane — the player is the one person
+ * positioned to let a kind word travel.
  */
 function deriveRiftBridgingSeeds(world: WorldState): EmergentStorySeed[] {
   const out: EmergentStorySeed[] = [];
   for (const pair of getSuppressedNpcPairs(world)) {
+    if (!world.residents[pair.a]?.met || !world.residents[pair.b]?.met) continue;
     const tierA = TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, pair.a))];
     const tierB = TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, pair.b))];
     if (tierA < BRIDGING_MIN_TIER_RANK || tierB < BRIDGING_MIN_TIER_RANK) continue;
@@ -241,6 +243,7 @@ function deriveQuietFeelingSeeds(world: WorldState): EmergentStorySeed[] {
 /** A keepsake received but never yet acknowledged in kind. */
 function deriveThankYouOwedSeeds(world: WorldState): EmergentStorySeed[] {
   for (const id of RESIDENT_ORDER) {
+    if (!world.residents[id]?.met) continue;
     if (!(world.neighborGiftsReceived ?? []).includes(id)) continue;
     if ((world.playerRelations?.[id]?.giftsGiven ?? 0) > 0) continue;
     const affinity = getEffectivePlayerAffinity(world, id);

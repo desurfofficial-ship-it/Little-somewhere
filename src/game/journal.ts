@@ -18,7 +18,12 @@ import {
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
 import { getSharedActivityDef } from './activities';
-import { deriveResidentBondLines, deriveResidentChapter } from './emergentStories';
+import {
+  EmergentStoryKind,
+  deriveEmergentStorySeeds,
+  deriveResidentBondLines,
+  deriveResidentChapter,
+} from './emergentStories';
 import { isInvitationLive } from './invitations';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP } from './inventory';
 import { describePlacedFlower } from './cottage';
@@ -239,6 +244,18 @@ export interface JournalActiveInvitation {
   windowLabel: string;
 }
 
+export interface JournalEmergentThread {
+  id: string;
+  entryKey: string;
+  kind: EmergentStoryKind;
+  kindLabel: string;
+  title: string;
+  summary: string;
+  residentIds: ResidentId[];
+  residentNames: string[];
+  isNew: boolean;
+}
+
 export interface PocketJournalView {
   day: number;
   phase: TimePhase;
@@ -253,6 +270,7 @@ export interface PocketJournalView {
   mainStorySteps: JournalMainStoryStep[];
   activeInvitation: JournalActiveInvitation | null;
   activeStorylines: JournalStorylineCard[];
+  emergentThreads: JournalEmergentThread[];
   completedStorylines: JournalStorylineCard[];
   people: JournalPersonCard[];
   landmarks: JournalDiscoveryLandmark[];
@@ -709,6 +727,47 @@ function buildStorylinesProjection(
   }
 
   return { activeStorylines, completedStorylines };
+}
+
+function formatEmergentSeedKindLabel(kind: EmergentStoryKind): string {
+  switch (kind) {
+    case 'open_visit':
+      return 'Open invitation';
+    case 'rift_bridging':
+      return 'Between neighbors';
+    case 'shared_tradition':
+      return 'Shared rhythm';
+    case 'quiet_feeling':
+      return 'On the lane';
+    case 'thank_you_owed':
+      return 'Kind thought';
+    case 'first_steps':
+      return 'New acquaintance';
+    case 'community_pulse':
+      return 'Around the square';
+  }
+}
+
+function buildEmergentThreads(
+  world: WorldState,
+  seenKeys: ReadonlySet<string>,
+): JournalEmergentThread[] {
+  return deriveEmergentStorySeeds(world).map((seed) => {
+    const entryKey = `emergent_${seed.id}`;
+    return {
+      id: seed.id,
+      entryKey,
+      kind: seed.kind,
+      kindLabel: formatEmergentSeedKindLabel(seed.kind),
+      title: seed.title,
+      summary: seed.summary,
+      residentIds: seed.residentIds,
+      residentNames: seed.residentIds
+        .filter((rid) => Boolean(RESIDENTS[rid]))
+        .map((rid) => RESIDENTS[rid].name),
+      isNew: !seenKeys.has(entryKey),
+    };
+  });
 }
 
 function buildMemoriesList(
@@ -1208,6 +1267,7 @@ export function buildPocketJournalView(
     world,
     seenKeys,
   );
+  const emergentThreads = buildEmergentThreads(world, seenKeys);
   const allDiscoveredStorylines = [...activeStorylines, ...completedStorylines];
 
   const memories = buildMemoriesList(world.memories, seenKeys);
@@ -1226,7 +1286,9 @@ export function buildPocketJournalView(
 
   const storiesKeys = [
     ...mainStorySteps.map((s) => s.entryKey),
-    ...allDiscoveredStorylines.map((s) => s.entryKey),
+    ...activeStorylines.map((s) => s.entryKey),
+    ...emergentThreads.map((t) => t.entryKey),
+    ...completedStorylines.map((s) => s.entryKey),
   ];
   const memoriesKeys = memories.map((m) => m.entryKey);
   const peopleKeys = people.flatMap((p) =>
@@ -1239,6 +1301,7 @@ export function buildPocketJournalView(
 
   const storiesNew =
     mainStorySteps.filter((s) => s.isNew).length +
+    emergentThreads.filter((t) => t.isNew).length +
     allDiscoveredStorylines.filter((s) => s.isNew).length;
   const memoriesNew = memories.filter((m) => m.isNew).length;
   const peopleNew = people.filter((p) => p.isNew).length;
@@ -1328,6 +1391,7 @@ export function buildPocketJournalView(
     mainStorySteps,
     activeInvitation,
     activeStorylines,
+    emergentThreads,
     completedStorylines,
     people,
     landmarks,

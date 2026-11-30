@@ -850,3 +850,77 @@ test('People cards never fabricate bond lines from an empty or unknown social we
   assert.deepEqual(quietClara.bondLines, []);
   assert.deepEqual(quietClara.discoveredConnections, []);
 });
+
+test('STEP 3 C-01: PocketJournalView projects emergentThreads purely, respects boundaries, and tracks unread read-state', () => {
+  // 1. Fresh world: zero emergent threads (quiet start, no spoiler/empty noise).
+  const fresh = createFreshWorldState();
+  const freshView = buildPocketJournalView(fresh);
+  assert.deepEqual(freshView.emergentThreads, []);
+
+  // 2. Stage rich lived neighborhood signals exceeding MAX_SEEDS (6) so cap + priority order execute end-to-end.
+  const w: WorldState = structuredClone(fresh);
+  w.day = 6;
+  w.minuteOfDay = 600;
+  w.playerLocation = 'exterior';
+  w.flags.heardBellMystery = true;
+
+  const friendlyIds: ResidentId[] = ['clara', 'arthur', 'nora', 'pip', 'mina', 'rowan'];
+  for (const id of friendlyIds) {
+    w.residents[id].met = true;
+    w.residents[id].trust = 3;
+    w.playerRelations[id].affinity = 55;
+    w.playerRelations[id].familiarity = 40;
+    w.playerRelations[id].talkedCount = id === 'rowan' ? 1 : 5;
+  }
+
+  // Accepted live visit (open_visit, priority 80) + 2 completed visits (shared_tradition, priority 60)
+  w.invitations.active = {
+    id: 'inv_live_nora',
+    status: 'accepted',
+    hostId: 'nora',
+    activityId: 'share_featured_reading',
+    offeredDay: 6,
+    expiresDay: 6,
+    windowStartMinute: 360,
+    windowEndMinute: 1200,
+  };
+  w.invitations.history = [
+    { invitationId: 'h1', hostId: 'nora', activityId: 'share_featured_reading', day: 2, outcome: 'completed' },
+    { invitationId: 'h2', hostId: 'nora', activityId: 'share_featured_reading', day: 4, outcome: 'completed' },
+  ];
+
+  // Quiet feeling (priority 50), keepsake owed (priority 40), community pulse (priority 20)
+  w.residents.mina.mood = 'wistful';
+  w.neighborGiftsReceived = ['pip'];
+  w.nookState.booksRead = 4;
+  w.greenhouseState.totalHarvests = 4;
+  w.copperwheelState.projectsAdmired = 2;
+
+  const beforeJson = JSON.stringify(w);
+  const view = buildPocketJournalView(w);
+  assert.equal(JSON.stringify(w), beforeJson, 'buildPocketJournalView must remain strictly derive-only');
+
+  assert.equal(view.emergentThreads.length, 6, 'emergentThreads must obey MAX_SEEDS = 6');
+  assert.deepEqual(
+    view.emergentThreads.map((t) => t.kind),
+    ['open_visit', 'rift_bridging', 'shared_tradition', 'quiet_feeling', 'thank_you_owed', 'first_steps'],
+  );
+
+  // Every thread resolves readable names/labels without numeric counters or FOMO wording
+  for (const thread of view.emergentThreads) {
+    assert.ok(thread.kindLabel.length > 0);
+    assert.ok(thread.entryKey.startsWith('emergent_seed_'));
+    assert.equal(thread.isNew, true);
+    assert.ok(!/must|need to|before it'?s too late/i.test(thread.summary));
+    assert.ok(view.tabEntryKeys.stories.includes(thread.entryKey));
+  }
+  assert.deepEqual(view.emergentThreads[1].residentNames.slice().sort(), ['Arthur', 'Clara']);
+
+  // Unread stories count includes emergent threads and clears completely once marked read
+  assert.ok(view.newCounts.stories >= 6);
+  const seen = new Set(view.tabEntryKeys.stories);
+  const readView = buildPocketJournalView(w, seen);
+  assert.equal(readView.newCounts.stories, 0);
+  assert.equal(readView.emergentThreads.every((t) => !t.isNew), true);
+});
+
