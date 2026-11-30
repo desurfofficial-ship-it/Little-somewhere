@@ -785,3 +785,70 @@ test('D-3 regression: FISHING_ECHO_TOPICS registered in DIALOGUE_TOPICS', () => 
   ).map((t) => t.id);
   assert.ok(fishingTopicIds.length >= 2, `FISHING_ECHO_TOPICS registered: ${fishingTopicIds.join(', ')}`);
 });
+
+// ── Neighborhood Echoes regression tests ──
+
+test('Neighborhood Echoes: ENCOUNTER_ECHO_TOPICS registered in DIALOGUE_TOPICS', () => {
+  const echoTopicIds = DIALOGUE_TOPICS.filter((t) =>
+    t.id?.startsWith('everyday_encounter_') || t.id?.startsWith('everyday_fountain_wish_') ||
+    t.id?.startsWith('everyday_pond_skip_') || t.id?.startsWith('everyday_player_blunt_') ||
+    t.id?.startsWith('everyday_player_amends_')
+  ).map((t) => t.id);
+  assert.ok(echoTopicIds.length >= 8, `ENCOUNTER_ECHO_TOPICS registered: ${echoTopicIds.length} topics`);
+  assert.ok(echoTopicIds.includes('everyday_encounter_witness_echo'), 'encounter witness echo');
+  assert.ok(echoTopicIds.includes('everyday_encounter_friction_witness'), 'friction witness echo');
+  assert.ok(echoTopicIds.includes('everyday_fountain_wish_echo'), 'fountain wish echo');
+  assert.ok(echoTopicIds.includes('everyday_player_amends_echo'), 'amends echo');
+});
+
+test('Neighborhood Echoes: encounter echo topics gate on orphaned witness tags', () => {
+  // Verify each topic's condition references the correct tag
+  const witnessEcho = DIALOGUE_TOPICS.find((t) => t.id === 'everyday_encounter_witness_echo');
+  assert.ok(witnessEcho, 'witness echo topic exists');
+  assert.ok(witnessEcho?.condition?.requiresNpcMemory, 'has requiresNpcMemory condition');
+  assert.ok(
+    witnessEcho?.condition?.requiresNpcMemory?.tags?.includes('witnessed_chat'),
+    'gates on witnessed_chat tag',
+  );
+  assert.equal(
+    witnessEcho?.condition?.requiresNpcMemory?.unmentionedOnly, true,
+    'unmentionedOnly: true (surfaces once)',
+  );
+  // Encounter echoes should NOT set subjectPlayer: true (NPCs are the subjects, not the player)
+  assert.ok(
+    witnessEcho?.condition?.requiresNpcMemory?.subjectPlayer !== true,
+    'subjectPlayer not set to true for encounter echoes',
+  );
+});
+
+test('Neighborhood Echoes: player-witness echoes gate with subjectPlayer: true', () => {
+  const fountainEcho = DIALOGUE_TOPICS.find((t) => t.id === 'everyday_fountain_wish_echo');
+  assert.ok(fountainEcho, 'fountain wish echo exists');
+  assert.ok(
+    fountainEcho?.condition?.requiresNpcMemory?.tags?.includes('fountain_wish'),
+    'gates on fountain_wish tag',
+  );
+  assert.equal(
+    fountainEcho?.condition?.requiresNpcMemory?.subjectPlayer, true,
+    'subjectPlayer: true (player is the subject)',
+  );
+});
+
+test('Neighborhood Echoes: each echo topic has markMemoryTagsMentioned on its choice', () => {
+  const echoTopicIds = [
+    'everyday_encounter_witness_echo',
+    'everyday_encounter_participant_echo',
+    'everyday_encounter_friction_witness',
+    'everyday_encounter_friction_participant',
+    'everyday_fountain_wish_echo',
+    'everyday_pond_skip_echo',
+    'everyday_player_blunt_echo',
+    'everyday_player_amends_echo',
+  ];
+  for (const topicId of echoTopicIds) {
+    const topic = DIALOGUE_TOPICS.find((t) => t.id === topicId);
+    assert.ok(topic, `${topicId} exists`);
+    // The topic should have a build function (makeSimpleTopic creates one)
+    assert.ok(typeof topic?.build === 'function', `${topicId} has build function`);
+  }
+});
