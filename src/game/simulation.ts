@@ -95,26 +95,21 @@ function pushBounded<T>(arr: T[] | undefined, value: T, cap: number): T[] {
   return next;
 }
 
+/** Data-driven: reads defaultPoseByPhase from ResidentDefinition. Falls back to 'idle'. */
 function getDefaultPoseForSlot(id: ResidentId, phase: TimePhase): NpcAnimationState {
-  if (id === 'sora' && (phase === 'afternoon' || phase === 'dusk')) return 'music';
-  if (id === 'toby') return 'sketch_read';
-  if (id === 'nora' && phase === 'afternoon') return 'sketch_read';
-  if (id === 'clara' && (phase === 'morning' || phase === 'dusk')) return 'work';
-  if (id === 'arthur' && (phase === 'morning' || phase === 'dusk')) return 'work';
-  if (id === 'mina' && (phase === 'morning' || phase === 'dusk')) return 'work';
-  if (id === 'barnaby' && phase !== 'dusk') return 'work';
-  if (id === 'rowan') {
-    return phase === 'golden' || phase === 'dusk' ? 'sketch_read' : 'work';
-  }
-  return 'idle';
+  return RESIDENTS[id].defaultPoseByPhase?.[phase] ?? 'idle';
 }
 
+/** Data-driven: reads initialEmotion and preFlagEmotion from ResidentDefinition. */
 function getInitialEmotionForResident(id: ResidentId, reconciled: boolean): CharacterEmotion {
-  if (!reconciled && (id === 'clara' || id === 'arthur')) return 'sad';
-  if (id === 'pip') return 'excited';
-  if (id === 'jun') return 'happy';
-  if (id === 'toby' || id === 'nora') return 'curious';
-  return 'relaxed';
+  const def = RESIDENTS[id];
+  if (def.preFlagEmotion && !reconciled) {
+    // preFlagEmotion applies when the flag is NOT set
+    // The 'reconciled' boolean is a proxy for the flag state — caller passes
+    // world.flags.claraArthurReconciled. This keeps the signature compatible.
+    return def.preFlagEmotion.emotion;
+  }
+  return def.initialEmotion ?? 'relaxed';
 }
 
 function getGreetingBubbleText(

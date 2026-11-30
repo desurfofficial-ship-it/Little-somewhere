@@ -12,19 +12,6 @@ import { formatClock, getTimePhase } from './time';
 
 export { formatClock, getTimePhase };
 
-export const RESIDENT_ORDER: ResidentId[] = [
-  'clara',
-  'arthur',
-  'mina',
-  'jun',
-  'barnaby',
-  'sora',
-  'toby',
-  'nora',
-  'pip',
-  'rowan',
-];
-
 export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
   clara: {
     id: 'clara',
@@ -85,6 +72,9 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: 0.2,
       },
     },
+    defaultPoseByPhase: { morning: 'work', dusk: 'work' },
+    initialEmotion: 'relaxed',
+    preFlagEmotion: { flag: 'claraArthurReconciled', emotion: 'sad' },
   },
   arthur: {
     id: 'arthur',
@@ -145,6 +135,9 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: -1.4,
       },
     },
+    defaultPoseByPhase: { morning: 'work', dusk: 'work' },
+    initialEmotion: 'relaxed',
+    preFlagEmotion: { flag: 'claraArthurReconciled', emotion: 'sad' },
   },
   mina: {
     id: 'mina',
@@ -205,6 +198,8 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: -1.6,
       },
     },
+    defaultPoseByPhase: { morning: 'work', dusk: 'work' },
+    initialEmotion: 'relaxed',
   },
   jun: {
     id: 'jun',
@@ -265,6 +260,7 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: 3.1,
       },
     },
+    initialEmotion: 'happy',
   },
   barnaby: {
     id: 'barnaby',
@@ -325,6 +321,8 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: -1.5,
       },
     },
+    defaultPoseByPhase: { morning: 'work', afternoon: 'work', golden: 'work' },
+    initialEmotion: 'relaxed',
   },
   sora: {
     id: 'sora',
@@ -385,6 +383,8 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: 0.1,
       },
     },
+    defaultPoseByPhase: { afternoon: 'music', dusk: 'music' },
+    initialEmotion: 'relaxed',
   },
   toby: {
     id: 'toby',
@@ -447,6 +447,8 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: -2.4,
       },
     },
+    defaultPoseByPhase: { morning: 'sketch_read', afternoon: 'sketch_read', golden: 'sketch_read', dusk: 'sketch_read' },
+    initialEmotion: 'curious',
   },
   nora: {
     id: 'nora',
@@ -507,6 +509,8 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: 1.6,
       },
     },
+    defaultPoseByPhase: { afternoon: 'sketch_read' },
+    initialEmotion: 'curious',
   },
   pip: {
     id: 'pip',
@@ -567,6 +571,7 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: -0.7,
       },
     },
+    initialEmotion: 'excited',
   },
 
   rowan: {
@@ -628,8 +633,21 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
         facingAngle: 1.3,
       },
     },
+    defaultPoseByPhase: { morning: 'work', afternoon: 'work', golden: 'sketch_read', dusk: 'sketch_read' },
+    initialEmotion: 'relaxed',
   },
 };
+
+/**
+ * Resident iteration order. Derived from RESIDENTS to guarantee completeness —
+ * a resident in RESIDENTS but missing from this array would be silently
+ * invisible (never simulated, never saved, never rendered). Deriving from
+ * Object.keys eliminates that failure mode. The sort is explicit for
+ * deterministic save ordering.
+ */
+export const RESIDENT_ORDER: ResidentId[] = (
+  Object.keys(RESIDENTS) as ResidentId[]
+).sort();
 
 export function getResidentScheduleSlot(
   id: ResidentId,

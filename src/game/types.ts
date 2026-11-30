@@ -394,6 +394,12 @@ export interface ResidentDefinition {
   traits: ResidentTraits;
   appearance: ResidentAppearance;
   schedule: Record<TimePhase, ScheduleSlot>;
+  /** Default animation pose per phase when no activity candidate is selected. Falls back to 'idle'. */
+  defaultPoseByPhase?: Partial<Record<TimePhase, NpcAnimationState>>;
+  /** Starting emotion for this resident. Falls back to 'relaxed'. */
+  initialEmotion?: CharacterEmotion;
+  /** Emotion to use when a story flag is NOT yet set (e.g. Clara/Arthur sad before reconciliation). */
+  preFlagEmotion?: { flag: keyof StoryFlags; emotion: CharacterEmotion };
 }
 
 export type ResidentMood = 'peaceful' | 'wistful' | 'busy' | 'warm' | 'joyful';
