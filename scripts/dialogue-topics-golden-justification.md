@@ -71,3 +71,59 @@ Five topics were added strictly following the established LR-2/LR-3 + LR-4 appen
 ## 2026-11-28 — Everyday Activity Social Integration (+4 topics)
 
 Appended GARDEN_ECHO_TOPICS (2 topics: everyday_garden_witness_echo, everyday_garden_garden_noticer) and FISHING_ECHO_TOPICS (2 topics: everyday_fishing_witness_echo, everyday_fishing_noticer) between PHOTO_ECHO_TOPICS and TEACHING_TOPICS. These close the social afterlife loop for gardening (witness memories from tendResidentGardenInPlace) and fishing (witness memories from performFishingAction). Golden snapshot regenerated 101 → 105.
+
+---
+
+## 2026-11-29 — LR-6 Barnaby Quiet Repair (+5 topics, 105 → 110)
+
+- **Date**: 2026-11-29
+- **Regeneration**: `105 → 110` topics (`scripts/dialogue-topics-golden.json`).
+- **Generator**: `npx --yes tsx scripts/generate_dialogue_golden.ts`.
+- **Source commit**: `9b30715` — "feat: implement LR-6 Barnaby quiet repair — first exterior LR activity"
+
+### What changed and why it is behaviorally justified
+
+Five topics were added to support LR-6 (Barnaby's exterior quiet-repair activity — the first Living Relationships activity that takes place outdoors rather than in an interior):
+
+1. **Barnaby invitation quartet** (`src/game/dialogue/invitations/barnaby.ts` -> `BARNABY_INVITATION_TOPICS`), spread into the registry through `dialogue/invitations/index.ts` after Arthur's quartet (positions shifted deterministically right after the Arthur invitation block):
+   - `inv_barnaby_repair_completion` (`barnaby`, `invitation`, priority `40`) — Exterior completion topic (accepted + live invitation; no `requireIndoors` — this is the first LR activity that takes place outdoors in the yard, per `barnaby.ts:14`)
+   - `inv_barnaby_pending_offer` (`barnaby`, `invitation`, priority `10`) — Re-ask while an offer awaits response
+   - `inv_barnaby_offer_quiet_repair` (`barnaby`, `invitation`, priority `8`, gated on `requiresMet: true` + `sideFlagsTrue: ['borrowedBarnabyLadder']` + `requiresInvitationEligible`) — Fresh morning offer; the `borrowedBarnabyLadder` side-flag is the trust moment (cedar-ladder loan) that precedes a private repair invitation
+   - `inv_barnaby_accepted_reminder` (`barnaby`, `invitation`, priority `6`) — Reminder while accepted and still outdoors
+
+2. **One teaching topic** appended strictly at the tail of `TEACHING_TOPICS` (`src/game/dialogue/everyday/teaching.ts`, index `109`):
+   - `teaching_barnaby_quiet_repair` (`barnaby`, `event_reaction`, priority `20`, gated on `requiresTeachingKnown: ['barnaby_quiet_repair']` + `requiresNpcMemory: { tags: ['shared_quiet_repair'], unmentionedOnly: true, maxDaysOld: 6, subjectPlayer: true }`, `maxSeenCount: 1`) — Barnaby post-repair "what you learned" reflection.
+
+   **Divergence from LR-4/LR-5 teaching topics (verified at `teaching.ts:141-155`):** The Barnaby teaching topic is deliberately NOT identical in shape to `teaching_nora_featured_reading` (LR-4) and `teaching_arthur_escapement_basics` (LR-5). It diverges in four ways:
+   - Uses the **plural** `tags: ['shared_quiet_repair']` field (LR-4/LR-5 use the **singular** `tag` field). This is behaviorally significant: `dialogueContext.ts` (`topicRequiresTagOverlap`) reads only the plural `.tags` field for the SF-4 R1 context boost, so the Barnaby topic IS eligible for that boost while LR-4/LR-5 deliberately forgo it (per the `teaching.ts:10` design comment "Singular tag → 0 context boost").
+   - Omits `requiresMet: true` (LR-4/LR-5 have it).
+   - Omits `notSeenToday: true` (LR-4/LR-5 have it).
+   - Adds `subjectPlayer: true` (LR-4/LR-5 do not have it).
+
+   These divergences are intentional design choices for the exterior LR-6 activity, not copy-paste errors — but they are documented here so future content reviewers do not assume parity with LR-4/LR-5.
+
+### Integrity statement
+
+- All `105` pre-existing topic entries remain **content-identical** (zero condition, priority, category, or ordering mutations). Positions `0..88` are position-identical; the invitation aggregator insertion shifts `89..` deterministically (the established append-only contract documented at `src/game/dialogue/index.ts:70-105`).
+- The Barnaby invitation quartet follows the same 4-topic structural contract (completion / pending-offer / fresh-offer / accepted-reminder) as the Clara (LR-3) and Arthur (LR-5) quartets before it. The completion topic diverges structurally from LR-3/LR-5 in one intentional way: it omits `requireIndoors` because LR-6 is the first exterior LR activity (the player approaches Barnaby in the yard rather than at an interior station). The gate side-flag is `borrowedBarnabyLadder` (Barnaby's trust moment), not `copperwheelVisited` (Arthur's) — each LR activity gates on its own trust milestone.
+- The teaching topic diverges from LR-4/LR-5 as documented above (plural `tags` vs singular `tag`, and three omitted/added fields). These divergences are intentional.
+- No existing topic's condition, priority, category, or text metadata changed. The golden contract test (`dialogueRegistry.test.ts`) passes against the regenerated snapshot.
+
+### Backfill note
+
+This entry was backfilled on 2026-11-30 as part of the Depth Before Size Slice 2 (golden justification hygiene) — the original LR-6 commit (`9b30715`) regenerated the snapshot but did not record the justification. This entry closes that documentation-truth debt (audit finding: "justification file documents 96→101 and 101→105 only while the snapshot holds 110").
+
+---
+
+## Per-Regen Merge Rule (enforced from 2026-11-30)
+
+**Every PR that regenerates `scripts/dialogue-topics-golden.json` MUST add a dated entry to this file** documenting:
+
+1. The **date** of the regeneration.
+2. The **source commit** (SHA) that triggered the regen.
+3. The **count delta** (e.g. `110 → 115`).
+4. **What changed**: every added/removed/reordered topic, with its id, residentId, category, priority, and condition shape.
+5. An **integrity statement** confirming that all pre-existing entries remain content-identical and position-stable (or documenting any positional shift and why).
+6. The **generator command** used (`npx --yes tsx scripts/generate_dialogue_golden.ts`).
+
+A PR that regenerates the snapshot without a justification entry **fails review**. This rule exists because the golden snapshot is the dialogue system's byte-stable identity contract — an un-justified regen is indistinguishable from a corruption and erases the audit trail that content reviewers rely on. (Audit reference: `docs/architecture/depth-before-size/01-depth-before-size-proposal.md` §O row 2 / §R Slice 2.)

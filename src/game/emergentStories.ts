@@ -79,17 +79,35 @@ const BRIDGING_MIN_TIER_RANK = TIER_RANK['friendly'];
 // ---------------------------------------------------------------------------
 
 /**
+ * The canonical suppressed pair the bell-mystery discovery gates. The
+ * `heardBellMystery` flag is the journal gate for the Clara–Arthur connection
+ * specifically — it is NOT a blanket "the player knows every suppressed pair"
+ * flag. R-03 (social-foundation-audit/05 §8) was the previous defect where this
+ * flag opened rift-bridging for ANY suppressed pair. Future pairs must earn
+ * their own player-visible evidence (a player-known memory naming both, see
+ * below) rather than riding the bell flag.
+ */
+const BELL_MYSTERY_PAIR: readonly [ResidentId, ResidentId] = ['arthur', 'clara'];
+
+function isBellMysteryPair(a: ResidentId, b: ResidentId): boolean {
+  return (
+    (a === BELL_MYSTERY_PAIR[0] && b === BELL_MYSTERY_PAIR[1]) ||
+    (a === BELL_MYSTERY_PAIR[1] && b === BELL_MYSTERY_PAIR[0])
+  );
+}
+
+/**
  * Player-visible evidence that the player knows a tie between two residents:
- * the bell mystery discovery, or a player-known NPC memory naming both.
- * (`heardBellMystery` is the canonical journal gate for the Clara–Arthur
- * connection; a known memory mentioning both covers future pairs.)
+ * the bell mystery discovery (canonical Clara–Arthur gate ONLY), or a
+ * player-known NPC memory naming both residents (general path for any future
+ * pair). See `isBellMysteryPair` for why the bell flag is pair-scoped.
  */
 function playerKnowsTie(
   world: WorldState,
   a: ResidentId,
   b: ResidentId,
 ): boolean {
-  if (world.flags.heardBellMystery) return true;
+  if (world.flags.heardBellMystery && isBellMysteryPair(a, b)) return true;
   for (const id of [a, b]) {
     const mems = world.npcMemories?.[id] ?? [];
     for (const mem of mems) {
@@ -100,6 +118,39 @@ function playerKnowsTie(
     }
   }
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// Quiet-feeling label derivation (R-04 fix)
+// ---------------------------------------------------------------------------
+
+/**
+ * Derives the observable-feeling label for a resident whose quiet-feeling
+ * trigger has fired. The trigger is `feeling ∈ {sad, frustrated} OR mood ===
+ * 'wistful'` (see `deriveQuietFeelingSeeds` / `deriveResidentChapter`). The
+ * label must reflect the ACTUAL trigger reason, not blindly call
+ * `getEmotionLabel(feeling ?? 'sad')` — which was R-04
+ * (social-foundation-audit/05 §8): when `mood === 'wistful'` fired the trigger
+ * but `feeling` was a non-low emotion (e.g. 'happy'), the label said
+ * "cheerful" for a wistful-mood resident.
+ *
+ * Resolution order:
+ *  1. If `feeling` is itself a low emotion (sad/frustrated), label that — the
+ *     emotion is the stronger, more specific signal.
+ *  2. Else if `mood === 'wistful'`, label "wistful" — the mood is the trigger.
+ *  3. Else (defensive) fall back to 'sad'/'wistful' label. This branch is
+ *     unreachable while the trigger predicate and this function stay in sync,
+ *     but keeps the function total.
+ */
+function deriveQuietFeelingLabel(
+  feeling: import('./types').CharacterEmotion | undefined,
+  mood: import('./types').ResidentMood | undefined,
+): string {
+  if (feeling === 'sad') return getEmotionLabel('sad'); // 'Wistful'
+  if (feeling === 'frustrated') return getEmotionLabel('frustrated'); // 'Restless'
+  if (mood === 'wistful') return 'Wistful';
+  // Defensive fallback (unreachable while trigger predicate stays in sync).
+  return getEmotionLabel(feeling ?? 'sad');
 }
 
 // ---------------------------------------------------------------------------
@@ -218,7 +269,7 @@ function deriveQuietFeelingSeeds(world: WorldState): EmergentStorySeed[] {
     const lowFeeling = feeling === 'sad' || feeling === 'frustrated' || mood === 'wistful';
     if (!lowFeeling) continue;
     if (!best || affinity > best.affinity) {
-      best = { id, affinity, label: getEmotionLabel(feeling ?? 'sad') };
+      best = { id, affinity, label: deriveQuietFeelingLabel(feeling, mood) };
     }
   }
   if (!best) return [];
@@ -362,7 +413,7 @@ export function deriveResidentChapter(
     TIER_RANK[getRelationshipTier(getEffectivePlayerAffinity(world, residentId))] >=
       TIER_RANK['acquaintance']
   ) {
-    const label = getEmotionLabel(feeling ?? 'sad').toLowerCase();
+    const label = deriveQuietFeelingLabel(feeling, world.residents[residentId].mood).toLowerCase();
     return `${name} has seemed ${label} lately; a gentle check-in might land well.`;
   }
 

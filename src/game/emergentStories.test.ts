@@ -369,3 +369,208 @@ test('SF3-16: the early-acquaintance chapter is the final fallback', () => {
   assert.ok(chapter);
   assert.ok(chapter.toLowerCase().includes('face becoming a name'));
 });
+
+// ---------------------------------------------------------------------------
+// R-03 pin: heardBellMystery gates ONLY the canonical arthur:clara pair
+// ---------------------------------------------------------------------------
+
+test('SF3-R03: heardBellMystery does NOT open rift-bridging for a non-canonical suppressed pair', () => {
+  // R-03 (social-foundation-audit/05 §8): previously, `heardBellMystery` was
+  // treated as a blanket "the player knows every suppressed pair" flag. A
+  // hypothetical second suppressed pair (e.g. jun:sora) would have wrongly
+  // surfaced a rift-bridging seed once the bell mystery was discovered, even
+  // though the player has no evidence of that pair's tie.
+  //
+  // This pin verifies the fix: the bell flag opens bridging ONLY for the
+  // canonical arthur:clara pair. Any other suppressed pair must earn its own
+  // player-visible evidence (a player-known memory naming both).
+  const world = freshWorld();
+  // Stage a NON-canonical suppressed pair: jun:sora, both friendly with player.
+  stageFriendly(world, 'jun', 55);
+  stageFriendly(world, 'sora', 55);
+  // Synthesize a suppressed npcRelation for jun:sora (tension >= 45 triggers
+  // shouldSuppressNpcSocial per relationships.ts:295-297).
+  world.npcRelations = {
+    ...(world.npcRelations ?? {}),
+    'jun:sora': {
+      pair: 'jun:sora',
+      affinity: -10,
+      tension: 60,
+      sharedTags: [],
+      lastInteractionDay: null,
+    },
+  };
+  // Bell mystery discovered — but jun:sora is NOT the canonical pair.
+  world.flags.heardBellMystery = true;
+  const seeds = deriveEmergentStorySeeds(world);
+  const bridgingSeeds = seeds.filter((s) => s.kind === 'rift_bridging');
+  // No bridging seed for jun:sora: the bell flag does not cover them.
+  assert.equal(
+    bridgingSeeds.some((s) =>
+      s.residentIds.includes('jun') && s.residentIds.includes('sora'),
+    ),
+    false,
+    'heardBellMystery must not open rift-bridging for a non-canonical suppressed pair (R-03)',
+  );
+});
+
+test('SF3-R03b: heardBellMystery DOES open rift-bridging for the canonical arthur:clara pair', () => {
+  // Regression guard: the R-03 fix must not over-correct and silence the
+  // canonical pair. Arthur:clara with heardBellMystery should still bridge.
+  const world = freshWorld();
+  stageFriendly(world, 'arthur', 55);
+  stageFriendly(world, 'clara', 55);
+  world.flags.heardBellMystery = true;
+  const seeds = deriveEmergentStorySeeds(world);
+  const seed = seeds.find((s) => s.kind === 'rift_bridging');
+  assert.ok(seed, 'heardBellMystery must still open bridging for arthur:clara (R-03 regression guard)');
+  assert.deepEqual([...seed.residentIds].sort(), ['arthur', 'clara']);
+});
+
+test('SF3-R03c: a non-canonical suppressed pair with a player-known memory DOES bridge', () => {
+  // The general path (player-known memory naming both) must still work for
+  // non-canonical pairs — R-03 only scoped the BELL FLAG, not the memory path.
+  const world = freshWorld();
+  stageFriendly(world, 'jun', 55);
+  stageFriendly(world, 'sora', 55);
+  world.npcRelations = {
+    ...(world.npcRelations ?? {}),
+    'jun:sora': {
+      pair: 'jun:sora',
+      affinity: -10,
+      tension: 60,
+      sharedTags: [],
+      lastInteractionDay: null,
+    },
+  };
+  // No bell mystery — but a player-known memory naming both jun and sora.
+  const entry = createNpcMemoryEntry({
+    id: 'ev_jun_sora_known',
+    eventId: 'ev_jun_sora_known',
+    tag: 'lore_rift',
+    category: 'town_lore',
+    subjectPlayer: false,
+    subjectResidents: ['jun', 'sora'],
+    provenance: 'firsthand',
+    sourceKind: 'participant',
+    createdDay: world.day,
+    createdMinute: 600,
+    importance: 4,
+    retention: 'permanent',
+    valence: 'tense',
+    emotionalWeight: 60,
+  });
+  entry.mentionedToPlayer = true;
+  world.npcMemories.jun = [entry as NpcMemoryEntry, ...(world.npcMemories.jun ?? [])];
+  const seeds = deriveEmergentStorySeeds(world);
+  const seed = seeds.find((s) => s.kind === 'rift_bridging');
+  assert.ok(
+    seed,
+    'a non-canonical suppressed pair with a player-known memory must still bridge (memory path unaffected by R-03)',
+  );
+  assert.deepEqual([...seed.residentIds].sort(), ['jun', 'sora']);
+});
+
+// ---------------------------------------------------------------------------
+// R-04 pin: quiet-feeling label reflects the ACTUAL trigger reason
+// ---------------------------------------------------------------------------
+
+test('SF3-R04: a wistful-mood resident with a non-low emotion is labeled "wistful", not the emotion label', () => {
+  // R-04 (social-foundation-audit/05 §8): previously, the label was
+  // `getEmotionLabel(feeling ?? 'sad')`. When `mood === 'wistful'` fired the
+  // trigger but `feeling` was a non-low emotion (e.g. 'happy'), the seed title
+  // said "X has seemed cheerful lately" — wrong. The label must reflect the
+  // trigger reason: wistful mood → "wistful".
+  const world = freshWorld();
+  stageFriendly(world, 'pip', 40);
+  world.residents.pip.mood = 'wistful';
+  // Simulate a non-low runtime emotion (e.g. happy) — the mood is still the trigger.
+  world.npcRuntime = {
+    ...(world.npcRuntime ?? {}),
+    pip: {
+      ...(world.npcRuntime?.pip ?? {}),
+      emotion: 'happy',
+    } as import('./types').NpcRuntimeState,
+  };
+  const seeds = deriveEmergentStorySeeds(world);
+  const seed = seeds.find((s) => s.kind === 'quiet_feeling');
+  assert.ok(seed, 'a wistful-mood resident must yield a quiet-feeling seed');
+  assert.ok(
+    seed.title.toLowerCase().includes('wistful'),
+    `R-04: wistful-mood seed title must say "wistful", got: "${seed.title}"`,
+  );
+  assert.ok(
+    !seed.title.toLowerCase().includes('cheerful'),
+    `R-04: wistful-mood seed title must NOT say "cheerful" (the happy-emotion label), got: "${seed.title}"`,
+  );
+});
+
+test('SF3-R04b: a sad-emotion resident is labeled "wistful" (the sad label), not the mood', () => {
+  // When feeling IS a low emotion (sad), the emotion is the stronger signal —
+  // the label should be getEmotionLabel('sad') = 'Wistful'. This pins that the
+  // feeling path still takes precedence over the mood path.
+  const world = freshWorld();
+  stageFriendly(world, 'pip', 40);
+  world.residents.pip.mood = 'joyful'; // mood is NOT the trigger here
+  world.npcRuntime = {
+    ...(world.npcRuntime ?? {}),
+    pip: {
+      ...(world.npcRuntime?.pip ?? {}),
+      emotion: 'sad',
+    } as import('./types').NpcRuntimeState,
+  };
+  const seeds = deriveEmergentStorySeeds(world);
+  const seed = seeds.find((s) => s.kind === 'quiet_feeling');
+  assert.ok(seed);
+  assert.ok(
+    seed.title.toLowerCase().includes('wistful'),
+    `sad-emotion seed title must say "wistful" (the sad label), got: "${seed.title}"`,
+  );
+});
+
+test('SF3-R04c: a frustrated-emotion resident is labeled "restless" (the frustrated label)', () => {
+  // Pin the frustrated path: getEmotionLabel('frustrated') = 'Restless'.
+  const world = freshWorld();
+  stageFriendly(world, 'pip', 40);
+  world.residents.pip.mood = 'joyful';
+  world.npcRuntime = {
+    ...(world.npcRuntime ?? {}),
+    pip: {
+      ...(world.npcRuntime?.pip ?? {}),
+      emotion: 'frustrated',
+    } as import('./types').NpcRuntimeState,
+  };
+  const seeds = deriveEmergentStorySeeds(world);
+  const seed = seeds.find((s) => s.kind === 'quiet_feeling');
+  assert.ok(seed);
+  assert.ok(
+    seed.title.toLowerCase().includes('restless'),
+    `frustrated-emotion seed title must say "restless", got: "${seed.title}"`,
+  );
+});
+
+test('SF3-R04d: the chapter line also uses the corrected label for a wistful-mood resident', () => {
+  // R-04 exists in BOTH deriveQuietFeelingSeeds AND deriveResidentChapter.
+  // Pin the chapter path: a wistful-mood resident with a non-low emotion must
+  // get a "wistful" chapter line, not the emotion's label.
+  const world = freshWorld();
+  stageFriendly(world, 'pip', 40);
+  world.residents.pip.mood = 'wistful';
+  world.npcRuntime = {
+    ...(world.npcRuntime ?? {}),
+    pip: {
+      ...(world.npcRuntime?.pip ?? {}),
+      emotion: 'happy',
+    } as import('./types').NpcRuntimeState,
+  };
+  const chapter = deriveResidentChapter(world, 'pip');
+  assert.ok(chapter, 'a wistful-mood resident must get a chapter line');
+  assert.ok(
+    chapter.toLowerCase().includes('wistful'),
+    `R-04 chapter: wistful-mood chapter must say "wistful", got: "${chapter}"`,
+  );
+  assert.ok(
+    !chapter.toLowerCase().includes('cheerful'),
+    `R-04 chapter: wistful-mood chapter must NOT say "cheerful", got: "${chapter}"`,
+  );
+});
