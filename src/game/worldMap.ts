@@ -8,6 +8,7 @@ import {
 import { getCobbleSurfaceHeight } from './groundSurfaces';
 import { walkablePoint, resolveZoneMovement } from './spatial/query';
 import { PLAYER_RADIUS, SpatialZone } from './spatial/schema';
+import { patchGroundHeightAt } from './spatial/ground';
 
 export interface BoxObstacle {
   id: string;
@@ -575,31 +576,13 @@ export function distance2D(a: Vec2, b: Vec2): number {
  * src/game/groundSurfaces.ts — the rendered network and the logical contract now share
  * one source of truth (characters, contact discs, rings and dust no longer sink 5 cm
  * under the plaza; see docs/visual-quality/mobile-floor-flickering-investigation.md R3).
+ *
+ * Audit Phase 3: the three authored elevation regions are table-consolidated in
+ * `spatial/ground.ts` (first matching patch wins); this function keeps its
+ * signature and delegates, with the cobble network as the baseline authority.
  */
 export function getGroundHeightAt(x: number, z: number): number {
-  // Mirror Pond Cedar Footbridge (Slice W1): the deck is now a real arch —
-  // center x -2.9, visual deck x -4.30..-1.70, z 12.25..15.75, peak 0.85 over
-  // the widened culvert/brook channel. The logical height region matches the
-  // walkable deck span (rail inflation west, pond box east).
-  if (x >= -4.35 && x <= -2.0 && z >= 12.25 && z <= 15.75) {
-    const t = (z - 14.0) / 3.5; // -0.5..+0.5
-    const normalized = Math.max(-0.5, Math.min(0.5, t));
-    const arch = 0.24 + (1 - 4 * normalized * normalized) * 0.71;
-    // Feather gently onto the stone abutments at the very tips
-    const edgeFeather = Math.max(0, Math.min(1, (1.75 - Math.abs(z - 14.0)) / 0.4));
-    return arch * edgeFeather;
-  }
-  // Foxglove Rise lookout (SE, Build 10): ramp (20.44..22.36 × 16.7..18.0, widened in WP-1
-  // to match the stair visual) climbs to the cedar deck (20.4..22.5 × 18.0..20.2) at 0.62 —
-  // every other edge of the terraced mound is guarded by `rise_mound_*` obstacle boxes, so
-  // the discontinuities are unreachable (same walk-elevation contract as the bridge).
-  if (x >= 20.4 && x <= 22.5 && z >= 18.0 && z <= 20.2) {
-    return 0.62;
-  }
-  if (x >= 20.44 && x <= 22.36 && z >= 16.7 && z < 18.0) {
-    return 0.62 * ((z - 16.7) / 1.3);
-  }
-  return getCobbleSurfaceHeight(x, z);
+  return patchGroundHeightAt(x, z, getCobbleSurfaceHeight);
 }
 
 export function isPointWalkable(x: number, z: number, actorRadius = PLAYER_RADIUS): boolean {
