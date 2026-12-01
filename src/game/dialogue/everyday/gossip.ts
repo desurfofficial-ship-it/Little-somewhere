@@ -38,7 +38,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
       endings: {
         gossip_cm_end: {
           moodLabel: 'Smiling',
-          text: `Good ingredients are half of baking—good friends are the other half.`,
+          text: `Good ingredients are half of baking, and good friends are the other half.`,
         },
       },
     },
@@ -66,7 +66,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
       ],
       endings: {
         gossip_pt_end: {
-          moodLabel: 'Shy-Warm',
+          moodLabel: 'Warm',
           text: `Heh… yeah. Way less lonely sketching with Pip humming beside me.`,
         },
       },
@@ -82,7 +82,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Cheery',
       buildText: () =>
-        `Wait till you pass Hearth & Crumb—Clara keeps wrapping an extra honey-glazed twist in waxed paper whenever she hears you’re on the lane!`,
+        `Wait till you pass Hearth & Crumb. Clara keeps wrapping an extra honey glazed twist in waxed paper whenever she hears you’re on the lane!`,
       choices: [
         {
           id: 'gossip_jc_warm',
@@ -97,7 +97,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
       endings: {
         gossip_jc_end: {
           moodLabel: 'Warm',
-          text: `You earned every crumb of it—neighbors notice when someone genuinely shows up.`,
+          text: `You earned every crumb of it. Neighbors notice when someone genuinely shows up.`,
         },
       },
     },
@@ -112,7 +112,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Fond',
       buildText: () =>
-        `Mina tucked two extra sprigs of lemon verbena into my tea basket this morning—she says her greenhouse blooms twice as cheerfully whenever you visit.`,
+        `Mina tucked two extra sprigs of lemon verbena into my tea basket this morning. She says her greenhouse blooms twice as cheerfully whenever you visit.`,
       choices: [
         {
           id: 'gossip_sm_warm',
@@ -142,7 +142,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Touched',
       buildText: () =>
-        `I walked past Copperwheel Cottage earlier and heard Arthur humming while polishing a spare brass mug—he hasn’t set out a second cup since before you won his trust.`,
+        `I walked past Copperwheel Cottage earlier and heard Arthur humming while polishing a spare brass mug. He hasn’t set out a second cup since before you won his trust.`,
       choices: [
         {
           id: 'gossip_na_warm',
@@ -189,7 +189,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
       endings: {
         gossip_bp_end: {
           moodLabel: 'Fond',
-          text: `Haha, half of them he invents on the spot—keep listening closely!`,
+          text: `Haha, half of them he invents on the spot, so keep listening closely!`,
         },
       },
     },
@@ -216,13 +216,13 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
       const distortionNote =
         subject?.provenance === 'rumor' && subject.distorted
           ? subject.distortionFlavor === 'exaggerated'
-            ? '—though you know how stories swell along the lane—'
+            ? ', though you know how stories swell along the lane, '
             : subject.distortionFlavor === 'uncertain'
-            ? '—assuming I remembered it straight—'
+            ? ', assuming I remembered it straight, '
             : subject.distortionFlavor === 'softened'
-            ? '—or at least gently put—'
+            ? ', or at least gently put, '
             : subject.distortionFlavor === 'misattributed_motive'
-            ? '—not sure what sparked it, only that folks took notice—'
+            ? ', not sure what sparked it, only that folks took notice, '
             : ''
           : '';
 
@@ -231,11 +231,11 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
           nodes: {
             root: {
               moodLabel: 'Gentle',
-              text: `${sourcePrefix}${distortionNote || ', '}things felt a little tense between you and ${target.name} recently. Folktalk fades fast here—a gentle check-in near ${target.homeName} goes a long way.`,
+              text: `${sourcePrefix}${distortionNote || ', '}things felt a little tense between you and ${target.name} recently. Folktalk fades fast here, and a quiet visit near ${target.homeName} goes a long way.`,
               choices: [
                 {
                   id: 'gossip_tp_mend',
-                  label: `Thanks for saying so—I’ll check in softly on ${target.name} soon.`,
+                  label: `Thanks for saying so. I’ll check in softly on ${target.name} soon.`,
                   tone: 'gentle',
                   nextNodeId: 'gossip_tp_end',
                   trustDelta: 1,
@@ -254,7 +254,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
             },
             gossip_tp_end: {
               moodLabel: 'Warm',
-              text: `That’s the spirit of Willow Step Lane—nobody holds a storm cloud forever when someone reaches back gently.`,
+              text: `That’s the spirit of Willow Step Lane: nobody holds a storm cloud forever when someone reaches back gently.`,
             },
             gossip_tp_care_end: {
               moodLabel: 'Thoughtful',
@@ -269,7 +269,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
           nodes: {
             root: {
               moodLabel: 'Delighted',
-              text: `${sourcePrefix}${distortionNote || ', '}you and ${target.name} have become real kindred friends—${target.name} lights right up talking about you over ${favoriteSnippet}!`,
+              text: `${sourcePrefix}${distortionNote || ', '}you and ${target.name} have become real kindred friends. ${target.name} lights right up talking about you over ${favoriteSnippet}!`,
               choices: [
                 {
                   id: 'gossip_tp_kindred_warm',
@@ -295,7 +295,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
           nodes: {
             root: {
               moodLabel: 'Warm',
-              text: `${sourcePrefix}${distortionNote || ', '}${target.name} has been smiling down near ${target.homeName} lately—having a close friend like you around really steadied their week.`,
+              text: `${sourcePrefix}${distortionNote || ', '}${target.name} has been smiling down near ${target.homeName} lately. Having a close friend like you around really steadied their week.`,
               choices: [
                 {
                   id: 'gossip_tp_close_warm',
@@ -321,11 +321,11 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
           nodes: {
             root: {
               moodLabel: 'Cheerful',
-              text: `${fromName ? `${fromName} mentioned` : `${target.name} must have crossed paths with you—`}${distortionNote || ' '}sounds like you and ${target.name} have grown into easy friends! Nothing puts ${target.name} in a better mood than ${favoriteSnippet}.`,
+              text: `${fromName ? `${fromName} mentioned` : `${target.name} must have crossed paths with you; `}${distortionNote || ' '}sounds like you and ${target.name} have grown into easy friends! Nothing puts ${target.name} in a better mood than ${favoriteSnippet}.`,
               choices: [
                 {
                   id: 'gossip_tp_friend_warm',
-                  label: `Good tip—I’ll keep ${favoriteSnippet} in mind next time!`,
+                  label: `Good tip. I’ll keep ${favoriteSnippet} in mind next time!`,
                   tone: 'curious',
                   nextNodeId: 'gossip_tp_end',
                   trustDelta: 1,
@@ -346,11 +346,11 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
           nodes: {
             root: {
               moodLabel: 'Observant',
-              text: `${sourcePrefix}${distortionNote || ', '}you and ${target.name} have been trading more than quick waves lately—ask ${target.name} about ${favoriteSnippet} if you visit ${target.homeName}.`,
+              text: `${sourcePrefix}${distortionNote || ', '}you and ${target.name} have been trading more than quick waves lately. Ask ${target.name} about ${favoriteSnippet} if you visit ${target.homeName}.`,
               choices: [
                 {
                   id: 'gossip_tp_acq_warm',
-                  label: `Still getting to know ${target.name}—thanks for the hint.`,
+                  label: `Still getting to know ${target.name}. Thanks for the hint.`,
                   tone: 'curious',
                   nextNodeId: 'gossip_tp_end',
                   trustDelta: 1,
@@ -360,7 +360,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
             },
             gossip_tp_end: {
               moodLabel: 'Friendly',
-              text: `Give it a few mornings—every acquaintance here turns into story-sharing soon enough.`,
+              text: `Give it a few mornings. Every acquaintance here turns into shared stories soon enough.`,
             },
           },
         };
@@ -370,7 +370,7 @@ export const GOSSIP_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Neighborly',
-            text: `${sourcePrefix}${distortionNote || ', '}you crossed paths with ${target.name}, though you two are still mostly strangers—swing by ${target.homeName} when you’ve got a spare minute, especially if ${favoriteSnippet} catches your eye.`,
+            text: `${sourcePrefix}${distortionNote || ', '}you crossed paths with ${target.name}, though you two are still mostly strangers. Swing by ${target.homeName} when you’ve got a spare minute, especially if ${favoriteSnippet} catches your eye.`,
             choices: [
               {
                 id: 'gossip_tp_stranger_warm',

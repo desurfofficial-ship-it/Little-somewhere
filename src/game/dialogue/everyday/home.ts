@@ -37,8 +37,8 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
           personalLabel ??
           (mem?.detail?.itemId ? mem.detail.itemId.replace(/_/g, ' ') : 'your thoughtful gift');
         return id === 'clara'
-          ? `That ${itemLabel} you brought by still sits right near the warming rack—it made my whole afternoon!`
-          : `I still smile thinking of the ${itemLabel} you brought over earlier. Neighbors like you make Willow Lane feel lived-in.`;
+          ? `That ${itemLabel} you brought by still sits right near the warming rack. It made my whole afternoon!`
+          : `I still smile thinking of the ${itemLabel} you brought over earlier. Neighbors like you make Willow Lane feel truly lived in.`;
       },
       choices: [
         {
@@ -67,7 +67,7 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
         },
         ev_gift_curious_end: {
           moodLabel: 'Fond',
-          text: `Fresh blossoms, warm loaves, smooth river glass—little things gathered with care mean the most.`,
+          text: `Fresh blossoms, warm loaves, smooth river glass: little things gathered with care mean the most.`,
         },
       },
     },
@@ -83,7 +83,7 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
       moodLabel: 'Warm',
       buildText: (_id, w) =>
         (w.dailyActivities?.bakedCountToday ?? 0) > 0
-          ? `Wait a second—smell that gingered honey & chamomile crust! Have you been baking in Willow Step Cottage today?`
+          ? `Wait a second, smell that gingered honey & chamomile crust! Have you been baking in Willow Step Cottage today?`
           : `Your cottage stone hearth holds heat wonderfully once you get the copper kettle humming. Try tossing a fresh herb loaf or crabapple tart in sometime!`,
       choices: [
         {
@@ -98,7 +98,7 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_clara_hearth_end: {
           moodLabel: 'Cheerful',
-          text: `Fern Hollow crabapples glazed with wild honey—or sweet lavender shortbread when golden hour hits the window sill!`,
+          text: `Fern Hollow crabapples glazed with wild honey, or sweet lavender shortbread when golden hour hits the window sill!`,
         },
       },
     },
@@ -115,7 +115,7 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
       buildText: (_id, w) =>
         w.dailyActivities?.orchardHarvestedToday || w.dailyActivities?.greenhousePlantersTendedToday
           ? `Fresh soil on your cuffs! Glad to see you clipping lemon thyme and checking Fern Hollow’s crates today.`
-          : `Look inside the herb trays beside Sunbeam Greenhouse or wander north to Fern Hollow Orchard—every day brings fresh blooms and honeycomb.`,
+          : `Look inside the herb trays beside Sunbeam Greenhouse or wander north to Fern Hollow Orchard. Every day brings fresh blooms and honeycomb.`,
       choices: [
         {
           id: 'ev_mina_vase',
@@ -146,7 +146,7 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
       buildText: (_id, w) => {
         const count = w.cottageState?.displayedKeepsakeIds?.length ?? 0;
         return count > 0
-          ? `Heard your oak shelf at Willow Step Cottage already holds ${count === 1 ? 'a cherished neighborhood keepsake' : `${count} neighborhood keepsakes`}—small things anchor a home fast.`
+          ? `Heard your oak shelf at Willow Step Cottage already holds ${count === 1 ? 'a cherished neighborhood keepsake' : `${count} neighborhood keepsakes`}. Small things anchor a home fast.`
           : `An empty cottage shelf fills up gently if you keep writing, trading small gifts, and noticing little finds along Mirror Pond.`;
       },
       choices: [
@@ -162,7 +162,7 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_nora_almanac_end: {
           moodLabel: 'Warm',
-          text: `Keep turning a page every morning—the seasons tell half the neighborhood’s best secrets.`,
+          text: `Keep turning a page every morning. The seasons tell half the neighborhood’s best secrets.`,
         },
       },
     },
@@ -181,12 +181,12 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
           (w.cottageState?.kettleWarmUntilMinute ?? 0) > 0 &&
           w.minuteOfDay <= (w.cottageState?.kettleWarmUntilMinute ?? 0);
         if (kettleWarm) {
-          return `I passed your gate a while ago and your kitchen window was all fogged with steam—don’t tell me the kettle isn’t humming at Willow Step Cottage right now!`;
+          return `I passed your gate a while ago and your kitchen window was all fogged with steam. Don’t tell me the kettle isn’t humming at Willow Step Cottage right now!`;
         }
         if (w.cottageState?.placedFlowerId) {
-          return `Your cottage window caught the light this morning—something fresh is standing in the oak table vase, isn’t there? The whole sill smells green.`;
+          return `Your cottage window caught the light this morning. Something fresh is standing in the oak table vase, isn’t there? The whole sill smells green.`;
         }
-        return `A quiet cottage warms up fast once the kettle does. Steam on the glass, a bloom in the vase—those are the telltales of a home settling in.`;
+        return `A quiet cottage warms up fast once the kettle does. Steam on the glass and a bloom in the vase are the telltales of a home settling in.`;
       },
       choices: [
         {
@@ -209,11 +209,11 @@ export const EVERYDAY_HOME_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_mina_steam_warm_end: {
           moodLabel: 'Gentle',
-          text: `I’ll bring a sprig of lemon thyme for the vase—tea tastes brighter when the table has something growing in it.`,
+          text: `I’ll bring a sprig of lemon thyme for the vase. Tea tastes brighter when the table has something growing in it.`,
         },
         ev_mina_steam_curious_end: {
           moodLabel: 'Thoughtful',
-          text: `Window steam means somebody’s home. A tended vase means they’re staying. Both together—that’s a cottage the lane leans on.`,
+          text: `Window steam means somebody’s home. A tended vase means they’re staying. Put both together, and that’s a cottage the lane leans on.`,
         },
       },
     },

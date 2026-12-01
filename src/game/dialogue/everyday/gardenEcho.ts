@@ -38,11 +38,11 @@ export const GARDEN_ECHO_TOPICS: readonly DialogueTopic[] = [
           maxDaysOld: GARDEN_ECHO_WINDOW_DAYS,
         });
         if (!mem) {
-          return `Someone was out tending their garden earlier — the neighborhood is looking greener these days.`;
+          return `Someone was out tending their garden earlier. The neighborhood is looking greener these days.`;
         }
         const place = mem.detail?.placeName ?? 'their garden';
         const gardener = mem.subjectResidents?.[0] ?? 'a neighbor';
-        return `I saw ${gardener} out tending ${place} earlier — it's nice seeing the gardens come alive, isn't it?`;
+        return `I saw ${gardener} out tending ${place} earlier. It's nice seeing the gardens come alive, isn't it?`;
       },
       choices: [
         {
@@ -80,7 +80,7 @@ export const GARDEN_ECHO_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Warm',
       buildText: () => {
-        return `The gardens around the lane have been looking well-tended lately — someone's been taking care of them.`;
+        return `The gardens around the lane have been looking warmly tended lately. Someone's been taking good care of them.`;
       },
       choices: [
         {
@@ -95,7 +95,7 @@ export const GARDEN_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_garden_noticer_end: {
           moodLabel: 'Warm',
-          text: `A garden tended is a small promise kept — the lane notices.`,
+          text: `A garden tended is a small promise kept, and the lane notices.`,
         },
       },
     },

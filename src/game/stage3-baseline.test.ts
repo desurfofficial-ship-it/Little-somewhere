@@ -21,9 +21,9 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 
 import {
-  COMMUNITY_PROJECTS,
+  COMMUNITY_SHELF_PROJECTS as COMMUNITY_PROJECTS,
   contributeToCommunityProject,
-  getCommunityProjectDef,
+  getCommunityShelfProjectDef as getCommunityProjectDef,
   getCommunityShelfStage,
   isCommunityProjectComplete,
 } from './community';
@@ -512,24 +512,58 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     `registry count matches golden: registry=${DIALOGUE_TOPICS.length} golden=${golden.count}`,
   );
   assert.equal(golden.count, golden.topics.length, 'golden internally consistent');
-  // Stage 3 Photography (`PHOTO_ECHO_TOPICS`, 2 topics) sits right after
-  // `COMMUNITY_ECHO_TOPICS` (3 topics). Everyday Activity Social Integration
-  // appended `GARDEN_ECHO_TOPICS` (2), `FISHING_ECHO_TOPICS` (2), and
-  // `ENCOUNTER_ECHO_TOPICS` (8) between PHOTO_ECHO and TEACHING_TOPICS.
-  // LR-4, LR-5 & LR-6 `TEACHING_TOPICS` (3 topics) occupy the append-only
-  // tail (`slice(-3)`).
-  const tailTeaching = DIALOGUE_TOPICS.slice(-3).map((t) => t.id);
+  const tailPerception = DIALOGUE_TOPICS.slice(-3).map((t) => t.id);
+  assert.deepEqual(
+    tailPerception,
+    [
+      'everyday_perception_friction_echo',
+      'everyday_perception_clara_warming_toward_arthur',
+      'everyday_perception_toby_guarded_toward_sora',
+    ],
+    'perception echo topics occupy the append-only tail',
+  );
+  const tailMastery = DIALOGUE_TOPICS.slice(-6, -3).map((t) => t.id);
+  assert.deepEqual(
+    tailMastery,
+    [
+      'everyday_mastery_greenhouse_mina',
+      'everyday_mastery_reading_nora',
+      'everyday_mastery_baking_clara',
+    ],
+    'mastery echo topics remain contiguous before perception echoes',
+  );
+  const tailAccomplishment = DIALOGUE_TOPICS.slice(-8, -6).map((t) => t.id);
+  assert.deepEqual(
+    tailAccomplishment,
+    ['everyday_accomplishment_herb_loaf_clara', 'everyday_accomplishment_zine_pip'],
+    'accomplishment echo topics remain contiguous before mastery echoes',
+  );
+  const tailSeasonal = DIALOGUE_TOPICS.slice(-14, -8).map((t) => t.id);
+  assert.deepEqual(
+    tailSeasonal,
+    [
+      'daily_rowan_blossom_ledger',
+      'daily_rowan_crabapple_boughs',
+      'season_spring_buds',
+      'season_summer_shade',
+      'season_autumn_harvest',
+      'season_winter_hearths',
+    ],
+    'seasonal slice topics remain contiguous before accomplishment echoes',
+  );
+  const tailTeaching = DIALOGUE_TOPICS.slice(-17, -14).map((t) => t.id);
   assert.deepEqual(
     tailTeaching,
     ['teaching_nora_featured_reading', 'teaching_arthur_escapement_basics', 'teaching_barnaby_quiet_repair'],
-    'LR-4, LR-5 & LR-6 teaching topics occupy the append-only tail',
+    'LR-4, LR-5 & LR-6 teaching topics remain contiguous before seasonal slice topics',
   );
-  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-11, -3).map((t) => t.id);
+  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-26, -17).map((t) => t.id);
   assert.deepEqual(
     tailEncounterEcho,
     [
       'everyday_encounter_witness_echo',
       'everyday_encounter_participant_echo',
+      'everyday_encounter_reconciled_echo',
       'everyday_encounter_friction_witness',
       'everyday_encounter_friction_participant',
       'everyday_fountain_wish_echo',
@@ -539,25 +573,25 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     ],
     'encounter echo topics remain contiguous before the teaching tail',
   );
-  const tailFishing = DIALOGUE_TOPICS.slice(-13, -11).map((t) => t.id);
+  const tailFishing = DIALOGUE_TOPICS.slice(-28, -26).map((t) => t.id);
   assert.deepEqual(
     tailFishing,
     ['everyday_fishing_witness_echo', 'everyday_fishing_noticer'],
     'fishing echo topics remain contiguous before encounter echoes',
   );
-  const tailGarden = DIALOGUE_TOPICS.slice(-15, -13).map((t) => t.id);
+  const tailGarden = DIALOGUE_TOPICS.slice(-30, -28).map((t) => t.id);
   assert.deepEqual(
     tailGarden,
     ['everyday_garden_witness_echo', 'everyday_garden_noticer'],
     'garden echo topics remain contiguous before fishing echoes',
   );
-  const tailPhoto = DIALOGUE_TOPICS.slice(-17, -15).map((t) => t.id);
+  const tailPhoto = DIALOGUE_TOPICS.slice(-32, -30).map((t) => t.id);
   assert.deepEqual(
     tailPhoto,
     ['everyday_photo_witness_echo', 'everyday_photo_noticer'],
     'photo echo topics remain contiguous before garden echoes',
   );
-  const tailCommunity = DIALOGUE_TOPICS.slice(-20, -17).map((t) => t.id);
+  const tailCommunity = DIALOGUE_TOPICS.slice(-35, -32).map((t) => t.id);
   assert.deepEqual(
     tailCommunity,
     [...ECHO_TOPIC_IDS],

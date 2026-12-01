@@ -28,7 +28,7 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
       nodes: {
         root: {
           moodLabel: 'Warm',
-          text: `${phaseGreet(phase)} Walked beneath the crabapple rows yet? Harvest baskets are brimming and the straw bee skep is singing—yet north of the stone gate stays too quiet for neighbors to linger. I’d love to set up an open Tasting Table beneath the east boughs.`,
+          text: `${phaseGreet(phase)} Walked beneath the crabapple rows yet? Harvest baskets are brimming and the straw bee skep is singing, yet north of the stone gate stays too quiet for neighbors to linger. I’d love to set up an open Tasting Table beneath the east boughs.`,
           choices: [
             {
               id: 'rowan_orchard_start',
@@ -71,11 +71,11 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         rowan_orchard_skep_info: {
           moodLabel: 'Gentle',
-          text: `Steady and golden! Clover by the cedar stool keeps the hive calm, and spare wild comb waits beside the harvest crates. Now we just need either Clara’s warm tart crust or Mina’s chamomile-honey blend to bring folks north of the gate.`,
+          text: `Steady and golden! Clover by the cedar stool keeps the hive calm, and spare wild comb waits beside the harvest crates. Now we just need either Clara’s warm tart crust or Mina’s chamomile honey blend to bring folks north of the gate.`,
           choices: [
             {
               id: 'rowan_orchard_start_after_bees',
-              label: 'Count me in—I’ll check in with Clara and Mina.',
+              label: 'Count me in. I’ll check in with Clara and Mina.',
               tone: 'warm',
               nextNodeId: 'rowan_orchard_plan_end',
               trustDelta: 1,
@@ -107,7 +107,7 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         rowan_orchard_plan_end: {
           moodLabel: 'Hopeful',
-          text: `Wonderful! Chat with Clara if spiced crabapple tarts sound right for the square, or Mina if a floral chamomile-honey picnic fits the trees better—then come tell me and I’ll haul out the cedar table.`,
+          text: `Wonderful! Chat with Clara if spiced crabapple tarts sound right for the square, or Mina if a floral chamomile honey picnic fits the trees better, then come tell me and I’ll haul out the cedar table.`,
         },
       },
     }),
@@ -125,11 +125,11 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Eager',
       buildText: () =>
-        `Rowan’s thinking of opening a Fern Hollow Tasting Table? Oh, those crisp green-blush crabapples practically beg for buttered crust, cinnamon, and a drizzle of skep honey right over warm stoneware!`,
+        `Rowan’s thinking of opening a Fern Hollow Tasting Table? Oh, those crisp green blush crabapples practically beg for buttered crust, cinnamon, and a drizzle of skep honey right over warm stoneware!`,
       choices: [
         {
           id: 'clara_orchard_tart_choice',
-          label: 'Spiced crabapple tarts under the boughs—let’s tell Rowan!',
+          label: 'Spiced crabapple tarts under the boughs! Let’s tell Rowan!',
           tone: 'warm',
           nextNodeId: 'clara_orchard_tart_end',
           trustDelta: 1,
@@ -165,7 +165,7 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         clara_orchard_tart_end: {
           moodLabel: 'Delighted',
-          text: `Give me twenty minutes at the hearth and two stoneware platters—let Rowan know I’m bringing warm spiced crabapple tarts up through the gate!`,
+          text: `Give me twenty minutes at the hearth and two stoneware platters. Let Rowan know I’m bringing warm spiced crabapple tarts up through the gate!`,
         },
       },
     },
@@ -187,7 +187,7 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'mina_orchard_picnic_choice',
-          label: 'A chamomile-honey picnic in the shade—let’s bring that to Rowan!',
+          label: 'A chamomile honey picnic in the shade! Let’s bring that to Rowan!',
           tone: 'warm',
           nextNodeId: 'mina_orchard_picnic_end',
           trustDelta: 1,
@@ -223,7 +223,7 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         mina_orchard_picnic_end: {
           moodLabel: 'Radiant',
-          text: `Let Rowan know I’m packing the stoneware teapot, clover honey jar, and porcelain cups—the east clearing will smell like sweet summer air!`,
+          text: `Let Rowan know I’m packing the stoneware teapot, clover honey jar, and porcelain cups. The east clearing will smell like sweet summer air!`,
         },
       },
     },
@@ -248,8 +248,8 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
           root: {
             moodLabel: 'Grateful',
             text: isPicnic
-              ? `Mina dropped off fresh chamomile stems and four glazed teacups! Cedar trestle table and marigold lantern twine are all staged beneath the east boughs—ready to open the Fern Hollow Picnic?`
-              : `Clara sent up warm spiced crabapple tarts on stoneware platters—the cinnamon smell alone woke half the orchard! Marigold lanterns are knotted overhead—ready to open the Fern Hollow Tasting Table?`,
+              ? `Mina dropped off fresh chamomile stems and four glazed teacups! Cedar trestle table and marigold lantern twine are all staged beneath the east boughs. Ready to open the Fern Hollow Picnic?`
+              : `Clara sent up warm spiced crabapple tarts on stoneware platters, and the cinnamon smell alone woke half the orchard! Marigold lanterns are knotted overhead. Ready to open the Fern Hollow Tasting Table?`,
             choices: [
               {
                 id: 'rowan_orchard_host_finish',
@@ -331,8 +331,8 @@ export const ORCHARD_ARC_TOPICS: readonly DialogueTopic[] = [
           rowan_orchard_complete_end: {
             moodLabel: 'Beaming',
             text: isPicnic
-              ? `Look at that golden light across the teacups! Here’s a warm flask of Chamomile-Pear Tea for your satchel—Clara, Mina, and Pip are sure to linger here every afternoon now.`
-              : `Look at those glazed crabapple tarts shining beneath the lanterns! Here’s a warm Spiced Crabapple Tart for your satchel—neighbors are bound to make this table their favorite afternoon stop.`,
+              ? `Look at that golden light across the teacups! Here’s a warm flask of Chamomile Pear Tea for your satchel. Clara, Mina, and Pip are sure to linger here every afternoon now.`
+              : `Look at those glazed crabapple tarts shining beneath the lanterns! Here’s a warm Spiced Crabapple Tart for your satchel. Neighbors are bound to make this table their favorite afternoon stop.`,
           },
         },
       };

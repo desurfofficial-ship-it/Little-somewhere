@@ -30,7 +30,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Excited',
       buildText: () =>
-        `I’ve been sketching every stray marmalade cat paw-print onto notebook scraps—Miss Nora says if I collect three stories, she’ll bind them into a Willow Lane Zine!`,
+        `I’ve been sketching every stray marmalade cat paw print onto notebook scraps. Miss Nora says if I collect three stories, she’ll bind them into a Willow Lane Zine!`,
       choices: [
         {
           id: 'pip_zine_start_choice',
@@ -69,7 +69,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         end_yes: {
           moodLabel: 'Beaming',
-          text: `Really?! Tell Miss Nora I picked her favorite marigold leaf for the cover—or maybe ask Toby or Clara if they want a guest page!`,
+          text: `Really?! Tell Miss Nora I picked her favorite marigold leaf for the cover, or maybe ask Toby or Clara if they want a guest page!`,
         },
       },
     },
@@ -90,7 +90,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'toby_zine_watercolor',
-          label: 'Include Toby’s pond-and-lantern watercolors in Issue #1.',
+          label: 'Include Toby’s pond and lantern watercolors in Issue #1.',
           tone: 'warm',
           nextNodeId: 'toby_art_yes',
           trustDelta: 1,
@@ -123,7 +123,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         {
           id: 'toby_zine_save_later',
-          label: 'Let’s keep your watercolors for Issue #2—we might try a kitchen page first.',
+          label: 'Let’s keep your watercolors for Issue #2; we might try a kitchen page first.',
           tone: 'gentle',
           nextNodeId: 'toby_art_wait',
           trustDelta: 0,
@@ -132,12 +132,12 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
       ],
       endings: {
         toby_art_yes: {
-          moodLabel: 'Shy-Proud',
+          moodLabel: 'Proud',
           text: `Whoa, really?! Tell Miss Nora I’ll slip the painted carp folio onto the Linden counter before dusk.`,
         },
         toby_art_wait: {
           moodLabel: 'Understanding',
-          text: `No rush—I’ll keep adding lily-pad details until Pip’s second issue comes around.`,
+          text: `No rush! I’ll keep adding lily pad details until Pip’s second issue comes around.`,
         },
       },
     },
@@ -154,7 +154,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Fond',
       buildText: () =>
-        `Pip’s little pocket zine sounds dear. I scribbled my hearth-steamed rosemary crust timing on an index card—think Nora would tuck a baking corner inside Issue #1?`,
+        `Pip’s little pocket zine sounds dear. I scribbled my hearth steamed rosemary crust timing on an index card. Think Nora would tuck a baking corner inside Issue #1?`,
       choices: [
         {
           id: 'clara_zine_recipe',
@@ -191,7 +191,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         {
           id: 'clara_zine_skip',
-          label: 'Save your recipe card for next month—maybe Toby has a sketch for #1.',
+          label: 'Save your recipe card for next month; maybe Toby has a sketch for #1.',
           tone: 'gentle',
           nextNodeId: 'clara_rec_wait',
           trustDelta: 0,
@@ -205,7 +205,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         clara_rec_wait: {
           moodLabel: 'Cheerful',
-          text: `Fair enough—I’ll pin it above the flour bin until Issue #2!`,
+          text: `Fair enough! I’ll pin it above the flour bin until Issue #2!`,
         },
       },
     },
@@ -230,14 +230,14 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
         tags: ['zine_contributor_art', 'zine_contributor_recipe'],
       });
       const heardPrefix = contributorMem?.fromResidentId
-        ? `${RESIDENTS[contributorMem.fromResidentId].name} already dropped word—`
+        ? `${RESIDENTS[contributorMem.fromResidentId].name} already dropped word: `
         : '';
 
       const rootText =
         outcome === 'art_edition'
-          ? `${heardPrefix}Toby’s koi-and-lantern watercolor spread pairs beautifully with Pip’s chalk drawings. Shall we stitch the Pond & Lantern Art Edition onto the shelf?`
+          ? `${heardPrefix}Toby’s koi and lantern watercolor spread pairs beautifully with Pip’s chalk drawings. Shall we stitch the Pond & Lantern Art Edition onto the shelf?`
           : outcome === 'kitchen_edition'
-          ? `${heardPrefix}Clara’s rosemary-crust recipe card smells faintly of flour beside Pip’s chalk doodles. Ready to bind the Hearth & Recipe Edition for the counter?`
+          ? `${heardPrefix}Clara’s rosemary crust recipe card smells faintly of flour beside Pip’s chalk doodles. Ready to bind the Hearth & Recipe Edition for the counter?`
           : `Pip arrived with six chalk drawings of the fountain carp and a dandelion bookmark. If you think the lane’s ready for a pocket edition, I’ve stitched the spine.`;
 
       const stageChoices: DialogueChoice[] = [
@@ -307,7 +307,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
       if ((prog?.stage ?? 1) < 2) {
         stageChoices.push({
           id: 'nora_wait_guest_page',
-          label: 'Wait a beat—let’s ask Toby or Clara if they have a guest page first.',
+          label: 'Wait a beat, and let’s ask Toby or Clara if they have a guest page first.',
           tone: 'curious',
           nextNodeId: 'wait_guest',
           trustDelta: 0,
@@ -324,7 +324,7 @@ export const ZINE_ARC_TOPICS: readonly DialogueTopic[] = [
           },
           end_print: {
             moodLabel: 'Proud',
-            text: `Every little lane deserves its own chronicler—thank you for cheering Pip on.`,
+            text: `Every little lane deserves its own chronicler. Thank you for cheering Pip on.`,
           },
           wait_guest: {
             moodLabel: 'Attentive',

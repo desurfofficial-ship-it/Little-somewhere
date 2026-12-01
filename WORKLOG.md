@@ -1815,4 +1815,19 @@ conciliation for Phase C finalization)
   - `npx --yes tsx scripts/check_layer_boundaries.ts` (`79` game, `91` scene, `15` component files) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (all invariants clean).
   - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): verified fresh state (`0` threads rendered) and a lived `WorldState` v13 save across Desktop (`1440×900`, `scrollW === innerW`), Mobile (`390×844`, `scrollW === innerW`), and live `Mark read` clearing (`New ·` removed cleanly), with **0 console errors and 0 page errors**.
 
+---
 
+## Entry 083 — Runtime Error Fixes, Hyphen-Free Dialogue Polish & Authoring Skill (2026-12-01)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified`
+- **Deliverables**:
+  - **Runtime & Registry Reconciliation (`src/game/journal.ts`, `src/game/nextHint.ts`, `src/game/collections.ts`, `src/game/lr4-teaching.test.ts`, `src/game/lr6-barnaby.test.ts`)**:
+    - Resolved `deriveNextHint` / `deriveCollections` export and test-pin drift after the `119 → 133` topic expansion (`scripts/dialogue-topics-golden.json`, `scripts/dialogue-topics-golden-justification.md`).
+  - **Hyphen & Dash Removal Across Spoken Dialogue (`src/game/dialogue/**`, `src/game/dialogueEngine.ts`, `src/game/narrative.ts`, `src/game/invitations.ts`, `src/game/residents.ts`, `src/game/worldMap.ts`)**:
+    - Eliminated all hyphens (`-`), em-dashes (`—`), and en-dashes (`–`) from player-facing spoken dialogue, choice labels, greetings, ambient remarks, morning wake lines, and interpolated item/favorite descriptions, replacing mid-sentence breaks with commas, periods, semicolons, or colons and compound hyphenations with natural phrasing.
+  - **Regression Guard & Permanent Authoring Rule (`src/game/dialogueRegistry.test.ts`, `AGENTS.md`, `skills/cozy-character-dialogue/SKILL.md`, `skills/README.md`)**:
+    - Added an automated test in `dialogueRegistry.test.ts` validating zero `-`/`—`/`–` across all `DIALOGUE_TOPICS`, greetings, wake lines, and `buildResidentDialogue` sessions.
+    - Added a permanent Dialogue Authoring rule in `AGENTS.md` §5 and created `skills/cozy-character-dialogue/SKILL.md` with per-resident voice fingerprints, tactile anchors, provenance honesty, and anti-generic checks.
+- **Verification**:
+  - `npm test`: **1314/1314 passed** (`0` failures across 5 suites).
+  - `npm run lint` (`tsc --noEmit`) & `npx --yes tsx scripts/check_layer_boundaries.ts`: **0 errors** (`87` game, `93` scene, `15` component files).

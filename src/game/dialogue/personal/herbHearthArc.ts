@@ -28,7 +28,7 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Curious',
       buildText: () =>
-        `I grafted sweet lemon-thyme onto my sunniest rosemary bush—if Clara tests a sprig in tomorrow’s sourdough, the whole square might smell like honeyed summer.`,
+        `I grafted sweet lemon thyme onto my sunniest rosemary bush. If Clara tests a sprig in tomorrow’s sourdough, the whole square might smell like honeyed summer.`,
       choices: [
         {
           id: 'mina_herb_pass',
@@ -84,7 +84,7 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Thoughtful',
       buildText: () =>
-        `Lemon-thyme rising inside Clara’s sourdough crust? Should we serve warm slices along the sunlit fountain benches, or pack a quiet tea basket for Mina’s greenhouse porch?`,
+        `Lemon thyme rising inside Clara’s sourdough crust? Should we serve warm slices along the sunlit fountain benches, or pack a quiet tea basket for Mina’s greenhouse porch?`,
       choices: [
         {
           id: 'sora_plan_plaza_table',
@@ -121,7 +121,7 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         {
           id: 'sora_plan_tea_basket',
-          label: 'Steep chamomile-pear tea and pack a porch basket for Mina’s greenhouse.',
+          label: 'Steep chamomile pear tea and pack a porch basket for Mina’s greenhouse.',
           tone: 'gentle',
           nextNodeId: 'sora_basket_end',
           trustDelta: 1,
@@ -156,11 +156,11 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         sora_plaza_end: {
           moodLabel: 'Bright',
-          text: `Warm crust under open sunlight—let Clara know as soon as her oven bell chimes.`,
+          text: `Warm crust under open sunlight! Let Clara know as soon as her oven bell chimes.`,
         },
         sora_basket_end: {
           moodLabel: 'Warm',
-          text: `I’ll wrap the kettle cloth right now—tell Clara to save two fresh heels for Mina’s greenhouse steps.`,
+          text: `I’ll wrap the kettle cloth right now. Tell Clara to save two fresh heels for Mina’s greenhouse steps.`,
         },
       },
     },
@@ -181,8 +181,8 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
 
       const rootText =
         prog?.stage === 2 && outcome === 'tea_basket'
-          ? `Mina’s lemon-thyme sprig crackled like gold inside the dough, and Sora sent chamomile-pear tea over! Ready to pack the warm greenhouse basket?`
-          : `Mina’s lemon-thyme sprig crackled like gold inside the dough! Pull off a warm heel before it cools—should we share loaves on the plaza benches?`;
+          ? `Mina’s lemon thyme sprig crackled like gold inside the dough, and Sora sent chamomile pear tea over! Ready to pack the warm greenhouse basket?`
+          : `Mina’s lemon thyme sprig crackled like gold inside the dough! Pull off a warm heel before it cools. Should we share loaves on the plaza benches?`;
 
       const choices: DialogueChoice[] = [
         {
@@ -190,7 +190,7 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
           label:
             prog?.stage === 2 && outcome === 'tea_basket'
               ? 'Pack the warm loaves and tea basket for Mina’s greenhouse porch!'
-              : 'Yes—let’s leave warm slices out for everyone passing the fountain.',
+              : 'Yes, let’s leave warm slices out for everyone passing the fountain.',
           tone: 'warm',
           nextNodeId: 'end_share',
           trustDelta: 1,
@@ -307,7 +307,7 @@ export const HERB_HEARTH_ARC_TOPICS: readonly DialogueTopic[] = [
           },
           end_basket: {
             moodLabel: 'Fond',
-            text: `Wrapped in clean checkered linen—Mina never takes a break unless someone brings lunch to her potting table!`,
+            text: `Wrapped in clean checkered linen! Mina never takes a break unless someone brings lunch to her potting table!`,
           },
         },
       };

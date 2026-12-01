@@ -25,7 +25,7 @@ export const WEATHER_SEASON_TOPICS: readonly DialogueTopic[] = [
       moodLabel: 'Cozy',
       buildText: (id) =>
         RESIDENTS[id].traits.rainBehavior === 'umbrella_stroll'
-          ? `Listen to soft raindrops tapping against cedar leaves—best weather in town for spotting shimmering cobbles!`
+          ? `Listen to soft raindrops tapping against cedar leaves, the best weather in town for spotting shimmering cobbles!`
           : `Rain smells so clean off the bakery awnings. No shame ducking under the eaves for a warm chat.`,
       choices: [
         {
@@ -40,7 +40,7 @@ export const WEATHER_SEASON_TOPICS: readonly DialogueTopic[] = [
       endings: {
         rain_yes_end: {
           moodLabel: 'Peaceful',
-          text: `Wait till twilight hits the puddles—looks like liquid amber out here.`,
+          text: `Wait till twilight hits the puddles. Everything looks like liquid amber out here.`,
         },
       },
     },
@@ -56,7 +56,7 @@ export const WEATHER_SEASON_TOPICS: readonly DialogueTopic[] = [
       moodLabel: 'Observant',
       buildText: (_id, w) =>
         w.weather === 'misty_morning'
-          ? `Cool pond mist is curling right across the flagstones this morning—makes the cottages look like storybook cutouts.`
+          ? `Cool pond mist is curling right across the flagstones this morning. It makes the cottages look like storybook cutouts.`
           : `Hear that crisp breeze tuning the maple leaves? Feels like an invitation to wander down to Mirror Pond.`,
       choices: [
         {

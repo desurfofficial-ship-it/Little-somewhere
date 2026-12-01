@@ -111,15 +111,18 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
     }
   }, [tab]);
 
-  // When closing after having opened, mark the currently viewed tab's entries as previously read
+  // When opening, sync initialTab; when closing after having opened, mark the currently viewed tab's entries as read
   useEffect(() => {
     if (open) {
+      if (!wasOpenRef.current) {
+        setTab(initialTab);
+      }
       wasOpenRef.current = true;
     } else if (wasOpenRef.current) {
       wasOpenRef.current = false;
       markTabEntriesRead(tab);
     }
-  }, [open, tab, markTabEntriesRead]);
+  }, [open, initialTab, tab, markTabEntriesRead]);
 
   const handleSelectTab = (nextTab: JournalTabId) => {
     if (nextTab === tab) return;

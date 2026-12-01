@@ -58,10 +58,10 @@ export const FISHING_ECHO_TOPICS: readonly DialogueTopic[] = [
           subjectPlayer: true,
         });
         if (!mem) {
-          return `Someone was down by the water with a line earlier — the brook's been busy these days.`;
+          return `Someone was down by the water with a line earlier. The brook's been busy these days.`;
         }
         const place = mem.detail?.placeName ?? 'the water';
-        return `I saw you down at ${place} with a fishing line earlier — caught anything good? The water's been lively lately.`;
+        return `I saw you down at ${place} with a fishing line earlier. Caught anything good? The water's been lively lately.`;
       },
       choices: [
         {
@@ -77,7 +77,7 @@ export const FISHING_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_fishing_witness_end: {
           moodLabel: 'Warm',
-          text: `There's something about the quiet of the water — it's its own kind of neighborhood, isn't it?`,
+          text: `There's something about the quiet of the water. It's its own kind of neighborhood, isn't it?`,
         },
       },
     },
@@ -102,7 +102,7 @@ export const FISHING_ECHO_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Reflective',
       buildText: () => {
-        return `You've been spending time down by the water lately — it's nice, having a neighbor who knows the quiet spots where the brook meets the lane.`;
+        return `You've been spending time down by the water lately. It's nice, having a neighbor who knows the quiet spots where the brook meets the lane.`;
       },
       choices: [
         {
@@ -117,7 +117,7 @@ export const FISHING_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_fishing_noticer_end: {
           moodLabel: 'Warm',
-          text: `Keep an eye on the water — it changes every day, if you know how to look.`,
+          text: `Keep an eye on the water. It changes every day, if you know how to look.`,
         },
       },
     },

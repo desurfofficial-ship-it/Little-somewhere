@@ -52,7 +52,7 @@ export const REFLECTION_TOPICS: readonly DialogueTopic[] = [
           maxDaysOld: 6,
         });
         const place = mem?.detail?.placeName ?? 'that quiet spot of theirs';
-        return `I keep thinking about the little while we spent together at ${place}. Pages and quiet company — we should do that again sometime.`;
+        return `I keep thinking about the little while we spent together at ${place}. Pages and quiet company. We should do that again sometime.`;
       },
       choices: [
         {

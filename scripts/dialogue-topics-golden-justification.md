@@ -125,3 +125,25 @@ complete going forward.
 - Entries `0..118` are **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
 - Entries `119..121` are the new perception echo block, appended strictly after `TEACHING_TOPICS` per the append-only ordering contract.
 - `stage3-baseline.test.ts` registry-tail pins updated for the +3 block size (perception echo `slice(-3)`; teaching `slice(-6,-3)`; encounter `slice(-15,-6)`; fishing/garden/photo/community slices shifted by three).
+
+## 2026-12-01 — Full Registry Reconciliation: Seasonal, Accomplishment, Mastery & Perception Modules (119 → 133 topics)
+
+- **Generator**: `npx --yes tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: Reconciles `src/game/dialogue/index.ts` and `scripts/dialogue-topics-golden.json` with all newly authored modules sitting cleanly at the append-only tail after `TEACHING_TOPICS` (`0..118`, ending with `teaching_barnaby_quiet_repair`), preserving indices `0..118` content-identical and position-identical.
+
+### What changed
+
+1. **`SEASONAL_SLICE_TOPICS`** (`src/game/dialogue/everyday/seasonalSlice.ts`, indices `119..124`, 6 topics):
+   - `daily_rowan_blossom_ledger`, `daily_rowan_crabapple_boughs`, `season_spring_buds`, `season_summer_shade`, `season_autumn_harvest`, `season_winter_hearths`.
+2. **`ACCOMPLISHMENT_ECHO_TOPICS`** (`src/game/dialogue/everyday/accomplishmentEcho.ts`, indices `125..126`, 2 topics):
+   - `everyday_accomplishment_herb_loaf_clara`, `everyday_accomplishment_zine_pip`.
+3. **`MASTERY_ECHO_TOPICS`** (`src/game/dialogue/everyday/masteryEcho.ts`, indices `127..129`, 3 topics):
+   - `everyday_mastery_greenhouse_mina`, `everyday_mastery_reading_nora`, `everyday_mastery_baking_clara`.
+4. **`PERCEPTION_ECHO_TOPICS`** (`src/game/dialogue/everyday/perceptionEcho.ts`, indices `130..132`, 3 topics):
+   - `everyday_perception_friction_echo`, `everyday_perception_clara_warming_toward_arthur`, `everyday_perception_toby_guarded_toward_sora` (append-only registry tail).
+
+### Integrity statement
+
+- Entries `0..118` remain content-identical and position-identical.
+- `lr4-teaching.test.ts`, `lr6-barnaby.test.ts`, `lr5-arthur.test.ts`, `dialogueContext.test.ts`, `community-dialogue.test.ts`, and `stage3-baseline.test.ts` all pin the migrated tail `everyday_perception_toby_guarded_toward_sora` while keeping existence checks for their respective milestone topics.
+

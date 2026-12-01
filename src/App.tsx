@@ -1562,7 +1562,7 @@ export default function App() {
                   className="mt-1 flex items-center gap-1 text-[10px] sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[28px] min-w-0 max-w-full"
                   aria-label={`Open Journal — ${nextHint.label}${nextHint.detail ? `, ${nextHint.detail}` : ''}`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0 animate-pulse" aria-hidden="true" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0" aria-hidden="true" />
                   <span className="truncate">{nextHint.label}</span>
                   {nextHint.detail && (
                     <>
@@ -1644,6 +1644,7 @@ export default function App() {
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
                   setPhotoMode(null);
+                  setJournalInitialTab('stories');
                   setJournalOpen(true);
                 }}
                 aria-label={

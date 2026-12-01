@@ -27,7 +27,7 @@ export const CONFLICT_MEDIATION_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'arthur_ease_pride',
-          label: 'You don’t need a speech—just bring a warm tea cup next time you pass.',
+          label: 'You don’t need a speech, just bring a warm tea cup next time you pass.',
           tone: 'gentle',
           nextNodeId: 'ease_end',
           trustDelta: 1,
@@ -68,7 +68,7 @@ export const CONFLICT_MEDIATION_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Gruff',
       buildText: () =>
-        `Arthur insists on riveting brass brackets onto my oak gazebo beams! Good mortise-and-tenon joinery never needed brass screws showing.`,
+        `Arthur insists on riveting brass brackets onto my oak gazebo beams! Good mortise and tenon joinery never needed brass screws showing.`,
       choices: [
         {
           id: 'barnaby_bridge_craft',
@@ -98,7 +98,7 @@ export const CONFLICT_MEDIATION_TOPICS: readonly DialogueTopic[] = [
         },
         craft_blunt_end: {
           moodLabel: 'Brusque',
-          text: `Don’t stir pot-fires needlessly, kid. Arthur’s alright—just stubborn as oak knots.`,
+          text: `Don’t stir kitchen fires needlessly, kid. Arthur’s alright, just stubborn as oak knots.`,
         },
       },
     },

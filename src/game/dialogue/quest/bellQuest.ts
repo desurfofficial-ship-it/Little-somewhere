@@ -62,11 +62,11 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
         },
         pip_excited: {
           moodLabel: 'Eager',
-          text: `Really?! Look closely at the gazebo—Mina says thick ivy grew over the beam, and Toby saw something shiny by the hollow oak! Maybe ask Nora at the Book Nook first—she remembers everything.`,
+          text: `Really?! Look closely at the gazebo, because Mina says thick ivy grew over the beam, and Toby saw something shiny by the hollow oak! Maybe ask Nora at the Book Nook first, since she remembers everything.`,
         },
         pip_drawing: {
           moodLabel: 'Bright',
-          text: `A constellation map to the gazebo bell! Clara promised cinnamon buns to anyone who hears it chime again. Try talking to Nora at the Book Nook or Toby by the pond—they both saw clues.`,
+          text: `A constellation map to the gazebo bell! Clara promised cinnamon buns to anyone who hears it chime again. Try talking to Nora at the Book Nook or Toby by the pond. They both saw clues.`,
         },
       },
     }),
@@ -103,7 +103,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
         },
         nora_story: {
           moodLabel: 'Reflective',
-          text: `I do. It wasn’t anger that silenced it—just two proud friends grieving a stormy harvest. Wait—inside this almanac is an unmailed postcard Arthur’s sister sent from the coast, and Jun forgot to deliver it.`,
+          text: `I do. It wasn’t anger that silenced it, just two proud friends grieving a stormy harvest. Hold on, inside this almanac is an unmailed postcard Arthur’s sister sent from the coast, and Jun forgot to deliver it.`,
           choices: [
             {
               id: 'nora_take_card',
@@ -145,7 +145,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
         },
         nora_ribbon: {
           moodLabel: 'Fond',
-          text: `Silk marigold, saved for the evening the bell chimes again. Take this postcard to Jun too—time moves faster when neighbors share small truths.`,
+          text: `Silk marigold, saved for the evening the bell chimes again. Take this postcard to Jun too. Time moves faster when neighbors share small truths.`,
         },
         nora_almanac: {
           moodLabel: 'Amused',
@@ -165,7 +165,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
       nodes: {
         root: {
           moodLabel: 'Flustered',
-          text: `Whoa—is that the coastal postcard with the lighthouse stamp?! I swore it slipped out of my satchel last autumn!`,
+          text: `Whoa, is that the coastal postcard with the lighthouse stamp?! I swore it slipped out of my satchel last autumn!`,
           choices: [
             {
               id: 'jun_reassure',
@@ -213,11 +213,11 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
         },
         jun_relieved: {
           moodLabel: 'Grateful',
-          text: `Thank you! I’ll slip it right into Arthur’s brass box—if you visit him with kindness, I bet he’ll finally open up about the gazebo bell.`,
+          text: `Thank you! I’ll slip it right into Arthur’s brass box. If you visit him with kindness, I bet he’ll finally open up about the gazebo bell.`,
         },
         jun_blunt_end: {
           moodLabel: 'Bashful',
-          text: `Fair enough… I’ll double-check every strap tonight. Come back when you want to deliver it together cleanly.`,
+          text: `Fair enough… I’ll check every strap twice tonight. Come back when you want to deliver it together cleanly.`,
         },
       },
     }),
@@ -233,7 +233,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
       nodes: {
         root: {
           moodLabel: 'Guarded',
-          text: `${resolveRelationshipGreeting(id, world, phase)} Forgive the clutter—old brass gears take patience, and I’ve been out of practice with visitors.`,
+          text: `${resolveRelationshipGreeting(id, world, phase)} Forgive the clutter. Old brass gears take patience, and I’ve been out of practice with visitors.`,
           choices: [
             {
               id: 'arthur_postcard',
@@ -246,7 +246,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
             },
             {
               id: 'arthur_tea',
-              label: 'Sora sent over warm chamomile-pear tea for you.',
+              label: 'Sora sent over warm chamomile pear tea for you.',
               tone: 'gentle',
               nextNodeId: 'arthur_softens',
               requiresFlag: 'brewedChamomileTea',
@@ -268,7 +268,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
         },
         arthur_craft: {
           moodLabel: 'Thoughtful',
-          text: `A warm alloy—never shrill. Something that tells folks supper’s nearly ready and nobody has to hurry alone.`,
+          text: `A warm alloy, never shrill. Something that tells folks supper’s nearly ready and nobody has to hurry alone.`,
         },
       },
     }),
@@ -284,7 +284,7 @@ export const BELL_QUEST_TOPICS: readonly DialogueTopic[] = [
       nodes: {
         root: {
           moodLabel: 'Wistful',
-          text: `${resolveRelationshipGreeting(id, world, phase)} I keep baking one loaf too many every afternoon, out of habit. Arthur used to come by when the crust crackled—before the storm that cracked the gazebo bell beam.`,
+          text: `${resolveRelationshipGreeting(id, world, phase)} I keep baking one loaf too many every afternoon, out of habit. Arthur used to come by when the crust crackled, back before the storm that cracked the gazebo bell beam.`,
           choices: [
             {
               id: 'clara_listen',

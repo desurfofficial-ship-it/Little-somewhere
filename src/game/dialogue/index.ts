@@ -38,6 +38,10 @@ import { GARDEN_ECHO_TOPICS } from './everyday/gardenEcho';
 import { FISHING_ECHO_TOPICS } from './everyday/fishingEcho';
 import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
+import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
+import { ACCOMPLISHMENT_ECHO_TOPICS } from './everyday/accomplishmentEcho';
+import { MASTERY_ECHO_TOPICS } from './everyday/masteryEcho';
+import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
 import { BOOK_NOOK_TOPICS } from './interiors/bookNook';
@@ -111,4 +115,12 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // regenerated 95 → 96 with written justification in
   // scripts/dialogue-topics-golden-justification.md.
   ...TEACHING_TOPICS,
+  // Seasonal everyday voices + Rowan daily slice topics (STEP 3 C-02).
+  ...SEASONAL_SLICE_TOPICS,
+  // Accomplishment acknowledgments (Phase 2 Workstream B).
+  ...ACCOMPLISHMENT_ECHO_TOPICS,
+  // Everyday activity mastery acknowledgments (Phase 3 C-03 lite).
+  ...MASTERY_ECHO_TOPICS,
+  // Directional NPC perception echoes (Core Gameplay Integration Campaign, Workstream F).
+  ...PERCEPTION_ECHO_TOPICS,
 ];

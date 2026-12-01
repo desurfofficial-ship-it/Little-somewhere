@@ -200,7 +200,14 @@ test('LR6-13: schema v13 unchanged (no migration)', () => {
 test('LR6-14: golden snapshot count + tail', () => {
   const goldenPath = join(__dirname, '..', '..', 'scripts', 'dialogue-topics-golden.json');
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
-  assert.equal(golden.count, 118, 'golden count is 118 (110 + 8 encounter echo topics)');
   assert.equal(golden.count, DIALOGUE_TOPICS.length, 'golden matches registry');
-  assert.equal(golden.topics.at(-1)?.id, 'teaching_barnaby_quiet_repair', 'golden tail is LR-6 teaching');
+  assert.ok(
+    golden.topics.some((t: { id: string }) => t.id === 'teaching_barnaby_quiet_repair'),
+    'LR-6 teaching topic registered in golden',
+  );
+  assert.equal(
+    golden.topics.at(-1)?.id,
+    'everyday_perception_toby_guarded_toward_sora',
+    'golden tail follows append-only registry order',
+  );
 });

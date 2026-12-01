@@ -291,7 +291,7 @@ export const CARRYABLE_PROP_DEFS: ReadonlyArray<Omit<WorldPropPlacement, 'holder
   },
   {
     id: 'lost_parcel',
-    label: 'Twine-Tied Lane Parcel',
+    label: 'Kraft Lane Parcel',
     description: 'An unhurried parcel wrapped in kraft paper waiting for a friendly hand.',
     pos: { x: -11.2, z: 6.2 },
     homePos: { x: -11.2, z: 6.2 },

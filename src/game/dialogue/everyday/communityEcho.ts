@@ -130,7 +130,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
           // Defensive: condition gated, so this branch only fires if the
           // memory raced to "mentioned" between select and build — stay
           // graceful and let the player move on.
-          return `Something about the cobbles felt warmer today — neighbors quietly chipping in, the way this lane always has.`;
+          return `Something about the cobbles felt warmer today, neighbors quietly chipping in the way this lane always has.`;
         }
         const projectId = projectIdFromMemoryDetail(mem.detail);
         const def = projectId ? getCommunityShelfProjectDef(projectId) : null;
@@ -144,10 +144,10 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
         // claiming a witness moment the speaker never had.
         if (mem.sourceKind === 'witness') {
           const projectNoun = def?.title ? def.title.toLowerCase() : 'the community basket';
-          return `I saw you slip something into ${projectNoun} at ${place} earlier — neighbors quietly chipping in is exactly how this lane gets its glow.`;
+          return `I saw you slip something into ${projectNoun} at ${place} earlier. Neighbors quietly chipping in is exactly how this lane gets its glow.`;
         }
         const projectTitle = def?.title ?? 'the community basket';
-        return `${projectTitle} filled up nicely — every neighbor who dropped something in made it possible.`;
+        return `${projectTitle} filled up nicely. Every neighbor who dropped something in made it possible.`;
       },
       choices: [
         {
@@ -163,7 +163,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_community_basket_end: {
           moodLabel: 'Warm',
-          text: `Little baskets like that — they’re how a lane becomes a neighborhood.`,
+          text: `Little baskets like that are how a lane becomes a neighborhood.`,
         },
       },
     },
@@ -213,12 +213,12 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
         const projectTitle = def?.title ?? 'the community project';
         const place = mem?.detail?.placeName ?? def?.venueLabel ?? 'the lane';
         if (mem && mem.sourceKind === 'participant') {
-          return `The ${projectTitle} is finished — thanks in no small part to you. Walking past ${place} tonight, I could feel the whole neighborhood in it.`;
+          return `The ${projectTitle} is finished, thanks in no small part to you. Walking past ${place} tonight, I could feel the whole neighborhood in it.`;
         }
         // Defensive fallback (participant memory lost the findSpeakerMemory
         // race to a fresher witness memory): still celebrate completion
         // without claiming the participant's "thanks" voice.
-        return `The ${projectTitle} came together — every neighbor who chipped in made ${place} a little more ours.`;
+        return `The ${projectTitle} came together. Every neighbor who chipped in made ${place} a little more ours.`;
       },
       choices: [
         {
@@ -235,7 +235,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_community_completion_end: {
           moodLabel: 'Grateful',
-          text: `That’s the lane at its best — neighbors building something together and then walking past it, glowing.`,
+          text: `That’s the lane at its best: neighbors building something together and then walking past it, glowing.`,
         },
       },
     },
@@ -277,7 +277,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
           )
           .sort((a, b) => b.day - a.day)[0];
         const summary = event?.summary ?? 'the neighborhood finished a project together';
-        return `${summary.charAt(0).toUpperCase()}${summary.slice(1)} — walks like that are why I settled on Willow Step Lane in the first place.`;
+        return `${summary.charAt(0).toUpperCase()}${summary.slice(1)}. Walks like that are why I settled on Willow Step Lane in the first place.`;
       },
       choices: [
         {
@@ -296,7 +296,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_community_pride_end: {
           moodLabel: 'Warm',
-          text: `Moments like that are the lane’s real architecture — the rest is just cobblestones and eaves.`,
+          text: `Moments like that are the lane’s real architecture. The rest is just cobblestones and eaves.`,
         },
       },
     },

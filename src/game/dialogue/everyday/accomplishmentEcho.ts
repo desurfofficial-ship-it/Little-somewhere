@@ -37,11 +37,11 @@ export const ACCOMPLISHMENT_ECHO_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Warm',
       buildText: () =>
-        `I heard you baked an herb loaf at your hearth — lemon thyme and wild honey, if my nose didn't lie. That's a proper lane recipe. You're settling in well.`,
+        `I heard you baked an herb loaf at your hearth, lemon thyme and wild honey if my nose didn't lie. That's a proper lane recipe. You're settling in well.`,
       choices: [
         {
           id: 'ev_accomp_herb_loaf_warm',
-          label: `It smelled right — like the bakery on a slow morning.`,
+          label: `It smelled right, like the bakery on a slow morning.`,
           tone: 'warm',
           nextNodeId: 'ev_accomp_herb_loaf_end',
           trustDelta: 1,
@@ -59,7 +59,7 @@ export const ACCOMPLISHMENT_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_accomp_herb_loaf_end: {
           moodLabel: 'Warm',
-          text: `The crust is patience — let the hearthstone cool a breath before you turn it. You'll feel when it's ready.`,
+          text: `The crust is patience. Let the hearthstone cool a breath before you turn it, and you'll feel when it's ready.`,
         },
       },
     },
@@ -80,7 +80,7 @@ export const ACCOMPLISHMENT_ECHO_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Proud',
       buildText: () =>
-        `Issue #1 is out there now — neighbors are actually reading it on the bench. I still can't believe it came together. Thank you for helping me find the pages.`,
+        `Issue #1 is out there now. Neighbors are actually reading it on the bench, and I still can't believe it came together. Thank you for helping me find the pages.`,
       choices: [
         {
           id: 'ev_accomp_zine_warm',
@@ -92,7 +92,7 @@ export const ACCOMPLISHMENT_ECHO_TOPICS: readonly DialogueTopic[] = [
         },
         {
           id: 'ev_accomp_zine_gentle',
-          label: `You did the hard part — I just carried chalk.`,
+          label: `You did the hard part. I just carried chalk.`,
           tone: 'gentle',
           nextNodeId: 'ev_accomp_zine_end',
           trustDelta: 1,

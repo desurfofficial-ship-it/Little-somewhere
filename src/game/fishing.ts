@@ -124,6 +124,8 @@ const FISH_ITEM_IDS = {
   winter: 'ice_perch',
 } as const;
 
+export const FISH_SPECIES_IDS: readonly PersonalItemId[] = Object.values(FISH_ITEM_IDS);
+
 /** Pond- and brook-adjacent treasures that already exist in the satchel registry. */
 const TREASURE_POOL: readonly PersonalItemId[] = [
   'smooth_river_glass',
