@@ -299,6 +299,41 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 </section>
               )}
 
+              {/* Gameplay Evolution: Today's Needs card (derive-only) */}
+              {journal.needs.lines.length > 0 && (
+                <section
+                  aria-labelledby="journal-heading-needs"
+                  className="p-4 rounded-xl bg-card-warm border border-parchment"
+                >
+                  <h3
+                    id="journal-heading-needs"
+                    className="font-display text-lg font-semibold text-espresso mb-2"
+                  >
+                    Today&apos;s Needs
+                  </h3>
+                  <p className="text-xs text-umber mb-2 leading-snug">
+                    {journal.needs.headline}
+                  </p>
+                  <ul className="text-sm text-[#3D3128] space-y-1">
+                    {journal.needs.lines.map((line) => (
+                      <li
+                        key={line.residentId}
+                        className={`flex items-center justify-between gap-2 ${
+                          line.fulfilled ? 'opacity-50 line-through' : ''
+                        }`}
+                      >
+                        <span>
+                          {line.residentName} needs {line.itemLabel}
+                        </span>
+                        <span className="text-xs text-espresso-muted truncate">
+                          {line.fulfilled ? 'fulfilled' : line.reason}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               {/* Main Neighborhood Thread */}
               <section aria-labelledby="journal-heading-main-story">
                 <div className="flex items-baseline justify-between gap-2 mb-3">

@@ -112,6 +112,34 @@ const NEED_POOL: Array<{
       { itemId: 'wild_honey', reason: 'the woodshop tea break' },
     ],
   },
+  {
+    residentId: 'nora',
+    needs: [
+      { itemId: 'chamomile_blossom', reason: 'a bookmark pressing project' },
+      { itemId: 'pressed_fern', reason: 'the seasonal reading display' },
+    ],
+  },
+  {
+    residentId: 'pip',
+    needs: [
+      { itemId: 'wild_honey', reason: 'a snack for the zine folding session' },
+      { itemId: 'meadow_posy', reason: 'the zine cover illustration' },
+    ],
+  },
+  {
+    residentId: 'jun',
+    needs: [
+      { itemId: 'lavender_sprig', reason: 'the evening lantern scent' },
+      { itemId: 'crabapple', reason: 'the lantern festival preparations' },
+    ],
+  },
+  {
+    residentId: 'rowan',
+    needs: [
+      { itemId: 'crabapple', reason: 'the orchard tasting table' },
+      { itemId: 'wild_honey', reason: 'the bee skep maintenance' },
+    ],
+  },
 ];
 
 /**
@@ -140,8 +168,8 @@ export function deriveResidentNeeds(world: WorldState): ResidentNeed[] {
   const sf = world.sideFlags ?? {};
   const results: ResidentNeed[] = [];
 
-  // Select 2-3 residents per day (deterministic)
-  const numResidents = 2 + (needHash(world.simSeed, world.day, 'needCount') % 2); // 2 or 3
+  // Select 3-4 residents per day (deterministic) — more trade-offs with 10 residents
+  const numResidents = 3 + (needHash(world.simSeed, world.day, 'needCount') % 2); // 3 or 4
   const poolShuffled = [...NEED_POOL];
   // Deterministic shuffle by (simSeed, day)
   for (let i = poolShuffled.length - 1; i > 0; i--) {

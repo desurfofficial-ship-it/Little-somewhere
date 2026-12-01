@@ -15,10 +15,14 @@ import { deriveNextHint } from './journal';
 import { advanceStorylineInPlace } from './storylines';
 import type { WorldState, InvitationState } from './types';
 
-test('deriveNextHint: returns null on a fresh world (no invitation, no active storyline)', () => {
+test('deriveNextHint: returns a need hint on a fresh world (no invitation, no active storyline)', () => {
   const world = createFreshWorldState();
   const hint = deriveNextHint(world);
-  assert.equal(hint, null, 'fresh world has no current hint');
+  // After the needs system extension, a fresh world has unmet resident needs.
+  // The hint should surface the first unmet need.
+  assert.ok(hint, 'fresh world has a need hint (no invitation/storyline)');
+  assert.equal(hint!.kind, 'need', 'hint kind is need');
+  assert.ok(hint!.label.includes('needs'), 'label mentions "needs"');
 });
 
 test('deriveNextHint: returns invitation hint when a live invitation exists', () => {
@@ -49,7 +53,7 @@ test('deriveNextHint: returns invitation hint when a live invitation exists', ()
   assert.equal(hint!.tab, 'stories');
 });
 
-test('deriveNextHint: returns null when invitation is outside its time window', () => {
+test('deriveNextHint: falls through to need hint when invitation is outside its time window', () => {
   const world = createFreshWorldState();
   world.invitations = {
     active: {
@@ -69,7 +73,9 @@ test('deriveNextHint: returns null when invitation is outside its time window', 
   // Set the clock OUTSIDE the invitation window
   world.minuteOfDay = 700;
   const hint = deriveNextHint(world);
-  assert.equal(hint, null, 'no hint when invitation window has passed');
+  // When invitation window has passed, falls through to need hint (not null)
+  assert.ok(hint, 'hint is non-null (falls through to need)');
+  assert.equal(hint!.kind, 'need', 'falls through to need hint');
 });
 
 test('deriveNextHint: invitation takes priority over storyline', () => {

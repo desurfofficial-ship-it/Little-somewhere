@@ -17,12 +17,13 @@ import { createFreshWorldState } from './storage';
 import { deriveResidentNeeds, findMatchingNeed, needFulfillmentKey, getResidentNeedText } from './residentNeeds';
 import { evaluateDialogueCondition } from './dialogueEngine';
 import { DIALOGUE_TOPICS } from './dialogue';
+import { deriveNextHint, buildPocketJournalView, loadJournalReadKeys } from './journal';
 import type { WorldState } from './types';
 
-test('resident needs: derives 2-3 needs per day', () => {
+test('resident needs: derives 3-4 needs per day', () => {
   const world = createFreshWorldState();
   const needs = deriveResidentNeeds(world);
-  assert.ok(needs.length >= 2 && needs.length <= 3, `2-3 needs (got ${needs.length})`);
+  assert.ok(needs.length >= 3 && needs.length <= 4, `3-4 needs (got ${needs.length})`);
   for (const n of needs) {
     assert.ok(n.residentId, 'has a residentId');
     assert.ok(n.itemId, 'has an itemId');
@@ -153,4 +154,59 @@ test('resident needs: derivation does not mutate world', () => {
   deriveResidentNeeds(world);
   const after = JSON.stringify(world);
   assert.equal(after, before, 'deriveResidentNeeds is pure');
+});
+
+// ── HUD hint extension tests ──────────────────────────────────────────────────
+
+test('resident needs: deriveNextHint surfaces unmet need when no invitation/storyline', () => {
+  const world = createFreshWorldState();
+  
+  const hint = deriveNextHint(world);
+  // On a fresh world with no invitation/storyline, the hint should be a need
+  assert.ok(hint, 'hint is non-null on fresh world (needs exist)');
+  assert.equal(hint.kind, 'need', 'hint kind is need when no invitation/storyline');
+  assert.ok(hint.label.includes('needs'), 'label mentions "needs"');
+});
+
+test('resident needs: deriveNextHint returns null when all needs fulfilled', () => {
+  const world = createFreshWorldState();
+  
+  
+  // Fulfill all needs
+  const needs = deriveResidentNeeds(world);
+  const sf = { ...(world.sideFlags ?? {}) };
+  for (const n of needs) {
+    sf[needFulfillmentKey(n.residentId, world.day)] = true;
+  }
+  world.sideFlags = sf;
+  const hint = deriveNextHint(world);
+  // When all needs are fulfilled and no invitation/storyline, hint should be null
+  assert.equal(hint, null, 'hint is null when all needs fulfilled');
+});
+
+// ── Journal needs card tests ──────────────────────────────────────────────────
+
+test('resident needs: Journal needs card shows today\'s needs', () => {
+  const world = createFreshWorldState();
+  
+  
+  const journal = buildPocketJournalView(world, new Set(loadJournalReadKeys()));
+  assert.ok(journal.needs, 'journal has a needs card');
+  assert.ok(journal.needs.lines.length >= 3, 'needs card has 3+ lines');
+  assert.ok(journal.needs.headline.includes('neighbor'), 'headline mentions neighbors');
+});
+
+test('resident needs: Journal needs card marks fulfilled needs', () => {
+  const world = createFreshWorldState();
+  
+  
+  
+  const needs = deriveResidentNeeds(world);
+  const sf = { ...(world.sideFlags ?? {}) };
+  sf[needFulfillmentKey(needs[0].residentId, world.day)] = true;
+  world.sideFlags = sf;
+  const journal = buildPocketJournalView(world, new Set(loadJournalReadKeys()));
+  const firstLine = journal.needs.lines.find((l: any) => l.residentId === needs[0].residentId);
+  assert.ok(firstLine, 'fulfilled need is still in the card');
+  assert.equal(firstLine.fulfilled, true, 'fulfilled need is marked');
 });
