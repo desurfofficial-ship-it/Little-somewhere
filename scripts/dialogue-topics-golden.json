@@ -1,5 +1,5 @@
 {
- "count": 130,
+ "count": 133,
  "topics": [
   {
    "index": 0,
@@ -2112,6 +2112,48 @@
    "condition": {
     "sideFlagsTrue": [
      "pipZinePrinted"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 130,
+   "id": "everyday_mastery_greenhouse_mina",
+   "residentId": "mina",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "greenhouseHarvestMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 131,
+   "id": "everyday_mastery_reading_nora",
+   "residentId": "nora",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "readingMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 132,
+   "id": "everyday_mastery_baking_clara",
+   "residentId": "clara",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "bakingMilestone"
     ],
     "notSeenToday": true
    }

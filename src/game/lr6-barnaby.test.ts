@@ -200,7 +200,7 @@ test('LR6-13: schema v13 unchanged (no migration)', () => {
 test('LR6-14: golden snapshot count + tail', () => {
   const goldenPath = join(__dirname, '..', '..', 'scripts', 'dialogue-topics-golden.json');
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
-  assert.equal(golden.count, 130, 'golden count is 130 (122 + 6 seasonal slice + 2 accomplishment echo)');
+  assert.equal(golden.count, 133, 'golden count is 130 (122 + 6 seasonal slice + 2 accomplishment echo)');
   assert.equal(golden.count, DIALOGUE_TOPICS.length, 'golden matches registry');
   assert.ok(
     golden.topics.some((t: { id: string }) => t.id === 'teaching_barnaby_quiet_repair'),
@@ -212,7 +212,7 @@ test('LR6-14: golden snapshot count + tail', () => {
   );
   assert.equal(
     golden.topics.at(-1)?.id,
-    'everyday_accomplishment_zine_pip',
+    'everyday_mastery_baking_clara',
     'golden tail is the last accomplishment echo topic (appended after seasonal slice)'
   );
 });

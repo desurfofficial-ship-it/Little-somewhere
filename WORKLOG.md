@@ -1937,3 +1937,29 @@ conciliation for Phase C finalization)
 - 8 behavioral tests in `collections.test.ts`: fresh world zeros, totals match registries, per-collection counting, no mutation.
 
 **Verification gates:** tsc clean · 1303/1303 tests pass (was 1283, +20 new) · build green · layer-boundary intact · golden 124 topics byte-matches generator.
+
+---
+
+### Entry 087 — Core Gameplay Integration Campaign Phase 3 (C-03 lite) (2026-12-01)
+
+**Scope:** Mastery echo — wiring dormant memento tiers to expressive dialogue. The C-03 "one expressive gated action per mastered practice, never numeric" pattern, implemented as a bounded slice.
+
+**Problem:** The memento tiers (bookStackTier, honeyDipper, recipeCardTier) in `progressionVisuals.ts` were derived from activity counters but never consumed by any reducer — they existed only as visual signals with no gameplay consequence. The audit flagged this as "underutilized."
+
+**Solution:**
+1. **Milestone sideFlag wiring** — modified 3 action reducers to set boolean sideFlags when memento-tier thresholds are crossed:
+   - Greenhouse harvest (`actions.ts`): sets `greenhouseHarvestMilestone` when `totalHarvests >= 3` (honeyDipper tier).
+   - Book nook browse (`actions.ts`): sets `readingMilestone` when `booksRead >= 2` (bookStack tier 2).
+   - Bakery knead (`actions.ts`): sets `bakingMilestone` when `kneadingSessions >= 5` (recipeCard tier 2).
+   - All idempotent (boolean true), sanitizer-safe, zero schema bump.
+
+2. **Mastery echo dialogue topics** — created `masteryEcho.ts` with 3 new topics:
+   - `everyday_mastery_greenhouse_mina` — Mina acknowledges the player's greenhouse patience (gated on `greenhouseHarvestMilestone`).
+   - `everyday_mastery_reading_nora` — Nora acknowledges the player's reading habit (gated on `readingMilestone`).
+   - `everyday_mastery_baking_clara` — Clara acknowledges the player's dough rhythm (gated on `bakingMilestone`).
+   - All `relationship_tier` category, priority 7, `notSeenToday: true`, warm acknowledgment voice.
+
+3. **Golden snapshot** 130 → 133 topics, byte-matches generator.
+4. **9 behavioral tests** in `masteryEcho.test.ts`: registration, buildability, eligibility gates (positive + negative for each), no mutation.
+
+**Verification:** tsc clean · 1314/1314 tests pass (was 1305, +9 new) · build green · layer-boundary intact · golden 133 topics byte-matches generator.

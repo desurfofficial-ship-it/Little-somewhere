@@ -324,18 +324,18 @@ test('LR4-04: Nora teaching topic stays hidden before grant, surfaces immediatel
   );
   assert.equal(claraOnly.topicId, 'everyday_shared_visit_echo');
 
-  // Golden snapshot matches 130 topics after Phase 2 (C-02 seasonal slice +
+  // Golden snapshot matches 133 topics after Phase 3 (mastery echo appended)
   // perception echo + accomplishment echo all appended to the tail)
   const goldenPath = new URL('../../scripts/dialogue-topics-golden.json', import.meta.url);
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8')) as {
     count: number;
     topics: Array<{ id: string }>;
   };
-  assert.equal(golden.count, 130);
+  assert.equal(golden.count, 133);
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
   assert.ok(golden.topics.some((t) => t.id === 'teaching_barnaby_quiet_repair'));
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_accomplishment_zine_pip');
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_mastery_baking_clara');
 });
 
 test('LR4-05: sanitizer strips unknown knowledge ids with warning, dedupes valid ids, and preserves schema v13', () => {

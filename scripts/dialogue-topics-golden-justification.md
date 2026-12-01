@@ -167,3 +167,25 @@ complete going forward.
 - Entries `0..121` are **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
 - Entries `122..123` are the new accomplishment echo block, appended strictly after `PERCEPTION_ECHO_TOPICS` per the append-only ordering contract.
 - `stage3-baseline.test.ts` registry-tail pins updated for the +2 block size.
+
+## 2026-12-01 — Phase 3: Mastery Echo / C-03 lite (130 → 133 topics)
+
+- **Generator**: `npx tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: Core Gameplay Integration Campaign Phase 3 — wires dormant memento tiers to expressive dialogue. No existing topic was touched.
+
+### What changed
+
+1. **Three new topics appended after `ACCOMPLISHMENT_ECHO_TOPICS`** (registry indices `130..132`):
+   - `everyday_mastery_greenhouse_mina` (`mina`, `relationship_tier`, priority `7`, condition `sideFlagsTrue: ['greenhouseHarvestMilestone']` + `notSeenToday: true`) — Mina acknowledges the player's greenhouse mastery (honeyDipper tier).
+   - `everyday_mastery_reading_nora` (`nora`, `relationship_tier`, priority `7`, condition `sideFlagsTrue: ['readingMilestone']` + `notSeenToday: true`) — Nora acknowledges the player's reading habit (bookStack tier).
+   - `everyday_mastery_baking_clara` (`clara`, `relationship_tier`, priority `7`, condition `sideFlagsTrue: ['bakingMilestone']` + `notSeenToday: true`) — Clara acknowledges the player's baking practice (recipeCard tier).
+
+2. **Three milestone sideFlags wired** in action reducers:
+   - `greenhouseHarvestMilestone` — set by greenhouse harvest when `totalHarvests >= 3`.
+   - `readingMilestone` — set by book nook browse when `booksRead >= 2`.
+   - `bakingMilestone` — set by bakery knead when `kneadingSessions >= 5`.
+
+### Integrity statement
+
+- Entries `0..129` are **content-identical and position-identical**.
+- Entries `130..132` are the new mastery echo block, appended strictly after `ACCOMPLISHMENT_ECHO_TOPICS`.

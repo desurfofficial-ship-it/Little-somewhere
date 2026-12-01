@@ -342,7 +342,7 @@ test('SC-A-06: COMMUNITY_ECHO_TOPICS are contiguous, photo echoes follow at the 
   // after `everyday_perception_toby_guarded_toward_sora`.
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
   assert.ok(golden.topics.some((t) => t.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_accomplishment_zine_pip',
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_mastery_baking_clara',
     'golden tail is the last accomplishment echo topic');
 
   // Field-for-field pin on the three community echo topics (anti-fraud backstop).

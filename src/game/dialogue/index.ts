@@ -40,6 +40,7 @@ import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
 import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
 import { ACCOMPLISHMENT_ECHO_TOPICS } from './everyday/accomplishmentEcho';
+import { MASTERY_ECHO_TOPICS } from './everyday/masteryEcho';
 import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
@@ -135,4 +136,11 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // first-cook and storyline outcome sideFlags to resident dialogue — Clara
   // acknowledges the player's herb loaf; Pip acknowledges the printed zine.
   ...ACCOMPLISHMENT_ECHO_TOPICS,
+  // Core Gameplay Integration Campaign Phase 3 (C-03 lite): mastery echo
+  // topics that acknowledge the player's practiced mastery of everyday
+  // activities. Gates on milestone sideFlags set by the greenhouse harvest,
+  // book nook browse, and bakery knead reducers when memento-tier thresholds
+  // are crossed. "One expressive gated action per mastered practice, never
+  // numeric." Golden 130 → 133.
+  ...MASTERY_ECHO_TOPICS,
 ];
