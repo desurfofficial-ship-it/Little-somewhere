@@ -27,6 +27,7 @@ These skills **enhance** coding-agent capabilities. Agents **must** discover and
 | **shade-glass-button-press** | Fingertip press deformation + refractive release wave on glass buttons | Local: `skills/shade-glass-button-press/SKILL.md` (mandatory for interactive glass UI) |
 | **woodland-chapter-cameras** | Scroll-driven multi-chapter cameras across a live valley / creek scene | Local: `skills/woodland-chapter-cameras/SKILL.md` (mandatory for chaptered camera storytelling) |
 | **polyhaven** | Search/download CC0 HDRIs, textures, models for **reference** use | Local: `skills/polyhaven/SKILL.md`. Prefer procedural geometry for runtime. |
+| **threejs-resources** | Verified Three.js ecosystem intelligence — which built-in features, libraries, and techniques are compatible with Little Somewhere | Local: `skills/threejs-resources/SKILL.md` (mandatory before adopting any new Three.js technology). Full reference: `docs/research/compatible-threejs-resources.md` |
 | **ThreeUI** | Catalog of copy-ready Three.js components, sections, shaders, glass UI, heroes and full templates (many with agent Skill.md) | Browse recent: https://threeui.com/browse?sort=recent — use as technique/reference source; adapt to storybook diorama style and never pull runtime external packs. |
 
 ## Installation notes for humans
