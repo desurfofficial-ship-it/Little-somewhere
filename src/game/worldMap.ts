@@ -6,6 +6,8 @@ import {
   WorldPropPlacement,
 } from './types';
 import { getCobbleSurfaceHeight } from './groundSurfaces';
+import { walkablePoint, resolveZoneMovement } from './spatial/query';
+import { PLAYER_RADIUS, SpatialZone } from './spatial/schema';
 
 export interface BoxObstacle {
   id: string;
@@ -160,6 +162,20 @@ export const CIRCLE_OBSTACLES: CircleObstacle[] = [
   { id: 'lane_boulder_n', x: 18.9, z: 7.4, radius: 0.5 },
   { id: 'lane_boulder_s', x: 21.9, z: 10.8, radius: 0.45 },
 ];
+
+/**
+ * The exterior collision zone — the overworld obstacle registry assembled once
+ * from the authored tables above (audit Phase 1). Order-stable: boxes and
+ * circles keep their authored array order, which is part of the deterministic
+ * walkability contract; `isPointWalkable`/`resolveMovement` delegate onto it
+ * through the `spatial/query.ts` kernels without changing their signatures.
+ */
+const EXTERIOR_ZONE: SpatialZone = {
+  id: 'exterior',
+  bounds: WORLD_BOUNDS,
+  boxes: BOX_OBSTACLES,
+  circles: CIRCLE_OBSTACLES,
+};
 
 export const SEAT_SPOTS: readonly SeatSpot[] = [
   {
@@ -586,51 +602,16 @@ export function getGroundHeightAt(x: number, z: number): number {
   return getCobbleSurfaceHeight(x, z);
 }
 
-export function isPointWalkable(x: number, z: number, actorRadius = 0.48): boolean {
-  if (
-    x < WORLD_BOUNDS.minX + actorRadius ||
-    x > WORLD_BOUNDS.maxX - actorRadius ||
-    z < WORLD_BOUNDS.minZ + actorRadius ||
-    z > WORLD_BOUNDS.maxZ - actorRadius
-  ) {
-    return false;
-  }
-
-  for (const box of BOX_OBSTACLES) {
-    if (
-      x > box.minX - actorRadius &&
-      x < box.maxX + actorRadius &&
-      z > box.minZ - actorRadius &&
-      z < box.maxZ + actorRadius
-    ) {
-      return false;
-    }
-  }
-
-  for (const circle of CIRCLE_OBSTACLES) {
-    const dx = x - circle.x;
-    const dz = z - circle.z;
-    const minDist = circle.radius + actorRadius;
-    if (dx * dx + dz * dz < minDist * minDist) {
-      return false;
-    }
-  }
-
-  return true;
+export function isPointWalkable(x: number, z: number, actorRadius = PLAYER_RADIUS): boolean {
+  return walkablePoint(EXTERIOR_ZONE, x, z, actorRadius);
 }
 
-export function resolveMovement(current: Vec2, desired: Vec2, actorRadius = 0.48): Vec2 {
-  if (isPointWalkable(desired.x, desired.z, actorRadius)) {
-    return desired;
-  }
-  // Axis-separated sliding so movement along cottages & fountain feels smooth
-  if (isPointWalkable(desired.x, current.z, actorRadius)) {
-    return { x: desired.x, z: current.z };
-  }
-  if (isPointWalkable(current.x, desired.z, actorRadius)) {
-    return { x: current.x, z: desired.z };
-  }
-  return current;
+export function resolveMovement(
+  current: Vec2,
+  desired: Vec2,
+  actorRadius = PLAYER_RADIUS,
+): Vec2 {
+  return resolveZoneMovement(EXTERIOR_ZONE, current, desired, actorRadius);
 }
 
 /**
