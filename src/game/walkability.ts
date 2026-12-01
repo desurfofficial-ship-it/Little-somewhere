@@ -1,5 +1,5 @@
 import { PlayerLocation, SeatSpot, Vec2 } from './types';
-import { COTTAGE_ZONE, isInteriorPointWalkable, resolveInteriorMovement, computeInteriorWaypoints } from './cottage';
+import { COTTAGE_ZONE, computeInteriorWaypoints } from './cottage';
 import { BAKERY_SEAT_SPOTS } from './bakery';
 import { CW_OCCUPANT_APPROACH_POS } from './copperwheel';
 import { NOOK_OCCUPANT_APPROACH_POS } from './occupancy';

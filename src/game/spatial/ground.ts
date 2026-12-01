@@ -15,8 +15,6 @@
  * implementation (inclusive vs exclusive edges matter where patches meet).
  */
 
-import type { Vec2 } from '../types';
-
 export interface GroundPatch {
   id: string;
   /**
@@ -84,7 +82,3 @@ export function patchGroundHeightAt(
   return baseline(x, z);
 }
 
-/** 2D distance helper shared with the continuity tests. */
-export function groundDistance2D(a: Vec2, b: Vec2): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}

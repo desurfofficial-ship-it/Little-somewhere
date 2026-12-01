@@ -11,9 +11,14 @@ import { getCobbleSurfaceHeight } from '../groundSurfaces';
  * GROUND_GOLDEN below is a captured grid of `worldMap.getGroundHeightAt`
  * outputs taken BEFORE the Phase 3 consolidation (bridge deck + approaches,
  * Foxglove Rise deck/ramp + surroundings, and a world sprinkle across the
- * cobble network and meadow). The delegated table-driven implementation must
- * reproduce every sample byte-for-byte — the consolidation is provably
- * transparent to every ground consumer (player, NPCs, contact discs, dust).
+ * cobble network and meadow), produced by
+ * `scripts/capture_ground_golden.ts` — rerun that script to regenerate the
+ * fixture when ground authoring DELIBERATELY changes (every changed row is a
+ * gameplay-visible height change needing its own justification; the baseline
+ * rows pin the untouched cobble fallback too). The delegated table-driven
+ * implementation must reproduce every sample byte-for-byte — the
+ * consolidation is provably transparent to every ground consumer (player,
+ * NPCs, contact discs, dust).
  *
  * Continuity tests then pin the walk-elevation seam rules the audit calls
  * out: the bridge feather lands at 0 on both abutments, the Rise ramp lands

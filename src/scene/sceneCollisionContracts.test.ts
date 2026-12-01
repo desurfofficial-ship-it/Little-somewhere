@@ -71,16 +71,6 @@ interface RoomContract {
   build: (palette: MaterialPalette) => { hitProxies: THREE.Mesh[]; dispose: () => void };
 }
 
-function roomProxyIdSet(rig: { hitProxies: THREE.Mesh[] }, kindSuffix: string): Set<string> {
-  const ids = new Set<string>();
-  for (const proxy of rig.hitProxies) {
-    const kind = proxy.userData?.targetKind as string | undefined;
-    const id = proxy.userData?.targetId as string | undefined;
-    if (kind === kindSuffix && id) ids.add(id);
-  }
-  return ids;
-}
-
 function box2D(obj: THREE.Object3D): { minX: number; maxX: number; minZ: number; maxZ: number } {
   const box = new THREE.Box3().setFromObject(obj);
   return { minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z };
