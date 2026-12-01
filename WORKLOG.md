@@ -1963,3 +1963,19 @@ conciliation for Phase C finalization)
 4. **9 behavioral tests** in `masteryEcho.test.ts`: registration, buildability, eligibility gates (positive + negative for each), no mutation.
 
 **Verification:** tsc clean · 1314/1314 tests pass (was 1305, +9 new) · build green · layer-boundary intact · golden 133 topics byte-matches generator.
+
+---
+
+### Entry 088 — Phase 4: Storyline-gated photo subjects (2026-12-01)
+
+**Scope:** Extend the photography collection with 2 new storyline-gated photo subjects, connecting storyline outcomes to photography using the existing `requiresSideFlag` pattern.
+
+**Implementation:**
+- Added `herb_crate_window` photo subject — gated on `herbLoafShared` sideFlag (herb loaf arc completion). The herb crate appears on the bakery window after the storyline.
+- Added `pond_music_stand` photo subject — gated on `pondStandBuilt` sideFlag (music stand arc completion). The music stand appears by Mirror Pond after the storyline.
+- Both use the existing `requiresSideFlag` field, proven by the 3 community-project photo subjects.
+- Photography collection: 13 → 15 subjects.
+- 4 behavioral tests in `phase4Photo.test.ts`.
+- Updated PHOTO-18 registry integrity test (13 → 15 count).
+
+**Verification:** tsc clean · 1318/1318 tests pass · build green · layer-boundary intact.

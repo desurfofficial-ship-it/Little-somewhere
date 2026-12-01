@@ -393,7 +393,7 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
       PHOTO_SUBJECTS.length >= 10 && PHOTO_SUBJECTS.length <= 24,
       `registry holds 10–24 subjects (got ${PHOTO_SUBJECTS.length})`,
     );
-    assert.equal(PHOTO_SUBJECTS.length, 13, 'Stage 3 Continuation ships exactly 13 subjects');
+    assert.equal(PHOTO_SUBJECTS.length, 15, 'ships exactly 15 subjects (13 original + 2 storyline-gated Phase 4)');
 
     const validCategories = new Set(['landmark', 'community', 'water', 'scenery']);
     for (const subject of PHOTO_SUBJECTS) {
