@@ -1032,6 +1032,33 @@ export interface DialogueCondition {
   };
   excludesActiveInvitation?: boolean;
   requiresTeachingKnown?: string[];
+  /**
+   * NPC Intelligence Evolution S4: gates on the speaker's *directional
+   * perception* of another resident. The speaker IS the perceiver; `targetId`
+   * is who they hold a subjective overlay for. This enables dialogue where a
+   * resident notices their own one-sided feelings about someone else —
+   * "I noticed Arthur seemed prickly with Toby yesterday…" — without the
+   * bilateral relation needing to have shifted.
+   *
+   * Omniscience-safe: the speaker can only reference their OWN perception
+   * (world.npcPerceptions[speaker][target]), never another resident's.
+   */
+  requiresNpcPerception?: {
+    /** Who the speaker perceives (NOT who perceives the speaker). */
+    targetId: ResidentId;
+    /** Speaker's subjective affinity delta ≥ this value. */
+    minAffinityDelta?: number;
+    /** Speaker's subjective affinity delta ≤ this value. */
+    maxAffinityDelta?: number;
+    /** Speaker's subjective tension delta ≥ this value. */
+    minTensionDelta?: number;
+    /** Speaker's subjective tension delta ≤ this value. */
+    maxTensionDelta?: number;
+    /** Speaker's perception of target must include this exact tag. */
+    hasTag?: string;
+    /** Speaker's perception of target must include any of these tags. */
+    hasAnyTag?: string[];
+  };
   notSeenToday?: boolean;
   minDaysSinceSeen?: number;
   maxSeenCount?: number;

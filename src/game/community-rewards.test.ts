@@ -24,10 +24,10 @@ import {
   advanceToNextDay,
 } from './storage';
 import {
-  COMMUNITY_PROJECTS,
-  CommunityProjectDef,
+  COMMUNITY_SHELF_PROJECTS,
+  CommunityShelfProjectDef,
   contributeToCommunityProject,
-  getCommunityProjectDef,
+  getCommunityShelfProjectDef,
 } from './community';
 import {
   PERSONAL_ITEM_MAP,
@@ -50,8 +50,8 @@ const EXPECTED_KEEPSAKES: Record<string, PersonalItemId> = {
 };
 
 test('SCB-CAT-01: every Community Project carries a keepsakeRewardItemId that resolves to a valid keepsake def', () => {
-  assert.equal(COMMUNITY_PROJECTS.length, 3, 'three authored community projects');
-  for (const def of COMMUNITY_PROJECTS) {
+  assert.equal(COMMUNITY_SHELF_PROJECTS.length, 3, 'three authored community projects');
+  for (const def of COMMUNITY_SHELF_PROJECTS) {
     assert.ok(
       def.keepsakeRewardItemId,
       `${def.id} carries a keepsakeRewardItemId`,
@@ -83,7 +83,7 @@ test('SCB-CAT-01: every Community Project carries a keepsakeRewardItemId that re
 });
 
 test('SCB-CAT-02: the three community keepsakes are distinct ids (no project shares a reward)', () => {
-  const ids = COMMUNITY_PROJECTS.map((d) => d.keepsakeRewardItemId);
+  const ids = COMMUNITY_SHELF_PROJECTS.map((d) => d.keepsakeRewardItemId);
   assert.equal(new Set(ids).size, ids.length, 'keepsake ids are unique per project');
 });
 
@@ -100,7 +100,7 @@ function withSatchel(
 
 interface StagedProject {
   world: WorldState;
-  def: CommunityProjectDef;
+  def: CommunityShelfProjectDef;
   /** The item the goal-meeting contribution will tuck in. */
   finalItemId: PersonalItemId;
 }
@@ -112,8 +112,8 @@ interface StagedProject {
  * parameterized across all three projects.
  */
 function stageOneItemShort(projectId: string): StagedProject {
-  const def = getCommunityProjectDef(projectId);
-  assert.ok(def, `${projectId} def exists in COMMUNITY_PROJECTS`);
+  const def = getCommunityShelfProjectDef(projectId);
+  assert.ok(def, `${projectId} def exists in COMMUNITY_SHELF_PROJECTS`);
 
   // Pick the first accepted item as the "last one needed" — pre-fill every
   // other accepted item to its goal, and pre-fill the first item to goal-1.

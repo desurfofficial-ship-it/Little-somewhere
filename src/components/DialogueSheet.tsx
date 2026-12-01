@@ -226,7 +226,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
           aria-modal="true"
           aria-label={propCard.title}
           onClick={(e) => e.stopPropagation()}
-          className="animate-sheet-rise w-full max-w-lg bg-linen border border-[#C9B79E] ring-1 ring-inset ring-[#EDE4D4] rounded-[1.35rem] shadow-elevation-sheet p-4 sm:p-5"
+          className="animate-sheet-rise w-full max-w-lg max-h-[90vh] overflow-y-auto bg-linen border border-[#C9B79E] ring-1 ring-inset ring-[#EDE4D4] rounded-[1.35rem] shadow-elevation-sheet p-4 sm:p-5"
         >
           <div className="flex items-start gap-3">
             {/* Same visual slot as speaker portraits — dashed inset + eyebrow distinguish
@@ -335,7 +335,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
         aria-modal="true"
         aria-label={`Conversation with ${node.speakerName}`}
         onClick={(e) => e.stopPropagation()}
-        className="animate-sheet-rise w-full max-w-xl bg-linen border border-[#C9B79E] ring-1 ring-inset ring-[#EDE4D4] rounded-[1.35rem] shadow-elevation-sheet p-4 sm:p-5.5"
+        className="animate-sheet-rise w-full max-w-xl max-h-[90vh] overflow-y-auto bg-linen border border-[#C9B79E] ring-1 ring-inset ring-[#EDE4D4] rounded-[1.35rem] shadow-elevation-sheet p-4 sm:p-5.5"
       >
         {/* Storybook Header — speaker portrait owns the visual slot (Priority 3, Concept A) */}
         <div className="flex items-start justify-between gap-3">

@@ -23,12 +23,12 @@ import {
   contributeToCommunityProject,
   countCommunityContributions,
   describeCommunityNoticeboard,
-  getCommunityProjectDef,
+  getCommunityShelfProjectDef,
   getCommunityProjectProgress,
   getCommunityProjectView,
   isCommunityProjectComplete,
   sanitizeCommunityProjectsState,
-  CommunityProjectDef,
+  CommunityShelfProjectDef,
 } from './community';
 import { getItemCount } from './inventory';
 import { PersonalItemId, ResidentId, WorldState } from './types';
@@ -76,9 +76,9 @@ function withFarAway(world: WorldState, id: ResidentId): WorldState {
  * LOCAL_WITNESS_RADIUS of the player. The next wild_honey contribution is the
  * goal-meeting transaction.
  */
-function stageNearlyCompleteOrchard(): { world: WorldState; def: CommunityProjectDef } {
-  const def = getCommunityProjectDef('orchard_lanterns');
-  assert.ok(def, 'orchard_lanterns def exists in COMMUNITY_PROJECTS');
+function stageNearlyCompleteOrchard(): { world: WorldState; def: CommunityShelfProjectDef } {
+  const def = getCommunityShelfProjectDef('orchard_lanterns');
+  assert.ok(def, 'orchard_lanterns def exists in COMMUNITY_SHELF_PROJECTS');
   let world = createFreshWorldState();
   world = withSatchel(world, { wild_honey: 1 });
   world = withWitnessNearby(world, 'pip');

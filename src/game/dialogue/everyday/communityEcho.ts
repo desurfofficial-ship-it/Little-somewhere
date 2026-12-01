@@ -76,7 +76,7 @@
  */
 import { DialogueTopic } from '../../types';
 import { findSpeakerMemory, makeSimpleTopic } from '../../dialogueEngine';
-import { getCommunityProjectDef } from '../../community';
+import { getCommunityShelfProjectDef } from '../../community';
 
 /** Shared-community memory tag authored by `contributeToCommunityProject`. */
 const COMMUNITY_MEMORY_TAG = 'shared_community';
@@ -133,7 +133,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
           return `Something about the cobbles felt warmer today — neighbors quietly chipping in, the way this lane always has.`;
         }
         const projectId = projectIdFromMemoryDetail(mem.detail);
-        const def = projectId ? getCommunityProjectDef(projectId) : null;
+        const def = projectId ? getCommunityShelfProjectDef(projectId) : null;
         const place = mem.detail?.placeName ?? def?.venueLabel ?? 'the contribution basket';
         // A witness memory (sourceKind === 'witness') describes the
         // in-progress contribution moment. If `findSpeakerMemory` happened
@@ -209,7 +209,7 @@ export const COMMUNITY_ECHO_TOPICS: readonly DialogueTopic[] = [
           subjectPlayer: true,
         });
         const projectId = projectIdFromMemoryDetail(mem?.detail);
-        const def = projectId ? getCommunityProjectDef(projectId) : null;
+        const def = projectId ? getCommunityShelfProjectDef(projectId) : null;
         const projectTitle = def?.title ?? 'the community project';
         const place = mem?.detail?.placeName ?? def?.venueLabel ?? 'the lane';
         if (mem && mem.sourceKind === 'participant') {

@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { composeEnvironmentState } from './environment';
 import { createFreshWorldState } from './storage';
 import {
-  COMMUNITY_PROJECTS,
+  COMMUNITY_SHELF_PROJECTS,
   contributeToCommunityProject,
   getCommunityShelfStage,
   sanitizeCommunityProjectsState,

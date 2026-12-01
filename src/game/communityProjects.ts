@@ -18,7 +18,13 @@ import { WorldState } from './types';
  * declarative rows, no branching logic, additive-only growth.
  */
 
-export interface CommunityProjectDef {
+/** Stage-based community project (e.g. Sorrel Hollow garden). Distinct from the
+ * contribution-shelf `CommunityShelfProjectDef` in `community.ts` — different
+ * state backing (sideFlags vs typed slice), different completion semantics
+ * (stage counter vs contribution goals). The two registries were previously
+ * both named `COMMUNITY_PROJECTS`/`CommunityProjectDef`, creating a namespace
+ * trap; they are now disambiguated. */
+export interface CommunityStageProjectDef {
   id: string;
   name: string;
   locationName: string;
@@ -43,7 +49,7 @@ export interface CommunityProjectDef {
   };
 }
 
-export const COMMUNITY_PROJECTS: readonly CommunityProjectDef[] = [
+export const COMMUNITY_STAGE_PROJECTS: readonly CommunityStageProjectDef[] = [
   {
     id: 'sorrel_garden',
     name: 'The Sorrel Hollow Garden',
@@ -75,7 +81,7 @@ export function getCommunityProjectStage(
   world: Pick<WorldState, 'sideFlags'>,
   projectId: string,
 ): number {
-  const def = COMMUNITY_PROJECTS.find((p) => p.id === projectId);
+  const def = COMMUNITY_STAGE_PROJECTS.find((p) => p.id === projectId);
   if (!def) return 0;
   const raw = Number(world.sideFlags?.[def.stageSideFlag] ?? 0);
   if (!Number.isFinite(raw) || raw <= 0) return 0;
@@ -87,7 +93,7 @@ export function isCommunityProjectComplete(
   world: Pick<WorldState, 'sideFlags'>,
   projectId: string,
 ): boolean {
-  const def = COMMUNITY_PROJECTS.find((p) => p.id === projectId);
+  const def = COMMUNITY_STAGE_PROJECTS.find((p) => p.id === projectId);
   if (!def) return false;
   return getCommunityProjectStage(world, projectId) >= def.stageCount;
 }
@@ -97,7 +103,7 @@ export function isCommunityProjectComplete(
  * unknown) — shared by the interact reducer so copy lives with the registry.
  */
 export function getNextCommunityStageLabel(projectId: string, stage: number): string | null {
-  const def = COMMUNITY_PROJECTS.find((p) => p.id === projectId);
+  const def = COMMUNITY_STAGE_PROJECTS.find((p) => p.id === projectId);
   if (!def || stage >= def.stageCount) return null;
   return def.stageLabels[stage] ?? null;
 }

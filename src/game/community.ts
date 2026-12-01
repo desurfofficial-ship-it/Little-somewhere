@@ -50,7 +50,7 @@ export interface CommunityProjectContributionDef {
   goal: number;
 }
 
-export interface CommunityProjectDef {
+export interface CommunityShelfProjectDef {
   id: string;
   title: string;
   blurb: string;
@@ -71,7 +71,7 @@ export interface CommunityProjectDef {
    * already holds one). The id is a `PersonalItemId` literal cast in
    * `inventory.ts`'s PERSONAL_ITEMS registry so the wider PersonalItemId union
    * in `types.ts` stays untouched (SC-B constraint). Every authored
-   * COMMUNITY_PROJECTS row carries one.
+   * COMMUNITY_SHELF_PROJECTS row carries one.
    */
   keepsakeRewardItemId: PersonalItemId;
 }
@@ -79,7 +79,7 @@ export interface CommunityProjectDef {
 /** Hard cap for any single contributed total — well above every authored goal. */
 export const MAX_CONTRIBUTED_PER_ITEM = 40;
 
-export const COMMUNITY_PROJECTS: readonly CommunityProjectDef[] = [
+export const COMMUNITY_SHELF_PROJECTS: readonly CommunityShelfProjectDef[] = [
   {
     id: 'marigold_garland',
     title: 'Marigold Garland for the Plaza',
@@ -139,15 +139,15 @@ export const COMMUNITY_PROJECTS: readonly CommunityProjectDef[] = [
   },
 ];
 
-const COMMUNITY_PROJECT_MAP: Record<string, CommunityProjectDef> = COMMUNITY_PROJECTS.reduce(
+const COMMUNITY_PROJECT_MAP: Record<string, CommunityShelfProjectDef> = COMMUNITY_SHELF_PROJECTS.reduce(
   (acc, def) => {
     acc[def.id] = def;
     return acc;
   },
-  {} as Record<string, CommunityProjectDef>,
+  {} as Record<string, CommunityShelfProjectDef>,
 );
 
-export function getCommunityProjectDef(projectId: string): CommunityProjectDef | null {
+export function getCommunityShelfProjectDef(projectId: string): CommunityShelfProjectDef | null {
   return COMMUNITY_PROJECT_MAP[projectId] ?? null;
 }
 
@@ -205,7 +205,7 @@ export function getCommunityShelfStage(
   projectId: string,
   stageCount: number = 3,
 ): number {
-  const def = COMMUNITY_PROJECTS.find((d) => d.id === projectId);
+  const def = COMMUNITY_SHELF_PROJECTS.find((d) => d.id === projectId);
   if (!def) return 0;
   const progress = getCommunityProjectProgress(world, projectId);
   if (!progress) return 0;
@@ -309,7 +309,7 @@ export function getCommunityProjectView(
   world: { communityProjects?: CommunityProjectsState; day?: number },
   projectId: string,
 ): CommunityProjectView | null {
-  const def = getCommunityProjectDef(projectId);
+  const def = getCommunityShelfProjectDef(projectId);
   if (!def) return null;
   const progress = getCommunityProjectProgress(world, projectId);
   const items: CommunityProjectItemView[] = def.accepts.map((a) => {
@@ -340,7 +340,7 @@ export function getCommunityProjectView(
 export function getCommunityProjectsView(
   world: { communityProjects?: CommunityProjectsState; day?: number },
 ): CommunityProjectView[] {
-  return COMMUNITY_PROJECTS.map((def) => getCommunityProjectView(world, def.id)).filter(
+  return COMMUNITY_SHELF_PROJECTS.map((def) => getCommunityProjectView(world, def.id)).filter(
     (v): v is CommunityProjectView => v !== null,
   );
 }
@@ -350,7 +350,7 @@ export function areCommunityGoalsMet(
   world: { communityProjects?: CommunityProjectsState },
   projectId: string,
 ): boolean {
-  const def = getCommunityProjectDef(projectId);
+  const def = getCommunityShelfProjectDef(projectId);
   if (!def) return false;
   const progress = getCommunityProjectProgress(world, projectId);
   return def.accepts.every((a) => (progress.contributed[a.itemId] ?? 0) >= a.goal);
@@ -361,7 +361,7 @@ export function describeCommunityNoticeboard(
   world: { communityProjects?: CommunityProjectsState },
 ): string[] {
   const lines: string[] = [];
-  for (const def of COMMUNITY_PROJECTS) {
+  for (const def of COMMUNITY_SHELF_PROJECTS) {
     const progress = getCommunityProjectProgress(world, def.id);
     if (progress.completedDay > 0) {
       lines.push(`• Community Shelf: ${def.title} — finished, and beautiful!`);
@@ -462,7 +462,7 @@ export function contributeToCommunityProject(
   itemId: PersonalItemId,
   amount = 1,
 ): ContributeToCommunityProjectResult {
-  const def = getCommunityProjectDef(projectId);
+  const def = getCommunityShelfProjectDef(projectId);
   if (!def) {
     return { ok: false, world, reason: 'unknown_project' };
   }
@@ -726,7 +726,7 @@ export function npcContributeToCommunityProject(
   projectId: string,
   itemId: PersonalItemId,
 ): { ok: boolean; world: WorldState; reason?: string } {
-  const def = getCommunityProjectDef(projectId);
+  const def = getCommunityShelfProjectDef(projectId);
   if (!def) return { ok: false, world, reason: 'unknown_project' };
   if (isCommunityProjectComplete(world, projectId)) {
     return { ok: false, world, reason: 'project_completed' };
@@ -798,7 +798,7 @@ export function npcContributeToCommunityProject(
  */
 export function npcCommunityDayTick(world: WorldState): WorldState {
   let next = world;
-  for (const def of COMMUNITY_PROJECTS) {
+  for (const def of COMMUNITY_SHELF_PROJECTS) {
     if (isCommunityProjectComplete(next, def.id)) continue;
     for (const rid of def.thanksFrom) {
       const rand = mulberry32(hashSeed(world.simSeed, world.day, 'npc_community', def.id, rid));

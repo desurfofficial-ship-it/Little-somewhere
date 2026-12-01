@@ -324,18 +324,19 @@ test('LR4-04: Nora teaching topic stays hidden before grant, surfaces immediatel
   );
   assert.equal(claraOnly.topicId, 'everyday_shared_visit_echo');
 
-  // Golden snapshot matches 119 topics after the Neighborhood Echoes
-  // correctness pass (8 encounter echo topics + the reconciled-pair echo;
-  // GARDEN_ECHO/FISHING_ECHO appended before TEACHING_TOPICS earlier)
+  // Golden snapshot matches 122 topics after the Core Gameplay Integration
+  // Campaign (8 encounter echo topics + the reconciled-pair echo + 3 perception
+  // echo topics; GARDEN_ECHO/FISHING_ECHO appended before TEACHING_TOPICS earlier)
   const goldenPath = new URL('../../scripts/dialogue-topics-golden.json', import.meta.url);
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8')) as {
     count: number;
     topics: Array<{ id: string }>;
   };
-  assert.equal(golden.count, 119);
+  assert.equal(golden.count, 122);
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
-  assert.equal(golden.topics.at(-1)?.id, 'teaching_barnaby_quiet_repair');
+  assert.ok(golden.topics.some((t) => t.id === 'teaching_barnaby_quiet_repair'));
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_perception_toby_guarded_toward_sora');
 });
 
 test('LR4-05: sanitizer strips unknown knowledge ids with warning, dedupes valid ids, and preserves schema v13', () => {

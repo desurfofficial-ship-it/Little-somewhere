@@ -105,3 +105,23 @@ complete going forward.
 - Entries `107..115` are the encounter echo block: positions preserved for the eight pre-existing ids; `everyday_encounter_reconciled_echo` inserted at `109` shifting `everyday_encounter_friction_witness`..`everyday_player_amends_echo` right by one; the only condition changes are the documented `provenance` additions and the participant-echo tag-family extension above.
 - `TEACHING_TOPICS` remain the append-only tail at `116..118`.
 - `stage3-baseline.test.ts` registry-tail pins updated for the +1 block size (encounter block `slice(-12,-3)`; fishing/garden/photo/community slices shifted by one).
+
+## 2026-12-01 — Core Gameplay Integration Campaign: Perception Echo (119 → 122 topics)
+
+- **Generator**: `npx tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: Core Gameplay Integration Campaign, Workstream F — NPC Intelligence Evolution S4 perception-overlay dialogue surface. No quest, personal-arc, invitation, interiors, or community/photo/garden/fishing/encounter/teaching topic was touched.
+
+### What changed
+
+1. **Three new topics appended after `TEACHING_TOPICS`** (registry indices `119..121`):
+   - `everyday_perception_friction_echo` (`any`, `emotion_reaction`, priority `10`, condition `requiresNpcMemoriesAny: ['encounter_friction']` + `notSeenToday: true`) — any resident who participated in a friction encounter reflects on the lingering prickliness. buildText iterates the speaker's perception overlay to find the friction target and names them. Fallback line when no overlay is found.
+   - `everyday_perception_clara_warming_toward_arthur` (`clara`, `relationship_tier`, priority `8`, condition `requiresNpcPerception: { targetId: 'arthur', minAffinityDelta: 5 }` + `notSeenToday: true`) — Clara acknowledges her own positive perception shift toward Arthur (the canonical rift pair). Omniscience-safe: Clara references only her own perception overlay.
+   - `everyday_perception_toby_guarded_toward_sora` (`toby`, `relationship_tier`, priority `8`, condition `requiresNpcPerception: { targetId: 'sora', maxAffinityDelta: -3 }` + `notSeenToday: true`) — Toby acknowledges his own negative perception shift toward Sora. Honest, not hostile.
+
+2. **New `requiresNpcPerception` dialogue predicate** added to `DialogueCondition` (types.ts) and `evaluateDialogueCondition` (dialogueEngine.ts). Gates on the speaker's directional perception overlay (`world.npcPerceptions[speaker][target]`). Supports `minAffinityDelta`, `maxAffinityDelta`, `minTensionDelta`, `maxTensionDelta`, `hasTag`, `hasAnyTag`. Omniscience-safe by construction: the speaker can only reference their OWN perception, never another resident's.
+
+### Integrity statement
+
+- Entries `0..118` are **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
+- Entries `119..121` are the new perception echo block, appended strictly after `TEACHING_TOPICS` per the append-only ordering contract.
+- `stage3-baseline.test.ts` registry-tail pins updated for the +3 block size (perception echo `slice(-3)`; teaching `slice(-6,-3)`; encounter `slice(-15,-6)`; fishing/garden/photo/community slices shifted by three).

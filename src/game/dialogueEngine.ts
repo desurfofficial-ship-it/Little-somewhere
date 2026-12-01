@@ -567,6 +567,25 @@ export function evaluateDialogueCondition(
       if (!known.includes(k)) return false;
     }
   }
+  if (cond.requiresNpcPerception) {
+    const spec = cond.requiresNpcPerception;
+    // Omniscience-safe: the speaker can only reference their OWN perception
+    // (world.npcPerceptions[speaker][target]), never another resident's.
+    const perception = world.npcPerceptions?.[residentId]?.[spec.targetId];
+    if (!perception) return false; // no overlay → condition not met
+    if (spec.minAffinityDelta !== undefined && perception.affinityDelta < spec.minAffinityDelta) return false;
+    if (spec.maxAffinityDelta !== undefined && perception.affinityDelta > spec.maxAffinityDelta) return false;
+    if (spec.minTensionDelta !== undefined && perception.tensionDelta < spec.minTensionDelta) return false;
+    if (spec.maxTensionDelta !== undefined && perception.tensionDelta > spec.maxTensionDelta) return false;
+    if (spec.hasTag) {
+      const tags = perception.perceptionTags ?? [];
+      if (!tags.includes(spec.hasTag)) return false;
+    }
+    if (spec.hasAnyTag && spec.hasAnyTag.length > 0) {
+      const tags = perception.perceptionTags ?? [];
+      if (!spec.hasAnyTag.some((t) => tags.includes(t))) return false;
+    }
+  }
 
   const hist = getTopicHistoryEntry(world, residentId, topicId);
   if (hist) {

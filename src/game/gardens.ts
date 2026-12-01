@@ -7,7 +7,7 @@
  * `world.gardens[id]` (v13). Both share the same plot lifecycle algorithm
  * (nightly growth, care streaks, winter rest, no death).
  *
- * Architecture: registry-first (mirrors GREENHOUSE_CROPS, COMMUNITY_PROJECTS).
+ * Architecture: registry-first (mirrors GREENHOUSE_CROPS, COMMUNITY_SHELF_PROJECTS).
  * Each garden is a `GardenDef` entry; its state is a `GardenState` with
  * `GreenhousePlotState[]` plots. Generic reducers dispatch by `gardenId`.
  *

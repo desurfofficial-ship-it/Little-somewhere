@@ -1853,3 +1853,34 @@ conciliation for Phase C finalization)
   - **Reviewer A (architecture)**: no critical findings; layering verified clean (no cycles, no re-export shims, scene reaches spatial truth only through the sanctioned dispatchers); flagged two evidence-trail gaps — the Workstream D benchmark script and the ground-fixture capture script existed only as ephemeral scratch — plus a few dead exports. **Resolved in the follow-up commit**: both scripts committed (`scripts/measure_spatial_queries.ts` repo-relative, `scripts/capture_ground_golden.ts` — the latter re-verified to regenerate the committed 3,892-row fixture identically); dead code (`walkability.ts` unused imports, `ground.ts groundDistance2D`, contract-test helper) removed. Recorded as scheduled debt, deliberately not churned now: `NPC_RADIUS` names the 0.38 profile but `navigation.ts` still writes the literal; room-level spatial delegates survive with zero production callers by design (the audit's names-preserved equivalence proof) — retarget the room batteries onto the dispatchers before ever un-exporting.
   - **Reviewer B (gameplay regression)**: no critical/major/minor findings. Ran three independent old-vs-new differential harnesses totalling **~1.12M bit-exactness probes** (ground heights 998,400 points; interior tap search 3,920 probes across all 7 location values; step dispatch 121,800×2) — **0 mismatches**; hash-verified every collision data table (bounds, interior obstacles, hub tables, exterior boxes/circles); re-ran every movement/seating/interior/navigation/ground battery individually. One latent-only divergence constructible (exterior/undefined location inside the interior tap branch) is doubly unreachable (isIndoors guard + migration-normalized non-optional playerLocation) and matches the historic cottage default in the search helpers. Verdict: gameplay-safe.
   - **Reviewer C (adversarial)**: attacked false-confidence tests, hidden behavior changes, rollback cleanliness, measurement claims, contract-test vacuity, scope creep, count honesty. Independently recomputed the 3,892-sample golden grid against the pre-refactor arithmetic (0 mismatches), re-ran baseline (1211/1211 in a temp checkout of `62791b3`) and HEAD (1263/1263), verified the −318-line / 15-import / 83-92-15 claims exactly, confirmed the sweep rollback left zero residue and both "slides instead of sticking" suites pass, confirmed the finding-14 correction true. The claims that fell short were the two measurement artifacts (fixed as above). Verdict: the work merits trust.
+
+---
+
+### Entry 085 — Core Gameplay Integration Campaign (2026-12-01)
+
+**Scope:** 4 bounded workstreams turning the Strategic Evolution Audit's highest-value findings into implementation. No schema bump, no new dependencies, no constitution violations.
+
+**Workstream E1 — Dead-end resource fix (marigold/sage seeds):**
+- Added `GARDEN_SEED_DISCOVERY` registry in `actions.ts` — one-time seed discovery at `pond_iris_bed` (marigold_seeds) and `bakery_herb_bed` (sage_seeds), mirroring the `old_stone_well` foxglove-seeds pattern (sideFlag-gated, idempotent, journal memory + 6m spend).
+- Closes the dead-end where `greenhouse.ts:190-207` defined marigold/sage crops but their seeds had zero production grant paths. The greenhouse.ts:188-189 comment "their seeds are discovered at outdoor garden locations" is now fulfilled.
+- 5 behavioral tests in `gardens.test.ts`: grant verification, idempotency, save/load round-trip, fall-through for beds without discovery.
+
+**Workstream E2 — Registry rename (namespace trap fix):**
+- `community.ts`: `COMMUNITY_PROJECTS` → `COMMUNITY_SHELF_PROJECTS`, `CommunityProjectDef` → `CommunityShelfProjectDef`, `getCommunityProjectDef` → `getCommunityShelfProjectDef`.
+- `communityProjects.ts`: `COMMUNITY_PROJECTS` → `COMMUNITY_STAGE_PROJECTS`, `CommunityProjectDef` → `CommunityStageProjectDef`.
+- All 8 import sites updated across production + test files. The two registries have different interfaces, different state backing, different completion semantics — renaming (not merging) is the safe fix.
+
+**Workstream E3 — Mobile UX defect fixes:**
+- `App.tsx`: `+2h` button changed from `hidden sm:flex` → `flex` (now visible on 390px mobile).
+- `PauseModal.tsx`: moved the `sm:hidden` touch hint from child-of-`hidden sm:block` to a sibling div (was structurally invisible on every viewport).
+- `DialogueSheet.tsx`: added `max-h-[90vh] overflow-y-auto` to both sheet variants (prevents overflow on small screens with history+gifts open).
+
+**Workstream F — requiresNpcPerception dialogue predicate:**
+- Added `requiresNpcPerception` to `DialogueCondition` (`types.ts`) — gates on the speaker's directional perception overlay (`world.npcPerceptions[speaker][target]`). Supports `minAffinityDelta`, `maxAffinityDelta`, `minTensionDelta`, `maxTensionDelta`, `hasTag`, `hasAnyTag`.
+- Added evaluation in `dialogueEngine.ts` `evaluateDialogueCondition` — omniscience-safe (speaker references only their OWN perception, never another resident's).
+- 3 new pilot topics in `perceptionEcho.ts`: friction afterglow (any resident with friction_encounter tag), Clara warming toward Arthur (+5 affinity delta), Toby guarded toward Sora (-3 affinity delta). Registered in `dialogue/index.ts` (golden 119 → 122).
+- 15 behavioral tests in `perceptionEcho.test.ts`: all gate variants, omniscience safety, pilot topic eligibility, priority interaction regression.
+
+**Verification gates:** tsc clean · 1282/1282 tests (was 1263, +19 new) · build green · layer-boundary intact · golden 122 topics byte-matches generator.
+
+**Adversarial review:** 0 CRITICAL, 0 HIGH. 3 MEDIUM (scope-claim accuracy on friction echo gating, priority-interaction test gap, stale assertion message) — all resolved. 4 LOW (sage narrative proximity, stale docs, WORKLOG entry, +2h redundancy) — WORKLOG entry added; docs are pre-existing references in historical architecture records.

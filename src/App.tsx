@@ -1556,7 +1556,7 @@ export default function App() {
                 onClick={handleAdvanceTwoHours}
                 aria-label="Advance time 2 hours"
                 title="Advance time 2 hours"
-                className="hidden sm:flex min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs font-semibold items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="flex min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs font-semibold items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Clock className="w-4 h-4 text-terracotta" />
                 <span className="hidden sm:inline">+2h</span>

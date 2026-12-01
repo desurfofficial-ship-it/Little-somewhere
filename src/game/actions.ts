@@ -132,7 +132,7 @@ import {
 } from './copperwheel';
 import { DAY_END_MINUTE, EVENING_SLIPPED_NOTE, isDoneToday, spendMinutes } from './time';
 import { describeCommunityNoticeboard } from './community';
-import { COMMUNITY_PROJECTS, getNextCommunityStageLabel } from './communityProjects';
+import { COMMUNITY_STAGE_PROJECTS, getNextCommunityStageLabel } from './communityProjects';
 import {
   ACOUSTIC_BELL_RADIUS,
   LOCAL_WITNESS_RADIUS,
@@ -1739,7 +1739,7 @@ export function interactWithProp(
   // contract. The completed garden is visible world-side via the environment composer.
   if (propId === 'sorrel_garden_bed') {
     const sf = world.sideFlags ?? {};
-    const project = COMMUNITY_PROJECTS.find((p) => p.id === 'sorrel_garden')!;
+    const project = COMMUNITY_STAGE_PROJECTS.find((p) => p.id === 'sorrel_garden')!;
     const stage = Math.min(project.stageCount, Math.floor(Number(sf[project.stageSideFlag] ?? 0)));
     const phase = getTimePhase(world.minuteOfDay);
     const composed = composeEnvironmentState(world);
@@ -2902,9 +2902,58 @@ export function gardenIdForProp(propId: string): string | null {
 }
 
 /**
+ * One-time seed discovery at specific outdoor garden beds. Mirrors the
+ * `old_stone_well` foxglove-seeds pattern: first interaction grants a seed
+ * packet + journal memory, gated by a sideFlag so it never repeats.
+ *
+ * Closes the dead-end resource gap where marigold and sage greenhouse crops
+ * (greenhouse.ts:190-207) were defined but their seeds had no production grant
+ * path. The greenhouse.ts:188-189 comment "their seeds are discovered at
+ * outdoor garden locations" is now fulfilled.
+ */
+const GARDEN_SEED_DISCOVERY: Record<
+  string,
+  {
+    seedId: PersonalItemId;
+    flagKey: string;
+    memoryId: string;
+    memoryTitle: string;
+    memorySummary: string;
+    body: string;
+  }
+> = {
+  pond_iris_bed: {
+    seedId: 'marigold_seeds',
+    flagKey: 'foundMarigoldSeeds',
+    memoryId: 'mem_pond_iris_seeds',
+    memoryTitle: 'Wild Gold by the Water',
+    memorySummary:
+      'Tucked among the iris stems at the pond\u2019s edge, a scatter of dry marigold seed-heads waited — windfall from last autumn\u2019s bloom, small suns ready to wake in a garden bed.',
+    body:
+      'Among the iris stems you spot a clutch of dry marigold seed-heads — windfall from last autumn, still whole. You gather a few seeds to try in a garden bed (+6m).',
+  },
+  bakery_herb_bed: {
+    seedId: 'sage_seeds',
+    flagKey: 'foundSageSeeds',
+    memoryId: 'mem_bakery_herb_seeds',
+    memoryTitle: 'Clara\u2019s Sage Remnant',
+    memorySummary:
+      'Beside Clara\u2019s herb garden, a terracotta pot held a woody sage sprig gone to seed — a culinary heirloom the bakery had nearly forgotten, still offering its grey-green harvest.',
+    body:
+      'Beside the herb garden\u2019s edge, a terracotta pot holds a woody sage sprig gone to seed. You collect a few of the small grey seeds — Clara would be glad to see them planted (+6m).',
+  },
+};
+
+/**
  * Interact with an outdoor garden bed — opens the garden panel (planting /
  * harvesting / watering interface). Mirrors the greenhouse panel routing but
  * for exterior garden beds.
+ *
+ * Seed discovery: the first visit to `pond_iris_bed` or `bakery_herb_bed`
+ * grants a one-time seed packet (marigold / sage respectively), mirroring the
+ * `old_stone_well` foxglove-seeds pattern. This closes the dead-end resource
+ * gap where marigold and sage greenhouse crops were defined but their seeds
+ * had zero production grant paths.
  */
 export function interactWithGardenBed(world: WorldState, propId: string): PropInteractionResult {
   const gardenId = gardenIdForProp(propId);
@@ -2915,6 +2964,46 @@ export function interactWithGardenBed(world: WorldState, propId: string): PropIn
   if (!def) {
     return { nextWorld: world, title: 'Garden Bed', body: 'This garden bed is not yet ready.' };
   }
+
+  // One-time seed discovery at specific beds (mirrors old_stone_well foxglove pattern).
+  const sf = world.sideFlags ?? {};
+  const seedDiscovery = GARDEN_SEED_DISCOVERY[propId];
+  if (seedDiscovery && !sf[seedDiscovery.flagKey]) {
+    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+      { itemId: seedDiscovery.seedId, amount: 1 },
+    ]);
+    const phase = getTimePhase(world.minuteOfDay);
+    const memId = seedDiscovery.memoryId;
+    const hasMem = world.memories.some((m) => m.id === memId);
+    const nextMemories = hasMem
+      ? world.memories
+      : [
+          {
+            id: memId,
+            day: world.day,
+            phase,
+            title: seedDiscovery.memoryTitle,
+            summary: seedDiscovery.memorySummary,
+          },
+          ...world.memories,
+        ];
+    const spend = spendMinutes(world, 6);
+    return {
+      nextWorld: {
+        ...world,
+        minuteOfDay: spend.minuteOfDay,
+        inventory: invRes.inventory,
+        discoveredItemIds: invRes.discoveredItemIds,
+        sideFlags: { ...sf, [seedDiscovery.flagKey]: true },
+        memories: nextMemories,
+      },
+      title: def.label,
+      body: seedDiscovery.body,
+      memoryUnlockedTitle: hasMem ? undefined : seedDiscovery.memoryTitle,
+      gainedItems: invRes.gainedItems,
+    };
+  }
+
   // DEFECT-4 fix: use read-only getGardenState; don't mutate on interaction.
   const state = getGardenState(world, gardenId);
   if (!state) {

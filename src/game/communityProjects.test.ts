@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COMMUNITY_PROJECTS,
+  COMMUNITY_STAGE_PROJECTS,
   getCommunityProjectStage,
   getNextCommunityStageLabel,
   isCommunityProjectComplete,
@@ -53,7 +53,7 @@ test('WP-4: the composer carries the garden stage and reacts on its revision', (
 });
 
 test('WP-4: registry stays internally coherent (labels, memory, worldChange)', () => {
-  for (const project of COMMUNITY_PROJECTS) {
+  for (const project of COMMUNITY_STAGE_PROJECTS) {
     assert.equal(project.stageLabels.length, project.stageCount, `${project.id} labels cover all stages`);
     assert.ok(project.stageCount >= 1, `${project.id} has at least one contribution stage`);
     assert.ok(project.worldChange.visualId.length > 0, `${project.id} declares its visual anchor`);

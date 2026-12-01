@@ -1,5 +1,5 @@
 {
- "count": 119,
+ "count": 122,
  "topics": [
   {
    "index": 0,
@@ -1964,6 +1964,50 @@
      "subjectPlayer": true
     },
     "maxSeenCount": 1
+   }
+  },
+  {
+   "index": 119,
+   "id": "everyday_perception_friction_echo",
+   "residentId": "any",
+   "category": "emotion_reaction",
+   "priority": 10,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemoriesAny": [
+     "encounter_friction"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 120,
+   "id": "everyday_perception_clara_warming_toward_arthur",
+   "residentId": "clara",
+   "category": "relationship_tier",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcPerception": {
+     "targetId": "arthur",
+     "minAffinityDelta": 5
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 121,
+   "id": "everyday_perception_toby_guarded_toward_sora",
+   "residentId": "toby",
+   "category": "relationship_tier",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcPerception": {
+     "targetId": "sora",
+     "maxAffinityDelta": -3
+    },
+    "notSeenToday": true
    }
   }
  ]

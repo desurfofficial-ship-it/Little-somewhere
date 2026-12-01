@@ -134,9 +134,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               </li>
             ))}
           </ul>
-          <div className="sm:hidden mt-1.5 text-xs text-umber">
+        </div>
+        {/* Mobile touch reference — sibling (not child) so sm:hidden actually applies */}
+        <div className="sm:hidden mt-3 rounded-xl bg-[#F2E9DA] border border-parchment px-3.5 py-2.5">
+          <p className="text-xs text-umber leading-snug">
             Touch: thumbstick to walk, tap anything to interact.
-          </div>
+          </p>
         </div>
 
         <div className="mt-6 flex flex-col gap-2.5">

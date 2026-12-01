@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 
 import { advanceToNextDay, createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
 import {
-  COMMUNITY_PROJECTS,
+  COMMUNITY_SHELF_PROJECTS,
   contributeToCommunityProject,
   getCommunityProjectProgress,
   getCommunityShelfStage,
@@ -33,7 +33,7 @@ import { deriveEverydayPracticeProfile } from './everyday';
 import { hashSeed, mulberry32 } from './rng';
 import type { PersonalItemId, WorldState } from './types';
 
-const MARIGOLD = COMMUNITY_PROJECTS[0]; // marigold_garland
+const MARIGOLD = COMMUNITY_SHELF_PROJECTS[0]; // marigold_garland
 const MEADOW_POSY: PersonalItemId = 'meadow_posy';
 
 test('NPC-01: npcContributeToCommunityProject advances the contributed map', () => {
@@ -112,7 +112,7 @@ test('NPC-05: NPC never completes a project across many day-ticks', () => {
     world = npcCommunityDayTick(world);
     world = { ...world, day: world.day + 1 };
   }
-  for (const def of COMMUNITY_PROJECTS) {
+  for (const def of COMMUNITY_SHELF_PROJECTS) {
     assert.equal(
       isCommunityProjectComplete(world, def.id),
       false,
@@ -150,7 +150,7 @@ test('NPC-07: npcCommunityDayTick advances projects deterministically', () => {
   );
   // At least one project should have advanced (the rolls are deterministic; some
   // will pass the 0.25 threshold). Verify the total contributions increased.
-  const totalAfter = COMMUNITY_PROJECTS.reduce(
+  const totalAfter = COMMUNITY_SHELF_PROJECTS.reduce(
     (sum, def) =>
       sum +
       def.accepts.reduce(
@@ -165,7 +165,7 @@ test('NPC-07: npcCommunityDayTick advances projects deterministically', () => {
 test('NPC-08: npcCommunityDayTick never completes a project', () => {
   let world = createFreshWorldState();
   world = npcCommunityDayTick(world);
-  for (const def of COMMUNITY_PROJECTS) {
+  for (const def of COMMUNITY_SHELF_PROJECTS) {
     assert.equal(
       isCommunityProjectComplete(world, def.id),
       false,
