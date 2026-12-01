@@ -1,5 +1,5 @@
 {
- "count": 133,
+ "count": 118,
  "topics": [
   {
    "index": 0,
@@ -1714,9 +1714,6 @@
      "tags": [
       "witnessed_chat"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
     },
@@ -1733,17 +1730,7 @@
    "condition": {
     "requiresNpcMemory": {
      "tags": [
-      "encounter_neighbor_chat",
-      "encounter_helped_chore",
-      "encounter_evening_almanac",
-      "encounter_pond_stories",
-      "encounter_bell_chimes",
-      "encounter_orchard_tea_talk",
-      "encounter_orchard_tart_talk",
-      "encounter_orchard_blossoms"
-     ],
-     "provenance": [
-      "firsthand"
+      "encounter_neighbor_chat"
      ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
@@ -1753,27 +1740,6 @@
   },
   {
    "index": 109,
-   "id": "everyday_encounter_reconciled_echo",
-   "residentId": "any",
-   "category": "event_reaction",
-   "priority": 8,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcMemory": {
-     "tags": [
-      "encounter_reconciled_chat"
-     ],
-     "provenance": [
-      "firsthand"
-     ],
-     "unmentionedOnly": true,
-     "maxDaysOld": 4
-    },
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 110,
    "id": "everyday_encounter_friction_witness",
    "residentId": "any",
    "category": "event_reaction",
@@ -1784,9 +1750,6 @@
      "tags": [
       "witnessed_friction"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
     },
@@ -1794,7 +1757,7 @@
    }
   },
   {
-   "index": 111,
+   "index": 110,
    "id": "everyday_encounter_friction_participant",
    "residentId": "any",
    "category": "event_reaction",
@@ -1805,9 +1768,6 @@
      "tags": [
       "encounter_friction"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4
     },
@@ -1815,7 +1775,7 @@
    }
   },
   {
-   "index": 112,
+   "index": 111,
    "id": "everyday_fountain_wish_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1826,9 +1786,6 @@
      "tags": [
       "fountain_wish"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
      "subjectPlayer": true
@@ -1837,7 +1794,7 @@
    }
   },
   {
-   "index": 113,
+   "index": 112,
    "id": "everyday_pond_skip_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1848,9 +1805,6 @@
      "tags": [
       "pond_skip"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
      "subjectPlayer": true
@@ -1859,7 +1813,7 @@
    }
   },
   {
-   "index": 114,
+   "index": 113,
    "id": "everyday_player_blunt_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1870,9 +1824,6 @@
      "tags": [
       "player_blunt_observed"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
      "subjectPlayer": true
@@ -1881,7 +1832,7 @@
    }
   },
   {
-   "index": 115,
+   "index": 114,
    "id": "everyday_player_amends_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1892,9 +1843,6 @@
      "tags": [
       "player_amends"
      ],
-     "provenance": [
-      "firsthand"
-     ],
      "unmentionedOnly": true,
      "maxDaysOld": 4,
      "subjectPlayer": true
@@ -1903,7 +1851,7 @@
    }
   },
   {
-   "index": 116,
+   "index": 115,
    "id": "teaching_nora_featured_reading",
    "residentId": "nora",
    "category": "event_reaction",
@@ -1924,7 +1872,7 @@
    }
   },
   {
-   "index": 117,
+   "index": 116,
    "id": "teaching_arthur_escapement_basics",
    "residentId": "arthur",
    "category": "event_reaction",
@@ -1945,7 +1893,7 @@
    }
   },
   {
-   "index": 118,
+   "index": 117,
    "id": "teaching_barnaby_quiet_repair",
    "residentId": "barnaby",
    "category": "event_reaction",
@@ -1964,198 +1912,6 @@
      "subjectPlayer": true
     },
     "maxSeenCount": 1
-   }
-  },
-  {
-   "index": 119,
-   "id": "everyday_perception_friction_echo",
-   "residentId": "any",
-   "category": "emotion_reaction",
-   "priority": 10,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcMemoriesAny": [
-     "encounter_friction"
-    ],
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 120,
-   "id": "everyday_perception_clara_warming_toward_arthur",
-   "residentId": "clara",
-   "category": "relationship_tier",
-   "priority": 8,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcPerception": {
-     "targetId": "arthur",
-     "minAffinityDelta": 5
-    },
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 121,
-   "id": "everyday_perception_toby_guarded_toward_sora",
-   "residentId": "toby",
-   "category": "relationship_tier",
-   "priority": 8,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcPerception": {
-     "targetId": "sora",
-     "maxAffinityDelta": -3
-    },
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 122,
-   "id": "daily_rowan_blossom_ledger",
-   "residentId": "rowan",
-   "category": "daily_slice",
-   "priority": 2,
-   "historyScope": null,
-   "condition": {}
-  },
-  {
-   "index": 123,
-   "id": "daily_rowan_crabapple_boughs",
-   "residentId": "rowan",
-   "category": "daily_slice",
-   "priority": 2,
-   "historyScope": null,
-   "condition": {}
-  },
-  {
-   "index": 124,
-   "id": "season_spring_buds",
-   "residentId": "any",
-   "category": "daily_slice",
-   "priority": 1,
-   "historyScope": "global",
-   "condition": {
-    "seasons": [
-     "spring"
-    ],
-    "minTier": "acquaintance",
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 125,
-   "id": "season_summer_shade",
-   "residentId": "any",
-   "category": "daily_slice",
-   "priority": 1,
-   "historyScope": "global",
-   "condition": {
-    "seasons": [
-     "summer"
-    ],
-    "minTier": "acquaintance",
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 126,
-   "id": "season_autumn_harvest",
-   "residentId": "any",
-   "category": "daily_slice",
-   "priority": 1,
-   "historyScope": "global",
-   "condition": {
-    "seasons": [
-     "autumn"
-    ],
-    "minTier": "acquaintance",
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 127,
-   "id": "season_winter_hearths",
-   "residentId": "any",
-   "category": "daily_slice",
-   "priority": 1,
-   "historyScope": "global",
-   "condition": {
-    "seasons": [
-     "winter"
-    ],
-    "minTier": "acquaintance",
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 128,
-   "id": "everyday_accomplishment_herb_loaf_clara",
-   "residentId": "clara",
-   "category": "relationship_tier",
-   "priority": 6,
-   "historyScope": null,
-   "condition": {
-    "sideFlagsTrue": [
-     "recipeFirstCooked_recipe_herb_loaf"
-    ],
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 129,
-   "id": "everyday_accomplishment_zine_pip",
-   "residentId": "pip",
-   "category": "relationship_tier",
-   "priority": 6,
-   "historyScope": null,
-   "condition": {
-    "sideFlagsTrue": [
-     "pipZinePrinted"
-    ],
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 130,
-   "id": "everyday_mastery_greenhouse_mina",
-   "residentId": "mina",
-   "category": "relationship_tier",
-   "priority": 7,
-   "historyScope": null,
-   "condition": {
-    "sideFlagsTrue": [
-     "greenhouseHarvestMilestone"
-    ],
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 131,
-   "id": "everyday_mastery_reading_nora",
-   "residentId": "nora",
-   "category": "relationship_tier",
-   "priority": 7,
-   "historyScope": null,
-   "condition": {
-    "sideFlagsTrue": [
-     "readingMilestone"
-    ],
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 132,
-   "id": "everyday_mastery_baking_clara",
-   "residentId": "clara",
-   "category": "relationship_tier",
-   "priority": 7,
-   "historyScope": null,
-   "condition": {
-    "sideFlagsTrue": [
-     "bakingMilestone"
-    ],
-    "notSeenToday": true
    }
   }
  ]

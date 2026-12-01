@@ -549,6 +549,5 @@ test('LR5-14: dawn sleep clears active Copperwheel session cleanly + both LR-3 &
     topics: Array<{ id: string }>;
   };
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
-  assert.ok(golden.topics.some((t) => t.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_mastery_baking_clara');
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_perception_toby_guarded_toward_sora');
 });

@@ -338,12 +338,12 @@ test('SC-A-06: COMMUNITY_ECHO_TOPICS are contiguous, photo echoes follow at the 
   assert.equal(golden.count, DIALOGUE_TOPICS.length,
     `golden count matches registry: golden=${golden.count} registry=${DIALOGUE_TOPICS.length}`);
   // Append-only ordering contract milestone pin migrated: the registry tail is
-  // now `everyday_accomplishment_zine_pip` (SEASONAL_SLICE_TOPICS C-02), appended strictly
-  // after `everyday_perception_toby_guarded_toward_sora`.
+  // now `teaching_barnaby_quiet_repair` (TEACHING_TOPICS LR-5 topic),
+  // appended strictly after `teaching_nora_featured_reading`. Both prior milestones,
+  // community echoes, and photo echoes remain pinned below.
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
-  assert.ok(golden.topics.some((t) => t.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_mastery_baking_clara',
-    'golden tail is the last accomplishment echo topic');
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_perception_toby_guarded_toward_sora',
+    'golden tail is the last perception echo topic (appended after teaching in the Core Gameplay Integration Campaign)');
 
   // Field-for-field pin on the three community echo topics (anti-fraud backstop).
   for (const expected of [

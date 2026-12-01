@@ -283,8 +283,7 @@ test('SF4-07: the echo topic is registered at the tail and golden-pinned (anti-f
   // append must similarly migrate this assertion, never reorder.
   assert.ok(golden.topics.some((g) => g.id === 'everyday_photo_noticer'));
   assert.ok(golden.topics.some((g) => g.id === 'teaching_nora_featured_reading'));
-  assert.ok(golden.topics.some((g) => g.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_mastery_baking_clara');
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_perception_toby_guarded_toward_sora');
 });
 
 // ---------------------------------------------------------------------------
@@ -344,7 +343,7 @@ test('SF4-08: R2 reunion boost rises within the relationship_tier band after qui
 // requiresWitnessedEvent — the knowledge-scoped event predicate
 // ---------------------------------------------------------------------------
 
-test('SF4 requiresWitnessedEvent: speaker references only events they experienced', () => {
+test('SF4-09: requiresWitnessedEvent demands actor membership AND a bound memory', () => {
   const world = freshWorld();
   world.day = 5;
   world.residents.nora.met = true;

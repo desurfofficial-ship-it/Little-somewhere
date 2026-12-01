@@ -21,9 +21,9 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 
 import {
-  COMMUNITY_SHELF_PROJECTS,
+  COMMUNITY_PROJECTS,
   contributeToCommunityProject,
-  getCommunityShelfProjectDef,
+  getCommunityProjectDef,
   getCommunityShelfStage,
   isCommunityProjectComplete,
 } from './community';
@@ -63,11 +63,11 @@ const ECHO_TOPIC_IDS = [
 // §1 — Community Projects integrity
 // ===========================================================================
 
-test('S3-G §1.1: all 3 community projects have valid definitions in COMMUNITY_SHELF_PROJECTS', () => {
-  assert.equal(COMMUNITY_SHELF_PROJECTS.length, 3, 'exactly three community projects shipped');
+test('S3-G §1.1: all 3 community projects have valid definitions in COMMUNITY_PROJECTS', () => {
+  assert.equal(COMMUNITY_PROJECTS.length, 3, 'exactly three community projects shipped');
   for (const id of PROJECT_IDS) {
-    const def = getCommunityShelfProjectDef(id);
-    assert.ok(def, `${id} resolves via getCommunityShelfProjectDef`);
+    const def = getCommunityProjectDef(id);
+    assert.ok(def, `${id} resolves via getCommunityProjectDef`);
     assert.ok(def!.title.length > 0, `${id} carries a non-empty title`);
     assert.ok(def!.blurb.length > 0, `${id} carries a non-empty blurb`);
     assert.ok(def!.venueLabel.length > 0, `${id} carries a venue label`);
@@ -296,9 +296,9 @@ test('S3-G §2.2: the 3 keepsake ids are distinct (no project shares a reward)',
   assert.equal(new Set(ids).size, ids.length, 'keepsake ids are unique per project');
 });
 
-test('S3-G §2.3: each COMMUNITY_SHELF_PROJECTS row rewards the correct keepsake per project', () => {
+test('S3-G §2.3: each COMMUNITY_PROJECTS row rewards the correct keepsake per project', () => {
   for (const projectId of PROJECT_IDS) {
-    const def = getCommunityShelfProjectDef(projectId);
+    const def = getCommunityProjectDef(projectId);
     assert.ok(def, `${projectId} def exists`);
     assert.equal(
       def!.keepsakeRewardItemId,
@@ -313,7 +313,7 @@ test('S3-G §2.4: completion burst grants the correct keepsake per project', () 
   // item. The completion burst must grant exactly one copy of that project's
   // keepsake into the satchel and add it to discoveredItemIds.
   function stageOneItemShort(projectId: string): { world: WorldState; finalItemId: PersonalItemId } {
-    const def = getCommunityShelfProjectDef(projectId)!;
+    const def = getCommunityProjectDef(projectId)!;
     const [finalAccept, ...rest] = def.accepts;
     const contributed: Record<string, number> = {};
     for (const a of rest) contributed[a.itemId] = a.goal;
@@ -369,7 +369,7 @@ test('S3-G §2.5: idempotency — pre-seeding the keepsake before completion doe
   // pre-seeded save) but the project is still open. The completion burst's
   // `getItemCount === 0` guard must refuse to grant a second copy.
   function stageOneItemShort(projectId: string): { world: WorldState; finalItemId: PersonalItemId } {
-    const def = getCommunityShelfProjectDef(projectId)!;
+    const def = getCommunityProjectDef(projectId)!;
     const [finalAccept, ...rest] = def.accepts;
     const contributed: Record<string, number> = {};
     for (const a of rest) contributed[a.itemId] = a.goal;
@@ -515,58 +515,21 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
   // Stage 3 Photography (`PHOTO_ECHO_TOPICS`, 2 topics) sits right after
   // `COMMUNITY_ECHO_TOPICS` (3 topics). Everyday Activity Social Integration
   // appended `GARDEN_ECHO_TOPICS` (2), `FISHING_ECHO_TOPICS` (2), and
-  // `ENCOUNTER_ECHO_TOPICS` (9) between PHOTO_ECHO and TEACHING_TOPICS.
-  // LR-4/5/6 `TEACHING_TOPICS` (3) → `PERCEPTION_ECHO_TOPICS` (3) →
-  // `SEASONAL_SLICE_TOPICS` (6, C-02) → `ACCOMPLISHMENT_ECHO_TOPICS` (2, Phase 2)
-  // → `MASTERY_ECHO_TOPICS` (3, Phase 3).
-  const tailMasteryEcho = DIALOGUE_TOPICS.slice(-3).map((t) => t.id);
-  assert.deepEqual(
-    tailMasteryEcho,
-    ['everyday_mastery_greenhouse_mina', 'everyday_mastery_reading_nora', 'everyday_mastery_baking_clara'],
-    'mastery echo topics occupy the append-only tail',
-  );
-  const tailAccomplishmentEcho = DIALOGUE_TOPICS.slice(-5, -3).map((t) => t.id);
-  assert.deepEqual(
-    tailAccomplishmentEcho,
-    ['everyday_accomplishment_herb_loaf_clara', 'everyday_accomplishment_zine_pip'],
-    'accomplishment echo topics sit before the mastery echo tail',
-  );
-  const tailSeasonal = DIALOGUE_TOPICS.slice(-11, -5).map((t) => t.id);
-  assert.deepEqual(
-    tailSeasonal,
-    [
-      'daily_rowan_blossom_ledger',
-      'daily_rowan_crabapple_boughs',
-      'season_spring_buds',
-      'season_summer_shade',
-      'season_autumn_harvest',
-      'season_winter_hearths',
-    ],
-    'seasonal slice topics sit before the accomplishment echo tail',
-  );
-  const tailPerceptionEcho = DIALOGUE_TOPICS.slice(-14, -11).map((t) => t.id);
-  assert.deepEqual(
-    tailPerceptionEcho,
-    [
-      'everyday_perception_friction_echo',
-      'everyday_perception_clara_warming_toward_arthur',
-      'everyday_perception_toby_guarded_toward_sora',
-    ],
-    'perception echo topics sit before the seasonal slice block',
-  );
-  const tailTeaching = DIALOGUE_TOPICS.slice(-17, -14).map((t) => t.id);
+  // `ENCOUNTER_ECHO_TOPICS` (8) between PHOTO_ECHO and TEACHING_TOPICS.
+  // LR-4, LR-5 & LR-6 `TEACHING_TOPICS` (3 topics) occupy the append-only
+  // tail (`slice(-3)`).
+  const tailTeaching = DIALOGUE_TOPICS.slice(-3).map((t) => t.id);
   assert.deepEqual(
     tailTeaching,
     ['teaching_nora_featured_reading', 'teaching_arthur_escapement_basics', 'teaching_barnaby_quiet_repair'],
-    'LR-4, LR-5 & LR-6 teaching topics sit before the perception echo block',
+    'LR-4, LR-5 & LR-6 teaching topics occupy the append-only tail',
   );
-  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-26, -17).map((t) => t.id);
+  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-11, -3).map((t) => t.id);
   assert.deepEqual(
     tailEncounterEcho,
     [
       'everyday_encounter_witness_echo',
       'everyday_encounter_participant_echo',
-      'everyday_encounter_reconciled_echo',
       'everyday_encounter_friction_witness',
       'everyday_encounter_friction_participant',
       'everyday_fountain_wish_echo',
@@ -574,27 +537,27 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_player_blunt_echo',
       'everyday_player_amends_echo',
     ],
-    'encounter echo topics remain contiguous before the teaching block',
+    'encounter echo topics remain contiguous before the teaching tail',
   );
-  const tailFishing = DIALOGUE_TOPICS.slice(-28, -26).map((t) => t.id);
+  const tailFishing = DIALOGUE_TOPICS.slice(-13, -11).map((t) => t.id);
   assert.deepEqual(
     tailFishing,
     ['everyday_fishing_witness_echo', 'everyday_fishing_noticer'],
     'fishing echo topics remain contiguous before encounter echoes',
   );
-  const tailGarden = DIALOGUE_TOPICS.slice(-30, -28).map((t) => t.id);
+  const tailGarden = DIALOGUE_TOPICS.slice(-15, -13).map((t) => t.id);
   assert.deepEqual(
     tailGarden,
     ['everyday_garden_witness_echo', 'everyday_garden_noticer'],
     'garden echo topics remain contiguous before fishing echoes',
   );
-  const tailPhoto = DIALOGUE_TOPICS.slice(-32, -30).map((t) => t.id);
+  const tailPhoto = DIALOGUE_TOPICS.slice(-17, -15).map((t) => t.id);
   assert.deepEqual(
     tailPhoto,
     ['everyday_photo_witness_echo', 'everyday_photo_noticer'],
     'photo echo topics remain contiguous before garden echoes',
   );
-  const tailCommunity = DIALOGUE_TOPICS.slice(-35, -32).map((t) => t.id);
+  const tailCommunity = DIALOGUE_TOPICS.slice(-20, -17).map((t) => t.id);
   assert.deepEqual(
     tailCommunity,
     [...ECHO_TOPIC_IDS],
