@@ -12,6 +12,8 @@ import {
 } from './types';
 import { PERSONAL_ITEM_MAP } from './inventory';
 import { computeFacingAlignment, distance2D } from './worldMap';
+import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
+import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
 
 /**
  * Sunbeam Greenhouse enterable interior (Milestone 3 Build 6).
@@ -361,46 +363,23 @@ export function describeGreenhouseStage(stage: GreenhouseGrowthStage, cropId: Gr
 // Interior walkability & routing (mirrors the cottage interior contract)
 // ---------------------------------------------------------------------------
 
-export function isGreenhouseInteriorWalkable(x: number, z: number, actorRadius = 0.42): boolean {
-  if (
-    x < GREENHOUSE_BOUNDS.minX + actorRadius ||
-    x > GREENHOUSE_BOUNDS.maxX - actorRadius ||
-    z < GREENHOUSE_BOUNDS.minZ + actorRadius ||
-    z > GREENHOUSE_BOUNDS.maxZ - actorRadius
-  ) {
-    return false;
-  }
-  for (const box of GREENHOUSE_INTERIOR_OBSTACLES) {
-    if (
-      x > box.minX - actorRadius &&
-      x < box.maxX + actorRadius &&
-      z > box.minZ - actorRadius &&
-      z < box.maxZ + actorRadius
-    ) {
-      return false;
-    }
-  }
-  return true;
+export function isGreenhouseInteriorWalkable(
+  x: number,
+  z: number,
+  actorRadius = INTERIOR_RADIUS,
+): boolean {
+  return walkablePoint(GREENHOUSE_ZONE, x, z, actorRadius);
 }
 
 export function resolveGreenhouseInteriorMovement(
   current: Vec2,
   desired: Vec2,
-  actorRadius = 0.42,
+  actorRadius = INTERIOR_RADIUS,
 ): Vec2 {
-  if (isGreenhouseInteriorWalkable(desired.x, desired.z, actorRadius)) {
-    return desired;
-  }
-  if (isGreenhouseInteriorWalkable(desired.x, current.z, actorRadius)) {
-    return { x: desired.x, z: current.z };
-  }
-  if (isGreenhouseInteriorWalkable(current.x, desired.z, actorRadius)) {
-    return { x: current.x, z: desired.z };
-  }
-  return current;
+  return resolveZoneMovement(GREENHOUSE_ZONE, current, desired, actorRadius);
 }
 
-const GREENHOUSE_INTERIOR_HUBS: readonly Vec2[] = [
+const GREENHOUSE_HUBS: readonly Vec2[] = [
   { x: 0.2, z: 0.0 }, // Central open aisle between bench, table, shelf, and barrel
   { x: -1.15, z: -0.75 }, // West aisle between the potting bench and the door wall
   { x: 1.35, z: -0.5 }, // East aisle near the growing shelf and barrel corner
@@ -409,62 +388,21 @@ const GREENHOUSE_INTERIOR_HUBS: readonly Vec2[] = [
   { x: -1.5, z: 1.35 }, // South-west pocket by the new door
 ];
 
-function isGreenhouseSegmentWalkable(a: Vec2, b: Vec2, actorRadius = 0.42): boolean {
-  const dist = distance2D(a, b);
-  const steps = Math.max(4, Math.ceil(dist / 0.2));
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    if (!isGreenhouseInteriorWalkable(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, actorRadius)) {
-      return false;
-    }
-  }
-  return true;
-}
+/**
+ * The greenhouse_interior collision zone (audit Phase 2) — one registry assembly of the
+ * authored bounds, obstacle table and interior routing hubs. The delegates
+ * above and below preserve every exported name, signature and default so
+ * the room's spatial batteries run unmodified as the equivalence proof.
+ */
+export const GREENHOUSE_ZONE: SpatialZone = {
+  id: 'greenhouse_interior',
+  bounds: GREENHOUSE_BOUNDS,
+  boxes: GREENHOUSE_INTERIOR_OBSTACLES,
+  hubs: GREENHOUSE_HUBS,
+};
 
-export function computeGreenhouseWaypoints(from: Vec2, to: Vec2, actorRadius = 0.42): Vec2[] {
-  if (isGreenhouseSegmentWalkable(from, to, actorRadius)) {
-    return [to];
-  }
-
-  let bestSingle: Vec2[] | null = null;
-  let bestSingleCost = Infinity;
-  for (const hub of GREENHOUSE_INTERIOR_HUBS) {
-    if (!isGreenhouseInteriorWalkable(hub.x, hub.z, actorRadius)) continue;
-    if (
-      isGreenhouseSegmentWalkable(from, hub, actorRadius) &&
-      isGreenhouseSegmentWalkable(hub, to, actorRadius)
-    ) {
-      const cost = distance2D(from, hub) + distance2D(hub, to);
-      if (cost < bestSingleCost) {
-        bestSingleCost = cost;
-        bestSingle = [hub, to];
-      }
-    }
-  }
-  if (bestSingle) return bestSingle;
-
-  let bestPair: Vec2[] | null = null;
-  let bestPairCost = Infinity;
-  for (const h1 of GREENHOUSE_INTERIOR_HUBS) {
-    if (!isGreenhouseInteriorWalkable(h1.x, h1.z, actorRadius)) continue;
-    if (!isGreenhouseSegmentWalkable(from, h1, actorRadius)) continue;
-    for (const h2 of GREENHOUSE_INTERIOR_HUBS) {
-      if (h1 === h2) continue;
-      if (!isGreenhouseInteriorWalkable(h2.x, h2.z, actorRadius)) continue;
-      if (
-        isGreenhouseSegmentWalkable(h1, h2, actorRadius) &&
-        isGreenhouseSegmentWalkable(h2, to, actorRadius)
-      ) {
-        const cost = distance2D(from, h1) + distance2D(h1, h2) + distance2D(h2, to);
-        if (cost < bestPairCost) {
-          bestPairCost = cost;
-          bestPair = [h1, h2, to];
-        }
-      }
-    }
-  }
-
-  return bestPair ?? [to];
+export function computeGreenhouseWaypoints(from: Vec2, to: Vec2, actorRadius = INTERIOR_RADIUS): Vec2[] {
+  return computeZoneWaypoints(GREENHOUSE_ZONE, from, to, actorRadius);
 }
 
 /** In-room stand positions for each plot pot on the growing shelf (visual positions live in the rig). */

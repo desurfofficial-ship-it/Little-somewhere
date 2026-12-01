@@ -8,6 +8,8 @@ import {
   WorldState,
 } from './types';
 import { computeFacingAlignment, distance2D } from './worldMap';
+import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
+import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
 
 /**
  * Hearth & Crumb Bakery enterable interior (Milestone 3 Build 7).
@@ -225,46 +227,23 @@ export function createInitialBakeryState(): BakeryState {
 // Interior walkability & routing (mirrors the cottage / greenhouse contract)
 // ---------------------------------------------------------------------------
 
-export function isBakeryInteriorWalkable(x: number, z: number, actorRadius = 0.42): boolean {
-  if (
-    x < BAKERY_BOUNDS.minX + actorRadius ||
-    x > BAKERY_BOUNDS.maxX - actorRadius ||
-    z < BAKERY_BOUNDS.minZ + actorRadius ||
-    z > BAKERY_BOUNDS.maxZ - actorRadius
-  ) {
-    return false;
-  }
-  for (const box of BAKERY_INTERIOR_OBSTACLES) {
-    if (
-      x > box.minX - actorRadius &&
-      x < box.maxX + actorRadius &&
-      z > box.minZ - actorRadius &&
-      z < box.maxZ + actorRadius
-    ) {
-      return false;
-    }
-  }
-  return true;
+export function isBakeryInteriorWalkable(
+  x: number,
+  z: number,
+  actorRadius = INTERIOR_RADIUS,
+): boolean {
+  return walkablePoint(BAKERY_ZONE, x, z, actorRadius);
 }
 
 export function resolveBakeryInteriorMovement(
   current: Vec2,
   desired: Vec2,
-  actorRadius = 0.42,
+  actorRadius = INTERIOR_RADIUS,
 ): Vec2 {
-  if (isBakeryInteriorWalkable(desired.x, desired.z, actorRadius)) {
-    return desired;
-  }
-  if (isBakeryInteriorWalkable(desired.x, current.z, actorRadius)) {
-    return { x: desired.x, z: current.z };
-  }
-  if (isBakeryInteriorWalkable(current.x, desired.z, actorRadius)) {
-    return { x: current.x, z: desired.z };
-  }
-  return current;
+  return resolveZoneMovement(BAKERY_ZONE, current, desired, actorRadius);
 }
 
-const BAKERY_INTERIOR_HUBS: readonly Vec2[] = [
+const BAKERY_HUBS: readonly Vec2[] = [
   { x: -0.35, z: 0.35 }, // Central aisle between counter and café table (turning-disc center)
   { x: -1.5, z: -0.6 }, // West aisle between counter and oven corner
   { x: 1.5, z: -0.75 }, // East aisle between prep table and notes shelf
@@ -274,62 +253,21 @@ const BAKERY_INTERIOR_HUBS: readonly Vec2[] = [
   { x: -0.5, z: -1.0 }, // North-passage west mouth, where the oven z-range ends
 ];
 
-function isBakerySegmentWalkable(a: Vec2, b: Vec2, actorRadius = 0.42): boolean {
-  const dist = distance2D(a, b);
-  const steps = Math.max(4, Math.ceil(dist / 0.2));
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    if (!isBakeryInteriorWalkable(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, actorRadius)) {
-      return false;
-    }
-  }
-  return true;
-}
+/**
+ * The bakery_interior collision zone (audit Phase 2) — one registry assembly of the
+ * authored bounds, obstacle table and interior routing hubs. The delegates
+ * above and below preserve every exported name, signature and default so
+ * the room's spatial batteries run unmodified as the equivalence proof.
+ */
+export const BAKERY_ZONE: SpatialZone = {
+  id: 'bakery_interior',
+  bounds: BAKERY_BOUNDS,
+  boxes: BAKERY_INTERIOR_OBSTACLES,
+  hubs: BAKERY_HUBS,
+};
 
-export function computeBakeryWaypoints(from: Vec2, to: Vec2, actorRadius = 0.42): Vec2[] {
-  if (isBakerySegmentWalkable(from, to, actorRadius)) {
-    return [to];
-  }
-
-  let bestSingle: Vec2[] | null = null;
-  let bestSingleCost = Infinity;
-  for (const hub of BAKERY_INTERIOR_HUBS) {
-    if (!isBakeryInteriorWalkable(hub.x, hub.z, actorRadius)) continue;
-    if (
-      isBakerySegmentWalkable(from, hub, actorRadius) &&
-      isBakerySegmentWalkable(hub, to, actorRadius)
-    ) {
-      const cost = distance2D(from, hub) + distance2D(hub, to);
-      if (cost < bestSingleCost) {
-        bestSingleCost = cost;
-        bestSingle = [hub, to];
-      }
-    }
-  }
-  if (bestSingle) return bestSingle;
-
-  let bestPair: Vec2[] | null = null;
-  let bestPairCost = Infinity;
-  for (const h1 of BAKERY_INTERIOR_HUBS) {
-    if (!isBakeryInteriorWalkable(h1.x, h1.z, actorRadius)) continue;
-    if (!isBakerySegmentWalkable(from, h1, actorRadius)) continue;
-    for (const h2 of BAKERY_INTERIOR_HUBS) {
-      if (h1 === h2) continue;
-      if (!isBakeryInteriorWalkable(h2.x, h2.z, actorRadius)) continue;
-      if (
-        isBakerySegmentWalkable(h1, h2, actorRadius) &&
-        isBakerySegmentWalkable(h2, to, actorRadius)
-      ) {
-        const cost = distance2D(from, h1) + distance2D(h1, h2) + distance2D(h2, to);
-        if (cost < bestPairCost) {
-          bestPairCost = cost;
-          bestPair = [h1, h2, to];
-        }
-      }
-    }
-  }
-
-  return bestPair ?? [to];
+export function computeBakeryWaypoints(from: Vec2, to: Vec2, actorRadius = INTERIOR_RADIUS): Vec2[] {
+  return computeZoneWaypoints(BAKERY_ZONE, from, to, actorRadius);
 }
 
 /** One indoor café-chair seat tucked at the round table's west side (visual mesh lives in the rig at the same spot). */

@@ -10,27 +10,22 @@ import {
 } from './types';
 import {
   resolveAnySeatById,
-  resolveInteriorMovement,
   selectBestInteriorTarget,
 } from './cottage';
-import { resolveSeatStandPos } from './walkability';
+import { resolveLocationMovement, resolveSeatStandPos } from './walkability';
 import {
   isGreenhouseInteriorWalkable,
-  resolveGreenhouseInteriorMovement,
   selectBestGreenhouseTarget,
 } from './greenhouse';
 import {
   isBakeryInteriorWalkable,
-  resolveBakeryInteriorMovement,
   selectBestBakeryTarget,
 } from './bakery';
 import {
   isNookInteriorWalkable,
-  resolveNookInteriorMovement,
   selectBestNookTarget,
 } from './bookNook';
 import {
-  resolveCopperwheelInteriorMovement,
   selectBestCopperwheelTarget,
 } from './copperwheel';
 import {
@@ -41,9 +36,9 @@ import {
   getGroundHeightAt,
   getPropInteractionMetrics,
   getSeatById,
-  resolveMovement,
 } from './worldMap';
 import { getFirstSipableItem } from './inventory';
+import { INTERIOR_RADIUS, PLAYER_RADIUS } from './spatial/schema';
 
 export const PLAYER_WALK_SPEED = 3.6;
 export const PLAYER_RUN_SPEED = 5.4;
@@ -321,17 +316,12 @@ export function stepPlayerMovement(input: StepPlayerMovementInput): StepPlayerMo
     x: pos.x + vx * dt,
     z: pos.z + vz * dt,
   };
-  const resolvedPos = !isInterior
-    ? resolveMovement(pos, nextPosCandidate, 0.48)
-    : input.location === 'greenhouse_interior'
-    ? resolveGreenhouseInteriorMovement(pos, nextPosCandidate, 0.42)
-    : input.location === 'bakery_interior'
-    ? resolveBakeryInteriorMovement(pos, nextPosCandidate, 0.42)
-    : input.location === 'nook_interior'
-    ? resolveNookInteriorMovement(pos, nextPosCandidate, 0.42)
-    : input.location === 'copperwheel_interior'
-    ? resolveCopperwheelInteriorMovement(pos, nextPosCandidate, 0.42)
-    : resolveInteriorMovement(pos, nextPosCandidate, 0.42);
+  const resolvedPos = resolveLocationMovement(
+    input.location,
+    pos,
+    nextPosCandidate,
+    isInterior ? INTERIOR_RADIUS : PLAYER_RADIUS,
+  );
 
   // Measure actual traveled velocity after sliding collision (damps into wall cleanly without sticky rebound)
   const actualVx = (resolvedPos.x - pos.x) / dt;

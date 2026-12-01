@@ -60,40 +60,22 @@ import {
   getWorldPropActionLabel,
 } from '../game/playerController';
 import {
-  COTTAGE_BOUNDS,
   COTTAGE_INTERACTABLES,
   computeChimneySmokeStrength,
-  computeInteriorWaypoints,
-  isInteriorPointWalkable,
   resolveAnySeatById,
 } from '../game/cottage';
-import {
-  GREENHOUSE_BOUNDS,
-  GREENHOUSE_INTERACTABLES,
-  computeGreenhouseWaypoints,
-  isGreenhouseInteriorWalkable,
-} from '../game/greenhouse';
-import {
-  BAKERY_BOUNDS,
-  BAKERY_INTERACTABLES,
-  computeBakeryWaypoints,
-  isBakeryInteriorWalkable,
-} from '../game/bakery';
-import {
-  NOOK_BOUNDS,
-  NOOK_INTERACTABLES,
-  computeNookWaypoints,
-  isNookInteriorWalkable,
-} from '../game/bookNook';
+import { GREENHOUSE_INTERACTABLES } from '../game/greenhouse';
+import { BAKERY_INTERACTABLES } from '../game/bakery';
+import { NOOK_INTERACTABLES } from '../game/bookNook';
 import { NOOK_OCCUPANT_APPROACH_POS } from '../game/occupancy';
 import { getSharedActivityDef } from '../game/activities';
-import { occupantApproachPos } from '../game/walkability';
 import {
-  COPPERWHEEL_BOUNDS,
-  COPPERWHEEL_INTERACTABLES,
-  computeCopperwheelWaypoints,
-  isCopperwheelInteriorWalkable,
-} from '../game/copperwheel';
+  computeLocationWaypoints,
+  findNearestIndoorWalkablePoint,
+  isLocationPointWalkable,
+  occupantApproachPos,
+} from '../game/walkability';
+import { COPPERWHEEL_INTERACTABLES } from '../game/copperwheel';
 import type {
   BakeryInteractableId,
   GreenhouseInteractableId,
@@ -299,78 +281,6 @@ function findNearestWalkablePoint(x: number, z: number, playerPos: Vec2): Vec2 |
   return isPointWalkable(midX, midZ, 0.48) ? { x: midX, z: midZ } : null;
 }
 
-function findNearestInteriorWalkablePoint(x: number, z: number, location: PlayerLocation): Vec2 | null {
-  const loc = location ?? 'exterior';
-  if (loc === 'nook_interior') {
-    const cx = THREE.MathUtils.clamp(x, NOOK_BOUNDS.minX + 0.45, NOOK_BOUNDS.maxX - 0.45);
-    const cz = THREE.MathUtils.clamp(z, NOOK_BOUNDS.minZ + 0.45, NOOK_BOUNDS.maxZ - 0.45);
-    if (isNookInteriorWalkable(cx, cz, 0.42)) return { x: cx, z: cz };
-    for (let r = 0.45; r <= 2.4; r += 0.45) {
-      for (let a = 0; a < 8; a++) {
-        const ang = (a / 8) * Math.PI * 2;
-        const nx = THREE.MathUtils.clamp(cx + Math.cos(ang) * r, NOOK_BOUNDS.minX + 0.45, NOOK_BOUNDS.maxX - 0.45);
-        const nz = THREE.MathUtils.clamp(cz + Math.sin(ang) * r, NOOK_BOUNDS.minZ + 0.45, NOOK_BOUNDS.maxZ - 0.45);
-        if (isNookInteriorWalkable(nx, nz, 0.42)) return { x: nx, z: nz };
-      }
-    }
-    return null;
-  }
-  if (loc === 'bakery_interior') {
-    const cx = THREE.MathUtils.clamp(x, BAKERY_BOUNDS.minX + 0.45, BAKERY_BOUNDS.maxX - 0.45);
-    const cz = THREE.MathUtils.clamp(z, BAKERY_BOUNDS.minZ + 0.45, BAKERY_BOUNDS.maxZ - 0.45);
-    if (isBakeryInteriorWalkable(cx, cz, 0.42)) return { x: cx, z: cz };
-    for (let r = 0.45; r <= 2.4; r += 0.45) {
-      for (let a = 0; a < 8; a++) {
-        const ang = (a / 8) * Math.PI * 2;
-        const nx = THREE.MathUtils.clamp(cx + Math.cos(ang) * r, BAKERY_BOUNDS.minX + 0.45, BAKERY_BOUNDS.maxX - 0.45);
-        const nz = THREE.MathUtils.clamp(cz + Math.sin(ang) * r, BAKERY_BOUNDS.minZ + 0.45, BAKERY_BOUNDS.maxZ - 0.45);
-        if (isBakeryInteriorWalkable(nx, nz, 0.42)) return { x: nx, z: nz };
-      }
-    }
-    return null;
-  }
-  if (loc === 'greenhouse_interior') {
-    const cx = THREE.MathUtils.clamp(x, GREENHOUSE_BOUNDS.minX + 0.45, GREENHOUSE_BOUNDS.maxX - 0.45);
-    const cz = THREE.MathUtils.clamp(z, GREENHOUSE_BOUNDS.minZ + 0.45, GREENHOUSE_BOUNDS.maxZ - 0.45);
-    if (isGreenhouseInteriorWalkable(cx, cz, 0.42)) return { x: cx, z: cz };
-    for (let r = 0.45; r <= 2.4; r += 0.45) {
-      for (let a = 0; a < 8; a++) {
-        const ang = (a / 8) * Math.PI * 2;
-        const nx = THREE.MathUtils.clamp(cx + Math.cos(ang) * r, GREENHOUSE_BOUNDS.minX + 0.45, GREENHOUSE_BOUNDS.maxX - 0.45);
-        const nz = THREE.MathUtils.clamp(cz + Math.sin(ang) * r, GREENHOUSE_BOUNDS.minZ + 0.45, GREENHOUSE_BOUNDS.maxZ - 0.45);
-        if (isGreenhouseInteriorWalkable(nx, nz, 0.42)) return { x: nx, z: nz };
-      }
-    }
-    return null;
-  }
-  if (loc === 'copperwheel_interior') {
-    const cx = THREE.MathUtils.clamp(x, COPPERWHEEL_BOUNDS.minX + 0.45, COPPERWHEEL_BOUNDS.maxX - 0.45);
-    const cz = THREE.MathUtils.clamp(z, COPPERWHEEL_BOUNDS.minZ + 0.45, COPPERWHEEL_BOUNDS.maxZ - 0.45);
-    if (isCopperwheelInteriorWalkable(cx, cz, 0.42)) return { x: cx, z: cz };
-    for (let r = 0.45; r <= 2.4; r += 0.45) {
-      for (let a = 0; a < 8; a++) {
-        const ang = (a / 8) * Math.PI * 2;
-        const nx = THREE.MathUtils.clamp(cx + Math.cos(ang) * r, COPPERWHEEL_BOUNDS.minX + 0.45, COPPERWHEEL_BOUNDS.maxX - 0.45);
-        const nz = THREE.MathUtils.clamp(cz + Math.sin(ang) * r, COPPERWHEEL_BOUNDS.minZ + 0.45, COPPERWHEEL_BOUNDS.maxZ - 0.45);
-        if (isCopperwheelInteriorWalkable(nx, nz, 0.42)) return { x: nx, z: nz };
-      }
-    }
-    return null;
-  }
-  const cx = THREE.MathUtils.clamp(x, COTTAGE_BOUNDS.minX + 0.45, COTTAGE_BOUNDS.maxX - 0.45);
-  const cz = THREE.MathUtils.clamp(z, COTTAGE_BOUNDS.minZ + 0.45, COTTAGE_BOUNDS.maxZ - 0.45);
-  if (isInteriorPointWalkable(cx, cz, 0.42)) return { x: cx, z: cz };
-
-  for (let r = 0.45; r <= 2.4; r += 0.45) {
-    for (let a = 0; a < 8; a++) {
-      const ang = (a / 8) * Math.PI * 2;
-      const nx = THREE.MathUtils.clamp(cx + Math.cos(ang) * r, COTTAGE_BOUNDS.minX + 0.45, COTTAGE_BOUNDS.maxX - 0.45);
-      const nz = THREE.MathUtils.clamp(cz + Math.sin(ang) * r, COTTAGE_BOUNDS.minZ + 0.45, COTTAGE_BOUNDS.maxZ - 0.45);
-      if (isInteriorPointWalkable(nx, nz, 0.42)) return { x: nx, z: nz };
-    }
-  }
-  return null;
-}
 
 export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
   screenState,
@@ -1858,36 +1768,10 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         }
         const dest = walkDest ?? { ...tPos };
         if (isIndoors) {
-          const walkableDest =
-            worldRef.current.playerLocation === 'greenhouse_interior'
-              ? isGreenhouseInteriorWalkable(dest.x, dest.z, 0.42)
-                ? dest
-                : findNearestInteriorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest
-              : worldRef.current.playerLocation === 'bakery_interior'
-              ? isBakeryInteriorWalkable(dest.x, dest.z, 0.42)
-                ? dest
-                : findNearestInteriorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest
-              : worldRef.current.playerLocation === 'nook_interior'
-              ? isNookInteriorWalkable(dest.x, dest.z, 0.42)
-                ? dest
-                : findNearestInteriorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest
-              : worldRef.current.playerLocation === 'copperwheel_interior'
-              ? isCopperwheelInteriorWalkable(dest.x, dest.z, 0.42)
-                ? dest
-                : findNearestInteriorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest
-              : isInteriorPointWalkable(dest.x, dest.z, 0.42)
-              ? dest
-              : findNearestInteriorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest;
-          const waypoints =
-            worldRef.current.playerLocation === 'greenhouse_interior'
-            ? computeGreenhouseWaypoints(pPos, walkableDest, 0.42)
-            : worldRef.current.playerLocation === 'bakery_interior'
-            ? computeBakeryWaypoints(pPos, walkableDest, 0.42)
-            : worldRef.current.playerLocation === 'nook_interior'
-            ? computeNookWaypoints(pPos, walkableDest, 0.42)
-            : worldRef.current.playerLocation === 'copperwheel_interior'
-            ? computeCopperwheelWaypoints(pPos, walkableDest, 0.42)
-            : computeInteriorWaypoints(pPos, walkableDest, 0.42);
+          const walkableDest = isLocationPointWalkable(worldRef.current.playerLocation, dest.x, dest.z, 0.42)
+          ? dest
+          : findNearestIndoorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest;
+          const waypoints = computeLocationWaypoints(worldRef.current.playerLocation, pPos, walkableDest, 0.42);
           return { kind: 'walk', dest: walkableDest, waypoints, pending: targetObj };
         }
         const walkableDest = isPointWalkable(dest.x, dest.z, 0.48)
@@ -1904,22 +1788,13 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       // Ground tap-to-walk
       if (_raycaster.ray.intersectPlane(_groundPlane, _vec3A)) {
         if (isIndoors) {
-          const walkableDest = findNearestInteriorWalkablePoint(
+          const walkableDest = findNearestIndoorWalkablePoint(
             _vec3A.x,
             _vec3A.z,
             worldRef.current.playerLocation ?? 'exterior',
           );
           if (!walkableDest) return null;
-          const waypoints =
-            worldRef.current.playerLocation === 'greenhouse_interior'
-              ? computeGreenhouseWaypoints(worldRef.current.playerPos, walkableDest, 0.42)
-              : worldRef.current.playerLocation === 'bakery_interior'
-              ? computeBakeryWaypoints(worldRef.current.playerPos, walkableDest, 0.42)
-              : worldRef.current.playerLocation === 'nook_interior'
-              ? computeNookWaypoints(worldRef.current.playerPos, walkableDest, 0.42)
-              : worldRef.current.playerLocation === 'copperwheel_interior'
-              ? computeCopperwheelWaypoints(worldRef.current.playerPos, walkableDest, 0.42)
-              : computeInteriorWaypoints(worldRef.current.playerPos, walkableDest, 0.42);
+          const waypoints = computeLocationWaypoints(worldRef.current.playerLocation, worldRef.current.playerPos, walkableDest, 0.42);
           return { kind: 'walk', dest: walkableDest, waypoints, pending: null };
         }
         const walkableDest = findNearestWalkablePoint(_vec3A.x, _vec3A.z, worldRef.current.playerPos);

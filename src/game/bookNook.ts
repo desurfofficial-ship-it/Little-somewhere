@@ -10,6 +10,8 @@ import {
 import { NOOK_CHAIR_STATION_ID, NOOK_OCCUPANT_APPROACH_POS, getOccupantAt } from './occupancy';
 import { RESIDENTS } from './residents';
 import { computeFacingAlignment, distance2D } from './worldMap';
+import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
+import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
 
 /**
  * Linden Book Nook enterable interior (Milestone 3 Build 8).
@@ -207,46 +209,23 @@ export function createInitialNookState(): NookState {
 // Interior walkability & routing (mirrors the cottage / greenhouse / bakery contract)
 // ---------------------------------------------------------------------------
 
-export function isNookInteriorWalkable(x: number, z: number, actorRadius = 0.42): boolean {
-  if (
-    x < NOOK_BOUNDS.minX + actorRadius ||
-    x > NOOK_BOUNDS.maxX - actorRadius ||
-    z < NOOK_BOUNDS.minZ + actorRadius ||
-    z > NOOK_BOUNDS.maxZ - actorRadius
-  ) {
-    return false;
-  }
-  for (const box of NOOK_INTERIOR_OBSTACLES) {
-    if (
-      x > box.minX - actorRadius &&
-      x < box.maxX + actorRadius &&
-      z > box.minZ - actorRadius &&
-      z < box.maxZ + actorRadius
-    ) {
-      return false;
-    }
-  }
-  return true;
+export function isNookInteriorWalkable(
+  x: number,
+  z: number,
+  actorRadius = INTERIOR_RADIUS,
+): boolean {
+  return walkablePoint(NOOK_ZONE, x, z, actorRadius);
 }
 
 export function resolveNookInteriorMovement(
   current: Vec2,
   desired: Vec2,
-  actorRadius = 0.42,
+  actorRadius = INTERIOR_RADIUS,
 ): Vec2 {
-  if (isNookInteriorWalkable(desired.x, desired.z, actorRadius)) {
-    return desired;
-  }
-  if (isNookInteriorWalkable(desired.x, current.z, actorRadius)) {
-    return { x: desired.x, z: current.z };
-  }
-  if (isNookInteriorWalkable(current.x, desired.z, actorRadius)) {
-    return { x: current.x, z: desired.z };
-  }
-  return current;
+  return resolveZoneMovement(NOOK_ZONE, current, desired, actorRadius);
 }
 
-const NOOK_INTERIOR_HUBS: readonly Vec2[] = [
+const NOOK_HUBS: readonly Vec2[] = [
   { x: 0.6, z: 0.0 }, // Central aisle between shelf and desk
   { x: -0.75, z: 0.2 }, // West aisle between shelf end and tea console
   { x: 1.5, z: -0.9 }, // East pocket by the door
@@ -255,62 +234,21 @@ const NOOK_INTERIOR_HUBS: readonly Vec2[] = [
   { x: -1.75, z: 1.7 }, // South-west pocket by the armchair
 ];
 
-function isNookSegmentWalkable(a: Vec2, b: Vec2, actorRadius = 0.42): boolean {
-  const dist = distance2D(a, b);
-  const steps = Math.max(4, Math.ceil(dist / 0.2));
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    if (!isNookInteriorWalkable(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, actorRadius)) {
-      return false;
-    }
-  }
-  return true;
-}
+/**
+ * The nook_interior collision zone (audit Phase 2) — one registry assembly of the
+ * authored bounds, obstacle table and interior routing hubs. The delegates
+ * above and below preserve every exported name, signature and default so
+ * the room's spatial batteries run unmodified as the equivalence proof.
+ */
+export const NOOK_ZONE: SpatialZone = {
+  id: 'nook_interior',
+  bounds: NOOK_BOUNDS,
+  boxes: NOOK_INTERIOR_OBSTACLES,
+  hubs: NOOK_HUBS,
+};
 
-export function computeNookWaypoints(from: Vec2, to: Vec2, actorRadius = 0.42): Vec2[] {
-  if (isNookSegmentWalkable(from, to, actorRadius)) {
-    return [to];
-  }
-
-  let bestSingle: Vec2[] | null = null;
-  let bestSingleCost = Infinity;
-  for (const hub of NOOK_INTERIOR_HUBS) {
-    if (!isNookInteriorWalkable(hub.x, hub.z, actorRadius)) continue;
-    if (
-      isNookSegmentWalkable(from, hub, actorRadius) &&
-      isNookSegmentWalkable(hub, to, actorRadius)
-    ) {
-      const cost = distance2D(from, hub) + distance2D(hub, to);
-      if (cost < bestSingleCost) {
-        bestSingleCost = cost;
-        bestSingle = [hub, to];
-      }
-    }
-  }
-  if (bestSingle) return bestSingle;
-
-  let bestPair: Vec2[] | null = null;
-  let bestPairCost = Infinity;
-  for (const h1 of NOOK_INTERIOR_HUBS) {
-    if (!isNookInteriorWalkable(h1.x, h1.z, actorRadius)) continue;
-    if (!isNookSegmentWalkable(from, h1, actorRadius)) continue;
-    for (const h2 of NOOK_INTERIOR_HUBS) {
-      if (h1 === h2) continue;
-      if (!isNookInteriorWalkable(h2.x, h2.z, actorRadius)) continue;
-      if (
-        isNookSegmentWalkable(h1, h2, actorRadius) &&
-        isNookSegmentWalkable(h2, to, actorRadius)
-      ) {
-        const cost = distance2D(from, h1) + distance2D(h1, h2) + distance2D(h2, to);
-        if (cost < bestPairCost) {
-          bestPairCost = cost;
-          bestPair = [h1, h2, to];
-        }
-      }
-    }
-  }
-
-  return bestPair ?? [to];
+export function computeNookWaypoints(from: Vec2, to: Vec2, actorRadius = INTERIOR_RADIUS): Vec2[] {
+  return computeZoneWaypoints(NOOK_ZONE, from, to, actorRadius);
 }
 
 /** One deep reading armchair (indoor seat; visual mesh lives in the rig at the same spot). */

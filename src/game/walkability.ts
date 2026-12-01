@@ -1,11 +1,12 @@
 import { PlayerLocation, SeatSpot, Vec2 } from './types';
-import { isInteriorPointWalkable } from './cottage';
-import { BAKERY_SEAT_SPOTS, isBakeryInteriorWalkable } from './bakery';
-import { isNookInteriorWalkable } from './bookNook';
-import { CW_OCCUPANT_APPROACH_POS, isCopperwheelInteriorWalkable } from './copperwheel';
-import { isGreenhouseInteriorWalkable } from './greenhouse';
-import { isPointWalkable } from './worldMap';
+import { COTTAGE_ZONE, isInteriorPointWalkable, resolveInteriorMovement, computeInteriorWaypoints } from './cottage';
+import { BAKERY_SEAT_SPOTS } from './bakery';
+import { CW_OCCUPANT_APPROACH_POS } from './copperwheel';
 import { NOOK_OCCUPANT_APPROACH_POS } from './occupancy';
+import { isPointWalkable, resolveMovement } from './worldMap';
+import { interiorZoneFor } from './spatial/zones';
+import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
+import { INTERIOR_RADIUS } from './spatial/schema';
 
 /**
  * Location-aware walkability dispatch.
@@ -18,28 +19,99 @@ import { NOOK_OCCUPANT_APPROACH_POS } from './occupancy';
  * collision volume → 0 free movement directions). This dispatcher is the single routing
  * point shared by the movement stand-up path and the explicit sit/stand toggle action.
  *
+ * Since the audit Phase 2 consolidation the per-room dispatch is a table lookup in
+ * `spatial/zones.ts` over the same zone registries the rooms themselves delegate to —
+ * one spatial truth serves player, seats, tap-walk and placement queries.
+ *
  * The outdoor (`exterior`) default defers to the overworld map exactly as before.
  */
 export function isLocationPointWalkable(
   location: PlayerLocation,
   x: number,
   z: number,
-  actorRadius = 0.42,
+  actorRadius = INTERIOR_RADIUS,
 ): boolean {
-  switch (location) {
-    case 'cottage_interior':
-      return isInteriorPointWalkable(x, z, actorRadius);
-    case 'bakery_interior':
-      return isBakeryInteriorWalkable(x, z, actorRadius);
-    case 'nook_interior':
-      return isNookInteriorWalkable(x, z, actorRadius);
-    case 'copperwheel_interior':
-      return isCopperwheelInteriorWalkable(x, z, actorRadius);
-    case 'greenhouse_interior':
-      return isGreenhouseInteriorWalkable(x, z, actorRadius);
-    default:
-      return isPointWalkable(x, z, actorRadius);
+  const zone = interiorZoneFor(location);
+  if (zone) {
+    return walkablePoint(zone, x, z, actorRadius);
   }
+  return isPointWalkable(x, z, actorRadius);
+}
+
+/**
+ * Location-aware movement resolver — the movement-side twin of
+ * `isLocationPointWalkable`, collapsing the per-room resolver if-chain that
+ * `stepPlayerMovement` used to inline (audit finding 2: three location
+ * dispatches, now one routing surface). Exterior/unknown locations resolve
+ * against the overworld map exactly as before; interiors resolve against
+ * their own zone with the cottage as the historic default.
+ */
+export function resolveLocationMovement(
+  location: PlayerLocation | undefined,
+  current: Vec2,
+  desired: Vec2,
+  actorRadius: number,
+): Vec2 {
+  const zone = interiorZoneFor(location);
+  if (zone) {
+    return resolveZoneMovement(zone, current, desired, actorRadius);
+  }
+  return resolveMovement(current, desired, actorRadius);
+}
+
+/**
+ * Location-aware interior hub routing — collapses the canvas tap-path
+ * if-chain over the five `compute*Waypoints` functions (audit finding 2).
+ * Interiors route through their zone's hub table; unknown/exterior locations
+ * fall back to the cottage router, matching the historic chain default.
+ * Callers must only use this under an interior location (the canvas tap path
+ * already guards with `isInteriorLocation`); the exterior tap path uses the
+ * overworld navigation router (`computeWaypointPath`) as before.
+ */
+export function computeLocationWaypoints(
+  location: PlayerLocation | undefined,
+  from: Vec2,
+  to: Vec2,
+  actorRadius = INTERIOR_RADIUS,
+): Vec2[] {
+  const zone = interiorZoneFor(location);
+  if (zone) {
+    return computeZoneWaypoints(zone, from, to, actorRadius);
+  }
+  return computeInteriorWaypoints(from, to, actorRadius);
+}
+
+/**
+ * Indoor tap-walk destination search — the generic form of the canvas's
+ * per-location `findNearestInteriorWalkablePoint` blocks, which were byte
+ * identical except for the bounds table and walkability function (audit
+ * finding 1/2). Algorithm preserved exactly: clamp the tap point into the
+ * room at a 0.45 u inset, accept it when walkable at the interior radius,
+ * otherwise scan rings r = 0.45..2.4 (step 0.45) × 8 fixed angles, clamping
+ * each candidate into the room, first hit wins, `null` when the room is
+ * fully blocked. Unknown/exterior locations search the cottage grid (the
+ * historic chain default).
+ */
+export function findNearestIndoorWalkablePoint(
+  x: number,
+  z: number,
+  location: PlayerLocation | undefined,
+): Vec2 | null {
+  const zone = interiorZoneFor(location) ?? COTTAGE_ZONE;
+  const b = zone.bounds;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const cx = clamp(x, b.minX + 0.45, b.maxX - 0.45);
+  const cz = clamp(z, b.minZ + 0.45, b.maxZ - 0.45);
+  if (walkablePoint(zone, cx, cz, INTERIOR_RADIUS)) return { x: cx, z: cz };
+  for (let r = 0.45; r <= 2.4; r += 0.45) {
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      const nx = clamp(cx + Math.cos(ang) * r, b.minX + 0.45, b.maxX - 0.45);
+      const nz = clamp(cz + Math.sin(ang) * r, b.minZ + 0.45, b.maxZ - 0.45);
+      if (walkablePoint(zone, nx, nz, INTERIOR_RADIUS)) return { x: nx, z: nz };
+    }
+  }
+  return null;
 }
 
 /**

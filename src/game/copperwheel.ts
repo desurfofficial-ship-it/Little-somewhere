@@ -8,6 +8,8 @@ import {
   WorldState,
 } from './types';
 import { computeFacingAlignment, distance2D } from './worldMap';
+import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
+import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
 import { getOccupantAt } from './occupancy';
 import { RESIDENTS } from './residents';
 
@@ -244,46 +246,23 @@ export function createInitialCopperwheelState(): CopperwheelState {
 // Interior walkability & routing (mirrors the cottage / greenhouse / bakery / nook contract)
 // ---------------------------------------------------------------------------
 
-export function isCopperwheelInteriorWalkable(x: number, z: number, actorRadius = 0.42): boolean {
-  if (
-    x < COPPERWHEEL_BOUNDS.minX + actorRadius ||
-    x > COPPERWHEEL_BOUNDS.maxX - actorRadius ||
-    z < COPPERWHEEL_BOUNDS.minZ + actorRadius ||
-    z > COPPERWHEEL_BOUNDS.maxZ - actorRadius
-  ) {
-    return false;
-  }
-  for (const box of COPPERWHEEL_INTERIOR_OBSTACLES) {
-    if (
-      x > box.minX - actorRadius &&
-      x < box.maxX + actorRadius &&
-      z > box.minZ - actorRadius &&
-      z < box.maxZ + actorRadius
-    ) {
-      return false;
-    }
-  }
-  return true;
+export function isCopperwheelInteriorWalkable(
+  x: number,
+  z: number,
+  actorRadius = INTERIOR_RADIUS,
+): boolean {
+  return walkablePoint(COPPERWHEEL_ZONE, x, z, actorRadius);
 }
 
 export function resolveCopperwheelInteriorMovement(
   current: Vec2,
   desired: Vec2,
-  actorRadius = 0.42,
+  actorRadius = INTERIOR_RADIUS,
 ): Vec2 {
-  if (isCopperwheelInteriorWalkable(desired.x, desired.z, actorRadius)) {
-    return desired;
-  }
-  if (isCopperwheelInteriorWalkable(desired.x, current.z, actorRadius)) {
-    return { x: desired.x, z: current.z };
-  }
-  if (isCopperwheelInteriorWalkable(current.x, desired.z, actorRadius)) {
-    return { x: current.x, z: desired.z };
-  }
-  return current;
+  return resolveZoneMovement(COPPERWHEEL_ZONE, current, desired, actorRadius);
 }
 
-const COPPERWHEEL_INTERIOR_HUBS: readonly Vec2[] = [
+const COPPERWHEEL_HUBS: readonly Vec2[] = [
   { x: 0.6, z: 0.0 }, // Central aisle between the armchair corner and the stove
   { x: -1.0, z: -0.35 }, // West aisle between the shelf end and the bench front
   { x: 1.35, z: -0.4 }, // East aisle between the bed foot and the stove
@@ -292,64 +271,21 @@ const COPPERWHEEL_INTERIOR_HUBS: readonly Vec2[] = [
   { x: -0.2, z: 1.5 }, // South-west pocket by the armchair approach
 ];
 
-function isCopperwheelSegmentWalkable(a: Vec2, b: Vec2, actorRadius = 0.42): boolean {
-  const dist = distance2D(a, b);
-  const steps = Math.max(4, Math.ceil(dist / 0.2));
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    if (
-      !isCopperwheelInteriorWalkable(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, actorRadius)
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
+/**
+ * The copperwheel_interior collision zone (audit Phase 2) — one registry assembly of the
+ * authored bounds, obstacle table and interior routing hubs. The delegates
+ * above and below preserve every exported name, signature and default so
+ * the room's spatial batteries run unmodified as the equivalence proof.
+ */
+export const COPPERWHEEL_ZONE: SpatialZone = {
+  id: 'copperwheel_interior',
+  bounds: COPPERWHEEL_BOUNDS,
+  boxes: COPPERWHEEL_INTERIOR_OBSTACLES,
+  hubs: COPPERWHEEL_HUBS,
+};
 
-export function computeCopperwheelWaypoints(from: Vec2, to: Vec2, actorRadius = 0.42): Vec2[] {
-  if (isCopperwheelSegmentWalkable(from, to, actorRadius)) {
-    return [to];
-  }
-
-  let bestSingle: Vec2[] | null = null;
-  let bestSingleCost = Infinity;
-  for (const hub of COPPERWHEEL_INTERIOR_HUBS) {
-    if (!isCopperwheelInteriorWalkable(hub.x, hub.z, actorRadius)) continue;
-    if (
-      isCopperwheelSegmentWalkable(from, hub, actorRadius) &&
-      isCopperwheelSegmentWalkable(hub, to, actorRadius)
-    ) {
-      const cost = distance2D(from, hub) + distance2D(hub, to);
-      if (cost < bestSingleCost) {
-        bestSingleCost = cost;
-        bestSingle = [hub, to];
-      }
-    }
-  }
-  if (bestSingle) return bestSingle;
-
-  let bestPair: Vec2[] | null = null;
-  let bestPairCost = Infinity;
-  for (const h1 of COPPERWHEEL_INTERIOR_HUBS) {
-    if (!isCopperwheelInteriorWalkable(h1.x, h1.z, actorRadius)) continue;
-    if (!isCopperwheelSegmentWalkable(from, h1, actorRadius)) continue;
-    for (const h2 of COPPERWHEEL_INTERIOR_HUBS) {
-      if (h1 === h2) continue;
-      if (!isCopperwheelInteriorWalkable(h2.x, h2.z, actorRadius)) continue;
-      if (
-        isCopperwheelSegmentWalkable(h1, h2, actorRadius) &&
-        isCopperwheelSegmentWalkable(h2, to, actorRadius)
-      ) {
-        const cost = distance2D(from, h1) + distance2D(h1, h2) + distance2D(h2, to);
-        if (cost < bestPairCost) {
-          bestPairCost = cost;
-          bestPair = [h1, h2, to];
-        }
-      }
-    }
-  }
-
-  return bestPair ?? [to];
+export function computeCopperwheelWaypoints(from: Vec2, to: Vec2, actorRadius = INTERIOR_RADIUS): Vec2[] {
+  return computeZoneWaypoints(COPPERWHEEL_ZONE, from, to, actorRadius);
 }
 
 /**

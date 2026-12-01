@@ -14,6 +14,8 @@ import { BAKERY_SEAT_SPOTS } from './bakery';
 import { NOOK_SEAT_SPOTS } from './bookNook';
 import { COPPERWHEEL_SEAT_SPOTS } from './copperwheel';
 import { computeFacingAlignment, distance2D, getSeatById } from './worldMap';
+import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
+import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
 
 export const COTTAGE_BOUNDS = {
   minX: -3.5,
@@ -204,42 +206,23 @@ export function resolveAnySeatById(seatId: string | null | undefined): SeatSpot 
   );
 }
 
-export function isInteriorPointWalkable(x: number, z: number, actorRadius = 0.42): boolean {
-  if (
-    x < COTTAGE_BOUNDS.minX + actorRadius ||
-    x > COTTAGE_BOUNDS.maxX - actorRadius ||
-    z < COTTAGE_BOUNDS.minZ + actorRadius ||
-    z > COTTAGE_BOUNDS.maxZ - actorRadius
-  ) {
-    return false;
-  }
-  for (const box of COTTAGE_INTERIOR_OBSTACLES) {
-    if (
-      x > box.minX - actorRadius &&
-      x < box.maxX + actorRadius &&
-      z > box.minZ - actorRadius &&
-      z < box.maxZ + actorRadius
-    ) {
-      return false;
-    }
-  }
-  return true;
+export function isInteriorPointWalkable(
+  x: number,
+  z: number,
+  actorRadius = INTERIOR_RADIUS,
+): boolean {
+  return walkablePoint(COTTAGE_ZONE, x, z, actorRadius);
 }
 
-export function resolveInteriorMovement(current: Vec2, desired: Vec2, actorRadius = 0.42): Vec2 {
-  if (isInteriorPointWalkable(desired.x, desired.z, actorRadius)) {
-    return desired;
-  }
-  if (isInteriorPointWalkable(desired.x, current.z, actorRadius)) {
-    return { x: desired.x, z: current.z };
-  }
-  if (isInteriorPointWalkable(current.x, desired.z, actorRadius)) {
-    return { x: current.x, z: desired.z };
-  }
-  return current;
+export function resolveInteriorMovement(
+  current: Vec2,
+  desired: Vec2,
+  actorRadius = INTERIOR_RADIUS,
+): Vec2 {
+  return resolveZoneMovement(COTTAGE_ZONE, current, desired, actorRadius);
 }
 
-const INTERIOR_HUBS: readonly Vec2[] = [
+const COTTAGE_HUBS: readonly Vec2[] = [
   { x: 0.25, z: -0.45 }, // Center-north open rug space above oak dining table
   { x: -1.15, z: -0.35 }, // West hearth / planter corridor north of bed
   { x: 1.65, z: -0.35 }, // North-east doorway vestibule corner clear of table
@@ -247,72 +230,21 @@ const INTERIOR_HUBS: readonly Vec2[] = [
   { x: 0.25, z: 2.22 }, // South passage below table
 ];
 
-function isInteriorSegmentWalkable(a: Vec2, b: Vec2, actorRadius = 0.42): boolean {
-  const dist = distance2D(a, b);
-  const steps = Math.max(4, Math.ceil(dist / 0.2));
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    if (
-      !isInteriorPointWalkable(
-        a.x + (b.x - a.x) * t,
-        a.z + (b.z - a.z) * t,
-        actorRadius,
-      )
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
+/**
+ * The cottage collision zone (audit Phase 2) — one registry assembly of the
+ * authored bounds, obstacle table and interior routing hubs. `walkablePoint`-/
+ * `resolveZoneMovement`-based delegates above preserve every exported name,
+ * signature and default so the cottage spatial batteries run unmodified.
+ */
+export const COTTAGE_ZONE: SpatialZone = {
+  id: 'cottage_interior',
+  bounds: COTTAGE_BOUNDS,
+  boxes: COTTAGE_INTERIOR_OBSTACLES,
+  hubs: COTTAGE_HUBS,
+};
 
-export function computeInteriorWaypoints(
-  from: Vec2,
-  to: Vec2,
-  actorRadius = 0.42,
-): Vec2[] {
-  if (isInteriorSegmentWalkable(from, to, actorRadius)) {
-    return [to];
-  }
-
-  let bestSingle: Vec2[] | null = null;
-  let bestSingleCost = Infinity;
-  for (const hub of INTERIOR_HUBS) {
-    if (!isInteriorPointWalkable(hub.x, hub.z, actorRadius)) continue;
-    if (
-      isInteriorSegmentWalkable(from, hub, actorRadius) &&
-      isInteriorSegmentWalkable(hub, to, actorRadius)
-    ) {
-      const cost = distance2D(from, hub) + distance2D(hub, to);
-      if (cost < bestSingleCost) {
-        bestSingleCost = cost;
-        bestSingle = [hub, to];
-      }
-    }
-  }
-  if (bestSingle) return bestSingle;
-
-  let bestPair: Vec2[] | null = null;
-  let bestPairCost = Infinity;
-  for (const h1 of INTERIOR_HUBS) {
-    if (!isInteriorPointWalkable(h1.x, h1.z, actorRadius)) continue;
-    if (!isInteriorSegmentWalkable(from, h1, actorRadius)) continue;
-    for (const h2 of INTERIOR_HUBS) {
-      if (h1 === h2) continue;
-      if (!isInteriorPointWalkable(h2.x, h2.z, actorRadius)) continue;
-      if (
-        isInteriorSegmentWalkable(h1, h2, actorRadius) &&
-        isInteriorSegmentWalkable(h2, to, actorRadius)
-      ) {
-        const cost = distance2D(from, h1) + distance2D(h1, h2) + distance2D(h2, to);
-        if (cost < bestPairCost) {
-          bestPairCost = cost;
-          bestPair = [h1, h2, to];
-        }
-      }
-    }
-  }
-
-  return bestPair ?? [to];
+export function computeInteriorWaypoints(from: Vec2, to: Vec2, actorRadius = INTERIOR_RADIUS): Vec2[] {
+  return computeZoneWaypoints(COTTAGE_ZONE, from, to, actorRadius);
 }
 
 export function selectBestInteriorTarget(world: WorldState): InteractiveTarget | null {
