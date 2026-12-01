@@ -522,13 +522,7 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     ],
     'perception echo topics occupy the append-only tail',
   );
-  const tailResidentNeeds = DIALOGUE_TOPICS.slice(-4, -3).map((t) => t.id);
-  assert.deepEqual(
-    tailResidentNeeds,
-    ['everyday_resident_need'],
-    'resident needs topic sits before perception echoes',
-  );
-  const tailMastery = DIALOGUE_TOPICS.slice(-7, -4).map((t) => t.id);
+  const tailMastery = DIALOGUE_TOPICS.slice(-6, -3).map((t) => t.id);
   assert.deepEqual(
     tailMastery,
     [
@@ -536,15 +530,15 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_mastery_reading_nora',
       'everyday_mastery_baking_clara',
     ],
-    'mastery echo topics remain contiguous before resident needs',
+    'mastery echo topics remain contiguous before perception echoes',
   );
-  const tailAccomplishment = DIALOGUE_TOPICS.slice(-9, -7).map((t) => t.id);
+  const tailAccomplishment = DIALOGUE_TOPICS.slice(-8, -6).map((t) => t.id);
   assert.deepEqual(
     tailAccomplishment,
     ['everyday_accomplishment_herb_loaf_clara', 'everyday_accomplishment_zine_pip'],
     'accomplishment echo topics remain contiguous before mastery echoes',
   );
-  const tailSeasonal = DIALOGUE_TOPICS.slice(-15, -9).map((t) => t.id);
+  const tailSeasonal = DIALOGUE_TOPICS.slice(-14, -8).map((t) => t.id);
   assert.deepEqual(
     tailSeasonal,
     [
@@ -557,13 +551,13 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     ],
     'seasonal slice topics remain contiguous before accomplishment echoes',
   );
-  const tailTeaching = DIALOGUE_TOPICS.slice(-18, -15).map((t) => t.id);
+  const tailTeaching = DIALOGUE_TOPICS.slice(-17, -14).map((t) => t.id);
   assert.deepEqual(
     tailTeaching,
     ['teaching_nora_featured_reading', 'teaching_arthur_escapement_basics', 'teaching_barnaby_quiet_repair'],
     'LR-4, LR-5 & LR-6 teaching topics remain contiguous before seasonal slice topics',
   );
-  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-27, -18).map((t) => t.id);
+  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-26, -17).map((t) => t.id);
   assert.deepEqual(
     tailEncounterEcho,
     [
@@ -579,25 +573,25 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     ],
     'encounter echo topics remain contiguous before the teaching tail',
   );
-  const tailFishing = DIALOGUE_TOPICS.slice(-29, -27).map((t) => t.id);
+  const tailFishing = DIALOGUE_TOPICS.slice(-28, -26).map((t) => t.id);
   assert.deepEqual(
     tailFishing,
     ['everyday_fishing_witness_echo', 'everyday_fishing_noticer'],
     'fishing echo topics remain contiguous before encounter echoes',
   );
-  const tailGarden = DIALOGUE_TOPICS.slice(-31, -29).map((t) => t.id);
+  const tailGarden = DIALOGUE_TOPICS.slice(-30, -28).map((t) => t.id);
   assert.deepEqual(
     tailGarden,
     ['everyday_garden_witness_echo', 'everyday_garden_noticer'],
     'garden echo topics remain contiguous before fishing echoes',
   );
-  const tailPhoto = DIALOGUE_TOPICS.slice(-33, -31).map((t) => t.id);
+  const tailPhoto = DIALOGUE_TOPICS.slice(-32, -30).map((t) => t.id);
   assert.deepEqual(
     tailPhoto,
     ['everyday_photo_witness_echo', 'everyday_photo_noticer'],
     'photo echo topics remain contiguous before garden echoes',
   );
-  const tailCommunity = DIALOGUE_TOPICS.slice(-36, -33).map((t) => t.id);
+  const tailCommunity = DIALOGUE_TOPICS.slice(-35, -32).map((t) => t.id);
   assert.deepEqual(
     tailCommunity,
     [...ECHO_TOPIC_IDS],

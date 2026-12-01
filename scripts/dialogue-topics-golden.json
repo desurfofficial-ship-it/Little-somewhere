@@ -1,5 +1,5 @@
 {
- "count": 134,
+ "count": 133,
  "topics": [
   {
    "index": 0,
@@ -2116,19 +2116,6 @@
   },
   {
    "index": 130,
-   "id": "everyday_resident_need",
-   "residentId": "any",
-   "category": "daily_slice",
-   "priority": 0,
-   "historyScope": null,
-   "condition": {
-    "requiresResidentNeed": true,
-    "requiresMet": true,
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 131,
    "id": "everyday_perception_friction_echo",
    "residentId": "any",
    "category": "emotion_reaction",
@@ -2142,7 +2129,7 @@
    }
   },
   {
-   "index": 132,
+   "index": 131,
    "id": "everyday_perception_clara_warming_toward_arthur",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2157,7 +2144,7 @@
    }
   },
   {
-   "index": 133,
+   "index": 132,
    "id": "everyday_perception_toby_guarded_toward_sora",
    "residentId": "toby",
    "category": "relationship_tier",
