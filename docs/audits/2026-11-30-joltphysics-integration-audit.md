@@ -44,6 +44,8 @@ Each finding below was verified in source by at least two independent investigat
 13. **Ground-height duplication.** `getGroundHeightAt` hard-codes three elevation regions whose bounds also exist in scene builder geometry, duplicating the `groundSurfaces.ts` single-table two-consumer pattern that already works.
 14. **Forensic finding: an undocumented, abandoned physics experiment.** `node_modules` contained `@dimforge/rapier3d-compat` 0.12.0 — present in `package-lock.json`, absent from `package.json`, zero references anywhere in source or docs. Exactly the drift the audit process exists to catch.
 
+**Post-publication correction (finding 14 retracted, 2026-12-01 — documented for honesty, same discipline as the retracted tunneling hypothesis):** re-verification at the Phase 0 implementation showed the lockfile entry is **not an abandoned experiment** — `@dimforge/rapier3d-compat ~0.12.0` is a declared regular dependency of `@types/three` 0.187.0 (DefinitelyTyped ships Rapier type definitions for three.js physics examples), confirmed in both the lockfile dependency graph and `node_modules/@types/three/package.json`. It therefore cannot be pruned without corrupting the dependency graph, and `npm ci` would legitimately restore it. It is a dev-graph artifact: zero source/docs references (re-verified), **zero occurrences in the built production bundle** (`dist/assets/index-*.js` grep count 0), no payload or runtime impact. No action needed; the governance item below is closed as a no-op with this recorded rationale.
+
 **Retracted finding (documented for honesty):** the early "sprint-speed tunneling through the 0.12 u bridge rail" hypothesis was **disproven** during adversarial review. Radius inflation makes the effective blocked band 1.08 u for the player against a maximum substep of 0.38 u; a brute-force sweep over 6,321 legal starts × 128 headings × 400 steps found zero band crossings. The retraction confirms the system's primitive (radius-inflated point tests) is sound; the real costs live in duplication and coupling, not collision mathematics.
 
 ## 3. Why an engine is rejected (capability-versus-need)
@@ -104,7 +106,7 @@ src/game/spatial/
 
 | Phase | Objective and scope | Key files | Acceptance / rollback |
 | :--- | :--- | :--- | :--- |
-| 0. Foundations (no behavior change) | Create `src/game/spatial/` (schema, query signatures, named radii); golden differential probes capturing current walkability/resolver outputs; decision record + deliberate prune of the orphaned `rapier3d-compat` install | `src/game/spatial/*`; package-lock | Zero imports of `spatial/` outside its own tests; probes byte-equal to live functions. Rollback: delete new files |
+| 0. Foundations (no behavior change) | Create `src/game/spatial/` (schema, query signatures, named radii); golden differential probes capturing current walkability/resolver outputs; decision record (+ finding-14 forensic correction — see §2 retraction note) | `src/game/spatial/*`; docs | Zero imports of `spatial/` outside its own tests; probes byte-equal to live functions. Rollback: delete new files |
 | 1. Exterior delegation | Registry built from `BOX_OBSTACLES`/`CIRCLE_OBSTACLES`; `isPointWalkable`/`resolveMovement` become delegates, order-stable | `worldMap.ts`, `spatial/registry.ts` | Probe equality; perf pin (< 2 ms/tick at N=10) holds. Rollback: restore original functions (same signatures) |
 | 2. Zones: interiors consolidated | Five rooms become `RoomDefinition`s; interior walkable/resolvers become one-line delegates; three dispatches collapse onto the query facade | `spatial/zones.ts`, cottage/bakery/bookNook/copperwheel/greenhouse `.ts`, `walkability.ts`, `playerController.ts`, canvas tap path | All five per-room spatial batteries pass **unmodified** (equivalence proof); seating battery green. Rollback: delegates revert per file |
 | 3. Ground + contracts | `ground.ts` consolidation of elevation patches; scene-collision contract tests for mirrored geometry with exceptions list | `spatial/ground.ts`, `groundSurfaces.ts`, `worldMap.ts` 563–587, scene interior builders (tests only), new contract test files | SPAT belt green; ground probes equal; contract tests pass with documented exceptions. Rollback: tests removed, ground delegates revert |
@@ -158,7 +160,7 @@ The audit was conducted at `807286d`. At publication time, `origin/main` stood a
 | All 14 findings + retraction, anchored to specific source regions | `git diff --name-only 807286d..62791b3` touches **zero** collision/walkability/navigation/ground/occupancy/interior-collision source files (verified per-commit and cumulative) | **All findings hold verbatim** |
 | Canvas dispatch/timing regions | Delta to `NeighborhoodCanvas.tsx` is flora/prop visual dressing only (imports, group extraction, dispose handlers) — no dispatch or timing changes | **Holds** |
 | Baseline suite "1,174/1,174" | **1,211/1,211 tests pass, 0 fail** (31 s), `tsc` clean, vite build green, layer-boundary guard clean — executed at publication | **Current truth** |
-| Orphaned `@dimforge/rapier3d-compat` 0.12.0 in lockfile, absent from `package.json` | Still present (grep-verified at `62791b3`) | **Holds — deliberate prune due with Phase 0** |
+| Orphaned `@dimforge/rapier3d-compat` 0.12.0 in lockfile, absent from `package.json` | Still present (grep-verified at `62791b3`) | **Corrected post-publication** — transitive dependency of `@types/three` 0.187.0, not an orphan; see the retraction note under §2 finding 14 |
 | Scene mirroring surfaces (`bakeryInterior.ts`, `orchard.ts`, `buildings.ts`) | `buildings.ts` visually evolved; NEW flora modules (`neighborhoodFlora.ts`, `botanicalCatalog.ts`) added — all visual-layer; no new collision authority introduced | **Holds; Phase 3 contract tests must derive footprints from current source, not audit line numbers** |
 
 Where line numbers in the preserved full record have drifted due to the visual commits above, the current source is authoritative.
@@ -169,7 +171,7 @@ The audit itself was read-only: no repository file was modified, no dependency i
 
 Housekeeping accompanying this record:
 
-1. **Record and prune the orphaned `rapier3d-compat` installation deliberately** rather than leaving it to `npm ci` — executed with the Phase 0 implementation (see WORKLOG).
+1. **Record and prune the orphaned `rapier3d-compat` installation deliberately** rather than leaving it to `npm ci` — **resolved as a no-op (2026-12-01)**: the entry proved to be `@types/three`'s own declared dependency, not an orphan; see the retraction note under §2 finding 14.
 2. **Rotate the GitHub personal access token** used to deliver audit read-only access — it has traversed chat plaintext across sessions.
 3. Any future PR adding a sixth per-room `is*Walkable` copy or a physics dependency should be rejected in review per §9's triggers.
 4. **The original audit deliverables are preserved in-repo** alongside this record — `LITTLE-SOMEWHERE_JoltPhysics-Integration-Audit.pdf` and `.docx` in this directory, fidelity pinned by the SHA-256 checksums in the header.
