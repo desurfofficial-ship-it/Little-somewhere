@@ -2414,6 +2414,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         _npcAnimOpts.bankAngle = feel.bank;
         _npcAnimOpts.accelLean = feel.lean;
         _npcAnimOpts.squash = feel.squash;
+        _npcAnimOpts.brakeDecel = feel.brakeSquash;
         _npcAnimOpts.carrying = false;
         _npcAnimOpts.isMoving = rt.currentSpeed > 0.25;
         // Character-quality program (Workstream B/D): continuous gait speed,
@@ -2524,6 +2525,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           _npcAnimOpts.bankAngle = 0;
           _npcAnimOpts.accelLean = 0;
           _npcAnimOpts.squash = 0;
+          _npcAnimOpts.brakeDecel = 0;
           _npcAnimOpts.carrying = false;
           _npcAnimOpts.isMoving = false;
           // BUILD 04 fix carried: reset the intensity too — the scratch options
@@ -3091,6 +3093,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       _playerAnimOpts.accelLean = playerMotion.accelAmount;
       _playerAnimOpts.squash =
         impactSquashEnv + playerMotion.skidAmount * 0.05 - playerMotion.accelAmount * 0.022;
+      _playerAnimOpts.brakeDecel = playerMotion.skidAmount * 0.06;
       // Character-quality program (Workstream B/D): continuous gait speed and
       // seated ankle pitch reach the rig — the sitting seat resolves through the
       // same any-seat lookup the sim uses (indoor stools + outdoor benches).

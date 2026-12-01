@@ -359,7 +359,11 @@ export function stepPlayerMovement(input: StepPlayerMovementInput): StepPlayerMo
 
   const prevSin = Math.sin(input.motion.walkPhase);
   const strideFreq = computeStrideFrequency(actualSpeed);
-  const walkPhase = actualSpeed >= 0.35 ? input.motion.walkPhase + dt * strideFreq : input.motion.walkPhase;
+  // Phase-10 Alt-1: decay walkPhase toward 0 when not moving, so the first
+  // step after a standstill resumes from feet-aligned rather than at a
+  // random stride phase. The decay rate (dt * 6, ~167ms time constant) is
+  // fast enough to settle before the next walk starts.
+  const walkPhase = actualSpeed >= 0.35 ? input.motion.walkPhase + dt * strideFreq : input.motion.walkPhase * Math.max(0, 1 - dt * 6);
   const nextSin = Math.sin(walkPhase);
   const crossedFootstep = actualSpeed >= 0.5 && ((prevSin < 0 && nextSin >= 0) || (prevSin > 0 && nextSin <= 0));
 

@@ -1182,6 +1182,13 @@ export function stepSimulationInPlace(
         } else {
           rt.animState = rt.socialPartnerId ? 'converse' : getDefaultPoseForSlot(id, phase);
         }
+        // Phase-10 Alt-1: decay walkPhase toward 0 when not walking, so the
+        // first step after a standstill resumes from feet-aligned rather than
+        // at a random stride phase. The decay rate (dt * 6, ~167ms time
+        // constant) is fast enough to settle before the next walk starts.
+        if (rt.animState !== 'walk') {
+          rt.walkPhase *= Math.max(0, 1 - dt * 6);
+        }
       } else {
         rt.animState = 'walk';
         rt.walkPhase += step.movedDist * 5.2;

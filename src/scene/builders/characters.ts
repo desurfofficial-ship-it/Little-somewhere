@@ -113,6 +113,13 @@ export interface CharacterAnimationOptions {
    */
   speed?: number;
   /**
+   * Phase-10 Alt-4: brake deceleration envelope (0..~0.06 for NPCs via
+   * `feel.brakeSquash`, 0..~0.06 for the player via `skidAmount * 0.06`).
+   * Drives a forward scarf fling on hard brakes — the tail swings forward
+   * when the body decelerates, matching real cloth behavior.
+   */
+  brakeDecel?: number;
+  /**
    * Seat height while seated — drives the ankle-fake boot pitch so feet rest on
    * the seat edge instead of hovering. Absent while seated = a gentle default pitch.
    */
@@ -1819,9 +1826,13 @@ export function animateCharacterRig(
   // breathes gently at rest. Positive rotation.x swings the hanging tail backward.
   if (rig.scarfPivot) {
     const moving = opts?.isMoving ?? false;
+    const brakeDecel = opts?.brakeDecel ?? 0;
     const trailBoost = animState === 'sprint' ? 0.24 : animState === 'run' ? 0.15 : 0;
+    // Phase-10 Alt-4: subtract brakeDecel * 3 from the trail target so the
+    // scarf swings forward on hard brakes (reduced backward rotation.x =
+    // less trailing = forward fling). Max fling ~0.18 (brakeDecel 0.06 * 3).
     const targetScarfX =
-      (moving ? 0.34 + trailBoost + accelLean * 0.3 : 0.08) +
+      (moving ? 0.34 + trailBoost + accelLean * 0.3 - brakeDecel * 3 : 0.08) +
       Math.sin(walkPhase * (moving ? 1 : 0.8) + phaseSeed) * (moving ? 0.06 : 0.05);
     const targetScarfZ =
       Math.sin(elapsed * 2.3 + phaseSeed) * (moving ? 0.1 : 0.055) + bankAngle * 0.55;
@@ -1876,18 +1887,29 @@ export function animateCharacterRig(
     // mood — excitement flutters faster, weariness slurs slower.
     const flapRate =
       emotion === 'excited' ? 22 : emotion === 'sad' || emotion === 'tired' ? 13 : 18;
+    // Phase-10 Alt-2: smooth the surprised hard-cut. Keep the visible toggle
+    // (for rendering efficiency and test contracts) but use scale-based
+    // crossfade for visual smoothness: the outgoing mouth's scale is lerped
+    // toward 0.001 while invisible, so when it becomes visible again it starts
+    // from near-invisible and grows in via the damp lerp — no hard pop.
     rig.mouthSmile.visible = !showO;
     rig.mouthO.visible = showO;
     if (showO) {
-      // A little intake-of-breath pulse while the surprise holds; BUILD 04 adds
-      // the talk drive so surprised speech flaps too (Doc 04 §5.1.2).
+      // Grow mouthO toward its pulse target (starts from 0.001 on first frame)
       let oPulse = 1 + Math.sin(elapsed * 5.5 + phaseSeed) * 0.12;
       if (animState === 'talk' || animState === 'converse') {
         oPulse *= 1 + Math.sin(elapsed * Math.PI * flapRate + phaseSeed) * 0.25 * faceAmp;
       }
-      const oScale = THREE.MathUtils.lerp(rig.mouthO.scale.x || 0.01, oPulse, dampSpeed);
+      const oScale = THREE.MathUtils.lerp(rig.mouthO.scale.x || 0.001, oPulse, dampSpeed);
       rig.mouthO.scale.setScalar(oScale);
+      // Shrink mouthSmile toward 0 (so it grows in smoothly when surprised ends)
+      const smileFade = THREE.MathUtils.lerp(rig.mouthSmile.scale.x, 0.001, dampSpeed);
+      rig.mouthSmile.scale.setScalar(smileFade);
     } else {
+      // Shrink mouthO toward 0 (so it grows in smoothly when surprised starts)
+      const oFade = THREE.MathUtils.lerp(rig.mouthO.scale.x, 0.001, dampSpeed);
+      rig.mouthO.scale.setScalar(oFade);
+      // Smile/frown (existing logic)
       rig.mouthSmile.rotation.z = THREE.MathUtils.lerp(rig.mouthSmile.rotation.z, smileRzT, dampSpeed);
       const mScale = THREE.MathUtils.lerp(rig.mouthSmile.scale.x, smileScaleT, dampSpeed);
       rig.mouthSmile.scale.setScalar(mScale);
@@ -1952,6 +1974,25 @@ export function animateCharacterRig(
   if (rig.eyeBindings && rig.eyeGazeState) {
     let gazeX = Math.sin(elapsed * 0.9 + phaseSeed * 2.9) * 0.0045;
     let gazeY = Math.sin(elapsed * 0.57 + phaseSeed * 1.3 + 1.7) * 0.003;
+    // Phase-10 C6: route the residual lookYaw/lookPitch BEYOND the head's
+    // clamp (±0.55 yaw, ±0.25 pitch) into the eye gaze offset. When a resident
+    // watches the player walk past, the head hits its clamp and stops — the
+    // eyes now continue tracking, closing the gap between "head turned away"
+    // and "lost sight of the player." The residual is clamped to ±0.012 rad
+    // (~7 mm) so the eye stays within its socket geometry. The data (lookYaw,
+    // lookPitch) already exists in CharacterAnimationOptions and is already
+    // plumbed from simulation-side targetLookPos — this is a 2-line addition
+    // to the existing gaze computation, not a new tracking system.
+    if (opts?.lookYaw !== undefined) {
+      const headClampedYaw = THREE.MathUtils.clamp(opts.lookYaw, -0.55, 0.55);
+      const residualYaw = opts.lookYaw - headClampedYaw;
+      gazeX += THREE.MathUtils.clamp(residualYaw * 0.02, -0.012, 0.012);
+    }
+    if (opts?.lookPitch !== undefined) {
+      const headClampedPitch = THREE.MathUtils.clamp(opts.lookPitch, -0.25, 0.25);
+      const residualPitch = opts.lookPitch - headClampedPitch;
+      gazeY += THREE.MathUtils.clamp(residualPitch * 0.015, -0.008, 0.008);
+    }
     const atRest =
       animState === 'idle' ||
       animState === 'rest' ||
