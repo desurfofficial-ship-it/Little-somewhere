@@ -7,7 +7,7 @@ These skills **enhance** coding-agent capabilities. Agents **must** discover and
 ## How agents should use these
 
 1. Read `AGENTS.md` and the visual constitution before any visual or structural change.
-2. Load a skill when the task matches its trigger (high-fidelity visuals, sound design, reference assets, structures, HUD, construction, etc.) — this is required, not optional.
+2. Load a skill when the task matches its trigger (high-fidelity visuals, sound design, reference assets, structures, HUD, construction, wildlife, etc.) — this is required, not optional.
 3. Never let a skill introduce photorealism, external runtime asset packs that can fail, or collapse of the three-layer architecture.
 4. Prefer the project’s procedural + CanvasTexture + Web Audio approach for shipped runtime content.
 
@@ -21,6 +21,7 @@ These skills **enhance** coding-agent capabilities. Agents **must** discover and
 | **design-glass-game-hud** | Translucent toolbars, world-anchored inspectors and upgrade menus over moving 3D | Local: `skills/design-glass-game-hud/SKILL.md` (mandatory for glass/HUD work) |
 | **site-3d-game-structures** | Placeable houses, walls, bridges; terrain fitting and walkable footprint matching | Local: `skills/site-3d-game-structures/SKILL.md` (mandatory for building kits) |
 | **animate-3d-construction** | Staged assembly, scaffolding, mesh reveals and reversible build clocks | Local: `skills/animate-3d-construction/SKILL.md` (mandatory for construction sequences) |
+| **animate-procedural-birds** | Procedural bird with species silhouette, folding wings, grounded toes, takeoff/flight/landing | Local: `skills/animate-procedural-birds/SKILL.md` (mandatory for wildlife / ambient fauna) |
 | **polyhaven** | Search/download CC0 HDRIs, textures, models for **reference** use | Local: `skills/polyhaven/SKILL.md`. Prefer procedural geometry for runtime. |
 | **ThreeUI** | Catalog of copy-ready Three.js components, sections, shaders, glass UI, heroes and full templates (many with agent Skill.md) | Browse recent: https://threeui.com/browse?sort=recent — use as technique/reference source; adapt to storybook diorama style and never pull runtime external packs. |
 
