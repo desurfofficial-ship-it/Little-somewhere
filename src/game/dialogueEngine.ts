@@ -34,6 +34,7 @@ import { isStorylineOnCooldown } from './storylines';
 import { getTimePhase } from './time';
 import { getSeatById } from './worldMap';
 import { canOfferInvitation, isInvitationLive } from './invitations';
+import { getResidentNeedText } from './residentNeeds';
 
 export const CATEGORY_PRIORITY: Record<DialogueCategory, number> = {
   quest_milestone: 100,
@@ -566,6 +567,11 @@ export function evaluateDialogueCondition(
     for (const k of cond.requiresTeachingKnown) {
       if (!known.includes(k)) return false;
     }
+  }
+  if (cond.requiresResidentNeed) {
+    // Gameplay Evolution: check if the speaker has an active, unfulfilled need.
+    const needText = getResidentNeedText(world, residentId);
+    if (!needText) return false;
   }
   if (cond.requiresNpcPerception) {
     const spec = cond.requiresNpcPerception;

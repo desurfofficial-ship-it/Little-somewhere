@@ -183,6 +183,7 @@ import {
   completeSharedActivity,
   getSharedActivityDef,
 } from './activities';
+import { findMatchingNeed, needFulfillmentKey } from './residentNeeds';
 
 export interface GainedItemChip {
   itemId: PersonalItemId;
@@ -4771,7 +4772,7 @@ export function giveInventoryItemAction(
   const tierAdvanced = TIER_RANK[nextTier] > TIER_RANK[prevTier];
   const heartAdvanced = nextHearts > prevHearts;
 
-  const nextWorld: WorldState = {
+  let nextWorld: WorldState = {
     ...world,
     inventory: nextInventory,
     discoveredItemIds: nextDiscovered,
@@ -4793,7 +4794,52 @@ export function giveInventoryItemAction(
     npcMemories: nextNpcMemories,
   };
 
-  const reactionLine = buildGiftReactionLine(residentId, itemId, reactionTier) + keepsakeNote;
+  // Gameplay Evolution: check if this gift fulfills a resident's daily need.
+  // If yes: bonus trust (+1), a "need fulfilled" memory, and a sideFlag.
+  // This creates real opportunity cost — the player's finite daily items have
+  // multiple competing consumers, and choosing to fulfill a need yields a
+  // larger relationship reward than a regular gift.
+  let needFulfilled = false;
+  let needToastSuffix = '';
+  const matchingNeed = findMatchingNeed(world, residentId, itemId);
+  if (matchingNeed) {
+    needFulfilled = true;
+    const needKey = needFulfillmentKey(residentId, world.day);
+    // Apply bonus trust (+1 on top of the regular gift trust)
+    const bonusRel = recordPlayerTalkAffinity(
+      nextPlayerRel,
+      nextResidentProg,
+      {
+        day: world.day,
+        phase,
+        minuteOfDay: world.minuteOfDay,
+        requestedTrustDelta: 1,
+        requestedReliabilityDelta: 4,
+        isStoryMilestone: false,
+        isGift: false,
+        nextNodeId: 'gift_reaction',
+        forcedEmotion: 'excited',
+      },
+    );
+    nextWorld = {
+      ...nextWorld,
+      playerRelations: {
+        ...nextWorld.playerRelations!,
+        [residentId]: bonusRel.relation,
+      },
+      residents: {
+        ...nextWorld.residents,
+        [residentId]: bonusRel.progress,
+      },
+      sideFlags: {
+        ...(nextWorld.sideFlags ?? {}),
+        [needKey]: true,
+      },
+    };
+    needToastSuffix = ` — and that's exactly what ${RESIDENTS[residentId].name} needed today!`;
+  }
+
+  const reactionLine = buildGiftReactionLine(residentId, itemId, reactionTier) + keepsakeNote + needToastSuffix;
   const giftToast = keepsakeAwardedId
     ? `${RESIDENTS[residentId].name} gave you ${PERSONAL_ITEM_MAP[keepsakeAwardedId].label}!`
     : reactionTier === 'loved'
