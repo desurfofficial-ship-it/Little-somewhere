@@ -1914,3 +1914,26 @@ conciliation for Phase C finalization)
   - `npx --yes tsx scripts/check_layer_boundaries.ts` (`85` game, `93` scene, `15` component files, acyclic) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (`F_deterministic_replay` & `B_twin_continuity` byte-identical).
   - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): Desktop (`1440×900`) & Mobile (`390×844`, `scrollWidth === innerWidth`) verified with `hasCanvas: true`, `errorBoundary: false`, and **0 console errors / 0 warnings**.
 
+=======
+### Entry 086 — Core Gameplay Integration Campaign Phase 2 (2026-12-01)
+
+**Scope:** What-Next UX, cross-system integration, collection surface. 3 workstreams, all derive-only, no schema bump.
+
+**Workstream A — Contextual "What Next" HUD affordance:**
+- Added `deriveNextHint(world)` to `journal.ts` — a lightweight derivation that returns a live invitation hint or an active storyline hint, or null (no FOMO fallback).
+- Added a subtle tappable hint line below the clock in the top-left HUD card (`App.tsx`), styled with a small terracotta pulse dot + truncated label + detail. Tapping opens the Journal to the Stories tab.
+- 5 behavioral tests in `nextHint.test.ts`: null on fresh world, invitation hint, window expiry, priority, no mutation.
+
+**Workstream B — Cross-system integration via sideFlagsTrue:**
+- Created `accomplishmentEcho.ts` with 2 new dialogue topics:
+  - `everyday_accomplishment_herb_loaf_clara` — Clara acknowledges the player's first herb loaf cook (gated on `recipeFirstCooked_recipe_herb_loaf` sideFlag). Connects cooking → dialogue.
+  - `everyday_accomplishment_zine_pip` — Pip acknowledges the printed zine (gated on `pipZinePrinted` sideFlag). Connects storyline → dialogue.
+- Golden snapshot 122 → 124 topics, byte-matches generator.
+- 7 behavioral tests in `accomplishmentEcho.test.ts`: registration, buildability, eligibility gates, no mutation.
+
+**Workstream C — Derive-only collection surface:**
+- Added `deriveCollections(world)` to `journal.ts` — returns 6 collection rows (Photographs, Fish Species, Wild Hollows, Recipes, Keepsakes, Knowledge) with `found/total` counts derived from existing memories, sideFlags, inventory, and teaching state.
+- Added a "Collections" card to the Journal Discoveries tab (`JournalDrawer.tsx`) — reflective "X of Y" display, no percentage, no motivational pressure.
+- 8 behavioral tests in `collections.test.ts`: fresh world zeros, totals match registries, per-collection counting, no mutation.
+
+**Verification gates:** tsc clean · 1303/1303 tests pass (was 1283, +20 new) · build green · layer-boundary intact · golden 124 topics byte-matches generator.

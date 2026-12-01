@@ -39,6 +39,7 @@ import { FISHING_ECHO_TOPICS } from './everyday/fishingEcho';
 import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
 import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
+import { ACCOMPLISHMENT_ECHO_TOPICS } from './everyday/accomplishmentEcho';
 import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
@@ -128,6 +129,10 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // STEP 3 Depth Before Size C-02 (2026-12): Rowan everyday daily_slice pool
   // (2 topics) + four-season everyday lane observations (4 topics). Appended
   // strictly after PERCEPTION_ECHO_TOPICS per the append-only ordering contract.
-  // Golden snapshot regenerated 122 → 128.
   ...SEASONAL_SLICE_TOPICS,
+  // Core Gameplay Integration Campaign Phase 2 (Workstream B): cross-system
+  // integration via sideFlagsTrue. Accomplishment echo topics connect recipe
+  // first-cook and storyline outcome sideFlags to resident dialogue — Clara
+  // acknowledges the player's herb loaf; Pip acknowledges the printed zine.
+  ...ACCOMPLISHMENT_ECHO_TOPICS,
 ];

@@ -150,3 +150,20 @@ complete going forward.
 - Entries `0..121` remain **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
 - Entries `122..127` occupy the new append-only tail (`SEASONAL_SLICE_TOPICS`), and `stage3-baseline.test.ts` + golden tail pins migrated from `everyday_perception_toby_guarded_toward_sora` to `season_winter_hearths` while pinning `everyday_perception_toby_guarded_toward_sora` by existence check.
 
+=======
+## 2026-12-01 — Phase 2: What-Next UX, Cross-System Integration, Collections (122 → 124 topics)
+
+- **Generator**: `npx tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: Core Gameplay Integration Campaign Phase 2, Workstream B — cross-system integration via `sideFlagsTrue`. No existing topic was touched.
+
+### What changed
+
+1. **Two new topics appended after `PERCEPTION_ECHO_TOPICS`** (registry indices `122..123`):
+   - `everyday_accomplishment_herb_loaf_clara` (`clara`, `relationship_tier`, priority `6`, condition `sideFlagsTrue: ['recipeFirstCooked_recipe_herb_loaf']` + `notSeenToday: true`) — Clara acknowledges the player's first herb loaf cook. Connects the cooking system to resident dialogue.
+   - `everyday_accomplishment_zine_pip` (`pip`, `relationship_tier`, priority `6`, condition `sideFlagsTrue: ['pipZinePrinted']` + `notSeenToday: true`) — Pip acknowledges the printed zine. Connects the storyline system to resident dialogue.
+
+### Integrity statement
+
+- Entries `0..121` are **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
+- Entries `122..123` are the new accomplishment echo block, appended strictly after `PERCEPTION_ECHO_TOPICS` per the append-only ordering contract.
+- `stage3-baseline.test.ts` registry-tail pins updated for the +2 block size.

@@ -1,5 +1,5 @@
 {
- "count": 128,
+ "count": 130,
  "topics": [
   {
    "index": 0,
@@ -2085,6 +2085,34 @@
      "winter"
     ],
     "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 128,
+   "id": "everyday_accomplishment_herb_loaf_clara",
+   "residentId": "clara",
+   "category": "relationship_tier",
+   "priority": 6,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "recipeFirstCooked_recipe_herb_loaf"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 129,
+   "id": "everyday_accomplishment_zine_pip",
+   "residentId": "pip",
+   "category": "relationship_tier",
+   "priority": 6,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "pipZinePrinted"
+    ],
     "notSeenToday": true
    }
   }

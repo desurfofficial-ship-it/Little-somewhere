@@ -17,7 +17,7 @@ import {
   getTimePhase,
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
-import { getSharedActivityDef } from './activities';
+import { getSharedActivityDef, KNOWN_KNOWLEDGE_IDS } from './activities';
 import {
   EmergentStoryKind,
   deriveEmergentStorySeeds,
@@ -25,7 +25,7 @@ import {
   deriveResidentChapter,
 } from './emergentStories';
 import { isInvitationLive } from './invitations';
-import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP } from './inventory';
+import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, recipeFirstCookedKey } from './inventory';
 import { describePlacedFlower } from './cottage';
 import { createInitialGreenhouseState, summarizeGreenhousePlots } from './greenhouse';
 import { createInitialBakeryState, getBakeForDay } from './bakery';
@@ -44,10 +44,13 @@ import {
   formatTouchedTodayLine,
 } from './everyday';
 import { getCommunityProjectsView } from './community';
+import { EXPLORATION_DISCOVERIES } from './exploration';
+import { PHOTO_SUBJECTS } from './photography';
 import {
   EnvironmentalState,
   JournalMemory,
   NpcMemoryEntry,
+  PersonalItemId,
   RelationshipTier,
   ResidentId,
   StorylineStatus,
@@ -189,6 +192,124 @@ export interface JournalHomeSummary {
 }
 
 /**
+ * Core Gameplay Integration Campaign Phase 2 — a lightweight contextual hint
+ * surfaced in the HUD so the player can discover a meaningful next possibility
+ * without opening the Journal. Derive-only; no new persisted state.
+ *
+ * Priority: live invitation > active storyline > null (no FOMO fallback).
+ * Returns null when there is nothing genuinely current — the HUD shows nothing
+ * rather than inventing a task. This is NOT a quest tracker; it is a gentle
+ * contextual pointer to existing content the player might not know is available.
+ */
+export interface NextHint {
+  /** 'invitation' = Today's Invitation is live; 'storyline' = an arc has a next stage. */
+  kind: 'invitation' | 'storyline';
+  /** Short label for the HUD line, e.g. "Clara invited you" or "Pip's zine". */
+  label: string;
+  /** Optional detail, e.g. "14:00 – 16:00" or "Chalk-Dust Drafts". */
+  detail?: string;
+  /** Which Journal tab to open when tapped. */
+  tab: JournalTabId;
+}
+
+export function deriveNextHint(world: WorldState): NextHint | null {
+  // Priority 1: live invitation
+  const activeInv = world.invitations?.active;
+  if (activeInv && isInvitationLive(activeInv, world.day, world.minuteOfDay)) {
+    const def = getSharedActivityDef(activeInv.activityId);
+    const hostName = RESIDENTS[activeInv.hostId]?.name ?? activeInv.hostId;
+    return {
+      kind: 'invitation',
+      label: `${hostName} invited you`,
+      detail: `${formatClock(activeInv.windowStartMinute)} – ${formatClock(activeInv.windowEndMinute)}`,
+      tab: 'stories',
+    };
+  }
+
+  // Priority 2: any active storyline (not on cooldown) with a next stage
+  for (const def of STORYLINES) {
+    const prog = getStorylineProgress(world, def.id);
+    if (prog.status !== 'active') continue;
+    if (isStorylineOnCooldown(prog, world.day)) continue;
+    const nextStageDef = def.stages.find((s) => s.stage === prog.stage + 1);
+    if (nextStageDef) {
+      return {
+        kind: 'storyline',
+        label: def.title,
+        detail: nextStageDef.title,
+        tab: 'stories',
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Phase 2 Workstream C — derive-only collection-completion surface.
+ *
+ * Shows the player's discovery progress across existing collections WITHOUT
+ * creating FOMO, percentage pressure, or obligation. Each row is "X of Y"
+ * derived from existing persisted state — no new schema, no new counters.
+ *
+ * The surface is reflective ("here's what you've found") not prescriptive
+ * ("here's what you need to do"). No completion percentage is shown.
+ */
+export interface JournalCollectionRow {
+  /** Display label, e.g. "Photographs", "Fish Species". */
+  label: string;
+  /** Count discovered/earned so far (derived). */
+  found: number;
+  /** Total possible in this collection. */
+  total: number;
+}
+
+export interface JournalCollections {
+  rows: JournalCollectionRow[];
+}
+
+export function deriveCollections(world: WorldState): JournalCollections {
+  const sf = world.sideFlags ?? {};
+  const memories = world.memories ?? [];
+
+  // Photos: count mem_photo_first_* memories
+  const photoFound = memories.filter((m) => m.id?.startsWith('mem_photo_first_')).length;
+
+  // Fish: count mem_fish_first_* memories
+  const fishFound = memories.filter((m) => m.id?.startsWith('mem_fish_first_')).length;
+
+  // Exploration: count truthy explored_* sideFlags
+  const explorationFound = EXPLORATION_DISCOVERIES.filter(
+    (d) => Boolean(sf[d.sideFlag]),
+  ).length;
+
+  // Recipes: count truthy recipeFirstCooked_* sideFlags
+  const recipeFound = HEARTH_RECIPES.filter(
+    (r) => Boolean(sf[recipeFirstCookedKey(r.id)]),
+  ).length;
+
+  // Keepsakes: count shelf-displayable items in inventory with count > 0
+  const keepsakeFound = PERSONAL_ITEMS.filter(
+    (item) => item.homeDisplayable === 'shelf' && (world.inventory?.[item.id as PersonalItemId] ?? 0) > 0,
+  ).length;
+  const keepsakeTotal = PERSONAL_ITEMS.filter((item) => item.homeDisplayable === 'shelf').length;
+
+  // Knowledge: count teaching.known
+  const knowledgeFound = world.teaching?.known?.length ?? 0;
+
+  return {
+    rows: [
+      { label: 'Photographs', found: photoFound, total: PHOTO_SUBJECTS.length },
+      { label: 'Fish Species', found: fishFound, total: 5 },
+      { label: 'Wild Hollows', found: explorationFound, total: EXPLORATION_DISCOVERIES.length },
+      { label: 'Recipes', found: recipeFound, total: HEARTH_RECIPES.length },
+      { label: 'Keepsakes', found: keepsakeFound, total: keepsakeTotal },
+      { label: 'Knowledge', found: knowledgeFound, total: KNOWN_KNOWLEDGE_IDS.length },
+    ],
+  };
+}
+
+/**
  * Everyday Gameplay GA-3 — one row of the 'Daily Practices' journal card:
  * a practice's label, its lifetime count (derived from existing persisted
  * counters), its current cozy tier title, and that tier's authored reflection
@@ -279,6 +400,8 @@ export interface PocketJournalView {
   /** Everyday Gameplay GA-3 — derive-only participation & discovery summary card. */
   dailyPractices: JournalPracticeCard;
   communityProjects: JournalCommunityCard;
+  /** Phase 2 Workstream C — derive-only collection-completion surface. */
+  collections: JournalCollections;
   noticeboardFlyerCount: number;
   greenhouseStage: number;
   plantersBloomed: number;
@@ -1399,6 +1522,7 @@ export function buildPocketJournalView(
     homeSummary,
     dailyPractices,
     communityProjects,
+    collections: deriveCollections(world),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
     greenhouseStage: composed.npcTouches.minaGreenhouseStage,
     plantersBloomed: composed.playerChanges.plantersBloomed,

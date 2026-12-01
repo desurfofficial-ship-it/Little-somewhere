@@ -969,6 +969,32 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 </ul>
               </section>
 
+              {/* Phase 2 Workstream C — Collections (derive-only, reflective) */}
+              <section
+                aria-labelledby="journal-heading-collections"
+                className="p-4 rounded-xl bg-card-warm border border-parchment"
+              >
+                <h3
+                  id="journal-heading-collections"
+                  className="font-display text-lg font-semibold text-espresso mb-2"
+                >
+                  Collections
+                </h3>
+                <p className="text-xs text-umber mb-2 leading-snug">
+                  A quiet record of what you've found and earned along the way.
+                </p>
+                <ul className="text-sm text-[#3D3128] space-y-1">
+                  {journal.collections.rows.map((row) => (
+                    <li key={row.label} className="flex items-center justify-between gap-2">
+                      <span>{row.label}</span>
+                      <span className="font-mono-nums text-espresso-muted">
+                        {row.found} of {row.total}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
               {/* Places & Landmarks */}
               <section aria-labelledby="journal-heading-landmarks" className="space-y-3">
                 <h3
