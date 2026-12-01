@@ -70,20 +70,20 @@ const PERCEPTION_FRICTION_TOPICS: DialogueTopic[] = [
         // Find the friction target from the speaker's perception overlay.
         const overlay = world.npcPerceptions?.[resId];
         if (!overlay) {
-          return `There was a prickly moment on the lane earlier. Still settling, I think.`;
+          return `There was a prickly moment on the lane earlier — still settling, I think.`;
         }
         for (const [targetId, perc] of Object.entries(overlay)) {
           if (perc?.perceptionTags?.includes('friction_encounter')) {
             const targetName = RESIDENTS[targetId as keyof typeof RESIDENTS]?.name ?? targetId;
-            return `I had a tense exchange with ${targetName} the other day. Nothing broken, just sharp edges. It'll smooth out.`;
+            return `I had a tense exchange with ${targetName} the other day — nothing broken, just… sharp edges. It'll smooth out.`;
           }
         }
-        return `There was a prickly moment on the lane earlier. Still settling, I think.`;
+        return `There was a prickly moment on the lane earlier — still settling, I think.`;
       },
       choices: [
         {
           id: 'ev_perception_friction_warm',
-          label: `Give it time. The lane mends things.`,
+          label: `Give it time — the lane mends things.`,
           tone: 'warm',
           nextNodeId: 'ev_perception_friction_end',
           trustDelta: 1,
@@ -133,7 +133,7 @@ const PERCEPTION_WARMING_TOPICS: DialogueTopic[] = [
     {
       moodLabel: 'Thoughtful',
       buildText: (_resId, _world) => {
-        return `Arthur and I, I think we're easier around each other lately. Not fixed yet, though the silences aren't so heavy. That's something.`;
+        return `Arthur and I… I think we're easier around each other lately. Not fixed — but the silences aren't so heavy. That's something.`;
       },
       choices: [
         {
@@ -187,12 +187,12 @@ const PERCEPTION_GUARDED_TOPICS: DialogueTopic[] = [
     {
       moodLabel: 'Quiet',
       buildText: (_resId, _world) => {
-        return `Sora and I rubbed each other the wrong way the other day. I know it'll pass, because we always find our way back. Still, it's sitting with me more than I expected.`;
+        return `Sora and I rubbed each other the wrong way the other day. I know it'll pass — we always find our way back. But it's sitting with me more than I expected.`;
       },
       choices: [
         {
           id: 'ev_perception_guarded_gentle',
-          label: `It'll come around, you two always do.`,
+          label: `It'll come around — you two always do.`,
           tone: 'gentle',
           nextNodeId: 'ev_perception_guarded_end',
           trustDelta: 1,

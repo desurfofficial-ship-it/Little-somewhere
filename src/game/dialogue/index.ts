@@ -38,10 +38,8 @@ import { GARDEN_ECHO_TOPICS } from './everyday/gardenEcho';
 import { FISHING_ECHO_TOPICS } from './everyday/fishingEcho';
 import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
-import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
-import { ACCOMPLISHMENT_ECHO_TOPICS } from './everyday/accomplishmentEcho';
-import { MASTERY_ECHO_TOPICS } from './everyday/masteryEcho';
 import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
+import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
 import { BOOK_NOOK_TOPICS } from './interiors/bookNook';
@@ -104,10 +102,14 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...FISHING_ECHO_TOPICS,
   // Neighborhood Echoes: dialogue echo topics for orphaned witness memory
   // tags. Closes the action→memory→dialogue loop for NPC↔NPC encounters
-  // (witnessed_chat, encounter_neighbor_chat, witnessed_friction,
-  // encounter_friction) and player-action witnesses (fountain_wish, pond_skip,
-  // player_blunt_observed, player_amends). Appended after FISHING_ECHO_TOPICS
-  // per the append-only ordering contract.
+  // (witnessed_chat, the warm encounter_* participant family incl.
+  // encounter_reconciled_chat, witnessed_friction, encounter_friction) and
+  // player-action witnesses (fountain_wish, pond_skip, player_blunt_observed,
+  // player_amends). All gates are provenance-filtered to firsthand memories —
+  // hearsay copies never echo in a firsthand voice — and retirement is exact:
+  // the engine's surfacedMemoryEventIds block retires only the event the
+  // dialogue actually told. Appended after FISHING_ECHO_TOPICS per the
+  // append-only ordering contract.
   ...ENCOUNTER_ECHO_TOPICS,
   // Living Relationships LR-4 (2026-11): first `requiresTeachingKnown`
   // content topic (`teaching_nora_featured_reading`), appended strictly after
@@ -115,12 +117,17 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // regenerated 95 → 96 with written justification in
   // scripts/dialogue-topics-golden-justification.md.
   ...TEACHING_TOPICS,
-  // Seasonal everyday voices + Rowan daily slice topics (STEP 3 C-02).
-  ...SEASONAL_SLICE_TOPICS,
-  // Accomplishment acknowledgments (Phase 2 Workstream B).
-  ...ACCOMPLISHMENT_ECHO_TOPICS,
-  // Everyday activity mastery acknowledgments (Phase 3 C-03 lite).
-  ...MASTERY_ECHO_TOPICS,
-  // Directional NPC perception echoes (Core Gameplay Integration Campaign, Workstream F).
+  // Core Gameplay Integration Campaign (Workstream F): NPC Intelligence
+  // Evolution S4 perception-overlay dialogue surface. Closes the loop where
+  // directional perceptions (written by friction encounters, read by companion
+  // bias) had no dialogue consumer. Topics use `requiresNpcPerception` —
+  // omniscience-safe (speaker references only their OWN perception overlay).
+  // Appended strictly after TEACHING_TOPICS per the append-only ordering
+  // contract. Golden snapshot regenerated 119 → 122.
   ...PERCEPTION_ECHO_TOPICS,
+  // STEP 3 Depth Before Size C-02 (2026-12): Rowan everyday daily_slice pool
+  // (2 topics) + four-season everyday lane observations (4 topics). Appended
+  // strictly after PERCEPTION_ECHO_TOPICS per the append-only ordering contract.
+  // Golden snapshot regenerated 122 → 128.
+  ...SEASONAL_SLICE_TOPICS,
 ];

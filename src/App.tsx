@@ -44,7 +44,7 @@ import { formatClock, getTimePhase } from './game/residents';
 import { advanceClockAndReconcile } from './game/invitations';
 import { completeSharedActivity, getSharedActivityDef } from './game/activities';
 import { buildMorningWakeLine, buildResidentDialogue } from './game/narrative';
-import { countJournalUnread, deriveNextHint, loadJournalReadKeys, type JournalTabId } from './game/journal';
+import { countJournalUnread, loadJournalReadKeys } from './game/journal';
 import {
   composeEnvironmentState,
   getSeasonLabel,
@@ -212,7 +212,6 @@ export default function App() {
   const [propCard, setPropCard] = useState<PropInteractionResult | null>(null);
   const [activePropId, setActivePropId] = useState<PropInteractableId | null>(null);
   const [journalOpen, setJournalOpen] = useState<boolean>(false);
-  const [journalInitialTab, setJournalInitialTab] = useState<JournalTabId>('stories');
   const [inventoryOpen, setInventoryOpen] = useState<boolean>(false);
   const [cottageStationMode, setCottageStationMode] = useState<CottageStationMode | null>(null);
   const [greenhousePanelMode, setGreenhousePanelMode] = useState<GreenhousePanelMode | null>(null);
@@ -362,9 +361,6 @@ export default function App() {
     // journalReadVersion: re-read persisted read-state when the journal closes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [worldSnapshot, journalReadVersion]);
-
-  // Phase 2: lightweight contextual "what next" hint (derive-only, no FOMO)
-  const nextHint = useMemo(() => deriveNextHint(worldSnapshot), [worldSnapshot]);
 
   // Keep document.body.dataset.state in sync
   useEffect(() => {
@@ -1552,26 +1548,6 @@ export default function App() {
                   {getWeatherLabel(hudWeather)}
                 </span>
               </div>
-              {nextHint && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setJournalInitialTab(nextHint.tab);
-                    setJournalOpen(true);
-                  }}
-                  className="mt-1 flex items-center gap-1 text-[10px] sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[28px] min-w-0 max-w-full"
-                  aria-label={`Open Journal — ${nextHint.label}${nextHint.detail ? `, ${nextHint.detail}` : ''}`}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0" aria-hidden="true" />
-                  <span className="truncate">{nextHint.label}</span>
-                  {nextHint.detail && (
-                    <>
-                      <span aria-hidden="true" className="text-espresso-muted/50">·</span>
-                      <span className="truncate text-espresso-muted font-normal">{nextHint.detail}</span>
-                    </>
-                  )}
-                </button>
-              )}
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2 pointer-events-auto flex-nowrap shrink-0">
@@ -1644,7 +1620,6 @@ export default function App() {
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
                   setPhotoMode(null);
-                  setJournalInitialTab('stories');
                   setJournalOpen(true);
                 }}
                 aria-label={
@@ -1951,7 +1926,6 @@ export default function App() {
         world={worldSnapshot}
         onClose={() => setJournalOpen(false)}
         onAdvanceTime={handleAdvanceTwoHours}
-        initialTab={journalInitialTab}
       />
 
       {/* Soft storybook veil for door / rest scene transitions */}

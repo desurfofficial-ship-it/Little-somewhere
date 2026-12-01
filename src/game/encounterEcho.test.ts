@@ -652,7 +652,7 @@ test('Neighborhood Echoes: orphaned participant rituals surface through the cohe
       tag: 'encounter_orchard_tart_talk',
       eventId: 'enc_2_5_rowan_clara',
       placeName: 'Fern Hollow Orchard',
-      expect: 'Compared tart table notes with Rowan',
+      expect: 'Compared tart-table notes with Rowan',
     },
     {
       speaker: 'pip',

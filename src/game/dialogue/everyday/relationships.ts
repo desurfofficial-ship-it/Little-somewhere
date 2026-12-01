@@ -24,7 +24,7 @@ export const RELATIONSHIP_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Warming Up',
       buildText: (id) =>
-        `I’m glad we’ve started trading more than passing waves. ${RESIDENTS[id].homeName} always feels friendlier once folks learn each other’s rhythms.`,
+        `I’m glad we’ve started trading more than passing waves—${RESIDENTS[id].homeName} always feels friendlier once folks learn each other’s rhythms.`,
       choices: [
         {
           id: 'tier_acq_warm',
@@ -39,7 +39,7 @@ export const RELATIONSHIP_TOPICS: readonly DialogueTopic[] = [
       endings: {
         tier_acq_end: {
           moodLabel: 'Friendly',
-          text: `Give the cobbles a week, and you’ll know every porch light by heart soon enough.`,
+          text: `Give the cobbles a week—you’ll know every porch light by heart soon enough.`,
         },
       },
     },
@@ -55,7 +55,7 @@ export const RELATIONSHIP_TOPICS: readonly DialogueTopic[] = [
       moodLabel: 'Welcoming',
       buildText: (id) => {
         const favorite = RESIDENTS[id].favoriteThing.split(',')[0].toLowerCase();
-        return `You know, neighbor, since we’ve gotten properly acquainted, whenever you’re near ${RESIDENTS[id].homeName}, don’t hesitate to linger a spell over ${favorite}.`;
+        return `You know, neighbor, since we’ve gotten properly acquainted—whenever you’re near ${RESIDENTS[id].homeName}, don’t hesitate to linger a spell over ${favorite}.`;
       },
       choices: [
         {
@@ -116,11 +116,11 @@ export const RELATIONSHIP_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Kindred',
       buildText: (id) =>
-        `I was just thinking: there are few souls on Willow Lane I trust with the quiet truth of a long week the way I trust you, ${RESIDENTS[id].traits.temperament === 'spirited' ? 'my friend' : 'dear friend'}.`,
+        `I was just thinking—there are few souls on Willow Lane I trust with the quiet truth of a long week the way I trust you, ${RESIDENTS[id].traits.temperament === 'spirited' ? 'my friend' : 'dear friend'}.`,
       choices: [
         {
           id: 'tier_kindred_warm',
-          label: 'Same goes. This lane wouldn’t feel like home without you.',
+          label: 'Same goes—this lane wouldn’t feel like home without you.',
           tone: 'warm',
           nextNodeId: 'tier_kindred_end',
           trustDelta: 1,
@@ -150,7 +150,7 @@ export const RELATIONSHIP_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'em_guarded_gentle',
-          label: 'Understood, no rush at all. I’m here when the air feels lighter.',
+          label: 'Understood—no rush at all. I’m here when the air feels lighter.',
           tone: 'gentle',
           nextNodeId: 'em_guarded_soft',
           trustDelta: 0,
@@ -180,7 +180,7 @@ export const RELATIONSHIP_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'em_tired_kind',
-          label: 'Take a slow breather. The lane isn’t going anywhere.',
+          label: 'Take a slow breather—the lane isn’t going anywhere.',
           tone: 'gentle',
           nextNodeId: 'em_tired_yes',
           trustDelta: 1,

@@ -1033,14 +1033,6 @@ export interface DialogueCondition {
   excludesActiveInvitation?: boolean;
   requiresTeachingKnown?: string[];
   /**
-   * Gameplay Evolution: when true, the topic only fires if the speaker has an
-   * active, unfulfilled daily need (derived from simSeed + day). This surfaces
-   * the NPC-initiated request system through dialogue — the resident mentions
-   * what they need, and the player can choose to fulfill it (via gifting the
-   * needed item) or not. No FOMO: unmet needs expire silently at day end.
-   */
-  requiresResidentNeed?: boolean;
-  /**
    * NPC Intelligence Evolution S4: gates on the speaker's *directional
    * perception* of another resident. The speaker IS the perceiver; `targetId`
    * is who they hold a subjective overlay for. This enables dialogue where a

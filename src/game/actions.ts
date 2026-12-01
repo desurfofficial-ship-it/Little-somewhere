@@ -183,7 +183,6 @@ import {
   completeSharedActivity,
   getSharedActivityDef,
 } from './activities';
-import { findMatchingNeed, needFulfillmentKey } from './residentNeeds';
 
 export interface GainedItemChip {
   itemId: PersonalItemId;
@@ -2811,8 +2810,6 @@ export function harvestPlotAction(
       sideFlags: {
         ...(world.sideFlags ?? {}),
         greenhouseHarvested: true,
-        // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (honeyDipper tier)
-        ...(gh.totalHarvests + 1 >= 3 ? { greenhouseHarvestMilestone: true } : {}),
       },
       memories: nextMemories,
     },
@@ -3533,11 +3530,6 @@ export function helpKneadDoughAction(world: WorldState): PropInteractionResult {
         kneadedDay: world.day,
         kneadingSessions: bk.kneadingSessions + 1,
       },
-      sideFlags: {
-        ...(world.sideFlags ?? {}),
-        // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (recipeCard tier)
-        ...(bk.kneadingSessions + 1 >= 5 ? { bakingMilestone: true } : {}),
-      },
       memories: nextMemories,
     },
     title: 'Flour-Dusted Prep Table',
@@ -3847,8 +3839,6 @@ export function browseBookshelfAction(world: WorldState): PropInteractionResult 
         book.memorySummary,
       );
 
-  const nextBooksRead = readBefore ? nk.booksRead : Math.min(4, nk.booksRead + 1);
-
   return {
     nextWorld: {
       ...world,
@@ -3856,12 +3846,7 @@ export function browseBookshelfAction(world: WorldState): PropInteractionResult 
       nookState: {
         ...nk,
         shelfBrowsedDay: world.day,
-        booksRead: nextBooksRead,
-      },
-      sideFlags: {
-        ...(world.sideFlags ?? {}),
-        // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (bookStack tier)
-        ...(nextBooksRead >= 2 ? { readingMilestone: true } : {}),
+        booksRead: readBefore ? nk.booksRead : Math.min(4, nk.booksRead + 1),
       },
       memories: afterBookMemory,
     },
@@ -4772,7 +4757,7 @@ export function giveInventoryItemAction(
   const tierAdvanced = TIER_RANK[nextTier] > TIER_RANK[prevTier];
   const heartAdvanced = nextHearts > prevHearts;
 
-  let nextWorld: WorldState = {
+  const nextWorld: WorldState = {
     ...world,
     inventory: nextInventory,
     discoveredItemIds: nextDiscovered,
@@ -4794,52 +4779,7 @@ export function giveInventoryItemAction(
     npcMemories: nextNpcMemories,
   };
 
-  // Gameplay Evolution: check if this gift fulfills a resident's daily need.
-  // If yes: bonus trust (+1), a "need fulfilled" memory, and a sideFlag.
-  // This creates real opportunity cost — the player's finite daily items have
-  // multiple competing consumers, and choosing to fulfill a need yields a
-  // larger relationship reward than a regular gift.
-  let needFulfilled = false;
-  let needToastSuffix = '';
-  const matchingNeed = findMatchingNeed(world, residentId, itemId);
-  if (matchingNeed) {
-    needFulfilled = true;
-    const needKey = needFulfillmentKey(residentId, world.day);
-    // Apply bonus trust (+1 on top of the regular gift trust)
-    const bonusRel = recordPlayerTalkAffinity(
-      nextPlayerRel,
-      nextResidentProg,
-      {
-        day: world.day,
-        phase,
-        minuteOfDay: world.minuteOfDay,
-        requestedTrustDelta: 1,
-        requestedReliabilityDelta: 4,
-        isStoryMilestone: false,
-        isGift: false,
-        nextNodeId: 'gift_reaction',
-        forcedEmotion: 'excited',
-      },
-    );
-    nextWorld = {
-      ...nextWorld,
-      playerRelations: {
-        ...nextWorld.playerRelations!,
-        [residentId]: bonusRel.relation,
-      },
-      residents: {
-        ...nextWorld.residents,
-        [residentId]: bonusRel.progress,
-      },
-      sideFlags: {
-        ...(nextWorld.sideFlags ?? {}),
-        [needKey]: true,
-      },
-    };
-    needToastSuffix = ` — and that's exactly what ${RESIDENTS[residentId].name} needed today!`;
-  }
-
-  const reactionLine = buildGiftReactionLine(residentId, itemId, reactionTier) + keepsakeNote + needToastSuffix;
+  const reactionLine = buildGiftReactionLine(residentId, itemId, reactionTier) + keepsakeNote;
   const giftToast = keepsakeAwardedId
     ? `${RESIDENTS[residentId].name} gave you ${PERSONAL_ITEM_MAP[keepsakeAwardedId].label}!`
     : reactionTier === 'loved'

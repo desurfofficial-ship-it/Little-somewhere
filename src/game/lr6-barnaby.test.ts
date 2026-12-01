@@ -200,14 +200,19 @@ test('LR6-13: schema v13 unchanged (no migration)', () => {
 test('LR6-14: golden snapshot count + tail', () => {
   const goldenPath = join(__dirname, '..', '..', 'scripts', 'dialogue-topics-golden.json');
   const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
+  assert.equal(golden.count, 128, 'golden count is 128 (122 + 6 seasonal slice topics)');
   assert.equal(golden.count, DIALOGUE_TOPICS.length, 'golden matches registry');
   assert.ok(
     golden.topics.some((t: { id: string }) => t.id === 'teaching_barnaby_quiet_repair'),
-    'LR-6 teaching topic registered in golden',
+    'LR-6 teaching topic is present in golden',
+  );
+  assert.ok(
+    golden.topics.some((t: { id: string }) => t.id === 'everyday_perception_toby_guarded_toward_sora'),
+    'perception echo tail topic is present in golden',
   );
   assert.equal(
     golden.topics.at(-1)?.id,
-    'everyday_perception_toby_guarded_toward_sora',
-    'golden tail follows append-only registry order',
+    'season_winter_hearths',
+    'golden tail is the last seasonal slice topic (appended after perception echoes in STEP 3 C-02)',
   );
 });

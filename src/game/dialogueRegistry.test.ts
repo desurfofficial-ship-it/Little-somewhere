@@ -2,11 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DIALOGUE_TOPICS } from './dialogue';
-import { phaseGreet, resolveRelationshipGreeting } from './dialogueEngine';
-import { buildMorningWakeLine, buildResidentDialogue } from './narrative';
 import { RESIDENTS } from './residents';
-import { createFreshWorldState } from './storage';
-import { RelationshipTier, ResidentId, SeasonType, TimePhase, WeatherType } from './types';
 
 /**
  * Dialogue Modularization (2026-11) — registry contract tests.
@@ -20,9 +16,11 @@ import { RelationshipTier, ResidentId, SeasonType, TimePhase, WeatherType } from
  *   3. registry metadata (resident, category, priority, historyScope,
  *      condition) matches the golden snapshot field-for-field;
  *   4. every topic exposes a build function;
- *   5. resident-scoped topics reference a valid ResidentId;
- *   6. spoken dialogue lines, mood labels, choices, and greetings contain zero
- *      hyphens or dashes (-, —, –).
+ *   5. resident-scoped topics reference a valid ResidentId.
+ *
+ * Per-topic behavior (node graphs, conditions in action, builders) remains
+ * covered by dialogue.test.ts, storylines.test.ts and the rest of the suite,
+ * none of which were modified by the modularization.
  */
 
 const GOLDEN_URL = new URL('../../scripts/dialogue-topics-golden.json', import.meta.url);
@@ -111,111 +109,4 @@ test('dialogue registry: resident-scoped topics reference a valid resident or "a
     [],
     `topics with unknown residentId: ${bad.map((t) => String(t.residentId)).join(', ')}`,
   );
-});
-
-test('dialogue registry: spoken dialogue text, mood labels, choice labels, and greetings contain zero hyphens or dashes', () => {
-  const dashRe = /[-—–]/;
-  const violations: string[] = [];
-  const phases: TimePhase[] = ['morning', 'afternoon', 'golden', 'dusk'];
-  const tiers: RelationshipTier[] = ['stranger', 'acquaintance', 'friendly', 'close', 'kindred'];
-  const seasons: SeasonType[] = ['spring', 'summer', 'autumn', 'winter'];
-  const weathers: WeatherType[] = ['sunlit', 'breezy', 'misty_morning', 'light_rain'];
-  const residentIds = Object.keys(RESIDENTS) as ResidentId[];
-
-  const baseWorld = createFreshWorldState();
-  baseWorld.playerHeldItem = 'lost_parcel';
-
-  const livedWorld = createFreshWorldState();
-  livedWorld.playerHeldItem = 'rosemary_basket';
-  livedWorld.flags = {
-    ...livedWorld.flags,
-    heardBellMystery: true,
-    deliveredPostcard: true,
-    brewedChamomileTea: true,
-    foundBrassClapper: true,
-    bellRestored: true,
-    claraArthurReconciled: true,
-    repairedFountain: true,
-    plantedMoonPetals: true,
-    lanternsLit: true,
-  };
-  for (const rId of residentIds) {
-    livedWorld.residents[rId] = { ...livedWorld.residents[rId], met: true, trust: 4 };
-    livedWorld.playerRelations[rId] = {
-      ...livedWorld.playerRelations[rId],
-      affinity: 85,
-      reliability: 15,
-      negativeCount: 2,
-      talkedCount: 10,
-      lastEmotion: 'frustrated',
-    };
-  }
-
-  for (const phase of phases) {
-    for (const tier of tiers) {
-      const g = phaseGreet(phase, tier);
-      if (dashRe.test(g)) violations.push(`phaseGreet(${phase}, ${tier}): ${g}`);
-    }
-    for (const w of [baseWorld, livedWorld]) {
-      for (const rId of residentIds) {
-        const rg = resolveRelationshipGreeting(rId, w, phase);
-        if (dashRe.test(rg)) violations.push(`resolveRelationshipGreeting(${rId}, ${phase}): ${rg}`);
-      }
-    }
-  }
-
-  for (const season of seasons) {
-    for (const weather of weathers) {
-      const wl = buildMorningWakeLine(weather, season);
-      if (dashRe.test(wl)) violations.push(`buildMorningWakeLine(${weather}, ${season}): ${wl}`);
-    }
-  }
-
-  for (const topic of DIALOGUE_TOPICS) {
-    const speaker: ResidentId = topic.residentId === 'any' ? 'clara' : topic.residentId;
-    for (const w of [baseWorld, livedWorld]) {
-      for (const season of seasons) {
-        const ws = { ...w, season };
-        for (const phase of phases) {
-          const built = topic.build(speaker, ws, phase);
-          for (const [nodeId, node] of Object.entries(built.nodes)) {
-            if (dashRe.test(node.text)) {
-              violations.push(`${topic.id}.${nodeId}.text: ${node.text}`);
-            }
-            if (dashRe.test(node.moodLabel)) {
-              violations.push(`${topic.id}.${nodeId}.moodLabel: ${node.moodLabel}`);
-            }
-            for (const c of node.choices ?? []) {
-              if (dashRe.test(c.label)) {
-                violations.push(`${topic.id}.${nodeId}.choice(${c.id}): ${c.label}`);
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  for (const w of [baseWorld, livedWorld]) {
-    for (const rId of residentIds) {
-      for (const phase of phases) {
-        const sess = buildResidentDialogue(rId, w, phase);
-        for (const [nodeId, node] of Object.entries(sess.nodes)) {
-          if (dashRe.test(node.text)) {
-            violations.push(`session(${rId}).${nodeId}.text: ${node.text}`);
-          }
-          if (dashRe.test(node.moodLabel)) {
-            violations.push(`session(${rId}).${nodeId}.moodLabel: ${node.moodLabel}`);
-          }
-          for (const c of node.choices ?? []) {
-            if (dashRe.test(c.label)) {
-              violations.push(`session(${rId}).${nodeId}.choice(${c.id}): ${c.label}`);
-            }
-          }
-        }
-      }
-    }
-  }
-
-  assert.deepEqual(violations, [], `Hyphens or dashes found in spoken dialogue:\n${violations.slice(0, 20).join('\n')}`);
 });

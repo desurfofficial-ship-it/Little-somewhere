@@ -105,7 +105,6 @@ Before considering any change complete, run these checks in order after your fin
 ## 5. Adding New Content Safely
 
 - **Adding a Resident**: Add ID to `ResidentId` in `src/game/types.ts`, add definition + all 4 walkable `ScheduleSlot` coordinates to `src/game/residents.ts`, add dialogue tree in `src/game/narrative.ts`, and run `npm test` (which automatically validates walkability for every resident across all 4 phases).
-- **Dialogue Authoring (Zero Hyphens / Anti-Generic Craft)**: Never use hyphens (`-`), em-dashes (`—`), or en-dashes (`–`) anywhere in player-facing spoken dialogue, choice labels, greetings, or mood labels (`node.text`, `choice.label`, `node.moodLabel`, or interpolated resident `favoriteThing` / prop labels). Use commas, periods, semicolons, colons, or unhyphenated phrasing instead. Before authoring or revising dialogue, read `skills/cozy-character-dialogue/SKILL.md` so lines retain resident-specific voice, tactile detail, and epistemic honesty (`npm test` enforces zero hyphens/dashes in `src/game/dialogueRegistry.test.ts`).
 - **Adding Environmental Reactivity**: Add flag to `StoryFlags` in `src/game/types.ts` and `createInitialStoryFlags()` in `src/game/narrative.ts`, derive visual boolean/count in `computeEnvironmentState()`, and toggle visibility/scale cleanly inside `EnvironmentVisualController.update()` in `src/scene/environmentRenderer.ts`.
 - **Documentation Discipline**: Record every completed task in `WORKLOG.md` and update `HANDOVER.md` whenever architecture, storage keys, or open backlog items change.
 

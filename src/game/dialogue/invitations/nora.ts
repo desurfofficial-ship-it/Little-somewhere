@@ -24,7 +24,7 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Warm',
-            text: `You made it! I saved ${book.title} open beside the lamp, and there’s plenty of room by the reading armchair if you’d like to read a chapter together now.`,
+            text: `You made it! I saved ${book.title} open beside the lamp—there’s plenty of room by the reading armchair if you’d like to read a chapter together now.`,
             choices: [
               {
                 id: 'lr_nora_complete_reading',
@@ -43,11 +43,11 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           reading_done: {
             moodLabel: 'Delighted',
-            text: `Funny how a book reads differently when someone else notices the quiet lines you almost skipped. Thank you for sitting with ${book.title} today. Come back anytime the lamp is lit.`,
+            text: `Funny how a book reads differently when someone else notices the quiet lines you almost skipped. Thank you for sitting with ${book.title} today—come back anytime the lamp is lit.`,
           },
           wait_end: {
             moodLabel: 'Peaceful',
-            text: `Take your time. I’ll keep the bookmark right where we left off.`,
+            text: `Take your time—I’ll keep the bookmark right where we left off.`,
           },
         },
       };
@@ -78,14 +78,14 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lr_nora_pending_accept',
-                label: 'Yes, let’s meet inside the Book Nook.',
+                label: 'Yes—let’s meet inside the Book Nook.',
                 tone: 'warm',
                 nextNodeId: 'accepted_end',
                 acceptInvitation: true,
               },
               {
                 id: 'lr_nora_pending_decline',
-                label: 'Maybe another day; I have errands along the lane.',
+                label: 'Maybe another day—I have errands along the lane.',
                 tone: 'gentle',
                 nextNodeId: 'declined_end',
                 declineInvitation: true,
@@ -94,11 +94,11 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           accepted_end: {
             moodLabel: 'Delighted',
-            text: `Wonderful! Step through the sage door of Linden Book Nook whenever you’re ready, and I’ll pull up ${book.title} beside the lamp.`,
+            text: `Wonderful! Step through the sage door of Linden Book Nook whenever you’re ready—I’ll pull up ${book.title} beside the lamp.`,
           },
           declined_end: {
             moodLabel: 'Understanding',
-            text: `No trouble at all. The shelf will still be here another day.`,
+            text: `No trouble at all—the shelf will still be here another day.`,
           },
         },
       };
@@ -128,7 +128,7 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lr_nora_offer_yes',
-                label: 'I’d love that. I’ll meet you inside.',
+                label: 'I’d love that—I’ll meet you inside.',
                 tone: 'warm',
                 nextNodeId: 'offer_accepted',
                 offerInvitation: { hostId: 'nora', activityId: 'share_featured_reading' },
@@ -136,7 +136,7 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_nora_offer_no',
-                label: 'Another day, thank you for asking, Nora.',
+                label: 'Another day—thank you for asking, Nora.',
                 tone: 'gentle',
                 nextNodeId: 'offer_declined',
                 offerInvitation: { hostId: 'nora', activityId: 'share_featured_reading' },
@@ -150,7 +150,7 @@ export const NORA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           offer_declined: {
             moodLabel: 'Gentle',
-            text: `Of course. The lane has plenty of its own stories today, so catch me another morning or evening.`,
+            text: `Of course—the lane has plenty of its own stories today. Catch me another morning or evening.`,
           },
         },
       };

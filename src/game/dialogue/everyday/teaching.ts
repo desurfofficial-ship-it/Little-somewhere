@@ -46,7 +46,7 @@ export const TEACHING_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Fond',
-            text: `I keep thinking about the pencil marks you noticed in ${book.title}, that quiet habit of pausing on a tucked away sentence between chapters. You’ve got a real reader’s ear for what the lane leaves between the lines.`,
+            text: `I keep thinking about the pencil marks you noticed in ${book.title} — that quiet habit of pausing on the half-hidden sentence between chapters. You’ve got a real reader’s ear for what the lane leaves between the lines.`,
             choices: [
               {
                 id: 'lr4_nora_margins_warm',
@@ -70,7 +70,7 @@ export const TEACHING_TOPICS: readonly DialogueTopic[] = [
           },
           teaching_warm_end: {
             moodLabel: 'Warm',
-            text: `That’s the whole secret of the Book Nook, honestly. Noticing together slows a week down better than any clock.`,
+            text: `That’s the whole secret of the Book Nook, honestly — noticing together slows a week down better than any clock.`,
           },
           teaching_curious_end: {
             moodLabel: 'Reflective',
@@ -128,7 +128,7 @@ export const TEACHING_TOPICS: readonly DialogueTopic[] = [
         },
         teaching_arthur_curious_end: {
           moodLabel: 'Reflective',
-          text: 'An old railman’s regulator: stripped a brass tooth trying to hurry a winter schedule thirty years back. Took a whole season to forgive myself, and another ten to trust steady hands again.',
+          text: 'An old railman’s regulator — stripped a brass tooth trying to hurry a winter schedule thirty years back. Took a whole season to forgive myself, and another ten to trust steady hands again.',
         },
       },
     }),
@@ -155,9 +155,9 @@ export const TEACHING_TOPICS: readonly DialogueTopic[] = [
     },
     () => ({
       nodes: {
-          root: {
+        root: {
           moodLabel: 'Warm',
-          text: 'That board we planed last week has the creak gone clean out of it. Walked over it this morning just to check. Cedar remembers a steady hand.',
+          text: 'That board we planed last week — creak’s gone clean out of it. Walked over it this morning just to check. Cedar remembers a steady hand.',
           choices: [
             {
               id: 'teaching_barnaby_warm',
@@ -176,12 +176,12 @@ export const TEACHING_TOPICS: readonly DialogueTopic[] = [
           ],
         },
         teaching_barnaby_warm_end: {
-          moodLabel: 'Warm',
-          text: `Every beam, every railing, every porch step is a neighbor too, in its way. Keep an eye on the ones that creak.`,
+          moodLabel: 'Gruff-warm',
+          text: `Every beam, every railing, every porch step — they're all neighbors too, in their way. Keep an eye on the ones that creak.`,
         },
         teaching_barnaby_curious_end: {
           moodLabel: 'Reflective',
-          text: 'Thirty years and change. Built the gazebo rafters the autumn my wife passed, the plaza benches the spring after. Cedar outlasts the hands that shape it, yet it remembers them.',
+          text: 'Thirty years and change. Built the gazebo rafters the autumn my wife passed, the plaza benches the spring after. Cedar outlasts the hands that shape it — but it remembers them.',
         },
       },
     }),

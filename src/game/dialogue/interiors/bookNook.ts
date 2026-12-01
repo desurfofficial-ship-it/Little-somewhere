@@ -30,8 +30,8 @@ export const BOOK_NOOK_TOPICS: readonly DialogueTopic[] = [
           root: {
             moodLabel: 'Thoughtful',
             text: winter
-              ? `Winter is the honest reading season, since nothing outside competes with a good page. There’s a warm lamp corner inside the Book Nook with your name on it, you know. The armchair counts as furniture, the tea counts as fuel.`
-              : `People think a book nook is quiet, but it’s really just another way of talking. Come inside sometime. The shelf turns over one featured book a day, the armchair is deep, and my kettle never really cools.`,
+              ? `Winter is the honest reading season — nothing outside competes with a good page. There’s a lamp-lit corner inside the Book Nook with your name on it, you know. The armchair counts as furniture, the tea counts as fuel.`
+              : `People think a book nook is quiet, but it’s really just another way of talking. Come inside sometime — the shelf turns over one featured book a day, the armchair is deep, and my kettle never really cools.`,
             choices: [
               {
                 id: 'nora_nook_visit_yes',
@@ -82,11 +82,11 @@ export const BOOK_NOOK_TOPICS: readonly DialogueTopic[] = [
           },
           nora_nook_visit_end: {
             moodLabel: 'Delighted',
-            text: `Then come through the sage door whenever. First rule of the nook: the book finds you, you don’t find it. The shelf rotates one featured title a day, and it has opinions.`,
+            text: `Then come through the sage door whenever. First rule of the nook: the book finds you, you don’t find it. The shelf rotates one featured title a day — it has opinions.`,
           },
           nora_nook_shelf_end: {
             moodLabel: 'Bright',
-            text: `Lane stories, mostly: gazebo letters, pond sketches, a whole year of Clara’s ovens. My lending ledger knows who reads what, and its tea rings tell me which chapters mattered.`,
+            text: `Lane stories, mostly — gazebo letters, pond sketches, a whole year of Clara’s ovens. My lending ledger knows who reads what, and its tea rings tell me which chapters mattered.`,
           },
         },
       };
@@ -105,10 +105,10 @@ export const BOOK_NOOK_TOPICS: readonly DialogueTopic[] = [
       const teaToday = nk ? nk.teaSharedDay === world.day : false;
       const book = getFeaturedBookForDay(world.day);
       const rootText = browsedToday
-        ? `You found ${book.title} today, a good one. That chair goes soft for everyone who reads in it, you know. I’ve watched it happen for years.`
+        ? `You found ${book.title} today — a good one. That chair goes soft for everyone who reads in it, you know. I’ve watched it happen for years.`
         : teaToday
-        ? `The reader’s cup suits you. The kettle stays warm all day, and the shelf keeps its own counsel until you’re ready for it.`
-        : `Today the shelf is humming about ${book.title}. It comes around every few days, patient as ivy, my shelf.`;
+        ? `The reader’s cup suits you. The kettle stays warm all day — the shelf keeps its own counsel until you’re ready for it.`
+        : `Today the shelf is humming about ${book.title}. It comes around every few days — patient as ivy, my shelf.`;
       return {
         nodes: {
           root: {

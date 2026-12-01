@@ -138,7 +138,7 @@ test('all four personal storylines support full 3-stage branching, alternative o
   );
   const junStage1 = pickChoice(w, 'jun', 'jun_watch_arthur');
   assert.ok(
-    junStage1.session.nodes.root.text.includes('triple checking every mail strap'),
+    junStage1.session.nodes.root.text.includes('triple-checking every mail strap'),
     'Jun should reference prior bluntness memory when opening up about his drifting watch',
   );
   w = junStage1.nextWorld;

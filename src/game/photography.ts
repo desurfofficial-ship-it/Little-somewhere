@@ -226,34 +226,6 @@ export const PHOTO_SUBJECTS: readonly PhotoSubjectDef[] = [
     memorySummary:
       'Photographed the orchard bee skep in the afternoon hum — woven willow and a soft cloud of bees drifting over the crabapple boughs.',
   },
-  // Phase 4: storyline-gated photo subjects. These connect storyline outcomes
-  // to the photography collection — completing an arc unlocks a new capturable
-  // subject, deepening both systems. Uses the existing requiresSideFlag pattern
-  // proven by the community-project photo subjects above.
-  {
-    id: 'herb_crate_window',
-    name: 'Herb Crate on the Bakery Window',
-    category: 'community',
-    anchorX: -11.8,
-    anchorZ: -14.8,
-    frameRadius: 12,
-    memoryTitle: 'The Herb Crate',
-    memorySummary:
-      'Framed the herb crate Clara set on the bakery window — lemon thyme and wild honey waiting for the next loaf, sunlight catching the glass jars behind it.',
-    requiresSideFlag: 'herbLoafShared',
-  },
-  {
-    id: 'pond_music_stand',
-    name: 'Music Stand by Mirror Pond',
-    category: 'community',
-    anchorX: -1.2,
-    anchorZ: 14.8,
-    frameRadius: 12,
-    memoryTitle: 'The Pond Music Stand',
-    memorySummary:
-      'Caught the music stand Toby set by Mirror Pond at golden hour — sheet music pinned with a river stone, the willow trailing behind it like a curtain.',
-    requiresSideFlag: 'pondStandBuilt',
-  },
 ];
 
 /** Lookup helper for the panel and tests. */

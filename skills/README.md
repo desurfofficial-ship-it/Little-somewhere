@@ -15,7 +15,6 @@ These skills **enhance** coding-agent capabilities. Agents **must** discover and
 
 | Skill | Purpose | How to load |
 |-------|---------|-------------|
-| **cozy-character-dialogue** | Character voice fingerprints, anti-generic dialogue craft, and zero-hyphen spoken punctuation rules | Local: `skills/cozy-character-dialogue/SKILL.md` |
 | **dream-loop** | Closed loop for high graphical fidelity (target image → build → critic) | Local: `skills/dream-loop/SKILL.md`. Full upstream: `npx skills add achimala/dream-loop` |
 | **earshot** | Generate & evaluate sound effects (UI, foley, ambience, game SFX) from words | `npx skills add Leonxlnx/earshot` then `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"` |
 | **MengTo/Skills** | Rich library of design, Three.js, game, and UI workflows | `npx skills add MengTo/Skills` (or clone selectively). Prefer skills under `agent-skills/3d/`, `game-development/`, `web-design/` |

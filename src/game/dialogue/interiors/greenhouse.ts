@@ -29,8 +29,8 @@ export const GREENHOUSE_TOPICS: readonly DialogueTopic[] = [
           root: {
             moodLabel: 'Hopeful',
             text: winter
-              ? `My glasshouse keeps the frost out all winter, you know. There’s a corner by the west shelf with four empty terracotta pots, and any neighbor is welcome to sow something there and let it rest till spring. Have you peeked inside yet?`
-              : `There’s a sunny corner by my west shelf with four empty terracotta pots sitting in the light. I keep it open for neighbors: sow something, water it at the rain barrel, and it grows a little every night. Have you peeked inside Sunbeam Greenhouse yet?`,
+              ? `My glasshouse keeps the frost out all winter, you know. There’s a corner by the west shelf with four empty terracotta pots—any neighbor is welcome to sow something there and let it rest till spring. Have you peeked inside yet?`
+              : `There’s a sunny corner by my west shelf with four empty terracotta pots sitting in the light. I keep it open for neighbors—sow something, water it at the rain barrel, and it grows a little every night. Have you peeked inside Sunbeam Greenhouse yet?`,
             choices: [
               {
                 id: 'mina_greenhouse_corner_yes',
@@ -79,11 +79,11 @@ export const GREENHOUSE_TOPICS: readonly DialogueTopic[] = [
           },
           mina_greenhouse_corner_end: {
             moodLabel: 'Delighted',
-            text: `Do! My planting notes sit right on the oak worktable with a little starter packet beside them. Water each pot once a day. What is watered grows, and what waits simply waits.`,
+            text: `Do! My planting notes sit right on the oak worktable with a little starter packet beside them. Water each pot once a day—what is watered grows, and what waits simply waits.`,
           },
           mina_greenhouse_tip_end: {
             moodLabel: 'Bright',
-            text: `Chamomile and lavender are quick and generous after two gentle nights of watering. Lemon thyme takes three but sings loudest in warm bread. And nothing ever dies of patience in my glasshouse, I promise.`,
+            text: `Chamomile and lavender are quick and generous—two gentle nights of watering. Lemon thyme takes three but sings loudest in warm bread. And nothing ever dies of patience in my glasshouse, I promise.`,
           },
         },
       };
@@ -103,12 +103,12 @@ export const GREENHOUSE_TOPICS: readonly DialogueTopic[] = [
       const thirsty = plots.filter((p) => p.cropId && p.stage < 3 && !p.wateredToday).length;
       const winter = world.season === 'winter';
       const rootText = ready > 0
-        ? `I peeked past your corner this morning, and something on the shared shelf is ready! Snip it gently and it will keep growing back toward the next sowing.`
+        ? `I peeked past your corner this morning—something on the shared shelf is ready! Snip it gently and it will keep growing back toward the next sowing.`
         : thirsty > 0
         ? `Your pots on the shared shelf look thirsty today. The rain barrel hook has the copper can waiting whenever you pass through.`
         : winter
-        ? `The glasshouse holds the frost out beautifully, doesn’t it? Your pots are resting safe until spring; patience is just winter’s kind of watering.`
-        : `Your corner pots look bright and freshly watered. Whatever you sowed is settling in nicely, so give them a few sunny nights.`;
+        ? `The glasshouse holds the frost out beautifully, doesn’t it? Your pots are resting safe until spring—patience is just winter’s kind of watering.`
+        : `Your corner pots look bright and well-watered—whatever you sowed is settling in nicely. Give them a few sunny nights.`;
       return {
         nodes: {
           root: {

@@ -385,7 +385,7 @@ export function expireInvitationsAt(
   const hostName = RESIDENTS[active.hostId]?.name ?? 'Your host';
   const toast =
     forcedReason === 'host_unavailable'
-      ? `${hostName} had to step out, so your invitation window closed.`
+      ? `${hostName} had to step out — your invitation window closed.`
       : `The invitation with ${hostName} quietly passed for today.`;
 
   return {

@@ -31,11 +31,11 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
       nodes: {
         root: {
           moodLabel: 'Troubled',
-          text: `Now that the plaza bulbs are glowing, Barnaby bolted two bright work lanterns straight down Mirror Pond’s pier too… I know he wants safe footing, yet the glare chased every dusk firefly out of the reeds.`,
+          text: `Now that the plaza bulbs are glowing, Barnaby bolted two bright work-lanterns straight down Mirror Pond’s pier too… I know he wants safe footing, yet the glare chased every dusk firefly out of the reeds.`,
           choices: [
             {
               id: 'lanterns_hear_toby_gentle',
-              label: 'You shouldn’t have to lose firefly dusk. Let’s ask Barnaby about gentler shades.',
+              label: 'You shouldn’t have to lose firefly dusk—let’s ask Barnaby about gentler shades.',
               tone: 'gentle',
               nextNodeId: 'toby_gentle_end',
               trustDelta: 1,
@@ -131,8 +131,8 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
         : undefined;
 
       const rootText = heardDebate
-        ? `${fromName ? `${fromName} already told me` : 'Heard word'} folks are grumbling about my new pier lanterns${tobyTension >= 15 ? '; looks like tempers spiked over by the bridge' : ''}. I only hung bright bulbs so nobody twists an ankle at dusk.`
-        : `Mounted those tall pier lamps nice and sturdy over Mirror Pond. Wait, you mean Toby and Nora think they’re too bright for the fireflies? Nobody mentioned a word to me yet.`;
+        ? `${fromName ? `${fromName} already told me` : 'Heard word'} folks are grumbling about my new pier lanterns${tobyTension >= 15 ? '—looks like tempers spiked over by the bridge' : ''}. I only hung bright bulbs so nobody twists an ankle at dusk.`
+        : `Mounted those tall pier lamps nice and sturdy over Mirror Pond—wait, you mean Toby and Nora think they’re too bright for the fireflies? Nobody mentioned a word to me yet.`;
 
       return {
         nodes: {
@@ -142,7 +142,7 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lanterns_suggest_hooded_brass',
-                label: 'Try downward brass hoods tonight: bright planks, calm dark pond water.',
+                label: 'Try downward brass hoods tonight—bright planks, calm dark pond water.',
                 tone: 'practical',
                 nextNodeId: 'barnaby_hood_end',
                 trustDelta: 1,
@@ -211,7 +211,7 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lanterns_push_bright_pier',
-                label: 'Keep every pier bulb blazing full strength. The rest of town will get used to it.',
+                label: 'Keep every pier bulb blazing full strength—the rest of town will get used to it.',
                 tone: 'blunt',
                 nextNodeId: 'barnaby_heated_end',
                 trustDelta: -1,
@@ -247,11 +247,11 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
           },
           barnaby_hood_end: {
             moodLabel: 'Thoughtful',
-            text: `Downward brass hoods… hmm, directs light straight onto the wet boards while leaving the water dark! Give me tonight to test how it settles, then check with Nora tomorrow.`,
+            text: `Downward brass hoods… hmm, directs light straight onto the wet boards while leaving the water dark! Give me tonight to test how it settles—check with Nora tomorrow.`,
           },
           barnaby_space_end: {
             moodLabel: 'Steady',
-            text: `Fair call. Never hammer wood, or settle a neighbor tiff, while shoulders are tense. Ask Nora tomorrow once morning settles.`,
+            text: `Fair call. Never hammer wood—or settle a neighbor tiff—while shoulders are tense. Ask Nora tomorrow once morning settles.`,
           },
           barnaby_heated_end: {
             moodLabel: 'Stubborn',
@@ -297,7 +297,7 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
       const tensionSummary =
         btRel.tension >= 18
           ? `Toby and Barnaby are still walking wide circles around one another this morning, so we need a clean settlement.`
-          : `Everyone cooled down nicely overnight, so now we just decide what stays on Mirror Pond permanently.`;
+          : `Everyone cooled down nicely overnight—now we just decide what stays on Mirror Pond permanently.`;
 
       return {
         nodes: {
@@ -441,7 +441,7 @@ export const LANTERN_ARC_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lanterns_resolve_public_harmony',
-                label: 'Gather Barnaby, Toby & Sora for a shared dusk candle and violin walk.',
+                label: 'Gather Barnaby, Toby & Sora for a shared dusk candle-and-violin walk.',
                 tone: 'warm',
                 nextNodeId: 'resolve_harmony_end',
                 minTier: 'friendly',

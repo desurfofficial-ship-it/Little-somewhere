@@ -49,7 +49,7 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_arthur_look_first',
-                label: 'Give me a moment, let me look around Copperwheel first.',
+                label: 'Give me a moment — let me look around Copperwheel first.',
                 tone: 'gentle',
                 nextNodeId: 'wait_end',
               },
@@ -58,12 +58,12 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
           workbench_done: {
             moodLabel: 'Quietly pleased',
             text: isRest
-              ? 'That’s half of watchmaking nobody writes down: knowing when to leave the mainspring alone and simply listen to what runs true. Thank you for keeping the quiet hour with me.'
+              ? 'That’s half of watchmaking nobody writes down — knowing when to leave the mainspring alone and simply listen to what runs true. Thank you for keeping the quiet hour with me.'
               : 'Look how steady the beat settled once your hand quit hurrying the oil pinion. Oil before force, always. You’ve got a watchmaker’s patience in you.',
           },
           wait_end: {
             moodLabel: 'Peaceful',
-            text: 'No hurry at all. The loupe keeps where I laid it, and the kettle hums for nobody in particular.',
+            text: 'No hurry at all — the loupe keeps where I laid it, and the kettle hums for nobody in particular.',
           },
         },
       };
@@ -93,18 +93,18 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
             moodLabel: 'Hopeful',
             text: isRest
               ? 'Were you still up for spending a quiet workbench hour inside Copperwheel while the lamp is lit?'
-              : `So, still up for stepping inside Copperwheel to look over ${project.label.toLowerCase()} beside the bench lamp?`,
+              : `So — still up for stepping inside Copperwheel to look over ${project.label.toLowerCase()} beside the bench lamp?`,
             choices: [
               {
                 id: 'lr_arthur_pending_accept',
-                label: 'Yes, meet me by the workbench inside Copperwheel.',
+                label: 'Yes — meet me by the workbench inside Copperwheel.',
                 tone: 'warm',
                 nextNodeId: 'accepted_end',
                 acceptInvitation: true,
               },
               {
                 id: 'lr_arthur_pending_decline',
-                label: 'Another hour; I have errands along Willow Lane.',
+                label: 'Another hour — I have errands along Willow Lane.',
                 tone: 'gentle',
                 nextNodeId: 'declined_end',
                 declineInvitation: true,
@@ -113,7 +113,7 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           accepted_end: {
             moodLabel: 'Quietly pleased',
-            text: 'Good. Step through the Copperwheel door when you’re ready, and I’ll clear elbow room by the felt.',
+            text: 'Good. Step through the Copperwheel door when you’re ready — I’ll clear elbow room by the felt.',
           },
           declined_end: {
             moodLabel: 'Understanding',
@@ -151,7 +151,7 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lr_arthur_offer_yes',
-                label: 'I’d like that. Let’s share a workbench hour inside.',
+                label: 'I’d like that — let’s share a workbench hour inside.',
                 tone: 'warm',
                 nextNodeId: 'offer_accepted',
                 offerInvitation: { hostId: 'arthur', activityId: 'share_workbench_hour' },
@@ -159,7 +159,7 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_arthur_offer_no',
-                label: 'Another day, Arthur, thank you for asking.',
+                label: 'Another day, Arthur — thank you for asking.',
                 tone: 'gentle',
                 nextNodeId: 'offer_declined',
                 offerInvitation: { hostId: 'arthur', activityId: 'share_workbench_hour' },
@@ -173,7 +173,7 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           offer_declined: {
             moodLabel: 'Gentle',
-            text: 'Of course, take the lane at your own pace. The morning and dusk hours come back around.',
+            text: 'Of course — take the lane at your own pace. The morning and dusk hours come back around.',
           },
         },
       };
@@ -215,7 +215,7 @@ export const ARTHUR_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           reminder_end: {
             moodLabel: 'Gentle',
-            text: 'Take your time. I’ll keep elbow room cleared by the felt.',
+            text: 'Take your time — I’ll keep elbow room cleared by the felt.',
           },
         },
       };

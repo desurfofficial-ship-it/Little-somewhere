@@ -21,9 +21,9 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 
 import {
-  COMMUNITY_SHELF_PROJECTS as COMMUNITY_PROJECTS,
+  COMMUNITY_SHELF_PROJECTS,
   contributeToCommunityProject,
-  getCommunityShelfProjectDef as getCommunityProjectDef,
+  getCommunityShelfProjectDef,
   getCommunityShelfStage,
   isCommunityProjectComplete,
 } from './community';
@@ -63,11 +63,11 @@ const ECHO_TOPIC_IDS = [
 // §1 — Community Projects integrity
 // ===========================================================================
 
-test('S3-G §1.1: all 3 community projects have valid definitions in COMMUNITY_PROJECTS', () => {
-  assert.equal(COMMUNITY_PROJECTS.length, 3, 'exactly three community projects shipped');
+test('S3-G §1.1: all 3 community projects have valid definitions in COMMUNITY_SHELF_PROJECTS', () => {
+  assert.equal(COMMUNITY_SHELF_PROJECTS.length, 3, 'exactly three community projects shipped');
   for (const id of PROJECT_IDS) {
-    const def = getCommunityProjectDef(id);
-    assert.ok(def, `${id} resolves via getCommunityProjectDef`);
+    const def = getCommunityShelfProjectDef(id);
+    assert.ok(def, `${id} resolves via getCommunityShelfProjectDef`);
     assert.ok(def!.title.length > 0, `${id} carries a non-empty title`);
     assert.ok(def!.blurb.length > 0, `${id} carries a non-empty blurb`);
     assert.ok(def!.venueLabel.length > 0, `${id} carries a venue label`);
@@ -296,9 +296,9 @@ test('S3-G §2.2: the 3 keepsake ids are distinct (no project shares a reward)',
   assert.equal(new Set(ids).size, ids.length, 'keepsake ids are unique per project');
 });
 
-test('S3-G §2.3: each COMMUNITY_PROJECTS row rewards the correct keepsake per project', () => {
+test('S3-G §2.3: each COMMUNITY_SHELF_PROJECTS row rewards the correct keepsake per project', () => {
   for (const projectId of PROJECT_IDS) {
-    const def = getCommunityProjectDef(projectId);
+    const def = getCommunityShelfProjectDef(projectId);
     assert.ok(def, `${projectId} def exists`);
     assert.equal(
       def!.keepsakeRewardItemId,
@@ -313,7 +313,7 @@ test('S3-G §2.4: completion burst grants the correct keepsake per project', () 
   // item. The completion burst must grant exactly one copy of that project's
   // keepsake into the satchel and add it to discoveredItemIds.
   function stageOneItemShort(projectId: string): { world: WorldState; finalItemId: PersonalItemId } {
-    const def = getCommunityProjectDef(projectId)!;
+    const def = getCommunityShelfProjectDef(projectId)!;
     const [finalAccept, ...rest] = def.accepts;
     const contributed: Record<string, number> = {};
     for (const a of rest) contributed[a.itemId] = a.goal;
@@ -369,7 +369,7 @@ test('S3-G §2.5: idempotency — pre-seeding the keepsake before completion doe
   // pre-seeded save) but the project is still open. The completion burst's
   // `getItemCount === 0` guard must refuse to grant a second copy.
   function stageOneItemShort(projectId: string): { world: WorldState; finalItemId: PersonalItemId } {
-    const def = getCommunityProjectDef(projectId)!;
+    const def = getCommunityShelfProjectDef(projectId)!;
     const [finalAccept, ...rest] = def.accepts;
     const contributed: Record<string, number> = {};
     for (const a of rest) contributed[a.itemId] = a.goal;
@@ -512,33 +512,16 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     `registry count matches golden: registry=${DIALOGUE_TOPICS.length} golden=${golden.count}`,
   );
   assert.equal(golden.count, golden.topics.length, 'golden internally consistent');
-  const tailPerception = DIALOGUE_TOPICS.slice(-3).map((t) => t.id);
-  assert.deepEqual(
-    tailPerception,
-    [
-      'everyday_perception_friction_echo',
-      'everyday_perception_clara_warming_toward_arthur',
-      'everyday_perception_toby_guarded_toward_sora',
-    ],
-    'perception echo topics occupy the append-only tail',
-  );
-  const tailMastery = DIALOGUE_TOPICS.slice(-6, -3).map((t) => t.id);
-  assert.deepEqual(
-    tailMastery,
-    [
-      'everyday_mastery_greenhouse_mina',
-      'everyday_mastery_reading_nora',
-      'everyday_mastery_baking_clara',
-    ],
-    'mastery echo topics remain contiguous before perception echoes',
-  );
-  const tailAccomplishment = DIALOGUE_TOPICS.slice(-8, -6).map((t) => t.id);
-  assert.deepEqual(
-    tailAccomplishment,
-    ['everyday_accomplishment_herb_loaf_clara', 'everyday_accomplishment_zine_pip'],
-    'accomplishment echo topics remain contiguous before mastery echoes',
-  );
-  const tailSeasonal = DIALOGUE_TOPICS.slice(-14, -8).map((t) => t.id);
+  // Stage 3 Photography (`PHOTO_ECHO_TOPICS`, 2 topics) sits right after
+  // `COMMUNITY_ECHO_TOPICS` (3 topics). Everyday Activity Social Integration
+  // appended `GARDEN_ECHO_TOPICS` (2), `FISHING_ECHO_TOPICS` (2), and
+  // `ENCOUNTER_ECHO_TOPICS` (9 — 8 Neighborhood Echoes + the reconciled-pair
+  // echo) between PHOTO_ECHO and TEACHING_TOPICS.
+  // LR-4, LR-5 & LR-6 `TEACHING_TOPICS` (3 topics) sit before the
+  // Core Gameplay Integration Campaign's `PERCEPTION_ECHO_TOPICS` (3 topics),
+  // followed by STEP 3 C-02's `SEASONAL_SLICE_TOPICS` (6 topics) which now
+  // occupy the append-only tail (`slice(-6)`).
+  const tailSeasonal = DIALOGUE_TOPICS.slice(-6).map((t) => t.id);
   assert.deepEqual(
     tailSeasonal,
     [
@@ -549,15 +532,25 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'season_autumn_harvest',
       'season_winter_hearths',
     ],
-    'seasonal slice topics remain contiguous before accomplishment echoes',
+    'seasonal slice topics occupy the append-only tail',
   );
-  const tailTeaching = DIALOGUE_TOPICS.slice(-17, -14).map((t) => t.id);
+  const tailPerceptionEcho = DIALOGUE_TOPICS.slice(-9, -6).map((t) => t.id);
+  assert.deepEqual(
+    tailPerceptionEcho,
+    [
+      'everyday_perception_friction_echo',
+      'everyday_perception_clara_warming_toward_arthur',
+      'everyday_perception_toby_guarded_toward_sora',
+    ],
+    'perception echo topics sit immediately before the seasonal slice tail',
+  );
+  const tailTeaching = DIALOGUE_TOPICS.slice(-12, -9).map((t) => t.id);
   assert.deepEqual(
     tailTeaching,
     ['teaching_nora_featured_reading', 'teaching_arthur_escapement_basics', 'teaching_barnaby_quiet_repair'],
-    'LR-4, LR-5 & LR-6 teaching topics remain contiguous before seasonal slice topics',
+    'LR-4, LR-5 & LR-6 teaching topics sit before the perception echo block',
   );
-  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-26, -17).map((t) => t.id);
+  const tailEncounterEcho = DIALOGUE_TOPICS.slice(-21, -12).map((t) => t.id);
   assert.deepEqual(
     tailEncounterEcho,
     [
@@ -571,27 +564,27 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_player_blunt_echo',
       'everyday_player_amends_echo',
     ],
-    'encounter echo topics remain contiguous before the teaching tail',
+    'encounter echo topics remain contiguous before the teaching block',
   );
-  const tailFishing = DIALOGUE_TOPICS.slice(-28, -26).map((t) => t.id);
+  const tailFishing = DIALOGUE_TOPICS.slice(-23, -21).map((t) => t.id);
   assert.deepEqual(
     tailFishing,
     ['everyday_fishing_witness_echo', 'everyday_fishing_noticer'],
     'fishing echo topics remain contiguous before encounter echoes',
   );
-  const tailGarden = DIALOGUE_TOPICS.slice(-30, -28).map((t) => t.id);
+  const tailGarden = DIALOGUE_TOPICS.slice(-25, -23).map((t) => t.id);
   assert.deepEqual(
     tailGarden,
     ['everyday_garden_witness_echo', 'everyday_garden_noticer'],
     'garden echo topics remain contiguous before fishing echoes',
   );
-  const tailPhoto = DIALOGUE_TOPICS.slice(-32, -30).map((t) => t.id);
+  const tailPhoto = DIALOGUE_TOPICS.slice(-27, -25).map((t) => t.id);
   assert.deepEqual(
     tailPhoto,
     ['everyday_photo_witness_echo', 'everyday_photo_noticer'],
     'photo echo topics remain contiguous before garden echoes',
   );
-  const tailCommunity = DIALOGUE_TOPICS.slice(-35, -32).map((t) => t.id);
+  const tailCommunity = DIALOGUE_TOPICS.slice(-30, -27).map((t) => t.id);
   assert.deepEqual(
     tailCommunity,
     [...ECHO_TOPIC_IDS],

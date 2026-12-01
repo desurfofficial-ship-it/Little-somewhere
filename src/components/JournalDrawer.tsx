@@ -111,18 +111,15 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
     }
   }, [tab]);
 
-  // When opening, sync initialTab; when closing after having opened, mark the currently viewed tab's entries as read
+  // When closing after having opened, mark the currently viewed tab's entries as previously read
   useEffect(() => {
     if (open) {
-      if (!wasOpenRef.current) {
-        setTab(initialTab);
-      }
       wasOpenRef.current = true;
     } else if (wasOpenRef.current) {
       wasOpenRef.current = false;
       markTabEntriesRead(tab);
     }
-  }, [open, initialTab, tab, markTabEntriesRead]);
+  }, [open, tab, markTabEntriesRead]);
 
   const handleSelectTab = (nextTab: JournalTabId) => {
     if (nextTab === tab) return;
@@ -296,41 +293,6 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                       Window today: {journal.activeInvitation.windowLabel}
                     </p>
                   </div>
-                </section>
-              )}
-
-              {/* Gameplay Evolution: Today's Needs card (derive-only) */}
-              {journal.needs.lines.length > 0 && (
-                <section
-                  aria-labelledby="journal-heading-needs"
-                  className="p-4 rounded-xl bg-card-warm border border-parchment"
-                >
-                  <h3
-                    id="journal-heading-needs"
-                    className="font-display text-lg font-semibold text-espresso mb-2"
-                  >
-                    Today&apos;s Needs
-                  </h3>
-                  <p className="text-xs text-umber mb-2 leading-snug">
-                    {journal.needs.headline}
-                  </p>
-                  <ul className="text-sm text-[#3D3128] space-y-1">
-                    {journal.needs.lines.map((line) => (
-                      <li
-                        key={line.residentId}
-                        className={`flex items-center justify-between gap-2 ${
-                          line.fulfilled ? 'opacity-50 line-through' : ''
-                        }`}
-                      >
-                        <span>
-                          {line.residentName} needs {line.itemLabel}
-                        </span>
-                        <span className="text-xs text-espresso-muted truncate">
-                          {line.fulfilled ? 'fulfilled' : line.reason}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
                 </section>
               )}
 
@@ -1002,32 +964,6 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                       {line.completed && (
                         <span className="font-semibold text-[#4B6B4F]"> — finished</span>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              {/* Phase 2 Workstream C — Collections (derive-only, reflective) */}
-              <section
-                aria-labelledby="journal-heading-collections"
-                className="p-4 rounded-xl bg-card-warm border border-parchment"
-              >
-                <h3
-                  id="journal-heading-collections"
-                  className="font-display text-lg font-semibold text-espresso mb-2"
-                >
-                  Collections
-                </h3>
-                <p className="text-xs text-umber mb-2 leading-snug">
-                  A quiet record of what you've found and earned along the way.
-                </p>
-                <ul className="text-sm text-[#3D3128] space-y-1">
-                  {journal.collections.rows.map((row) => (
-                    <li key={row.label} className="flex items-center justify-between gap-2">
-                      <span>{row.label}</span>
-                      <span className="font-mono-nums text-espresso-muted">
-                        {row.found} of {row.total}
-                      </span>
                     </li>
                   ))}
                 </ul>

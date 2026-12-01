@@ -17,11 +17,7 @@ import {
   getTimePhase,
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
-import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
-import { PHOTO_SUBJECTS } from './photography';
-import { FISH_SPECIES_IDS } from './fishing';
-import { EXPLORATION_DISCOVERIES } from './exploration';
-import { KNOWN_KNOWLEDGE_IDS, getSharedActivityDef } from './activities';
+import { getSharedActivityDef } from './activities';
 import {
   EmergentStoryKind,
   deriveEmergentStorySeeds,
@@ -29,6 +25,7 @@ import {
   deriveResidentChapter,
 } from './emergentStories';
 import { isInvitationLive } from './invitations';
+import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP } from './inventory';
 import { describePlacedFlower } from './cottage';
 import { createInitialGreenhouseState, summarizeGreenhousePlots } from './greenhouse';
 import { createInitialBakeryState, getBakeForDay } from './bakery';
@@ -259,23 +256,6 @@ export interface JournalEmergentThread {
   isNew: boolean;
 }
 
-export interface JournalNextHint {
-  kind: 'invitation' | 'storyline';
-  label: string;
-  detail?: string;
-  tab: JournalTabId;
-}
-
-export interface JournalCollectionRow {
-  label: string;
-  found: number;
-  total: number;
-}
-
-export interface JournalCollections {
-  rows: JournalCollectionRow[];
-}
-
 export interface PocketJournalView {
   day: number;
   phase: TimePhase;
@@ -299,7 +279,6 @@ export interface PocketJournalView {
   /** Everyday Gameplay GA-3 — derive-only participation & discovery summary card. */
   dailyPractices: JournalPracticeCard;
   communityProjects: JournalCommunityCard;
-  collections: JournalCollections;
   noticeboardFlyerCount: number;
   greenhouseStage: number;
   plantersBloomed: number;
@@ -1420,7 +1399,6 @@ export function buildPocketJournalView(
     homeSummary,
     dailyPractices,
     communityProjects,
-    collections: deriveCollections(world),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
     greenhouseStage: composed.npcTouches.minaGreenhouseStage,
     plantersBloomed: composed.playerChanges.plantersBloomed,
@@ -1437,95 +1415,6 @@ export function buildPocketJournalView(
       discoveries: discoveriesKeys,
     },
   };
-}
-
-/**
- * Derive-only collection completion counts across Photographs, Fish Species,
- * Wild Hollows, Recipes, Knowledge, and Keepsakes. Zero world mutation.
- */
-export function deriveCollections(world: WorldState): JournalCollections {
-  const memIds = new Set(world.memories.map((m) => m.id));
-  const sf = world.sideFlags ?? {};
-  const knownSet = new Set(world.teaching?.known ?? []);
-  const shelfItems = PERSONAL_ITEMS.filter((item) => item.homeDisplayable === 'shelf');
-  const displayedSet = new Set(world.cottageState?.displayedKeepsakeIds ?? []);
-  const ownedKeepsakeIds = new Set(getOwnedKeepsakeItems(world.inventory).map((item) => item.id));
-
-  const rows: JournalCollectionRow[] = [
-    {
-      label: 'Photographs',
-      found: PHOTO_SUBJECTS.filter((sub) => memIds.has(`mem_photo_first_${sub.id}`)).length,
-      total: PHOTO_SUBJECTS.length,
-    },
-    {
-      label: 'Fish Species',
-      found: FISH_SPECIES_IDS.filter((id) => memIds.has(`mem_fish_first_${id}`)).length,
-      total: FISH_SPECIES_IDS.length,
-    },
-    {
-      label: 'Wild Hollows',
-      found: EXPLORATION_DISCOVERIES.filter((d) => Boolean(sf[d.sideFlag])).length,
-      total: EXPLORATION_DISCOVERIES.length,
-    },
-    {
-      label: 'Recipes',
-      found: HEARTH_RECIPES.filter((r) => Boolean(sf[recipeFirstCookedKey(r.id)])).length,
-      total: HEARTH_RECIPES.length,
-    },
-    {
-      label: 'Knowledge',
-      found: KNOWN_KNOWLEDGE_IDS.filter((id) => knownSet.has(id)).length,
-      total: KNOWN_KNOWLEDGE_IDS.length,
-    },
-    {
-      label: 'Keepsakes',
-      found: shelfItems.filter(
-        (item) => ownedKeepsakeIds.has(item.id) || displayedSet.has(item.id),
-      ).length,
-      total: shelfItems.length,
-    },
-  ];
-
-  return { rows };
-}
-
-/**
- * Derive-only HUD "what next" affordance: highlights a live invitation first,
- * then an active non-cooldown storyline, and returns null when nothing is
- * immediately current (zero FOMO fallback).
- */
-export function deriveNextHint(world: WorldState): JournalNextHint | null {
-  const activeInv = world.invitations?.active;
-  if (activeInv && isInvitationLive(activeInv, world.day, world.minuteOfDay)) {
-    const hostName = RESIDENTS[activeInv.hostId]?.name ?? activeInv.hostId;
-    const def = getSharedActivityDef(activeInv.activityId);
-    const title = def?.ledgerTitle ?? def?.title ?? 'Shared Gathering';
-    const windowText = `${formatClock(activeInv.windowStartMinute)} to ${formatClock(activeInv.windowEndMinute)}`;
-    return {
-      kind: 'invitation',
-      label:
-        activeInv.status === 'accepted'
-          ? `Meet ${hostName}: ${title}`
-          : `Invitation from ${hostName}: ${title}`,
-      detail: windowText,
-      tab: 'stories',
-    };
-  }
-
-  for (const def of STORYLINES) {
-    const progress = getStorylineProgress(world, def.id);
-    if (progress.status !== 'active') continue;
-    if (isStorylineOnCooldown(progress, world.day)) continue;
-    const projection = projectStorylineForJournal(def, progress);
-    return {
-      kind: 'storyline',
-      label: projection.title,
-      detail: projection.stageTitle,
-      tab: 'stories',
-    };
-  }
-
-  return null;
 }
 
 /**

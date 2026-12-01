@@ -32,7 +32,7 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'sora_ask_barnaby',
-          label: 'I bet Barnaby has cedar offcuts at Pinecone Woodshop. I’ll ask him!',
+          label: 'I bet Barnaby has cedar offcuts at Pinecone Woodshop—I’ll ask him!',
           tone: 'practical',
           nextNodeId: 'end_stand1',
           trustDelta: 1,
@@ -67,7 +67,7 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         end_stand1: {
           moodLabel: 'Hopeful',
-          text: `Would he really? Toby sketches right beside the pier too, and he knows exactly which way the pond gusts blow.`,
+          text: `Would he really? Toby sketches right beside the pier too—he knows exactly which way the pond gusts blow.`,
         },
       },
     },
@@ -84,11 +84,11 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Helpful',
       buildText: () =>
-        `Wait, you’re helping Barnaby build Sora’s pond music stand? Down on the pier, afternoon gusts always sweep left off the reeds, or we could sketch a treble motif for the lip.`,
+        `Wait—you’re helping Barnaby build Sora’s pond music stand? Down on the pier, afternoon gusts always sweep left off the reeds, or we could sketch a treble motif for the lip.`,
       choices: [
         {
           id: 'toby_sketch_oak_brace',
-          label: 'Sketch the wind direction so Barnaby weights the stand with storm braced oak.',
+          label: 'Sketch the wind direction so Barnaby weights the stand with storm-braced oak.',
           tone: 'practical',
           nextNodeId: 'toby_brace_end',
           trustDelta: 1,
@@ -121,7 +121,7 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         {
           id: 'toby_sketch_clef_motif',
-          label: 'Draw a curved treble clef lip pattern for Barnaby to carve in cedar.',
+          label: 'Draw a curved treble-clef lip pattern for Barnaby to carve in cedar.',
           tone: 'warm',
           nextNodeId: 'toby_clef_end',
           trustDelta: 1,
@@ -156,11 +156,11 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         toby_brace_end: {
           moodLabel: 'Pleased',
-          text: `Measured the breeze angle twice! Barnaby will know how wide to plane that oak footplate.`,
+          text: `Measured the breeze-angle twice! Barnaby will know how wide to plane that oak footplate.`,
         },
         toby_clef_end: {
-          moodLabel: 'Warm',
-          text: `Tried keeping the scrollwork simple enough for his chisel. Sora’s going to smile when she sees it.`,
+          moodLabel: 'Shy-Warm',
+          text: `Tried keeping the scrollwork simple enough for his chisel—Sora’s going to smile when she sees it.`,
         },
       },
     },
@@ -182,7 +182,7 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
       const rootText =
         prog?.stage === 2 && outcome === 'weatherproof_oak'
           ? `With Toby’s pond wind angle, a weighted oak footplate and two brass thumbscrews will anchor Sora’s sheet music through autumn gusts.`
-          : `Sheet music stand for Sora’s violin, eh? Give me two brass thumbscrews and a heartwood cedar plank, and it’ll stand sturdy through autumn gusts.`;
+          : `Sheet-music stand for Sora’s violin, eh? Give me two brass thumbscrews and a heartwood cedar plank—it’ll stand sturdy through autumn gusts.`;
 
       const choices: DialogueChoice[] = [
         {
@@ -190,7 +190,7 @@ export const MUSIC_STAND_ARC_TOPICS: readonly DialogueTopic[] = [
           label:
             prog?.stage === 2 && outcome === 'weatherproof_oak'
               ? 'Plane the weighted oak footplate so pond gusts never tip a sheet!'
-              : 'Carve a little treble clef along the lip; she’ll treasure it.',
+              : 'Carve a little treble clef along the lip—she’ll treasure it.',
           tone: 'warm',
           nextNodeId: 'end_stand2',
           trustDelta: 1,
