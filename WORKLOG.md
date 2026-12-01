@@ -1884,3 +1884,33 @@ conciliation for Phase C finalization)
 **Verification gates:** tsc clean · 1282/1282 tests (was 1263, +19 new) · build green · layer-boundary intact · golden 122 topics byte-matches generator.
 
 **Adversarial review:** 0 CRITICAL, 0 HIGH. 3 MEDIUM (scope-claim accuracy on friction echo gating, priority-interaction test gap, stale assertion message) — all resolved. 4 LOW (sage narrative proximity, stale docs, WORKLOG entry, +2h redundancy) — WORKLOG entry added; docs are pre-existing references in historical architecture records.
+
+---
+
+## Entry 086 — STEP 3 Depth Before Size (C-02): Rowan Daily Slice Pool & Four-Season Everyday Voices (2026-12-01)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (pure additive dialogue content + golden snapshot regeneration + verification; `WorldState` remains **v13** with zero schema, persistence, timer, or UI chrome changes)
+- **Skill Utilization Matrix (`AGENTS.md` §6.2)**:
+  | Skill | Available | Instructions inspected | Applicable | Applied | Evidence | Reason excluded or limitations |
+  |---|---|---|---|---|---|---|
+  | `ultra-mode` | Yes | Yes | Relevant | Yes | Unit-first `seasonalSlice.test.ts` + Chromium desktop/mobile UI verification | N/A |
+  | `computer-use` | Yes | Yes | Partial | Yes | Live headless Chromium check on `?autostart=1` (desktop 1440×900 & mobile 390×844, 0 errors/warnings) | UI smoke only — no 3D asset edits in scope |
+  | `dream-loop` | Yes | No | Not | No | Pure dialogue content addition; zero 3D/lighting/material edits | Excluded — non-visual scope |
+  | `polyhaven` | Yes | No | Not | No | Zero texture/HDRI/3D asset work | Excluded — non-visual scope |
+  | `earshot` | Yes | No | Not | No | Zero Web Audio/SFX edits | Excluded — no audio changes |
+  | `mengto` | Yes | No | Not | No | Zero new UI components or WebGL shaders | Excluded — uses existing `DialogueSheet` & `dialogueEngine` |
+- **Deliverables**:
+  - **New Dialogue Content Module (`src/game/dialogue/everyday/seasonalSlice.ts`)**:
+    - Added Rowan's two unconditional everyday `daily_slice` topics (`daily_rowan_blossom_ledger`, `daily_rowan_crabapple_boughs`, priority `2`) so all 10 founding residents now carry dedicated everyday conversational rotation (plus Rowan's wilds bee-line check-in = `3` `rowan` + `daily_slice` topics).
+    - Added four season-gated everyday observations across the 40-day year (`season_spring_buds`, `season_summer_shade`, `season_autumn_harvest`, `season_winter_hearths`) with `category: 'daily_slice'`, `priority: 1` (score `35`), `condition: { seasons: [...], minTier: 'acquaintance', notSeenToday: true }`, and `historyScope: 'global'`. Keeping these at `daily_slice` priority `1` + `'acquaintance'` prevents Day-1 stranger hijacks, respects resident signature `daily_slice` voice (`36`), and always yields cleanly to weather reflections (`light_rain` `49`, `misty`/`breezy` `46`), arcs, echoes, and invitations.
+  - **Append-Only Registry & Golden Snapshot (`src/game/dialogue/index.ts`, `scripts/dialogue-topics-golden.json`, `scripts/dialogue-topics-golden-justification.md`)**:
+    - Appended `...SEASONAL_SLICE_TOPICS` strictly after `...PERCEPTION_ECHO_TOPICS` (`122 → 128` topics across `29` modules) with full written justification.
+  - **Tests & Tail-Pin Migration (`src/game/seasonalSlice.test.ts`, `stage3-baseline.test.ts`, `community-dialogue.test.ts`, `dialogueContext.test.ts`, `lr4-teaching.test.ts`, `lr5-arthur.test.ts`, `lr6-barnaby.test.ts`)**:
+    - Added 2 behavioral tests verifying Rowan's 3-topic `daily_slice` rotation and all 4 seasonal voices plus rain precedence.
+    - Migrated golden tail pins (`122 → 128`, tail `season_winter_hearths`) while pinning `everyday_perception_toby_guarded_toward_sora` via existence assertion.
+- **Verification**:
+  - `npx --yes tsx --test src/game/*.test.ts src/game/spatial/*.test.ts src/scene/*.test.ts src/app-shell.test.ts`: **1285/1285 passed** (`0` failures).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts` (`85` game, `93` scene, `15` component files, acyclic) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (`F_deterministic_replay` & `B_twin_continuity` byte-identical).
+  - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): Desktop (`1440×900`) & Mobile (`390×844`, `scrollWidth === innerWidth`) verified with `hasCanvas: true`, `errorBoundary: false`, and **0 console errors / 0 warnings**.
+

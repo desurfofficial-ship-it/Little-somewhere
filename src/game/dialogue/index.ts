@@ -39,6 +39,7 @@ import { FISHING_ECHO_TOPICS } from './everyday/fishingEcho';
 import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
 import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
+import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
 import { BOOK_NOOK_TOPICS } from './interiors/bookNook';
@@ -124,4 +125,9 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // Appended strictly after TEACHING_TOPICS per the append-only ordering
   // contract. Golden snapshot regenerated 119 → 122.
   ...PERCEPTION_ECHO_TOPICS,
+  // STEP 3 Depth Before Size C-02 (2026-12): Rowan everyday daily_slice pool
+  // (2 topics) + four-season everyday lane observations (4 topics). Appended
+  // strictly after PERCEPTION_ECHO_TOPICS per the append-only ordering contract.
+  // Golden snapshot regenerated 122 → 128.
+  ...SEASONAL_SLICE_TOPICS,
 ];

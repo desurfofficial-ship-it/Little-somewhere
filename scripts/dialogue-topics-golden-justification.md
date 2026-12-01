@@ -125,3 +125,28 @@ complete going forward.
 - Entries `0..118` are **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
 - Entries `119..121` are the new perception echo block, appended strictly after `TEACHING_TOPICS` per the append-only ordering contract.
 - `stage3-baseline.test.ts` registry-tail pins updated for the +3 block size (perception echo `slice(-3)`; teaching `slice(-6,-3)`; encounter `slice(-15,-6)`; fishing/garden/photo/community slices shifted by three).
+
+---
+
+## 2026-12-01 — STEP 3 Depth Before Size C-02: Rowan Daily Slice Pool & Four-Season Everyday Voices (122 → 128 topics)
+
+- **Generator**: `npx --yes tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: STEP 3 Depth Before Size (`C-02`), closing two everyday conversational gaps identified on Willow Step Lane: Rowan was the only resident without unconditional `daily_slice` chat, and `WEATHER_SEASON_TOPICS` contained zero season-gated observations across the 40-day year.
+
+### What changed
+
+1. **Six new topics appended strictly after `PERCEPTION_ECHO_TOPICS`** (`src/game/dialogue/everyday/seasonalSlice.ts`, registry indices `122..127`):
+   - `daily_rowan_blossom_ledger` (`rowan`, `daily_slice`, priority `2`, unconditional) — Rowan shares his south-row crabapple blossom pocket ledger.
+   - `daily_rowan_crabapple_boughs` (`rowan`, `daily_slice`, priority `2`, unconditional) — Rowan talks about light pruning and keeping the bee skep flight path open.
+   - `season_spring_buds` (`any`, `daily_slice`, priority `1`, `seasons: ['spring'], minTier: 'acquaintance', notSeenToday: true`, `historyScope: 'global'`) — spring lane cobble shoots & warm cedar benches.
+   - `season_summer_shade` (`any`, `daily_slice`, priority `1`, `seasons: ['summer'], minTier: 'acquaintance', notSeenToday: true`, `historyScope: 'global'`) — summer Hollow Oak shade across Mirror Pond.
+   - `season_autumn_harvest` (`any`, `daily_slice`, priority `1`, `seasons: ['autumn'], minTier: 'acquaintance', notSeenToday: true`, `historyScope: 'global'`) — autumn cider smoke and amber leaves by the orchard gate.
+   - `season_winter_hearths` (`any`, `daily_slice`, priority `1`, `seasons: ['winter'], minTier: 'acquaintance', notSeenToday: true`, `historyScope: 'global'`) — winter window-box frost and neighbor chimney smoke.
+
+2. **Priority discipline**: Placing the four seasonal remarks at `daily_slice`, `priority: 1` (score `35`) with `minTier: 'acquaintance'` and `historyScope: 'global'` guarantees they never hijack Day-1 stranger introductions, never preempt resident signature `daily_slice` chat (`priority: 2`, score `36`), and always yield cleanly to active weather reflections (`46..49`), arcs, echoes, and invitations.
+
+### Integrity statement
+
+- Entries `0..121` remain **content-identical and position-identical** (zero reordering, zero condition/priority mutation).
+- Entries `122..127` occupy the new append-only tail (`SEASONAL_SLICE_TOPICS`), and `stage3-baseline.test.ts` + golden tail pins migrated from `everyday_perception_toby_guarded_toward_sora` to `season_winter_hearths` while pinning `everyday_perception_toby_guarded_toward_sora` by existence check.
+

@@ -1,5 +1,5 @@
 {
- "count": 122,
+ "count": 128,
  "topics": [
   {
    "index": 0,
@@ -2007,6 +2007,84 @@
      "targetId": "sora",
      "maxAffinityDelta": -3
     },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 122,
+   "id": "daily_rowan_blossom_ledger",
+   "residentId": "rowan",
+   "category": "daily_slice",
+   "priority": 2,
+   "historyScope": null,
+   "condition": {}
+  },
+  {
+   "index": 123,
+   "id": "daily_rowan_crabapple_boughs",
+   "residentId": "rowan",
+   "category": "daily_slice",
+   "priority": 2,
+   "historyScope": null,
+   "condition": {}
+  },
+  {
+   "index": 124,
+   "id": "season_spring_buds",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "spring"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 125,
+   "id": "season_summer_shade",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "summer"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 126,
+   "id": "season_autumn_harvest",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "autumn"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 127,
+   "id": "season_winter_hearths",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "winter"
+    ],
+    "minTier": "acquaintance",
     "notSeenToday": true
    }
   }
