@@ -39,6 +39,8 @@ import { FISHING_ECHO_TOPICS } from './everyday/fishingEcho';
 import { ENCOUNTER_ECHO_TOPICS } from './everyday/encounterEcho';
 import { TEACHING_TOPICS } from './everyday/teaching';
 import { SEASONAL_SLICE_TOPICS } from './everyday/seasonalSlice';
+import { ROWAN_SLICE_TOPICS } from './everyday/rowanSlice';
+import { SEASON_TOPICS } from './everyday/seasons';
 import { ACCOMPLISHMENT_ECHO_TOPICS } from './everyday/accomplishmentEcho';
 import { MASTERY_ECHO_TOPICS } from './everyday/masteryEcho';
 import { RESIDENT_NEEDS_TOPICS } from './everyday/residentNeedsEcho';
@@ -130,4 +132,17 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...RESIDENT_NEEDS_TOPICS,
   // Directional NPC perception echoes (Core Gameplay Integration Campaign, Workstream F).
   ...PERCEPTION_ECHO_TOPICS,
+  // Rowan day-1 daily-slice pool (STEP 3 C-02): three unconditional topics
+  // sourced from his authored orchard schedule, season-aware via world.season
+  // inside buildText (seasonal color, never seasonal exclusivity). Appended
+  // after PERCEPTION_ECHO_TOPICS per the append-only ordering contract
+  // (integration reconciliation: RESIDENT_NEEDS moved ahead of perception
+  // echoes on main; the Seasons That Live blocks stay at the registry tail).
+  ...ROWAN_SLICE_TOPICS,
+  // Seasonal everyday voices (STEP 3 C-02, Seasons That Live): two topics per
+  // season consuming the dormant `seasons` condition, gated exactly `seasons`
+  // + `notSeenToday` + `minTier: 'acquaintance'`. Strictly additive seasonal
+  // color; ordinary topics are never season-gated. Appended at the registry
+  // tail per the append-only ordering contract.
+  ...SEASON_TOPICS,
 ];

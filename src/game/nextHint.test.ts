@@ -25,7 +25,7 @@ test('deriveNextHint: returns a need hint on a fresh world (no invitation, no ac
   // The hint should surface the first unmet need.
   assert.ok(hint, 'fresh world has a need hint (no invitation/storyline)');
   assert.equal(hint!.kind, 'need', 'hint kind is need');
-  assert.ok(hint!.label.includes('needs'), 'label mentions "needs"');
+  assert.ok(hint!.label.includes('could use'), 'label mentions "needs"');
 });
 
 test('deriveNextHint: returns invitation hint when a live invitation exists', () => {
@@ -213,5 +213,62 @@ test('deriveNextHint: festival hint does not fire after advancing past festival 
   const hint = deriveNextHint(world);
   if (hint) {
     assert.notEqual(hint.kind, 'festival', 'no festival hint past festival day');
+  }
+});
+
+// ============================================================================
+// Stage 1 — Multi-Year Festival Integrity: the festival hint must recur in
+// Year 2+ instead of disappearing forever after the first year's attendance.
+// ============================================================================
+
+test('deriveNextHint: festival hint fires again in Year 2 (day 41) after Year 1 attendance', () => {
+  const world = createFreshWorldState();
+  world.day = 41; // Year-2 spring opener
+  world.sideFlags = { festivalSpringBlossom: true }; // Year-1 legacy save shape
+  const hint = deriveNextHint(world);
+  assert.ok(hint, 'hint is non-null on the Year-2 festival day');
+  assert.equal(hint!.kind, 'festival', 'the returning festival is hinted again in Year 2');
+  assert.ok(hint!.label.includes('Blossom'), 'label mentions the festival name');
+});
+
+test('deriveNextHint: Year 2 festival hint is suppressed after Year 2 attendance', () => {
+  const world = createFreshWorldState();
+  world.day = 41;
+  world.sideFlags = {
+    festivalSpringBlossom: true,
+    festivalAttended_spring_blossom_festival_y2: true,
+  };
+  const hint = deriveNextHint(world);
+  assert.ok(hint, 'hint is non-null (falls through to need)');
+  assert.notEqual(hint!.kind, 'festival', 'no festival hint after the Year-2 attendance');
+});
+
+test('deriveNextHint: Year 2 attendance does not suppress the Year 3 hint', () => {
+  const world = createFreshWorldState();
+  world.day = 81; // Year-3 spring opener
+  world.sideFlags = {
+    festivalSpringBlossom: true,
+    festivalAttended_spring_blossom_festival_y2: true,
+  };
+  const hint = deriveNextHint(world);
+  assert.ok(hint, 'hint is non-null on the Year-3 festival day');
+  assert.equal(hint!.kind, 'festival', 'Year-3 festival is hinted despite Year-2 attendance');
+});
+
+test('deriveNextHint: unattended festival hints fire on every year rollover opener', () => {
+  const days: Array<[number, string]> = [
+    [41, 'Blossom'],   // Year 2 spring
+    [51, 'Solstice'],  // Year 2 summer
+    [61, 'Harvest'],   // Year 2 autumn
+    [71, 'Hearth'],    // Year 2 winter
+    [81, 'Blossom'],   // Year 3 spring
+  ];
+  for (const [day, namePart] of days) {
+    const world = createFreshWorldState();
+    world.day = day;
+    const hint = deriveNextHint(world);
+    assert.ok(hint, `hint non-null on day ${day}`);
+    assert.equal(hint!.kind, 'festival', `day ${day} hints a festival`);
+    assert.ok(hint!.label.includes(namePart), `day ${day} label mentions ${namePart}`);
   }
 });

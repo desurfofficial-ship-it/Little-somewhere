@@ -55,11 +55,12 @@ import {
   countSentPostcards,
   derivePostalDeskView,
 } from './mail';
-import { deriveSeasonalJournalInfo, getTodayFestival } from './seasonalRotation';
+import { deriveSeasonalJournalInfo, getTodayFestival, getFestivalYear, hasAttendedFestivalInYear } from './seasonalRotation';
 import {
   EnvironmentalState,
   JournalMemory,
   NpcMemoryEntry,
+  PersonalItemId,
   RelationshipTier,
   ResidentId,
   StorylineStatus,
@@ -909,7 +910,7 @@ function buildPeopleList(
     const prog = world.residents[id];
     const runtime = world.npcRuntime?.[id];
     const rel = world.playerRelations?.[id];
-    const slot = getResidentScheduleSlot(id, phase, env.reconciledTogether);
+    const slot = getResidentScheduleSlot(id, phase, env.reconciledTogether, world.season);
 
     if (!prog.met) {
       const starterCue = id === 'pip' && !world.flags.heardBellMystery ? 'story' : 'none';
@@ -1024,7 +1025,7 @@ function buildDiscoveriesSection(
   const greenhouseSummary = summarizeGreenhousePlots(gh);
   // M3 Build 7: the bakery kitchen row reads only the player-observed bakery state.
   const bkToday = world.bakeryState ?? createInitialBakeryState();
-  const todayBake = getBakeForDay(world.day);
+  const todayBake = getBakeForDay(world.day, world.season);
   // M3 Build 8: the book nook row reads only the player-observed nook state.
   const nkToday = world.nookState ?? createInitialNookState();
   const todayBook = getFeaturedBookForDay(world.day);
@@ -1461,21 +1462,28 @@ export function buildPocketJournalView(
     communityProjects,
     collections: deriveCollections(world),
     needs: (() => {
+      // P0 fix: hide specific item/reason for unmet needs — only reveal through dialogue.
       const derivedNeeds = deriveResidentNeeds(world);
-      const lines = derivedNeeds.map((n) => ({
+      // Only show unmet needs in the card (fulfilled needs are removed to
+      // reduce checklist pressure — LS-UX-001 fix)
+      const unmetNeeds = derivedNeeds.filter((n) => !n.fulfilled);
+      const lines = unmetNeeds.map((n) => ({
         residentId: n.residentId,
         residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
-        itemId: n.itemId,
-        itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
-        reason: n.reason,
-        fulfilled: n.fulfilled,
+        itemId: '???' as PersonalItemId,
+        itemLabel: 'something',
+        reason: 'Talk to them to learn what they need',
+        fulfilled: false,
       }));
-      const unmetCount = lines.filter((l) => !l.fulfilled).length;
+      const unmetCount = lines.length;
+      const fulfilledCount = derivedNeeds.length - unmetCount;
       return {
         lines,
         headline: unmetCount > 0
           ? `${unmetCount} neighbor${unmetCount === 1 ? '' : 's'} could use your help today`
-          : 'The lane is content today',
+          : fulfilledCount > 0
+            ? 'You helped everyone who needed something today'
+            : 'The lane is content today',
       };
     })(),
     seasonalInfo: deriveSeasonalJournalInfo(world.season, world.day, world.sideFlags ?? {}),
@@ -1571,7 +1579,9 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
   const todayFest = getTodayFestival(world.day);
   if (todayFest) {
     const sf = world.sideFlags ?? {};
-    if (!Boolean(sf[todayFest.flagKey])) {
+    // Year-scoped read: the hint must recur every in-game year the festival
+    // has not yet been attended, not just in Year 1 (Stage 1 fix).
+    if (!hasAttendedFestivalInYear(sf, todayFest.id, getFestivalYear(world.day))) {
       return {
         kind: 'festival',
         label: `${todayFest.name} today`,
@@ -1611,17 +1621,17 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
     };
   }
 
-  // Priority 3: unmet resident need — surface the first unfulfilled need
-  // so the player knows someone on the lane could use their help today.
+  // Priority 3: unmet resident need — surface a VAGUE hint (resident name only,
+  // NOT the specific item or reason) so the player is encouraged to talk to the
+  // resident to discover what they need. Full detail only via dialogue topic.
   const needs = deriveResidentNeeds(world);
   const unmetNeed = needs.find((n) => !n.fulfilled);
   if (unmetNeed) {
     const residentName = RESIDENTS[unmetNeed.residentId]?.name ?? unmetNeed.residentId;
-    const itemLabel = PERSONAL_ITEM_MAP[unmetNeed.itemId]?.label ?? unmetNeed.itemId;
     return {
       kind: 'need',
-      label: `${residentName} needs ${itemLabel}`,
-      detail: unmetNeed.reason,
+      label: `${residentName} could use your help`,
+      detail: 'Talk to them to learn what they need',
       tab: 'stories',
     };
   }

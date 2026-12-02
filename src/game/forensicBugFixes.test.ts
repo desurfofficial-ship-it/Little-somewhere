@@ -230,3 +230,52 @@ test('LS-BUG-005: festival attendance bumps playerRelations affinity (visible in
     `Clara's affinity increased after festival (was 20, now ${claraAffinity})`,
   );
 });
+
+// ============================================================================
+// Stage 1 — Multi-Year Festival Integrity: the affinity bump must recur
+// every year the tradition returns, and must never fabricate state.
+// ============================================================================
+
+test('LS-BUG-005b: festival affinity bump applies again at the next year festival and respects the cap', () => {
+  let world = createFreshWorldState();
+  world.residents.clara.met = true;
+  world.playerRelations = { ...world.playerRelations, clara: { ...world.playerRelations.clara, affinity: 20 } };
+
+  world.day = 1;
+  const y1 = attendFestivalAction(world);
+  assert.equal(y1.ok, true, 'Year 1 attendance succeeds');
+  const afterY1 = y1.nextWorld.playerRelations.clara.affinity;
+  assert.ok(afterY1 > 20, `Year 1 bumped affinity (20 -> ${afterY1})`);
+
+  // Year 2 opener: the returning festival warms relations again.
+  world = y1.nextWorld;
+  world.day = 41;
+  const y2 = attendFestivalAction(world);
+  assert.equal(y2.ok, true, 'Year 2 attendance succeeds');
+  const afterY2 = y2.nextWorld.playerRelations.clara.affinity;
+  assert.ok(afterY2 > afterY1, `Year 2 bumped affinity again (${afterY1} -> ${afterY2})`);
+
+  // Cap: affinity never exceeds 100 even with many festival years.
+  world = y2.nextWorld;
+  world.playerRelations = { ...world.playerRelations, clara: { ...world.playerRelations.clara, affinity: 97 } };
+  world.day = 81;
+  const y3 = attendFestivalAction(world);
+  assert.equal(y3.ok, true, 'Year 3 attendance succeeds');
+  assert.equal(y3.nextWorld.playerRelations.clara.affinity, 100, 'affinity capped at 100');
+});
+
+test('LS-BUG-005c: festival affinity bump skips residents without a playerRelations entry', () => {
+  const world = createFreshWorldState();
+  world.residents.clara.met = true;
+  // Hand-built state missing clara's entry (cannot occur via normal play,
+  // which always creates every resident's relations entry).
+  const relations = { ...world.playerRelations };
+  delete (relations as Record<string, unknown>).clara;
+  world.playerRelations = relations as typeof world.playerRelations;
+  world.day = 1;
+
+  const res = attendFestivalAction(world);
+  assert.equal(res.ok, true, 'attendance succeeds without fabricating a relations entry');
+  assert.equal(res.nextWorld.playerRelations.clara, undefined, 'no fabricated clara entry');
+  assert.ok(res.nextWorld.residents.clara.trust > world.residents.clara.trust, 'trust bump still applies to met residents');
+});

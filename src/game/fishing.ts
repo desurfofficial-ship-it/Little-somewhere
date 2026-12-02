@@ -363,6 +363,9 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
     ...sideFlags,
     [FISHING_CATCHES_KEY]: nextCatches,
     [FISHING_LAST_DAY_KEY]: world.day,
+    // Stage 1 C-03: fishing mastery acknowledgment ("Patient Angler" — 4+
+    // catches). Zero schema bump, sanitizer-safe.
+    ...(nextCatches >= 4 ? { fishingMilestone: true } : {}),
   };
   // Cooking Expansion: mark the caught fish as a discovered ingredient so
   // fish recipes unlock at the hearth. Same pattern as cottage_window_box

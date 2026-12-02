@@ -12,7 +12,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFreshWorldState } from './storage';
+import { createFreshWorldState, advanceToNextDay } from './storage';
+import { interactWithProp } from './actions';
 import {
   SEASONAL_FEATURED_FISH,
   SEASONAL_FISH_BONUS,
@@ -27,6 +28,9 @@ import {
   getSeasonalFestival,
   hasAttendedFestival,
   getTodayFestival,
+  hasAttendedFestivalInYear,
+  getFestivalYear,
+  festivalAttendanceKey,
   SEASONAL_GREETINGS,
   getSeasonalGreeting,
   deriveSeasonalJournalInfo,
@@ -208,4 +212,195 @@ test('C-04: deriveSeasonalJournalInfo reflects festival attendance', () => {
   world.sideFlags = { festivalSpringBlossom: true };
   const info = deriveSeasonalJournalInfo(world.season, world.day, world.sideFlags);
   assert.equal(info.festivalAttended, true, 'festival is marked as attended');
+});
+
+
+// ── Close-the-loop: C-04 §4 wiring — the journal's "Forage find" line is true ──
+
+test('C-04 §4 wiring: the seasonal forage find joins the shoreline pool in its season', () => {
+  // Spring day 1, minute 180 -> (day + floor(minute/60)) % 5 = (1 + 3) % 5 = 4,
+  // the appended meadow_posy slot: a season-blind pool of 4 could never roll it.
+  const springWorld = createFreshWorldState();
+  springWorld.minuteOfDay = 180;
+  const spring = interactWithProp(springWorld, 'pond_driftwood');
+  assert.equal(spring.gainedItems?.[0]?.itemId, 'meadow_posy', 'spring comb can surface the seasonal forage find');
+
+  // Winter (day 31) has no seasonal forage: the pool stays the 4 shoreline
+  // treasures, so the roll stays on the fixed band ((31 + 3) % 4 = 2).
+  const winterWorld = { ...createFreshWorldState(), day: 31, season: 'winter' as const, minuteOfDay: 180 };
+  const winter = interactWithProp(winterWorld, 'pond_driftwood');
+  assert.equal(winter.gainedItems?.length, 1);
+  assert.equal(winter.gainedItems?.[0]?.itemId, 'pressed_fern');
+  assert.notEqual(winter.gainedItems?.[0]?.itemId, 'meadow_posy');
+});
+
+// ============================================================================
+// Stage 1 — Multi-Year Festival Integrity: year-scoped attendance records.
+// A festival must recur every in-game year; each year's attendance is
+// remembered separately; Year-1 saves stay compatible; no permanent lockout.
+// ============================================================================
+
+test('C-04 multi-year: player can attend the spring festival in Year 2 after attending Year 1', () => {
+  let world = createFreshWorldState();
+  world.day = 1;
+  world.residents.clara.met = true;
+  const first = attendFestivalAction(world);
+  assert.equal(first.ok, true, 'Year 1 attendance succeeds');
+  assert.ok(first.nextWorld.sideFlags?.festivalSpringBlossom, 'legacy Year-1 flag written');
+  assert.ok(first.nextWorld.sideFlags?.festivalAttended_spring_blossom_festival_y1, 'year key written in Year 1');
+
+  // Advance 40 days: day 41 is the Year-2 spring festival opener.
+  world = first.nextWorld;
+  world.day = 41;
+  const second = attendFestivalAction(world);
+  assert.equal(second.ok, true, 'Year 2 spring festival is attendable after Year 1 attendance');
+  assert.ok(second.nextWorld.sideFlags?.festivalAttended_spring_blossom_festival_y2, 'Year-2 key written');
+  assert.ok(
+    second.nextWorld.sideFlags?.festivalSpringBlossom,
+    'legacy Year-1 flag untouched',
+  );
+  const y2Mem = second.nextWorld.memories.find((m) => m.id === 'mem_festival_spring_blossom_festival_y2');
+  assert.ok(y2Mem, 'Year-2 memory awarded with year-scoped id');
+  assert.equal(y2Mem?.day, 41, 'Year-2 memory stamped on day 41');
+  assert.ok(
+    second.nextWorld.memories.some((m) => m.id === 'mem_festival_spring_blossom_festival'),
+    'Year-1 memory preserved verbatim',
+  );
+});
+
+test('C-04 multi-year: three consecutive years produce three distinct memories and three attendance keys', () => {
+  let world = createFreshWorldState();
+  const years = [1, 41, 81]; // Year 1, 2, 3 spring openers
+  const seenMemIds: string[] = [];
+  const seenKeys: string[] = [];
+  for (const day of years) {
+    world.day = day;
+    const result = attendFestivalAction(world);
+    assert.equal(result.ok, true, `attendance succeeds on day ${day}`);
+    seenKeys.push(`festivalAttended_spring_blossom_festival_y${Math.floor((day - 1) / 40) + 1}`);
+    seenMemIds.push(Math.floor((day - 1) / 40) + 1 === 1
+      ? 'mem_festival_spring_blossom_festival'
+      : `mem_festival_spring_blossom_festival_y${Math.floor((day - 1) / 40) + 1}`);
+    world = result.nextWorld;
+  }
+  assert.equal(new Set(seenKeys).size, 3, 'three distinct attendance keys');
+  assert.equal(new Set(seenMemIds).size, 3, 'three distinct memory ids');
+  for (const key of seenKeys) {
+    assert.ok(world.sideFlags?.[key], `key ${key} persisted`);
+  }
+  for (const id of seenMemIds) {
+    assert.ok(world.memories.some((m) => m.id === id), `memory ${id} persisted`);
+  }
+});
+
+test('C-04 multi-year: same-day double attend stays blocked and bumps relations exactly once', () => {
+  let world = createFreshWorldState();
+  world.day = 41; // Year-2 spring festival
+  world.residents.clara.met = true;
+  const affinityBefore = world.playerRelations.clara.affinity;
+  const trustBefore = world.residents.clara.trust;
+  const first = attendFestivalAction(world);
+  assert.equal(first.ok, true);
+  const second = attendFestivalAction(first.nextWorld);
+  assert.equal(second.ok, false, 'same-year double attend blocked');
+  assert.equal(second.toast, 'You have already attended today.', 'existing toast preserved');
+  assert.equal(
+    second.nextWorld.memories.filter((m) => m.id.startsWith('mem_festival_')).length,
+    first.nextWorld.memories.filter((m) => m.id.startsWith('mem_festival_')).length,
+    'no duplicate festival memory',
+  );
+  assert.equal(second.nextWorld.residents.clara.trust, first.nextWorld.residents.clara.trust, 'trust bumped exactly once');
+  assert.equal(
+    second.nextWorld.playerRelations.clara.affinity,
+    first.nextWorld.playerRelations.clara.affinity,
+    'affinity bumped exactly once',
+  );
+  assert.equal(first.nextWorld.playerRelations.clara.affinity, Math.min(100, affinityBefore + 5), 'affinity +5 on attend');
+  assert.ok(first.nextWorld.residents.clara.trust > trustBefore, 'trust bumped on attend');
+});
+
+test('C-04 multi-year: Year 1 attendance record is preserved under the year-scoped model (old-save shape)', () => {
+  // Old-save shape: only the legacy permanent flag + the legacy memory row.
+  let world = createFreshWorldState();
+  world.day = 41; // Year 2 opener
+  world.sideFlags = { festivalSpringBlossom: true };
+  world.memories = [
+    { id: 'mem_festival_spring_blossom_festival', day: 1, phase: 'morning', title: 'The Spring Blossom Festival', summary: 'Last year.' },
+    ...world.memories,
+  ];
+  const result = attendFestivalAction(world);
+  assert.equal(result.ok, true, 'legacy Year-1 save can still attend the Year-2 festival');
+  assert.ok(
+    result.nextWorld.memories.some((m) => m.id === 'mem_festival_spring_blossom_festival'),
+    'old Year-1 memory untouched',
+  );
+  assert.ok(result.nextWorld.memories.some((m) => m.id === 'mem_festival_spring_blossom_festival_y2'), 'new Year-2 memory added');
+});
+
+test('C-04 multi-year: advanceToNextDay never prunes festival attendance flags', () => {
+  let world = createFreshWorldState();
+  world.day = 1;
+  const first = attendFestivalAction(world);
+  world = first.nextWorld;
+  for (let i = 0; i < 40; i++) {
+    world = advanceToNextDay(world);
+  }
+  assert.equal(world.day, 41, 'advanced to Year-2 spring opener');
+  assert.ok(world.sideFlags?.festivalSpringBlossom, 'legacy flag survives 40 day advances');
+  assert.ok(world.sideFlags?.festivalAttended_spring_blossom_festival_y1, 'year key survives 40 day advances');
+});
+
+test('C-04 multi-year: Year 1 attend writes the legacy flag alongside the year key', () => {
+  const world = createFreshWorldState();
+  world.day = 1;
+  const result = attendFestivalAction(world);
+  assert.equal(result.ok, true);
+  assert.equal(result.nextWorld.sideFlags?.festivalSpringBlossom, true, 'legacy flag present');
+  assert.equal(result.nextWorld.sideFlags?.festivalAttended_spring_blossom_festival_y1, true, 'year key present');
+});
+
+test('C-04: getTodayFestival year rollover and defensive clamps', () => {
+  assert.ok(getTodayFestival(41), 'day 41 is the Year-2 spring festival');
+  assert.equal(getTodayFestival(41)?.id, 'spring_blossom_festival');
+  assert.equal(getTodayFestival(51)?.id, 'summer_solstice_gathering', 'day 51 Year-2 summer');
+  assert.equal(getTodayFestival(61)?.id, 'autumn_harvest_fair', 'day 61 Year-2 autumn');
+  assert.equal(getTodayFestival(71)?.id, 'winter_hearth_circle', 'day 71 Year-2 winter');
+  assert.equal(getTodayFestival(81)?.id, 'spring_blossom_festival', 'day 81 Year-3 spring');
+  assert.equal(getTodayFestival(0)?.id, 'spring_blossom_festival', 'day 0 clamps to day 1 (spring)');
+  assert.equal(getTodayFestival(-5)?.id, 'spring_blossom_festival', 'negative day clamps to spring');
+  assert.equal(getTodayFestival(NaN), null, 'NaN yields no festival');
+  assert.equal(getTodayFestival(41.7)?.id, 'spring_blossom_festival', 'fractional day floors to the opener');
+});
+
+test('C-04 multi-year: year-scoped helpers agree with the legacy Year-1 read', () => {
+  const legacyOnly = { festivalSpringBlossom: true };
+  const yearKeyOnly = { festivalAttended_spring_blossom_festival_y1: true };
+  const empty = {};
+  const yearTwo = { festivalAttended_spring_blossom_festival_y2: true };
+  assert.equal(hasAttendedFestivalInYear(legacyOnly, 'spring_blossom_festival', 1), true, 'legacy flag satisfies Year 1');
+  assert.equal(hasAttendedFestivalInYear(yearKeyOnly, 'spring_blossom_festival', 1), true, 'y1 key satisfies Year 1');
+  assert.equal(hasAttendedFestivalInYear(empty, 'spring_blossom_festival', 1), false);
+  assert.equal(hasAttendedFestivalInYear(yearTwo, 'spring_blossom_festival', 2), true, 'y2 key satisfies Year 2');
+  assert.equal(hasAttendedFestivalInYear(yearTwo, 'spring_blossom_festival', 3), false, 'y2 key does NOT satisfy Year 3');
+  assert.equal(hasAttendedFestivalInYear(legacyOnly, 'spring_blossom_festival', 2), false, 'legacy flag does NOT lock Year 2');
+  assert.equal(hasAttendedFestivalInYear(empty, 'unknown_festival', 1), false, 'unknown festival id is safe');
+  assert.equal(getFestivalYear(1), 1);
+  assert.equal(getFestivalYear(40), 1, 'day 40 is still Year 1');
+  assert.equal(getFestivalYear(41), 2, 'day 41 is Year 2');
+  assert.equal(getFestivalYear(81), 3, 'day 81 is Year 3');
+  assert.equal(festivalAttendanceKey('x', 2), 'festivalAttended_x_y2');
+});
+
+test('C-04 multi-year: journal projection reports year-aware attendance', () => {
+  // Year-1 legacy save: spring festival attended in Year 1 only.
+  const legacySave = { festivalSpringBlossom: true };
+  const y1Info = deriveSeasonalJournalInfo('spring', 1, legacySave);
+  assert.equal(y1Info.festivalAttended, true, 'Year 1 day 1 reports attended (legacy read)');
+  const y2Info = deriveSeasonalJournalInfo('spring', 41, legacySave);
+  assert.equal(y2Info.festivalAttended, false, 'Year 2 day 41 reports unattended: festival returns');
+  const y2After = deriveSeasonalJournalInfo('spring', 41, {
+    ...legacySave,
+    festivalAttended_spring_blossom_festival_y2: true,
+  });
+  assert.equal(y2After.festivalAttended, true, 'Year 2 reports attended after Year-2 attendance');
 });

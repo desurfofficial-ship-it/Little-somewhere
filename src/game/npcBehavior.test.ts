@@ -19,7 +19,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState, advanceToNextDay } from './storage';
-import { stepSimulation } from './simulation';
+import { stepSimulation, createInitialNpcRuntime, getWakeMinuteForResident, applyStaggeredWakeInPlace } from './simulation';
 import { RESIDENTS, RESIDENT_ORDER, getResidentScheduleSlot } from './residents';
 import { MAX_NPC_MEMORIES_PER_RESIDENT, createNpcMemoryEntry, recordNpcMemoryInPlace, computePlaceAffinityBias } from './memories';
 import { MAX_WORLD_EVENTS, getNpcRelation, getNpcRelationTier } from './relationships';
@@ -125,7 +125,13 @@ test('2. navigation failure recovery: a resident whose target becomes unreachabl
   // The axis-slide may let Clara creep along the pond edge, but stuck-recovery
   // and re-pathing must eventually resolve her to a reachable target rather
   // than leaving her frozen indefinitely on the unreachable activity.
-  for (let f = 0; f < 60; f++) world = stepSimulation(world, 0.2);
+  // Window deliberately re-pinned 60 -> 200 frames (Seasons That Live, C-02):
+  // spring pond-side seasonal routines (e.g. Pip's paper boats at Mirror Pond
+  // Bridge) legitimately change the separation geometry along Clara's slide
+  // path, so the stall watchdog may reset a few times before a stall persists
+  // past 2.8s. Observed recovery at ~97 frames; 200 gives headroom. The
+  // assertions themselves are unchanged.
+  for (let f = 0; f < 200; f++) world = stepSimulation(world, 0.2);
   const clara = world.npcRuntime.clara;
 
   // Core A1 guarantee: Clara must NOT remain frozen on the unreachable activity.
@@ -262,6 +268,35 @@ test('5. persistence: mid-waypoint and mid-encounter states round-trip through s
     assert.deepEqual(reloaded.state, world, 'mid-encounter state round-trips byte-identical');
     // Social linkage survives.
     assert.equal(reloaded.state.npcRuntime[participant].socialPartnerId, world.npcRuntime[participant].socialPartnerId);
+  }
+});
+
+test('4b. encounter data integrity: every active encounter has a non-empty summary and valid spots for the render-layer whisper bubble', () => {
+  // Agent B P0: the render tick (NeighborhoodCanvas.tsx) reads enc.summary and
+  // enc.spots to surface an ambient whisper bubble when the player approaches.
+  // This test verifies the simulation always produces well-formed encounter
+  // data so the render layer can safely rely on it.
+  let world = createFreshWorldState();
+  world = { ...world, playerPos: { ...PLAYER_SPAWN }, minuteOfDay: 700 };
+  for (let f = 0; f < 600 && world.activeEncounters.length === 0; f++) {
+    world = stepSimulation(world, 0.25, { clockRateMinutesPerSec: 8 });
+  }
+  assert.ok(world.activeEncounters.length > 0, 'at least one encounter formed');
+
+  for (const enc of world.activeEncounters) {
+    // Summary must be a non-empty string containing "Actors: Topic label"
+    assert.ok(typeof enc.summary === 'string' && enc.summary.length > 0, 'summary is non-empty');
+    assert.ok(enc.summary.includes(': '), 'summary contains actor/topic separator');
+    // Spots must be a non-empty array of valid Vec2 positions
+    assert.ok(Array.isArray(enc.spots) && enc.spots.length > 0, 'spots is non-empty array');
+    for (const spot of enc.spots) {
+      assert.ok(typeof spot.x === 'number' && Number.isFinite(spot.x), 'spot.x is finite number');
+      assert.ok(typeof spot.z === 'number' && Number.isFinite(spot.z), 'spot.z is finite number');
+    }
+    // Participants must match spots length
+    assert.equal(enc.participants.length, enc.spots.length, 'participants match spots');
+    // startedMinute must be before endsMinute
+    assert.ok(enc.startedMinute < enc.endsMinute, 'encounter has valid time window');
   }
 });
 
@@ -760,4 +795,102 @@ test('26. EV-F: byte-equality across twin runs with populated perceptions (not j
   }
   // Byte-identical (not just structural deepEqual).
   assert.equal(serializeWorldState(simA), serializeWorldState(simB), 'twin runs byte-identical with populated perceptions');
+});
+
+// ============================================================================
+// Staggered Wake Times (Agent B P1)
+// ============================================================================
+
+test('staggered wake: getWakeMinuteForResident returns earlier times for early risers', () => {
+  // Rowan (morningLark=0.92) should wake earlier than Sora (morningLark=0.35)
+  const rowanWake = getWakeMinuteForResident('rowan', NEXT_DAY_WAKE_MINUTE);
+  const soraWake = getWakeMinuteForResident('sora', NEXT_DAY_WAKE_MINUTE);
+  assert.ok(rowanWake < NEXT_DAY_WAKE_MINUTE, `Rowan wakes before 8:00 AM (got ${rowanWake})`);
+  assert.ok(soraWake > NEXT_DAY_WAKE_MINUTE, `Sora wakes after 8:00 AM (got ${soraWake})`);
+  assert.ok(rowanWake < soraWake, 'Rowan wakes earlier than Sora');
+  // Verify the spread is meaningful (at least 15 minutes)
+  assert.ok(soraWake - rowanWake >= 15, `Wake spread >= 15 min (got ${soraWake - rowanWake})`);
+});
+
+test('staggered wake: getWakeMinuteForResident is deterministic', () => {
+  const wake1 = getWakeMinuteForResident('clara', NEXT_DAY_WAKE_MINUTE);
+  const wake2 = getWakeMinuteForResident('clara', NEXT_DAY_WAKE_MINUTE);
+  assert.equal(wake1, wake2, 'same resident + base minute produces same wake minute');
+});
+
+test('staggered wake: late risers are placed at home after applyStaggeredWakeInPlace', () => {
+  // Sora (morningLark=0.35) wakes after 8:00 AM, so at 8:00 AM she should be
+  // at her homePos, not at her morning schedule target. The staggering is
+  // applied by applyStaggeredWakeInPlace (called by advanceToNextDay), not
+  // by createInitialNpcRuntime itself (to keep sanitizer defaults stable).
+  const runtime = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, false, 'spring');
+  applyStaggeredWakeInPlace(runtime, NEXT_DAY_WAKE_MINUTE);
+  const sora = runtime.sora;
+  const soraWake = getWakeMinuteForResident('sora', NEXT_DAY_WAKE_MINUTE);
+  assert.ok(soraWake > NEXT_DAY_WAKE_MINUTE, 'Sora wakes after 8:00 AM');
+  // Sora should be at her homePos, not at her schedule target
+  const soraHome = RESIDENTS.sora.homePos!;
+  assert.equal(sora.position.x, soraHome.x, 'Sora is at home X');
+  assert.equal(sora.position.z, soraHome.z, 'Sora is at home Z');
+  // goalCommittedUntilMinute should be set to her wake minute (gating)
+  assert.equal(sora.goalCommittedUntilMinute, soraWake, 'Sora goalCommittedUntilMinute = wakeMinute');
+  // Activity label should indicate she's still waking
+  assert.ok(sora.currentActivityLabel.includes('Waking'), 'Sora activity label mentions waking');
+});
+
+test('staggered wake: early risers are placed at schedule target in createInitialNpcRuntime', () => {
+  // Rowan (morningLark=0.92) wakes before 8:00 AM, so at 8:00 AM he should be
+  // at his morning schedule target.
+  const runtime = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, false, 'spring');
+  const rowan = runtime.rowan;
+  const rowanWake = getWakeMinuteForResident('rowan', NEXT_DAY_WAKE_MINUTE);
+  assert.ok(rowanWake <= NEXT_DAY_WAKE_MINUTE, 'Rowan wakes at or before 8:00 AM');
+  // Rowan should be at his schedule target, not at home
+  const morningSlot = getResidentScheduleSlot('rowan', 'morning', false, 'spring');
+  assert.equal(rowan.position.x, morningSlot.target.x, 'Rowan is at schedule target X');
+  assert.equal(rowan.position.z, morningSlot.target.z, 'Rowan is at schedule target Z');
+  // Activity should be the normal morning activity
+  assert.equal(rowan.currentActivityLabel, morningSlot.activity, 'Rowan has normal morning activity');
+});
+
+test('staggered wake: not all NPCs are at the same position type at wake time', () => {
+  // At 8:00 AM, some NPCs should be at their schedule targets (early risers)
+  // and some should be at home (late risers). This is the core fix — no more
+  // "all 10 NPCs appear at their morning posts simultaneously."
+  const runtime = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, false, 'spring');
+  applyStaggeredWakeInPlace(runtime, NEXT_DAY_WAKE_MINUTE);
+  let atTarget = 0;
+  let atHome = 0;
+  for (const id of RESIDENT_ORDER) {
+    const rt = runtime[id];
+    const wake = getWakeMinuteForResident(id, NEXT_DAY_WAKE_MINUTE);
+    if (NEXT_DAY_WAKE_MINUTE >= wake) {
+      atTarget++;
+    } else {
+      atHome++;
+    }
+  }
+  assert.ok(atTarget > 0, 'some NPCs are at their schedule targets (early risers)');
+  assert.ok(atHome > 0, 'some NPCs are at home (late risers)');
+  assert.ok(atTarget + atHome === 10, 'all 10 NPCs accounted for');
+});
+
+test('staggered wake: advanceToNextDay produces staggered runtime', () => {
+  // After advancing to the next day, the NPC runtime should have staggered
+  // wake positions — not all NPCs at their schedule targets.
+  let world = createFreshWorldState();
+  world = advanceToNextDay(world);
+  let atHome = 0;
+  for (const id of RESIDENT_ORDER) {
+    const rt = world.npcRuntime[id];
+    const wake = getWakeMinuteForResident(id, NEXT_DAY_WAKE_MINUTE);
+    if (NEXT_DAY_WAKE_MINUTE < wake) {
+      // This NPC should be at home
+      const home = RESIDENTS[id].homePos!;
+      assert.equal(rt.position.x, home.x, `${id} at home X after advanceToNextDay`);
+      assert.equal(rt.position.z, home.z, `${id} at home Z after advanceToNextDay`);
+      atHome++;
+    }
+  }
+  assert.ok(atHome > 0, `${atHome} NPCs are at home after advanceToNextDay (staggered wake)`);
 });

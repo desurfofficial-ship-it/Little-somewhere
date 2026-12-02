@@ -154,4 +154,179 @@ export const MASTERY_ECHO_TOPICS: readonly DialogueTopic[] = [
       },
     },
   ),
+
+  // ── Stage 1 (C-03 continuation): one expressive acknowledgment per remaining
+  // ── mastered practice. Same pattern, same band, zero schema bump.
+
+  // Nora acknowledges the tea ritual (tea_tables tier "Warm Rituals" — 5+
+  // shared cups across the nook tea tray and Arthur's copper kettle).
+  // Gates on: teaMilestone sideFlag (set by pourReaderCupAction and
+  // pourKettleCupAction when the combined counter crosses five).
+  makeSimpleTopic(
+    'everyday_mastery_tea_nora',
+    'nora',
+    'relationship_tier',
+    7,
+    {
+      sideFlagsTrue: ['teaMilestone'],
+      notSeenToday: true,
+    },
+    {
+      moodLabel: 'Pleased',
+      buildText: () =>
+        `Five cups now, between the two tables, and the trays have started keeping a place for you. Tea is a small ceremony, and you keep it well. The nook kettle is yours to tip whenever the reading runs long.`,
+      choices: [
+        {
+          id: 'ev_mastery_tea_warm',
+          label: `It has become the quiet center of my days.`,
+          tone: 'warm',
+          nextNodeId: 'ev_mastery_tea_end',
+          trustDelta: 1,
+          setEmotion: 'happy',
+        },
+        {
+          id: 'ev_mastery_tea_curious',
+          label: `Do you and Arthur trade kettle secrets?`,
+          tone: 'curious',
+          nextNodeId: 'ev_mastery_tea_end',
+          trustDelta: 0,
+          setEmotion: 'curious',
+        },
+      ],
+      endings: {
+        ev_mastery_tea_end: {
+          moodLabel: 'Pleased',
+          text: `Constantly. His pour is precise, mine is generous. The cups turn out the same.`,
+        },
+      },
+    },
+  ),
+
+  // Arthur acknowledges mending practice (mending tier "Workbench Friend" —
+  // 6+ winding sessions and admired projects at the copperwheel bench).
+  // Gates on: mendingMilestone sideFlag (set by checkWorkbenchProjectAction).
+  makeSimpleTopic(
+    'everyday_mastery_mending_arthur',
+    'arthur',
+    'relationship_tier',
+    7,
+    {
+      sideFlagsTrue: ['mendingMilestone'],
+      notSeenToday: true,
+    },
+    {
+      moodLabel: 'Proud',
+      buildText: () =>
+        `Six turns at the bench now, between the winding and the watching. Your hands have stopped hurrying, which is the whole secret of a mainspring. The ledger page with your initials is the proudest one in the book.`,
+      choices: [
+        {
+          id: 'ev_mastery_mending_warm',
+          label: `The bench feels like it expects me now.`,
+          tone: 'warm',
+          nextNodeId: 'ev_mastery_mending_end',
+          trustDelta: 1,
+          setEmotion: 'happy',
+        },
+        {
+          id: 'ev_mastery_mending_curious',
+          label: `What should a steady hand learn next?`,
+          tone: 'curious',
+          nextNodeId: 'ev_mastery_mending_end',
+          trustDelta: 0,
+          setEmotion: 'curious',
+        },
+      ],
+      endings: {
+        ev_mastery_mending_end: {
+          moodLabel: 'Proud',
+          text: `Pivots. Every small thing in this shop turns on a pivot, including the days.`,
+        },
+      },
+    },
+  ),
+
+  // Toby acknowledges fishing patience (fishing tier "Patient Angler" — 4+
+  // catches). Gates on: fishingMilestone sideFlag (set by performFishingAction).
+  makeSimpleTopic(
+    'everyday_mastery_fishing_toby',
+    'toby',
+    'relationship_tier',
+    7,
+    {
+      sideFlagsTrue: ['fishingMilestone'],
+      notSeenToday: true,
+    },
+    {
+      moodLabel: 'Quiet',
+      buildText: () =>
+        `Four quiet catches. You wait well. The pond notices people who do not hurry it. That is most of fishing, and most of everything.`,
+      choices: [
+        {
+          id: 'ev_mastery_fishing_warm',
+          label: `I like the waiting more than the catching.`,
+          tone: 'warm',
+          nextNodeId: 'ev_mastery_fishing_end',
+          trustDelta: 1,
+          setEmotion: 'happy',
+        },
+        {
+          id: 'ev_mastery_fishing_gentle',
+          label: `Do the fish get used to you?`,
+          tone: 'gentle',
+          nextNodeId: 'ev_mastery_fishing_end',
+          trustDelta: 1,
+          setEmotion: 'relaxed',
+        },
+      ],
+      endings: {
+        ev_mastery_fishing_end: {
+          moodLabel: 'Quiet',
+          text: `They get used to stillness. So do I.`,
+        },
+      },
+    },
+  ),
+
+  // Sora acknowledges the photography habit (photography tier "Quiet
+  // Observer" — 3+ captures). Gates on: photoMilestone sideFlag (set by
+  // performPhotoAction).
+  makeSimpleTopic(
+    'everyday_mastery_photography_sora',
+    'sora',
+    'relationship_tier',
+    7,
+    {
+      sideFlagsTrue: ['photoMilestone'],
+      notSeenToday: true,
+    },
+    {
+      moodLabel: 'Warm',
+      buildText: () =>
+        `Three photographs of the lane now. You have the good habit: you raise the camera when the light is honest, not when the hour is grand. The evening hush keeps posing for you.`,
+      choices: [
+        {
+          id: 'ev_mastery_photography_warm',
+          label: `The lane is different through the lens.`,
+          tone: 'warm',
+          nextNodeId: 'ev_mastery_photography_end',
+          trustDelta: 1,
+          setEmotion: 'happy',
+        },
+        {
+          id: 'ev_mastery_photography_curious',
+          label: `Which view would you keep if you could keep only one?`,
+          tone: 'curious',
+          nextNodeId: 'ev_mastery_photography_end',
+          trustDelta: 0,
+          setEmotion: 'curious',
+        },
+      ],
+      endings: {
+        ev_mastery_photography_end: {
+          moodLabel: 'Warm',
+          text: `The lantern shadows on the pond, just after the music stops. Do not tell my violin.`,
+        },
+      },
+    },
+  ),
 ];

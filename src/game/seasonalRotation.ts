@@ -181,11 +181,65 @@ export function getSeasonalFestival(season: SeasonType): SeasonalFestivalDef | n
   return SEASONAL_FESTIVALS.find((f) => f.season === season) ?? null;
 }
 
-/** Check if the player has attended a season's festival. */
+/**
+ * Check if the player has attended a season's festival.
+ *
+ * Legacy Year-1 read: reads the season's permanent flagKey only. Superseded
+ * for gameplay gating by hasAttendedFestivalInYear, which understands the
+ * year-scoped attendance record (Stage 1, multi-year festival integrity).
+ * Kept for backward compatibility with older call sites and tests.
+ */
 export function hasAttendedFestival(sideFlags: Record<string, boolean | number | string>, season: SeasonType): boolean {
   const fest = getSeasonalFestival(season);
   if (!fest) return false;
   return Boolean(sideFlags[fest.flagKey]);
+}
+
+/**
+ * Derive the in-game year for a day index. Mirrors the year formula in
+ * time.ts (year = floor((day-1)/40)+1) so festival attendance records stay
+ * aligned with the canonical simulation calendar without importing from
+ * time.ts (keeps this module dependency-light).
+ */
+export function getFestivalYear(day: number): number {
+  // Defense-in-depth parity with time.ts: non-finite input reads as Year 1
+  // instead of propagating NaN into attendance keys. Production saves cannot
+  // carry a non-finite day (the sanitizer coerces it), and getTodayFestival
+  // already refuses NaN days before any key write.
+  if (!Number.isFinite(day)) return 1;
+  return Math.floor((Math.max(1, Math.floor(day)) - 1) / 40) + 1;
+}
+
+/**
+ * The sideFlag key that records attendance of a festival in a specific year.
+ * Sanitizer-safe: rides the existing open sideFlags record (zero schema bump).
+ * Growth is bounded: at most one key per attended festival per year.
+ */
+export function festivalAttendanceKey(festivalId: string, year: number): string {
+  return `festivalAttended_${festivalId}_y${year}`;
+}
+
+/**
+ * Whether the player attended a given festival in a given in-game year.
+ *
+ * Year 1 compatibility: a save from before year-scoped records only carries
+ * the legacy permanent flagKey, so Year 1 reads the legacy flag OR the
+ * explicit y1 key. Years 2+ read only their own year-scoped key, which means
+ * festivals recur every year while each year's attendance is remembered
+ * separately (no permanent one-time boolean).
+ */
+export function hasAttendedFestivalInYear(
+  sideFlags: Record<string, boolean | number | string>,
+  festivalId: string,
+  year: number,
+): boolean {
+  const fest = SEASONAL_FESTIVALS.find((f) => f.id === festivalId);
+  if (!fest) return false;
+  const yearKey = festivalAttendanceKey(festivalId, year);
+  if (year <= 1) {
+    return Boolean(sideFlags[fest.flagKey]) || Boolean(sideFlags[yearKey]);
+  }
+  return Boolean(sideFlags[yearKey]);
 }
 
 /**
@@ -268,7 +322,12 @@ export function deriveSeasonalJournalInfo(
     bonusCrops: SEASONAL_BONUS_CROPS[season],
     forageItem: getSeasonalForage(season),
     festival,
-    festivalAttended: festival ? hasAttendedFestival(sideFlags, season) : false,
+    // Year-aware attended read: the current year's attendance state, so the
+    // Journal Attend button and attended badge recur every in-game year
+    // instead of locking permanently after the first year (Stage 1 fix).
+    festivalAttended: festival
+      ? hasAttendedFestivalInYear(sideFlags, festival.id, getFestivalYear(day))
+      : false,
     isFestivalDay: todayFestival !== null,
   };
 }

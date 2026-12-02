@@ -261,3 +261,83 @@ test('App-shell: C-04 seasonal festival UI is wired end-to-end (JournalDrawer + 
     'handleAttendFestival must play the memory chime when a memory is unlocked',
   );
 });
+
+// ── Close-the-loop: Village Post & Stamp Folio desk is reachable ──
+// The mail engine (mail.ts, d9e12c7) shipped complete and tested, but no
+// mount, no 'postal_panel' dispatch, and no KeyL handler existed — the
+// journal advertised "Unread mail" and a 0/10 stamp collection that could
+// never fill. This pins the wiring the same way the festival wiring is pinned.
+
+test('Village Post desk wiring: MailboxModal mounted, postal_panel dispatched, KeyL + pause entry live', () => {
+  const appSrc = readApp();
+  const mailboxSrc = readFileSync(join(PROJECT_ROOT, 'src', 'components', 'MailboxModal.tsx'), 'utf8');
+
+  // MailboxModal is imported and actually mounted with the three callbacks
+  assert.ok(/import \{ MailboxModal \}/.test(appSrc), 'App.tsx must import MailboxModal');
+  assert.ok(/<MailboxModal/.test(appSrc), 'App.tsx must render MailboxModal');
+  assert.ok(/onMarkLetterRead=\{handleMarkLetterRead\}/.test(appSrc), 'MailboxModal mount passes onMarkLetterRead');
+  assert.ok(/onReplyToLetter=\{handleReplyToLetter\}/.test(appSrc), 'MailboxModal mount passes onReplyToLetter');
+  assert.ok(/onSendGreeting=\{handleSendGreetingPostcard\}/.test(appSrc), 'MailboxModal mount passes onSendGreeting');
+
+  // The mailbox prop card's actionType finally dispatches to the desk
+  assert.ok(/actionType === 'postal_panel'/.test(appSrc), "App.tsx must handle the 'postal_panel' actionType");
+  assert.ok(/actionLabel: 'Open Postal Desk'/.test(readFileSync(join(PROJECT_ROOT, 'src', 'game', 'actions.ts'), 'utf8')),
+    "mailbox prop card keeps its 'Open Postal Desk' label");
+
+  // The advertised L shortcut and pause-menu entry are real
+  assert.ok(/e\.code === 'KeyL'/.test(appSrc), 'App.tsx must handle the advertised KeyL shortcut');
+  assert.ok(/onOpenMailbox=\{\(\) =>/.test(appSrc), 'PauseModal must receive onOpenMailbox');
+
+  // App commits the mail engine's pure reducers
+  assert.ok(/markLetterReadAction\(worldRef\.current/.test(appSrc), 'App must commit markLetterReadAction');
+  assert.ok(/replyToLetterAction\(worldRef\.current/.test(appSrc), 'App must commit replyToLetterAction');
+  assert.ok(/sendGreetingPostcardAction\(worldRef\.current/.test(appSrc), 'App must commit sendGreetingPostcardAction');
+
+  // The modal declares the callback contract it is mounted with
+  assert.ok(/onMarkLetterRead: \(letterId: string\) => void/.test(mailboxSrc), 'MailboxModal declares onMarkLetterRead');
+  assert.ok(/onSendGreeting: \(residentId: ResidentId, motifId: PostcardMotifId\) => void/.test(mailboxSrc),
+    'MailboxModal declares onSendGreeting');
+});
+
+test('App-shell: NPC-NPC encounter whisper-bubble is wired in NeighborhoodCanvas (Agent B P0)', () => {
+  // The encounter system (simulation.ts) authors a `summary` field for every
+  // active encounter, but the player could never see it. The render tick must
+  // surface the summary as an ambient whisper bubble when the player approaches
+  // within earshot of the encounter midpoint. This test guards the wiring.
+  const canvasSrc = readFileSync(
+    join(PROJECT_ROOT, 'src', 'scene', 'NeighborhoodCanvas.tsx'),
+    'utf8',
+  );
+
+  // The tick must iterate over world.activeEncounters
+  assert.ok(
+    /world\.activeEncounters\b/.test(canvasSrc),
+    'NeighborhoodCanvas tick must read world.activeEncounters',
+  );
+  // The encounter-bubble check must compute the midpoint of enc.spots
+  assert.ok(
+    /enc\.spots/.test(canvasSrc),
+    'NeighborhoodCanvas must compute the encounter midpoint from enc.spots',
+  );
+  // The bubble must be set from the encounter summary
+  assert.ok(
+    /enc\.summary/.test(canvasSrc),
+    'NeighborhoodCanvas must surface enc.summary as the whisper bubble text',
+  );
+  // The earshot radius must be defined (5.5m)
+  assert.ok(
+    /eDist < 5\.5/.test(canvasSrc),
+    'NeighborhoodCanvas must gate encounter whispers on a 5.5m earshot radius',
+  );
+  // The display name must be constructed from participants
+  assert.ok(
+    /enc\.participants\.map/.test(canvasSrc),
+    'NeighborhoodCanvas must build the display name from enc.participants',
+  );
+  // The encounter bubble must respect the shared nearestBubbleDist (no HUD clutter —
+  // only the nearest bubble source wins)
+  assert.ok(
+    /eDist < nearestBubbleDist/.test(canvasSrc),
+    'NeighborhoodCanvas must only show the encounter bubble if it is closer than any greeting bubble',
+  );
+});
