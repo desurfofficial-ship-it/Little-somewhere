@@ -554,6 +554,7 @@ test('EnvironmentVisualController drives orchardRig.setGatheringVisual and orcha
     orchardAmbientExtras: {
       group: new THREE.Group(),
       birdCount: 3,
+      songbirds: [],
       driftCount: 10,
       update(_elapsed, opts) {
         lastExtrasOpts = opts;

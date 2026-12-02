@@ -3,6 +3,7 @@ import {
   ResidentDefinition,
   ResidentId,
   ResidentProgress,
+  SeasonType,
   StoryFlags,
   TimePhase,
   Vec2,
@@ -692,6 +693,14 @@ export interface ActivityCandidate {
   requiresFlag?: keyof StoryFlags;
   requiresSideFlag?: string;
   onlyWeathers?: readonly WeatherType[];
+  /**
+   * Optional hard seasonal eligibility (Seasons That Live, STEP 3 C-02).
+   * When set, the candidate is only considered while `world.season` is in
+   * this list. Evaluated in the same pre-scoring hard-filter chain as
+   * `onlyWeathers` (simulation.ts), so excluded candidates consume zero RNG
+   * draws and existing all-season activities are untouched.
+   */
+  onlySeasons?: readonly SeasonType[];
   preferredWeathers?: readonly WeatherType[];
   sheltered?: boolean;
   /** Resident-owned gardens: if set, fires tendResidentGardenInPlace on arrival, once per day. */
@@ -781,6 +790,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       goalKind: 'work',
       baseWeight: 1.0,
       gardenId: 'clara_herb_garden',
+    },
+    {
+      // Seasonal (autumn): harvest preservation at the orchard, reusing the
+      // existing orchard work spot beside Rowan's rows.
+      id: 'clara_autumn_preserve_day',
+      phases: ['morning', 'afternoon', 'golden'],
+      target: { x: -2.4, z: -19.3 },
+      placeName: 'Fern Hollow Orchard',
+      activity: 'Boxing crabapple preserve jars for the harvest table',
+      facingAngle: -1.1,
+      animState: 'work',
+      goalKind: 'work',
+      baseWeight: 1.3,
+      onlySeasons: ['autumn'],
     },
   ],
   arthur: [
@@ -957,6 +980,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       baseWeight: 1.1,
       requiresFlag: 'lanternsLit',
     },
+    {
+      // Seasonal (spring): the letter carrier reconnects the lane, walking the
+      // full loop past every reopened garden gate on his existing breather spot.
+      id: 'jun_spring_garden_route',
+      phases: ['morning', 'afternoon'],
+      target: { x: -2.4, z: 6.2 },
+      placeName: 'South Cobblestones',
+      activity: 'Taking the long spring route past every blooming garden gate',
+      facingAngle: -1.4,
+      animState: 'walk',
+      goalKind: 'work',
+      baseWeight: 1.05,
+      onlySeasons: ['spring'],
+    },
   ],
   barnaby: [
     {
@@ -1019,6 +1056,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       baseWeight: 1.0,
       gardenId: 'barnaby_compost_garden',
     },
+    {
+      // Seasonal (autumn): the retired carpenter lends his steadiest ladder
+      // for harvest week beside his own orchard crates.
+      id: 'barnaby_autumn_ladder_lend',
+      phases: ['morning', 'afternoon'],
+      target: { x: -4.9, z: -19.4 },
+      placeName: 'Fern Hollow Orchard',
+      activity: 'Steadying his oldest ladder for the harvest pickers',
+      facingAngle: 2.4,
+      animState: 'work',
+      goalKind: 'work',
+      baseWeight: 1.15,
+      onlySeasons: ['autumn'],
+    },
   ],
   sora: [
     {
@@ -1057,6 +1108,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       onlyWeathers: ['light_rain'],
       sheltered: true,
     },
+    {
+      // Seasonal (winter): sheltered café duets between Clara's oven batches,
+      // mirroring her warm café-table gathering spot in the cold months.
+      id: 'sora_winter_cafe_duet',
+      phases: ['afternoon', 'golden'],
+      target: { x: -7.2, z: -5.4 },
+      placeName: 'Bakery Café Tables',
+      activity: 'Playing quiet winter airs between the café tables',
+      facingAngle: 0.6,
+      animState: 'music',
+      goalKind: 'social',
+      baseWeight: 1.15,
+      onlySeasons: ['winter'],
+    },
   ],
   toby: [
     {
@@ -1093,6 +1158,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       goalKind: 'leisure',
       baseWeight: 1.3,
       requiresFlag: 'bellRestored',
+    },
+    {
+      // Seasonal (summer): shade-seeking sketcher under the wide oak crown,
+      // reusing his existing Hollow Oak vantage at the pond edge.
+      id: 'toby_summer_oak_shade',
+      phases: ['afternoon', 'golden'],
+      target: { x: -4.9, z: 12.6 },
+      placeName: 'Hollow Oak',
+      activity: 'Sketching dappled light under the wide oak shade',
+      facingAngle: 0.5,
+      animState: 'sketch_read',
+      goalKind: 'leisure',
+      baseWeight: 1.25,
+      onlySeasons: ['summer'],
     },
   ],
   nora: [
@@ -1144,6 +1223,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       goalKind: 'work',
       baseWeight: 1.0,
       gardenId: 'nook_lavender_bed',
+    },
+    {
+      // Seasonal (winter): the chronicler marks first frost dates at her
+      // sheltered porch desk, keeping the almanac honest about the year.
+      id: 'nora_winter_almanac_fireside',
+      phases: ['morning', 'afternoon', 'golden'],
+      target: { x: -10.6, z: -0.8 },
+      placeName: 'Book Nook Porch',
+      activity: 'Marking first frost dates in the annotated almanac',
+      facingAngle: 1.5,
+      animState: 'sketch_read',
+      goalKind: 'work',
+      baseWeight: 1.35,
+      onlySeasons: ['winter'],
     },
   ],
   pip: [
@@ -1205,6 +1298,20 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       goalKind: 'eat',
       baseWeight: 1.24,
       requiresSideFlag: 'orchardGatheringComplete',
+    },
+    {
+      // Seasonal (spring): paper boats on the spring melt current, reusing
+      // his existing Mirror Pond Bridge counting spot.
+      id: 'pip_spring_paper_boats',
+      phases: ['afternoon', 'golden'],
+      target: { x: -2.9, z: 14.0 },
+      placeName: 'Mirror Pond Bridge',
+      activity: 'Racing paper boats down the spring bright water',
+      facingAngle: 0.9,
+      animState: 'idle',
+      goalKind: 'leisure',
+      baseWeight: 1.2,
+      onlySeasons: ['spring'],
     },
   ],
   rowan: [
@@ -1277,6 +1384,22 @@ export const RESIDENT_EXTRA_ACTIVITIES: Record<ResidentId, readonly ActivityCand
       goalKind: 'social',
       baseWeight: 1.42,
       requiresSideFlag: 'orchardGatheringComplete',
+    },
+    {
+      // Seasonal (summer): walking the clover trail to check the summer
+      // forage along his existing Bee Line route. Weight 1.35 makes this his
+      // signature summer morning routine (visible against the all-season
+      // orchard pool) without displacing rain shelter or the tasting table.
+      id: 'rowan_summer_clover_walk',
+      phases: ['morning', 'afternoon'],
+      target: { x: 10.4, z: -18.7 },
+      placeName: 'The Bee Line',
+      activity: 'Walking the clover trail to check the summer forage',
+      facingAngle: -1.6,
+      animState: 'admire',
+      goalKind: 'work',
+      baseWeight: 1.35,
+      onlySeasons: ['summer'],
     },
   ],
 };
