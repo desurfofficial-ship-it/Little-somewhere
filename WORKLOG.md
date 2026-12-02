@@ -2241,3 +2241,55 @@ conciliation for Phase C finalization)
   - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
 
 - **No schema changes**: `WorldState` remains **v13**. The share state rides existing `sideFlags` (`gardenShare_<residentId>_<day>`). No migration needed.
+
+---
+
+## Entry 095 — Staggered NPC Wake Times (Agent B P1) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent B P1 finding: "All residents wake at 8:00 AM simultaneously. There is no per-resident wake-time variation based on the `morningLark` trait." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `advanceToNextDay` reset every NPC to `createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, ...)` — placing all 10 residents at their morning schedule positions at the same minute (8:00 AM). The `morningLark` trait (0.35..0.92) existed on every resident but only affected walk speed, not wake time. A player who fast-traveled to 8 AM saw everyone materialize at their morning posts simultaneously — staged, not believable.
+- **Solution**: Added `getWakeMinuteForResident(id, baseMinute)` and `applyStaggeredWakeInPlace(runtime, minuteOfDay)` to `simulation.ts`. The wake minute is computed from `morningLark`: `wakeMinute = baseMinute + round((0.5 - morningLark) * 80)`, giving a ±40-minute range (7:20 AM..8:40 AM). `advanceToNextDay` calls `applyStaggeredWakeInPlace` after `createInitialNpcRuntime` to move late risers to their home position with a `goalCommittedUntilMinute` gate.
+
+- **Critical design decision — isolation from the sanitizer**:
+  The initial implementation put the wake-staggering logic inside `createInitialNpcRuntime` itself. This caused a `B_twin_continuity` stress test failure: save/reload diverged from the no-reload twin because `sanitizeNpcRuntime` calls `createInitialNpcRuntime(minuteOfDay, ...)` to create fallback defaults, and the wake-staggering logic produced different defaults depending on the save timestamp (minuteOfDay).
+  
+  The fix: apply the staggering in a SEPARATE function (`applyStaggeredWakeInPlace`) called ONLY by `advanceToNextDay`. The sanitizer's `createInitialNpcRuntime` call remains unchanged — it produces stable, non-staggered defaults. The sanitizer preserves the saved (staggered) NPC positions; the defaults are only fallbacks for corrupt/missing data.
+  
+  This pattern (separate the gameplay logic from the sanitizer's default-creation logic) is the correct way to add new runtime behavior without breaking save/reload determinism.
+
+- **Wake time spread** (at base minute 480 = 8:00 AM):
+  | Resident | morningLark | Wake minute | Time | Status at 8:00 AM |
+  |----------|-------------|-------------|------|-------------------|
+  | Rowan | 0.92 | 459 | 7:39 AM | At schedule target (early) |
+  | Clara | 0.90 | 460 | 7:40 AM | At schedule target (early) |
+  | Jun | 0.85 | 462 | 7:42 AM | At schedule target (early) |
+  | Barnaby | 0.82 | 464 | 7:44 AM | At schedule target (early) |
+  | Mina | 0.80 | 465 | 7:45 AM | At schedule target (early) |
+  | Pip | 0.78 | 466 | 7:46 AM | At schedule target (early) |
+  | Arthur | 0.75 | 468 | 7:48 AM | At schedule target (early) |
+  | Nora | 0.50 | 480 | 8:00 AM | At schedule target (on time) |
+  | Toby | 0.45 | 484 | 8:04 AM | At home (still waking) |
+  | Sora | 0.35 | 492 | 8:12 AM | At home (still waking) |
+
+  At 8:00 AM, 8 residents are at their morning posts, Toby arrives at 8:04, and Sora arrives at 8:12. The player sees a natural morning stagger instead of simultaneous appearance.
+
+- **Files changed**:
+  - `src/game/simulation.ts`: +`getWakeMinuteForResident` (7 lines), +`applyStaggeredWakeInPlace` (27 lines). `createInitialNpcRuntime` unchanged (reverted to original).
+  - `src/game/storage.ts`: `advanceToNextDay` now calls `applyStaggeredWakeInPlace` after `createInitialNpcRuntime`. +2 import.
+  - `src/game/npcBehavior.test.ts`: +6 new tests. Updated 2 tests to call `applyStaggeredWakeInPlace` (matching the new architecture).
+
+- **Tests (+6 in `npcBehavior.test.ts`)**:
+  1. `getWakeMinuteForResident` returns earlier times for early risers (Rowan < Sora, spread >= 15 min)
+  2. `getWakeMinuteForResident` is deterministic
+  3. Late risers (Sora) are placed at home after `applyStaggeredWakeInPlace`
+  4. Early risers (Rowan) are at schedule target (unaffected by staggering)
+  5. Not all NPCs are at the same position type at wake time (8 at target, 2 at home)
+  6. `advanceToNextDay` produces staggered runtime (2 NPCs at home)
+
+- **Verification**:
+  - `npm test`: **1446/1446 passed** (was 1440, +6 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: **All scenarios clean**, `F_deterministic_replay` byte-identical=true, `B_twin_continuity` byte-identical=**true** (the critical fix — the initial in-`createInitialNpcRuntime` approach failed this test).
+
+- **No schema changes**: `WorldState` remains **v13**. The wake minute is computed from the existing `morningLark` trait (static data). No persistence impact.
