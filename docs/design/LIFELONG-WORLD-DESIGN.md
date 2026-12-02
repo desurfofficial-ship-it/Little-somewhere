@@ -1,7 +1,7 @@
 # LITTLE SOMEWHERE — Lifelong World Design Blueprint
 
 > **DESIGN & STRATEGIC BLUEPRINT (`2026-12-02`).**
-> **Authority relationship:** [`docs/MASTER-ROADMAP.md`](../MASTER-ROADMAP.md) remains the **single authoritative source of truth** for product direction, priorities, and execution order. This blueprint is the comprehensive design architecture for evolving **LITTLE SOMEWHERE** into *"a world that never stops becoming"*, synthesizing verified live codebase truth (`WorldState` v13, **1,393** unit tests, **134** golden dialogue topics across **34** modules) with the **Nine Pillars of the Lifelong World** and **Principles A–H**.
+> **Governance boundary:** `docs/design/LIFELONG-WORLD-DESIGN.md` defines the strategic vision and design principles. [`docs/MASTER-ROADMAP.md`](../MASTER-ROADMAP.md) defines the authoritative implementation sequence, dependencies, priorities, and verified delivery status.
 >
 > **Authorization boundary:** This document **does NOT authorize immediate implementation** of new gameplay code, schema bumps, or district expansions. Each proposed stage or initiative requires a scoped implementation proposal, dependency clearance, and independent review under [`AGENTS.md`](../../AGENTS.md) §7 and [`docs/architecture/master-architecture/10-operating-directive.md`](../architecture/master-architecture/10-operating-directive.md).
 
@@ -43,9 +43,9 @@ What **"Never Stops Becoming"** means in practice:
 ## 2. Live Repository Baseline & Honest Gap Assessment (`2026-12-02`)
 
 ### 2.1 Verified Workspace & Environment State
-- **Save Schema & Migration Chain:** `CURRENT_SCHEMA_VERSION = 13` (`src/game/migrations.ts:146`, 2,790 lines). Storage key: `little_somewhere_world_v1` (`src/game/storage.ts`).
+- **Save Schema & Migration Chain:** `CURRENT_SCHEMA_VERSION = 13` (`src/game/migrations.ts:146`, `2,789` lines, `12` sequential migrations). Storage key: `little_somewhere_world_v1` (`src/game/storage.ts`).
 - **Verification Baseline (reconciled via `WORKLOG.md` Entry 090, 2026-12-02):** **1,393 / 1,393** unit tests green (`src/game/*.test.ts`, `src/game/spatial/*.test.ts`, `src/scene/*.test.ts`, `src/app-shell.test.ts`), `tsc --noEmit` 0 errors, `vite build` green, layer-boundary audit clean (`93` game, `98` scene, `17` component files, acyclic).
-- **Dialogue Corpus:** **134** golden topics (`scripts/dialogue-topics-golden.json`) across **34** imported topic modules in `src/game/dialogue/index.ts` (**39** module files excluding `index.ts` under `src/game/dialogue/`). Zero-hyphen rule enforced by `src/game/dialogueRegistry.test.ts`.
+- **Dialogue Corpus:** **134** golden topics (`scripts/dialogue-topics-golden.json`) across **34** imported topic modules in `src/game/dialogue/index.ts` (**41** `.ts` files total under `src/game/dialogue/`, including `index.ts`, `invitations/index.ts`, and `assets.ts`). Zero-hyphen rule enforced by `src/game/dialogueRegistry.test.ts`.
 - **World Geography:** `REGIONS` (`src/game/worldMap.ts:60-66`) holds **1** region (`willow_square`, bounds `[-25..25, -23..23]`), `5` enterable interiors (`player_cottage`, `sunbeam_greenhouse`, `hearth_bakery`, `linden_book_nook`, `copperwheel_cottage`), `4` Wild Hollows exploration sites (`src/game/exploration.ts`), and `10` founding residents (`RESIDENT_ORDER` in `src/game/residents.ts`).
 - **Workspace Provenance Note:** `.git` metadata is absent in this imported container workspace; commit anchors reference verified historical entries in `docs/MASTER-ROADMAP.md` (`03a9491` / PR #57) and chronological `WORKLOG.md` records through **Entry 090 (2026-12-02)**.
 
@@ -68,21 +68,21 @@ Status classification uses explicit factual tags distinguishing live truth from 
 
 | Pillar | System / Capability | Live Repo Evidence | Lifecycle Classification | Key Bottleneck / Gap |
 |---|---|---|---|---|
-| **1. Cyclical Seasons & Traditions** | 40-day 4-season calendar & `year` counter | `src/game/time.ts` (`DAYS_PER_SEASON=10`, `year` computed); `journal.ts` displays year | **Implemented & Verified** *(calendar)* / **Dormant** *(`year` consumers)* | `year` counter has zero gameplay/festival/dialogue consumers beyond Journal header |
-| **1. Cyclical Seasons & Traditions** | Seasonal rotation, UI & festival attendance | `seasonalRotation.ts`, `actions.ts:4925`, `journal.ts:1571`, `JournalDrawer.tsx` | **Dormant / Defective** *(Year-1 lock)* | `sideFlags[fest.flagKey]` & `mem_festival_${fest.id}` dedupe lock out Year 2+ festivals; Day-1-only window risks soft FOMO |
-| **1. Cyclical Seasons & Traditions** | Seasonal greetings & resident schedules | `seasonalRotation.ts:208-236` (`SEASONAL_GREETINGS`); `residents.ts:375-405` | **Engine-Present / Unwired** *(greetings)* · **Missing** *(schedules)* | `SEASONAL_GREETINGS` unused outside tests; `ScheduleSlot` / `ActivityCandidate` lack `seasons` filter |
-| **1. Cyclical Seasons & Traditions** | Sunday Market & Weather depth (snow/storms) | `GAME_DESIGN.md:211`, `time.ts` (`4` weathers only) | **Proposed (Future)** | Zero code implementation for Sunday Market or winter snowfall/frost mechanics |
-| **2. Endless Creative Canvas** | Cottage & Porch Preset Studio | `decorating.ts` (`9` slots × `4` = `36` presets), `DecoratePanel.tsx`, `cottageDecorations.ts` | **Implemented & Verified** | Fixed slot-swapping only; zero free-form `(x, z, yaw)` placement or unlockable craft catalog growth |
-| **2. Endless Creative Canvas** | Outdoor gardens & community visual props | `gardens.ts` (`5` beds), `community.ts` (`3` rigs), `worldMap.ts:60` | **Implemented (Partial)** | Player owns no outdoor plot (`C-06` open); public spaces & `REGIONS` cannot expand freely |
-| **3. Emergent Daily Experiences** | Autonomous NPC life, gossip, perceptions, cliques | `simulation.ts`, `memories.ts`, `perceptions.ts`, `encounterEcho.ts`, `perceptionEcho.ts` | **Implemented (Partial)** | Cliques (`deriveEmergentSocialGroups`) don't schedule emergent group outings; only `3` perception echo topics |
-| **3. Emergent Daily Experiences** | Emergent stories & daily resident needs | `emergentStories.ts` (`journal.ts:807`), `residentNeeds.ts`, `residentNeedsEcho.ts` | **Implemented (Partial)** | `7` emergent seeds render as static Journal cards rather than triggering multi-day follow-ups |
-| **4. Residents With Long-Term Lives** | 10 residents, 6 storylines, LR-1..LR-6, teaching | `residents.ts`, `storylines.ts`, `activities.ts`, `dialogue/` (`134` topics) | **Implemented & Verified** *(Year 1)* | Schedules only branch on `claraArthurReconciled`/`orchardGatheringComplete`; static outfits; no post-arc Year 2+ evolution |
-| **5. Permanent World History** | Journal Memories (`world.memories`) | `migrations.ts:162, 452`, `actions.ts`, `journal.ts:1505-1522` | **Dormant / Defective** *(prepend-eviction bug)* | `JOURNAL_MEMORY_CAP = 96` drops **oldest** memories on save/load, erasing arrival, mementos, & photo/fish collection state |
-| **5. Permanent World History** | NPC memories, `worldEvents`, `sideFlags` | `memories.ts:33-34`, `relationships.ts:19-20`, `residentNeeds.ts:215` | **Dormant / Defective** *(unbounded `sideFlags` + permanent cap)* | `MAX_PERMANENT_MEMORIES_PER_RESIDENT = 6` evicts old permanent memories; `needDone_<id>_<day>` bloats `sideFlags` infinitely |
-| **6. Collections & Discovery** | 7 finite collections, Fishing, Photos, Wilds, Stamps | `journal.ts:1504-1553`, `photography.ts` (`15`), `fishing.ts` (`5`), `exploration.ts` (`4`), `mail.ts` (`12`) | **Implemented (Partial)** | All `7` rows terminate at finite totals; photo/fish totals break if `mem_*` evicts past `96`; zero mystery chains (`D-01`..`D-06`) |
-| **7. Growing Community** | 3 Shelf Projects + Sorrel Garden + Env Reactivity | `community.ts`, `communityProjects.ts`, `environment.ts`, `environmentRenderer.ts` | **Implemented & Verified** *(one-time)* | Finite permanent completions; zero recurring seasonal civic projects or multi-district expansion |
-| **8. Return Experience** | Save Export/Import & Wake Toast | `storage.ts`, `PauseModal.tsx:188-254`, `narrative.ts:420` | **Implemented (Partial)** | Zero `navigator.storage.persist()`; zero absence-aware welcome-back digest (`C-05`); no PWA manifest |
-| **9. Sustainable Architecture** | Pure 3-layer separation, `spatial/`, `BatchedMesh` | `src/game/spatial/`, `plazaLamps.ts`, `dialogue/index.ts`, `package.json` | **Implemented (Partial)** | Monolithic `migrations.ts` (`2,790`L), `actions.ts` (`4,973`L), `journal.ts` (`1,647`L); untyped `sideFlags`; dead deps (`F-05`); single `REGIONS` |
+| **1. Cyclical seasons and traditions** | 40-day 4-season calendar & `year` counter | `src/game/time.ts` (`DAYS_PER_SEASON=10`, `year` computed); `journal.ts` displays year | **Implemented & Verified** *(calendar)* / **Dormant** *(`year` consumers)* | `year` counter has zero gameplay/festival/dialogue consumers beyond Journal header |
+| **1. Cyclical seasons and traditions** | Seasonal rotation, UI & festival attendance | `seasonalRotation.ts`, `actions.ts:4925`, `journal.ts:1571`, `JournalDrawer.tsx` | **Dormant / Defective** *(Year-1 lock)* | `sideFlags[fest.flagKey]` & `mem_festival_${fest.id}` dedupe lock out Year 2+ festivals; Day-1-only window risks soft FOMO |
+| **1. Cyclical seasons and traditions** | Seasonal greetings & resident schedules | `seasonalRotation.ts:208-236` (`SEASONAL_GREETINGS`); `residents.ts:375-405` | **Engine-Present / Unwired** *(greetings)* · **Missing** *(schedules)* | `SEASONAL_GREETINGS` unused outside tests; `ScheduleSlot` / `ActivityCandidate` lack `seasons` filter |
+| **1. Cyclical seasons and traditions** | Sunday Market & Weather depth (snow/storms) | `GAME_DESIGN.md:211`, `time.ts` (`4` weathers only) | **Proposed (Future)** | Zero code implementation for Sunday Market or winter snowfall/frost mechanics |
+| **2. An endless creative canvas** | Cottage & Porch Preset Studio | `decorating.ts` (`9` slots × `4` = `36` presets), `DecoratePanel.tsx`, `cottageDecorations.ts` | **Implemented & Verified** | Fixed slot-swapping only; zero free-form `(x, z, yaw)` placement or unlockable craft catalog growth |
+| **2. An endless creative canvas** | Outdoor gardens & community visual props | `gardens.ts` (`5` beds), `community.ts` (`3` rigs), `worldMap.ts:60` | **Implemented (Partial)** | Player owns no outdoor plot (`C-06` open); public spaces & `REGIONS` cannot expand freely |
+| **3. Emergent daily experiences** | Autonomous NPC life, gossip, perceptions, cliques | `simulation.ts`, `memories.ts`, `perceptions.ts`, `encounterEcho.ts`, `perceptionEcho.ts` | **Implemented (Partial)** | Cliques (`deriveEmergentSocialGroups`) don't schedule emergent group outings; only `3` perception echo topics |
+| **3. Emergent daily experiences** | Emergent stories & daily resident needs | `emergentStories.ts` (`journal.ts:807`), `residentNeeds.ts`, `residentNeedsEcho.ts` | **Implemented (Partial)** | `7` emergent seeds render as static Journal cards rather than triggering multi-day follow-ups |
+| **4. Residents with long-term lives** | 10 residents, 6 storylines, LR-1..LR-6, teaching | `residents.ts`, `storylines.ts`, `activities.ts`, `dialogue/` (`134` topics) | **Implemented & Verified** *(Year 1)* | Schedules only branch on `claraArthurReconciled`/`orchardGatheringComplete`; static outfits; no post-arc Year 2+ evolution |
+| **5. Permanent world history and memories** | Journal Memories (`world.memories`) | `migrations.ts:162, 452`, `actions.ts`, `journal.ts:1505-1522` | **Dormant / Defective** *(prepend-eviction bug)* | `JOURNAL_MEMORY_CAP = 96` drops **oldest** memories on save/load, erasing arrival, mementos, & photo/fish collection state |
+| **5. Permanent world history and memories** | NPC memories, `worldEvents`, `sideFlags` | `memories.ts:33-34`, `relationships.ts:19-20`, `residentNeeds.ts:215` | **Dormant / Defective** *(unbounded `sideFlags` + permanent cap)* | `MAX_PERMANENT_MEMORIES_PER_RESIDENT = 6` evicts old permanent memories; `needDone_<id>_<day>` bloats `sideFlags` infinitely |
+| **6. Meaningful collections and discoveries** | 7 finite collections, Fishing, Photos, Wilds, Stamps | `journal.ts:1504-1553`, `photography.ts` (`15`), `fishing.ts` (`5`), `exploration.ts` (`4`), `mail.ts` (`12`) | **Implemented (Partial)** | All `7` rows terminate at finite totals; photo/fish totals break if `mem_*` evicts past `96`; zero mystery chains (`D-01`..`D-06`) |
+| **7. A world that remembers player contributions (growing community)** | 3 Shelf Projects + Sorrel Garden + Env Reactivity | `community.ts`, `communityProjects.ts`, `environment.ts`, `environmentRenderer.ts` | **Implemented & Verified** *(one-time)* | Finite permanent completions; zero recurring seasonal civic projects or multi-district expansion |
+| **8. Meaningful return experiences** | Save Export/Import & Wake Toast | `storage.ts`, `PauseModal.tsx:188-254`, `narrative.ts:420` | **Implemented (Partial)** | Zero `navigator.storage.persist()`; zero absence-aware welcome-back digest (`C-05`); no PWA manifest |
+| **9. Modular, expandable content architecture** | Pure 3-layer separation, `spatial/`, `BatchedMesh` | `src/game/spatial/`, `plazaLamps.ts`, `dialogue/index.ts`, `package.json` | **Implemented (Partial)** | Monolithic `migrations.ts` (`2,789`L), `actions.ts` (`4,972`L), `journal.ts` (`1,646`L); untyped `sideFlags`; dead deps (`F-05`); single `REGIONS` |
 
 ---
 
@@ -160,8 +160,8 @@ Each pillar below follows a consistent 10-point evaluation: *(1) Current State, 
 9. **Performance & Mobile:** Keeps total `localStorage` JSON payload well under `250 KB` even at **Year 20 (800+ days)**!
 10. **Priority Sequencing:** **Stage 2 (Highest Structural Priority after Stage 1 quick wins)** — must land BEFORE heavy multi-year festivals, collections, or District 2 add hundreds of memories.
 
-### Pillar 6 — Evolving Collections & Endless Discovery
-1. **Current State:** `deriveCollections` (`journal.ts:1504-1553`) displays `7` rows (`15` Photos, `5` Fish, `4` Wild Hollows, Recipes, Knowledge, Keepsakes, `12` Postage Stamps). All `7` are finite Year-1 lists.
+### Pillar 6 — Meaningful Collections and Discoveries
+1. **Current State:** `deriveCollections` (`journal.ts:1504-1553`) displays `7` rows (`15` Photos, `5` Fish, `4` Wild Hollows, `13` Recipes, `3` Knowledge entries, Keepsakes, `12` Postage Stamps). All `7` are finite Year-1 lists.
 2. **Real Gaps:** Zero progression past `100%`; `Photographs` and `Fish Species` rely precariously on `world.memories` (`96`-cap bug); zero seasonal fish/forage/photo variants (`C-04` partial); zero curated hidden discovery registry (`D-01`..`D-06`); zero creative/open-ended portfolio (framing favorite seasonal photos rather than 1-per-subject checklist).
 3. **Architectural Bottlenecks:** `PHOTO_SUBJECTS` (`photography.ts`) and `EXPLORATION_DISCOVERIES` (`exploration.ts`) are rigid flat arrays without seasonal tags, condition DSL reuse, or multi-step observational clues.
 4. **Longevity Potential:** **High.** Shifting from a finite checklist (`15/15 done`) to a living **Field & Curiosity Almanac** (seasonal sightings, rare weather phenomena, resident studio keepsakes, hidden neighborhood lore fragments) invites unhurried exploration for years.
@@ -170,9 +170,9 @@ Each pillar below follows a consistent 10-point evaluation: *(1) Current State, 
 7. **Data & Persistence:** Decouple `discoveredIds` from `world.memories`; store compact IDs + optional seasonal bitmasks (`seenSeasonsMask`) for lightweight seasonal variant tracking.
 8. **UI/UX:** Journal `Discoveries` organized as a calm **Field Notebook** with seasonal tabs / discovered curiosities and zero red notification dots.
 9. **Performance & Mobile:** Minimal — `derive*` projections plus optional reusable photo-snapshot thumbnail metadata (no raw canvas bitmaps saved in `localStorage`!).
-10. **Priority Sequencing:** Stage 1 decouples photo/fish collection truth & expands seasonal pools (`C-04`); Stage 3 implements consolidated `DiscoveryDefinition` (`D-01`) + tiny/environmental mysteries (`D-06`) + creative album curation.
+10. **Priority Sequencing:** Stage 2 decouples photo/fish collection truth; Stage 3 implements consolidated `DiscoveryDefinition` (`D-01`) + tiny/environmental mysteries (`D-06`) + Field Notebook seasonal variants; Stage 4 enables wall photo curation.
 
-### Pillar 7 — Growing Community & Living World Changes
+### Pillar 7 — A World That Remembers Player Contributions *(Growing Community)*
 1. **Current State:** `3` `COMMUNITY_SHELF_PROJECTS` (`community.ts`, visibly rendering Plaza Garland, Orchard Lanterns, Mirror Pond Mosaic), `1` multi-stage `sorrel_garden` (`communityProjects.ts`), `5` resident garden beds (`gardens.ts`), and `npcCommunityDayTick` (NPCs contribute passively each day).
 2. **Real Gaps:** Community projects permanently end after the initial 4 endeavors; zero recurring seasonal neighborhood preparations (Spring Greenhouse Refresh, Summer Pier Lanterns, Autumn Cider Pressing, Winter Hearth Sharing); zero collaborative "Neighborhood Day" where player + NPCs work side-by-side in the 3D plaza; zero second district (`REGIONS` single zone).
 3. **Architectural Bottlenecks:** Two separate project registries exist (`COMMUNITY_SHELF_PROJECTS` vs `COMMUNITY_STAGE_PROJECTS`) with separate schemas (`communityProjects` in v12 vs `sideFlags`). `worldMap.ts` hardcodes single-region coordinates (`[-25..25, -23..23]`).
@@ -184,7 +184,7 @@ Each pillar below follows a consistent 10-point evaluation: *(1) Current State, 
 9. **Performance & Mobile:** Seasonal public props swap visibility inside `EnvironmentVisualController` using prebuilt pooled/batched meshes (`0` per-frame allocation).
 10. **Priority Sequencing:** Stage 3 introduces recurring seasonal community traditions (zero-failure collaborative prep); Stage 5 unlocks `REGIONS` District 2 civic ecosystem after mobile/pipeline gates pass.
 
-### Pillar 8 — A Meaningful Return Experience
+### Pillar 8 — Meaningful Return Experiences
 1. **Current State:** JSON Save Export/Import exists in `PauseModal.tsx:188-254` + `storage.ts`. `buildMorningWakeLine` (`narrative.ts:420`) emits a 1-line toast after sleeping on the porch.
 2. **Real Gaps:** Zero `navigator.storage.persist()` durability request; zero welcome-back digest (`C-05`) on app startup/resume after a real-world break or multi-day absence; zero human-friendly save health/backup reminder (e.g., after completing a season/year, gently offering "Save a Keepsake Backup" without nagging).
 3. **Architectural Bottlenecks:** `WorldState` currently stores simulation `day` and `minuteOfDay`, without a non-gameplay `meta.lastSessionAtMs` or `lastSeenDay` snapshot marker for distinguishing "reloaded 30 seconds ago" vs "returning after weeks away" — and must keep simulation `tick()` 100% `Date.now()`-free!
@@ -196,10 +196,10 @@ Each pillar below follows a consistent 10-point evaluation: *(1) Current State, 
 9. **Performance & Mobile:** Zero runtime overhead; pure read-only derivation once at session boot.
 10. **Priority Sequencing:** **Stage 2 (together with Memory durability)** — `navigator.storage.persist()` (`F-08`) + zero-guilt welcome-back digest (`C-05`).
 
-### Pillar 9 — Sustainable Long-Term Architecture & Modest Content Expansion
+### Pillar 9 — Modular, Expandable Content Architecture
 1. **Current State:** Clean 3-layer boundary (`src/game` / `src/scene` / `src/components`), 100% procedural WebGL (`BatchedMesh`, `InstancedMesh`, zero-GC `tick()`, `isSoftwareGl` fallback), procedural Web Audio (`audio.ts`), `src/game/spatial/` consolidation Phases 0–3 (`WORKLOG` Entry 084), append-only `scripts/dialogue-topics-golden.json`, `scripts/check_layer_boundaries.ts`, `scripts/longrun_stress.ts`.
 2. **Real Gaps:**
-   - Monolithic source files slowing maintenance: `migrations.ts` (`2,790`L), `actions.ts` (`4,973`L), `journal.ts` (`1,647`L).
+   - Monolithic source files slowing maintenance: `migrations.ts` (`2,789`L), `actions.ts` (`4,972`L), `journal.ts` (`1,646`L).
    - Overloaded `sideFlags: Record<string, boolean>` (`X-03` typed union needed).
    - No automated cross-reference content validator (`X-01`) checking orphaned item IDs, dialogue conditions, resident schedule spots, or festival flags.
    - Residual dead dependencies (`@google/genai`, `express`, `dotenv`, `motion` in `package.json`, `F-05`) and disabled global strict TypeScript (`F-03`).
@@ -211,22 +211,22 @@ Each pillar below follows a consistent 10-point evaluation: *(1) Current State, 
 7. **Data & Persistence:** Split `migrations.ts` per version (`v1..v13` frozen + `v14+` modular files) behind `save-integrity.test.ts` & `migrations-guard.test.ts`; replace arbitrary string keys in `sideFlags` with typed unions + structured sub-states.
 8. **UI/UX:** Code-split heavy optional panels (`DecoratePanel`, `PhotoPanel`, `JournalDrawer`) + fast mobile boot loading indicator (`X-04`).
 9. **Performance & Mobile:** Enforce **Hard Mobile WebGL Budget** (`<= 1,350` draw calls, `< 400k` triangles, `<= 40` textures, `0` per-frame heap allocations, `BatchedMesh`/`InstancedMesh` sharing, active-district scene mounting so District 2 never doubles District 1's active GPU cost).
-10. **Priority Sequencing:** Stage 1 cleans dead deps & starts `X-01` check rules; Stage 2 hardens `WorldState v14` + splits `migrations.ts` (`X-02`); Stage 5 executes `X-03`, `X-04`, `X-05` Region Architecture BEFORE any District 2 content (`X-08`).
+10. **Priority Sequencing:** Stage 1 cleans dead deps; Stage 2 hardens `WorldState v14` + splits `migrations.ts` (`X-02`); Stage 5 executes `X-01`, `X-03`, `F-03`, `X-04`, and `X-05` Region Architecture BEFORE any District 2 content (`X-08`).
 
 ---
 
-## 4. Eight Non-Negotiable Design Principles (A–H)
+## 4. Eight Non-Negotiable Design Principles (1–8 / A–H)
 
-Every future proposal, feature, dialogue pack, UI panel, and district addition **must pass all eight gates**:
+Every future proposal, feature, dialogue pack, UI panel, and district addition **must pass all eight design principles**:
 
-- **Principle A — Zero Mandatory End State:** No feature may create a "game beaten / nothing left to do" cliff. Completed storylines, projects, and albums transition into ongoing life, annual traditions, or creative curation rather than closing systems down.
-- **Principle B — Zero Punitive Decay & Zero Guilt (Pillar 6):** Leaving for days, weeks, or months in real life (or sleeping through an in-game season) **never** lowers affinity, kills crops, degrades gardens, triggers scolding dialogue, or locks rewards permanently.
-- **Principle C — Zero Currencies, Economies, or Artificial Timers:** No coins, gold, shop counters, stamina bars, real-world countdown clocks (`Date.now()`-gated progression), or artificial inventory bottlenecks designed to force waiting.
-- **Principle D — Earned & Witnessed World Memory:** Events matter because neighbors remember them, mention them accurately (or with believable cozy gossip distortion), and physical spaces carry them forward—never because a hidden XP bar ticked up.
-- **Principle E — Bounded Compositional Authored Craft Over Slop:** Prefer curated registries, typed condition predicates, and compositional authored fragments reflecting true character voice (`skills/cozy-character-dialogue/SKILL.md`, zero-hyphen standard) over generic procedural soup or LLM-generated text.
-- **Principle F — Fair, Rediscoverable Permanence ("Everything Returns"):** Seasonal festivals, rare weather moments, and special discoveries must remain accessible via flexible windows, annual return, or alternate knowledge/gossip pathways—never one-shot missable FOMO.
-- **Principle G — Depth Before Size:** Activate, deepen, connect, and fix existing systems (`willow_square`, the `10` residents, seasons, memories, spatial layer) before multiplying map footprint or NPC headcount.
-- **Principle H — Mobile-First Diorama & Performance Integrity:** Every visual, UI, and district addition preserves **PREMIUM HANDCRAFTED STORYBOOK DIORAMA** craft (`docs/art-direction/VISUAL_IDENTITY.md`), `>= 44px` touch targets, zero `backdrop-filter` over WebGL, `isSoftwareGl` parity, zero-GC `tick()`, and mobile draw-call/save-size budgets.
+1. **No artificial longevity** *(Principle A — Zero Mandatory End State)*: No feature may create a "game beaten / nothing left to do" cliff. Completed storylines, projects, and albums transition into ongoing life, annual traditions, or creative curation rather than closing systems down.
+2. **No disposable history** *(Principle D1 — Permanent Milestones & Collections)*: Early memories, storylines, photographs, fish catches, and resident bonds are canonical neighborhood heritage—never silently overwritten by everyday chatter or `96`-cap array truncation.
+3. **No meaningless progression** *(Principle E — Authored Cozy Craft Over Grind)*: Prefer qualitative experiences, curated registries, and human-authored zero-hyphen character voice (`skills/cozy-character-dialogue/SKILL.md`) over checklist padding, cosmetic XP bars, generic procedural soup, or LLM-generated dialogue.
+4. **No manipulative retention** *(Principle B — Zero Punitive Decay & Zero Guilt; Pillar 6)*: Leaving for days, weeks, or months in real life (or sleeping through an in-game season) **never** lowers affinity, kills crops, degrades gardens, triggers scolding dialogue, or locks rewards behind daily streaks.
+5. **No unnecessary economy pivot** *(Principle C — Zero Currencies, Economies, or Artificial Timers)*: No coins, gold, shop pricing tables, stamina bars, real-world countdown clocks (`Date.now()`-gated progression), or artificial bottlenecks designed to force waiting.
+6. **Depth before size** *(Principle G — Activate & Deepen First)*: Activate, fix, and interconnect existing systems (`willow_square`, the `10` residents, seasons, memories, spatial layer) before multiplying map footprint or NPC headcount.
+7. **Preserve the established identity** *(Principles F & H — Cozy Storybook Diorama, "Everything Returns", & Mobile Integrity)*: Preserve single-player cozy life-sim craft (`VISUAL_IDENTITY.md`), fair rediscoverable permanence ("everything returns", never one-shot FOMO), `>= 44px` touch targets, zero `backdrop-filter` over WebGL, `isSoftwareGl` parity, and strict mobile WebGL draw-call/save budgets.
+8. **History creates meaning** *(Principle D2 — Earned & Witnessed World Memory)*: Events matter because neighbors remember them accurately (or with believable cozy gossip distortion), traditions reference prior years (`almanac`), and physical spaces carry lived changes forward.
 
 ---
 
@@ -286,9 +286,9 @@ Replace checklist completionism with a **Field & Curiosity Notebook**:
   3. Gentle open doors (`"The Spring Blossom lanterns are out today whenever you'd like to wander down"`). Zero missing-streak warnings, zero lost progress.
 
 ### 5.9 Technical & Sustainable Content Architecture
-- **Modularize Overgrown Files (`X-02`):** Split `migrations.ts` (`2,790`L) into `src/game/migrations/v1_to_v13.ts` (frozen legacy chain protected by `migrations-guard.test.ts`) + per-version `v14.ts`, `v15.ts` modules. Gradually partition `actions.ts` (`4,973`L) by domain (`homeActions`, `socialActions`, `gardenActions`, `festivalActions`).
+- **Modularize Overgrown Files (`X-02`):** Split `migrations.ts` (`2,789`L) into `src/game/migrations/v1_to_v13.ts` (frozen legacy chain protected by `migrations-guard.test.ts`) + per-version `v14.ts`, `v15.ts` modules. Gradually partition `actions.ts` (`4,972`L) by domain (`homeActions`, `socialActions`, `gardenActions`, `festivalActions`).
 - **Typed `sideFlags` & Content Validator (`X-01`, `X-03`):** Convert untyped `sideFlags` strings into a discriminated union / typed registry keys with a build/test script validating every topic ID, item ID, resident ID, schedule spot walkability, seasonal reference, and festival flag cross-reference.
-- **Dependency & Type Safety Hygiene (`F-05`, `F-03`):** Remove dead runtime dependencies (`@google/genai`, `express`, `dotenv`, `motion` — verify no server/tooling breakage) and enable strict TS (`strictNullChecks` / `strict`) incrementally per module directory.
+- **Dependency & Type Safety Hygiene (`F-05`, `F-03`):** Remove dead runtime dependencies (`@google/genai`, `express`, `dotenv`, `motion` in `package.json`, `F-05`) after verifying zero server/tooling breakage, and enable strict TS (`strictNullChecks` / `strict`) incrementally per module directory.
 - **Region & Mobile Rendering Budgets (`X-04`, `X-05`):** Code-split optional panels; partition `worldMap.ts` / `spatial/` / `NeighborhoodCanvas` scene roots by `RegionId` so only the active district's meshes/lights/NPC rigs populate GPU draw calls (`<= 1,350` calls, `< 400k` tris on `390×844` mobile, `isSoftwareGl` parity guaranteed).
 
 ---
@@ -307,66 +307,61 @@ To prevent drift toward Clash of Clans / eFootball / live-service traps, the fol
 
 ---
 
-## 7. Unified 5-Stage Priority Development Plan
+## 7. Lifelong Architecture Staging (Design Rationale & Acceptance Criteria)
 
-This 5-stage sequence **reconciles** `docs/MASTER-ROADMAP.md` §8 (Steps 3–7) and §12 (`ST-0..ST-6`) into one coherent, dependency-ordered roadmap anchored in live repo state (`Step 1` Trusted Trunk and `Step 2` Baseline Alignment already complete; `Step 3` `C-01`/`C-02`/`C-03 lite`/initial `C-04` landed).
+> **Execution authority note:** This section summarizes the **architectural rationale, technical risks, and acceptance tests** for each of the five canonical stages. **Authoritative execution order, delivery status, blockers, and immediate next priorities live strictly in [`docs/MASTER-ROADMAP.md`](../MASTER-ROADMAP.md) §8.**
 
-### Stage Overview & Mapping
+### Architectural Stage Overview
 
-| Lifelong Stage | Focus & Consolidated Scope | Maps To (Roadmap §8 / §12) | Entry Prerequisites | Target Schema |
+| Stage | Canonical Stage Name | Core Architectural Target | Entry Prerequisites | Target Schema |
 |---|---|---|---|---|
-| **Stage 1: Seasonal Rhythm & World Integrity Repair** | Fix Year-1 festival lock & `SEASONAL_GREETINGS`; add seasonal `ScheduleSlot` filters (`C-04` completion); add Sora/Toby LR host parity; prune dead deps (`F-05`) | Closes remaining **STEP 3** (`C-04`, `C-03` expressive polish) + early `ST-2`/`ST-3` | Live `v13` baseline (1,393 tests green) | `v13` (or `v14` with Stage 2) |
-| **Stage 2: Memory That Lasts & Welcome Portability** | Tiered Chronicle/Almanac (`F-06`), canonical photo/fish collection tracking fix, NPC biographical compaction (`F-07`), `dailyNeeds` cleanup, `navigator.storage.persist()` (`F-08`), zero-guilt welcome-back digest (`C-05`), split `migrations.ts` (`X-02`) | **STEP 4** + **STEP 5** + `X-02` | `migrations-guard.test.ts` + 11-field `v14` proposal | **`WorldState v14`** |
-| **Stage 3: Living Traditions, Emergent Depth & Discovery** | Multi-year flexible festivals + Sunday Market; recurring seasonal civic preparations; clique outings & `D-07` compositional reflections; consolidated `DiscoveryDefinition` (`D-01`..`D-06`) + player garden bed (`C-06`) + resident letters (`C-07`) | **ST-1** / **ST-3** foundations + remaining **Stage 2/3/5** cozy loops | Stage 1 + Stage 2 (`v14` durable chronicle & Almanac) | `v14` / `v15` |
-| **Stage 4: Long-Term Resident Lives & Creative Canvas** | Multi-year resident life chapters & seasonal wardrobe variants; free-form cottage/yard decor & photo-wall display via `src/game/spatial/` dynamic boxes; winter snow weather & year-2+ tradition callbacks | **Stage 4/5** personal expression + `ST-6` authoring depth | Stage 2 (`v14`) + Stage 3 traditions + spatial safety tests | `v15` / `v16` |
-| **Stage 5: Sustainable Pipeline & Multi-District `REGIONS`** | Cross-ref content validator (`X-01`), typed `sideFlags` (`X-03`), strict TS (`F-03`), bundle/mobile boot split (`X-04`), Region-scoped architecture (`X-05`/`ST-4`, relocate Wild Hollows first with 0 new content), then gated District 2 (`X-08`/`ST-5`) | **STEP 6** + **STEP 7** + **ST-4** / **ST-5** | Stages 1–3 proven + mobile hardware profiling (`<= 1,350` draw calls) | `v16+` (region-partitioned) |
+| **Stage 1** | **Seasonal Rhythm & World Integrity** | Year-aware festivals, `SEASONAL_GREETINGS`, `seasons` filters on schedules, Sora/Toby LR parity, `F-05` cleanup | Verified `WorldState v13` baseline | `v13` (additive) |
+| **Stage 2** | **Memory, Persistence & World History** | `v14` Chronicle/Almanac tiers, canonical photo/fish sets, NPC biographies (`F-07`), daily flag hygiene, `navigator.storage.persist()` (`F-08`), `C-05` welcome digest, `X-02` `migrations.ts` split | `migrations-guard.test.ts` + 11-field `v14` proposal | **`v14`** |
+| **Stage 3** | **Traditions, Emergent Experiences & Discovery** | Multi-day plaza festivals, currency-free Sunday Market, seasonal civic prep, clique outings, `D-07` compositional echoes, `DiscoveryDefinition` (`D-01`..`D-06`), `C-06`, `C-07` | Stage 1 + Stage 2 (`v14` Chronicle & Almanac) | `v14` / `v15` |
+| **Stage 4** | **Long-Term Resident Lives & Creative Expression** | Year 2+ resident pursuit chapters, zero-draw-call seasonal wardrobes, bounded free-form spatial decor + photo wall, winter snow weather | Stage 2 (`v14`) + Stage 3 foundations + spatial safety tests | `v15` / `v16` |
+| **Stage 5** | **Modular Content Pipeline & World Expansion** | `X-01` validator, typed `sideFlags` (`X-03`), strict TS (`F-03`), mobile split (`X-04`), `X-05` Region Architecture (zero new content first), gated District 2 (`X-08`/`ST-5`) | Stages 2–3 proven + mobile hardware profiling (`<= 1,350` draw calls) | `v16+` (region-partitioned) |
 
-### Stage-by-Stage Engineering Specifications
+### Design Rationale & Acceptance Specifications per Stage
 
-#### Stage 1 — Seasonal Rhythm & World Integrity Repair
-- **Objectives:** Close remaining gaps in **STEP 3 (Depth Before Size)**: make seasons change where NPCs go (`residents.ts`), make festivals replayable across Year 2+ without Year-1 boolean traps, wire unused `SEASONAL_GREETINGS`, and finish LR host parity (Sora & Toby) + expressive `C-03` mastery actions.
-- **Dependencies:** None (builds directly atop `v13` verified trunk).
+#### Stage 1 — Seasonal Rhythm & World Integrity
+- **Architectural Focus:** Close the remaining gaps on the `v13` trunk: make seasons shift resident routines (`residents.ts`), make festivals replayable across Year 2+ without Year-1 boolean locks, wire unused `SEASONAL_GREETINGS`, finish Sora & Toby LR host parity + expressive `C-03` mastery actions, and prune dead dependencies (`F-05`).
 - **Risks & Mitigations:** *Risk:* Adding `seasons` to `ScheduleSlot` could leave a resident without a valid slot or colliding with obstacles. *Mitigation:* Expand `residents.test.ts` exhaustive matrix to assert every resident × 4 phases × 4 seasons × 4 weathers resolves a walkable position.
 - **Expected Player Benefit:** Every season feels observably distinct in the plaza, neighbors use seasonal greetings naturally, and players entering Year 2+ aren't locked out of seasonal festivals.
-- **Tests & Definition of Done:** Multi-year festival test (Year 1 → Day 41 Year 2 replayable), 10×4×4×4 schedule walkability test, golden dialogue snapshot + zero-hyphen verification, `npm test`, `tsc --noEmit`, `vite build`, desktop + mobile Chromium check.
+- **Acceptance Criteria:** Multi-year festival test (Year 1 → Day 41 Year 2 replayable), 10×4×4×4 schedule walkability test, golden dialogue snapshot + zero-hyphen verification, `npm test`, `tsc --noEmit`, `vite build`, desktop + mobile Chromium check.
 
-#### Stage 2 — Memory That Lasts & Welcome Portability (`WorldState v14`)
-- **Objectives:** Eliminate multi-year amnesia and silent collection regression (`journal.ts:1505-1522`), protect `WorldState` durability, deliver the warm welcome-back digest (`C-05`), and split monolithic `migrations.ts` (`X-02`).
-- **Dependencies:** Stage 1 recommended first (can run in parallel for disjoint subsystems under separate owners per `MASTER-ROADMAP.md` §8).
-- **Risks & Mitigations:** *Risk:* Save corruption migrating `v13 -> v14` or exceeding mobile `localStorage` limits over 20 years. *Mitigation:* Guard-test-first sequential `v13 -> v14` migrator, round-trip `save-integrity.test.ts` proving 1,000-day saves keep JSON `< 250 KB`, backfill `collections` from `world.memories` during `v13 -> v14` migration so existing Year-1 saves lose nothing!
+#### Stage 2 — Memory, Persistence & World History (`WorldState v14`)
+- **Architectural Focus:** Eliminate multi-year amnesia and silent collection regression (`journal.ts:1505-1522`), protect `localStorage` durability (`navigator.storage.persist()`), deliver the zero-guilt welcome-back digest (`C-05`), and split monolithic `migrations.ts` (`X-02`).
+- **Risks & Mitigations:** *Risk:* Save corruption migrating `v13 -> v14` or exceeding mobile `localStorage` limits over 20 years. *Mitigation:* Guard-test-first sequential `v13 -> v14` migrator, round-trip `save-integrity.test.ts` proving 1,000-day saves keep JSON `< 250 KB`, backfill canonical collections from surviving memories during `v13 -> v14` migration so existing Year-1 saves lose nothing!
 - **Expected Player Benefit:** Players keep arrival memories, photo/fish progress, and annual highlights across 10+ years, survive browser eviction (`navigator.storage.persist()`), and receive a warm, guilt-free orientation postcard when returning after time away.
-- **Tests & Definition of Done:** `1,000`-day simulation stress test verifying `mem_arrival` survival, zero `sideFlags` daily bloat, deterministic replay invariance (`lastSavedRealMs` isolated from sim), and `v13 -> v14` migration tests passing.
+- **Acceptance Criteria:** `1,000`-day simulation stress test verifying `mem_arrival` survival, zero `sideFlags` daily bloat, deterministic replay invariance (`lastSavedRealMs` isolated from sim), and `v13 -> v14` migration tests passing.
 
-#### Stage 3 — Living Traditions, Emergent Depth & Discovery
-- **Objectives:** Transform festivals into physical multi-day plaza gatherings; launch the currency-free **Sunday Market**; add recurring seasonal community preparations; ship `D-07` compositional encounter reflections + clique outings; consolidate `DiscoveryDefinition` (`D-01`..`D-06`), player outdoor bed (`C-06`), and resident letters (`C-07`).
-- **Dependencies:** **Requires Stage 1** (seasonal schedules/multi-year festival fix) and **Stage 2** (`v14` Almanac & NPC biographical compaction so emergent echoes & annual traditions persist).
+#### Stage 3 — Traditions, Emergent Experiences & Discovery
+- **Architectural Focus:** Transform festivals into physical multi-day plaza gatherings; launch the currency-free **Sunday Market**; add recurring seasonal community preparations; ship `D-07` compositional encounter reflections + clique outings; consolidate `DiscoveryDefinition` (`D-01`..`D-06`), player outdoor bed (`C-06`), and resident letters (`C-07`).
 - **Risks & Mitigations:** *Risk:* Sunday Market or seasonal projects feeling like weekly chores/FOMO, or compositional text breaking resident tone. *Mitigation:* Zero-failure collaborative progress (`npcCommunityDayTick` carries forward cleanly), flexible multi-day festival windows, and strict zero-hyphen/voice-swap tests across generated reflections.
 - **Expected Player Benefit:** Weeks and years acquire real social rhythm; neighbors form visible cliques and talk organically about past moments; curious players uncover observational mysteries across Willow Square and Wild Hollows.
-- **Tests & Definition of Done:** Deterministic compositional echo golden tests, FOMO/failure-absence audit tests, market schedule walkability tests, mobile `390×844` drawer/plaza visual capture.
+- **Acceptance Criteria:** Deterministic compositional echo golden tests, FOMO/failure-absence audit tests, market schedule walkability tests, mobile `390×844` drawer/plaza visual capture.
 
-#### Stage 4 — Long-Term Resident Lives & Creative Canvas
-- **Objectives:** Introduce Year 2+ resident life-chapter developments & zero-draw-call seasonal outfit accents; unlock bounded free-form cottage/yard decor & album photo-wall framing routed through `src/game/spatial/` obstacle validation; add winter snowfall/frost atmosphere and multi-year festival callbacks.
-- **Dependencies:** **Requires Stage 2 (`v14`)** and **Stage 3** (`DiscoveryDefinition` & Almanac years).
+#### Stage 4 — Long-Term Resident Lives & Creative Expression
+- **Architectural Focus:** Introduce Year 2+ resident life-chapter developments & zero-draw-call seasonal outfit accents; unlock bounded free-form cottage/yard decor & album photo-wall framing routed through `src/game/spatial/` obstacle validation; add winter snowfall/frost atmosphere and multi-year festival callbacks.
 - **Risks & Mitigations:** *Risk:* Free-form decor blocking doorways/NPCs or blowing mobile draw calls. *Mitigation:* Pre-placement `spatial/query.ts` clearance validator guaranteeing valid pathing from entrance to bed/hearth/NPC anchors + shared `BatchedMesh`/palette instancing (`<= 1,350` draw calls).
 - **Expected Player Benefit:** Homes and yards become deeply personal creative reflections of a multi-year life, while neighbors visually and personally evolve with the seasons.
-- **Tests & Definition of Done:** Spatial path-preservation property tests across arbitrary decor placements, seasonal outfit visual regression screenshots, mobile FPS/draw-call probe (`?perf=1`).
+- **Acceptance Criteria:** Spatial path-preservation property tests across arbitrary decor placements, seasonal outfit visual regression screenshots, mobile FPS/draw-call probe (`?perf=1`).
 
-#### Stage 5 — Sustainable Pipeline & Multi-District `REGIONS` Expansion
-- **Objectives:** Lock in long-term scalability via `X-01` content cross-ref validator, `X-03` typed `sideFlags`, `F-03` strict TS completion, `X-04` mobile code-splitting, and **`X-05` Region Architecture** (relocating `Wild Hollows` / `willow_square` into region-scoped state/render lifecycles with **zero new map content** first), gating **`X-08` / `ST-5` First Connected District** behind real mobile performance profiling.
-- **Dependencies:** **Strictly gated on Stages 2–3** and **complete mobile-device performance verification** (`MASTER-ROADMAP.md` §8 & `AGENTS.md` §8). **Cannot start before `X-01`..`X-04` and `X-05` prove clean!**
+#### Stage 5 — Modular Content Pipeline & World Expansion
+- **Architectural Focus:** Lock in long-term scalability via `X-01` content cross-ref validator, `X-03` typed `sideFlags`, `F-03` strict TS completion, `X-04` mobile code-splitting, and **`X-05` Region Architecture** (relocating `Wild Hollows` / `willow_square` into region-scoped state/render lifecycles with **zero new map content** first), gating **`X-08` / `ST-5` First Connected District** behind real mobile performance profiling.
 - **Risks & Mitigations:** *Risk:* Multiplying world size breaks mobile WebGL memory (`390×844`), creates stale disconnected towns, or fragments save files. *Mitigation:* Active-region scene mounting (unmounted regions consume `0` active GPU draw calls), lightweight travel transitions driven by story/relationships (zero level gates), and `v16+` partition tests.
 - **Expected Player Benefit:** Sustainable multi-year district & story packs that expand LITTLE SOMEWHERE seamlessly while keeping Willow Square at the heart of the world.
-- **Tests & Definition of Done:** `X-01` validator passes with 0 dangling refs, `X-05` Wild Hollows relocation passes all 1,393+ behavioral/spatial tests unchanged, real-device mobile WebGL frame-time & bundle check green before authoring District 2.
+- **Acceptance Criteria:** `X-01` validator passes with 0 dangling refs, `X-05` Wild Hollows relocation passes all 1,393+ behavioral/spatial tests unchanged, real-device mobile WebGL frame-time & bundle check green before authoring District 2.
 
-### Parallelization Guidance
-- **Safe in Parallel:** Stage 1 content (`SEASONAL_GREETINGS`, Sora/Toby LR dialogue) and Stage 2 infrastructure (`migrations.ts` split `X-02` + `navigator.storage.persist()`) touch disjoint modules under separate owners (`docs/architecture/master-architecture/04`).
-- **Strictly Sequential:** `Stage 2 (v14 Tiered Memory)` MUST land before `Stage 3 (Annual Traditions & Compositional Reflections)` and `Stage 5 (Multi-District)` so multi-year history never corrupts or bloats. `X-05 Region Architecture` MUST be verified with zero new content before `X-08 District 2`.
+### Parallelization & Dependency Law
+- **Safe in Parallel:** Disjoint Stage 1 seasonal content (`SEASONAL_GREETINGS`, Sora/Toby LR dialogue) and disjoint Stage 2 infrastructure preparation (`X-02` `migrations.ts` split + `navigator.storage.persist()`) under separate module owners (`docs/architecture/master-architecture/04`).
+- **Strictly Sequential:** `Stage 2 (v14 Tiered Memory)` MUST land before `Stage 3 (Traditions, Emergent Experiences & Discovery)` and `Stage 5 (Modular Content Pipeline & World Expansion)` so multi-year history never corrupts or bloats. `X-05 Region Architecture` MUST be verified with zero new content before `X-08 District 2`.
 
 ---
 
 ## 8. Four-Perspective Adversarial Review Record
 
-*(Conducted across four independent analytical lenses against verified workspace evidence; no unexecuted subagent calls claimed.)*
+*(Conducted across four independent analytical lenses against verified workspace evidence; no subagent tools were invoked.)*
 
 1. **Perspective A — Gameplay Longevity Critique:**
    - *Challenge:* Could Year 2 simply feel like repeating a 40-day loop with swapped dialogue lines?
@@ -374,12 +369,12 @@ This 5-stage sequence **reconciles** `docs/MASTER-ROADMAP.md` §8 (Steps 3–7) 
 2. **Perspective B — Architecture, Memory & Persistence Critique:**
    - *Challenge:* Are existing `WorldState` structures safe for a 10-year save?
    - *Resolution:* **No—proven defective today.** Live inspection uncovered three concrete failure modes: (1) `JOURNAL_MEMORY_CAP = 96` (`migrations.ts:452`) erasing arrival/mementos and breaking `deriveCollections` photos/fish (`journal.ts:1505-1522`); (2) `MAX_PERMANENT_MEMORIES_PER_RESIDENT = 6` (`memories.ts:34`); (3) unbounded `needDone_*_<day>` in `sideFlags` (`residentNeeds.ts:215`). Elevating **Stage 2 (`WorldState v14`)** with canonical collection sets, Chronicle/Almanac tiers, `npcBiographies`, and daily pruning directly resolves all three while bounding save size `< 250 KB`.
-3. **Perspective C — Product Identity & Pillar 6 Critique:**
-   - *Challenge:* Do Sunday Market, seasonal festivals, welcome-back digests, or expanded collections sneak in Clash-style retention traps, FOMO, or completionist grind?
+3. **Perspective C — Product Identity & Design Integrity Critique:**
+   - *Challenge:* Do Sunday Market, seasonal festivals, welcome-back digests, or expanded collections sneak in live-service retention traps, FOMO, or completionist grind?
    - *Resolution:* Every deadline-based or penalty-based hook was stripped. Festivals get flexible gathering windows + `"everything returns"`; Sunday Market is currency-free social sharing; community projects progress autonomously via neighbors (`0` fail state); welcome-back digests ban streaks/decay; Discoveries avoid `"0/100 missing"` guilt counters.
 4. **Perspective D — Roadmap & Documentation Alignment Critique:**
-   - *Challenge:* Does introducing a 5-Stage Lifelong Plan conflict with `MASTER-ROADMAP.md` §8 (Steps 1–7) and §12 (`ST-0..ST-6`)?
-   - *Resolution:* Rather than creating a second competing roadmap, `docs/MASTER-ROADMAP.md` has been updated directly as the single authority: completed `Steps 1–2` & landed `Step 3` items are reconciled accurately, and remaining `Steps 3–7` + `ST-1..ST-6` map cleanly onto **Stages 1–5** with zero duplicate authorities.
+   - *Challenge:* Does this blueprint create a second competing roadmap alongside `docs/MASTER-ROADMAP.md` §8 and §12 (`ST-0..ST-6`)?
+   - *Resolution:* Resolved via explicit governance separation (`docs/design/LIFELONG-WORLD-DESIGN.md` defines strategic vision & design principles; `docs/MASTER-ROADMAP.md` defines authoritative execution order, dependencies, priorities, and delivery status) and direct reconciliation of `docs/MASTER-ROADMAP.md` §8 into the single **Unified Five-Stage Plan**.
 
 ---
 

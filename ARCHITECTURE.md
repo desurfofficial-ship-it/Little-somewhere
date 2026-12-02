@@ -43,7 +43,7 @@
 │  • bakery.ts /   — Visitable neighbor interiors (Builds 7-9): bounds,     │
 │    bookNook.ts,    stations, day-cycle registries, seats, walkability,    │
 │    copperwheel.ts  hub waypoints per room                                 │
-│  • inventory.ts  — 22 personal items, 4 hearth recipes, resident gift prefs│
+│  • inventory.ts  — 46 personal items, 13 hearth recipes, resident gift prefs│
 │  • navigation.ts — 33-node A* lane graph, LOS smoothing, stuck recovery   │
 │  • residents.ts  — 10 founding residents, traits, 4-phase slots & tasks   │
 │  • simulation.ts — Needs, emotions, autonomous encounters & gossip hooks   │
@@ -51,14 +51,14 @@
 │  • storylines.ts — Multi-stage storyline registry, state & journal views   │
 │  • relationships.ts — Player<->NPC & NPC<->NPC tiers, daily cap, events    │
 │  • dialogueEngine.ts — Declarative selector, non-omniscient memory & gossip│
-│  • dialogue/     — Content modules: quest, personal, events, interiors,   │
-│                    everyday (aggregated by dialogue/index.ts)              │
+│  • dialogue/     — 41 files (34 imported modules, 134 golden topics;       │
+│                    aggregated in original order by dialogue/index.ts)      │
 │  • narrative.ts  — DIALOGUE_TOPICS facade re-export, quest cues, env state │
 │  • actions.ts    — Dialogue, home/greenhouse stations, gifting, prop &     │
 │                    next-day reducers                                      │
 │  • environment.ts— 5-layer Environment Composer (time/weather/season/props)│
 │  • playerController.ts — Locomotion, bridge Y, bench sit, prop targeting   │
-│  • migrations.ts — v1 -> v2 -> ...  -> v12 save migration   │
+│  • migrations.ts — v1 -> v2 -> ... -> v13 save migrations (12 steps)       │
 │  • storage.ts    — localStorage persistence ('little_somewhere_world_v1')  │
 │  • audio.ts      — Procedural Web Audio API SFX (footsteps, chimes, bell)  │
 └────────────────────────────────────────────────────────────────────────────┘
@@ -136,17 +136,17 @@ computeEnvironmentState(world.flags)
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/game/types.ts` | Core domain interfaces (`WorldState` v10, `GreenhouseState`, `CottageHomeState`, `BakeryState`, `NookState`, `CopperwheelState`, `PersonalItemId`, `StoryFlags`, `StorylineProgress`, `NpcMemoryEntry`, `DialogueSession`) |
+| `src/game/types.ts` | Core domain interfaces (`WorldState` v13, `GreenhouseState`, `CottageHomeState`, `BakeryState`, `NookState`, `CopperwheelState`, `PersonalItemId`, `StoryFlags`, `StorylineProgress`, `NpcMemoryEntry`, `DialogueSession`) |
 | `src/game/time.ts`, `rng.ts` | Unified clock (`360–1290`), 10-day 4-season calendar, deterministic FNV/Mulberry PRNG |
-| `src/game/worldMap.ts`, `navigation.ts` | Neighborhood map, bounds, collision math, landmarks, daily gathering props, 33-node A* graph |
-| `src/game/cottage.ts`, `greenhouse.ts`, `inventory.ts` | Willow Step Cottage cutaway bounds/stations/waypoints, Sunbeam Greenhouse cutaway + 4-pot shared growing-corner registry (crops, stage math, nightly growth), all-indoor-seat `resolveAnySeatById` registry, 21 satchel items, hearth recipes, resident gift preferences |
+| `src/game/worldMap.ts`, `navigation.ts`, `src/game/spatial/` | Neighborhood map, consolidated bounds/collision/ground kernels (`src/game/spatial/`), landmarks, daily gathering props, A* graph |
+| `src/game/cottage.ts`, `greenhouse.ts`, `inventory.ts` | Willow Step Cottage cutaway bounds/stations/waypoints, Sunbeam Greenhouse cutaway + 4-pot shared growing-corner registry (crops, stage math, nightly growth), all-indoor-seat `resolveAnySeatById` registry, 46 satchel items, 13 hearth recipes, resident gift preferences |
 | `src/game/bakery.ts`, `bookNook.ts`, `copperwheel.ts` | Visitable neighbor interiors (M3 Builds 7-9): local-coordinate cutaway bounds, obstacles, stations, deterministic day-cycle registries (daily bake roster / featured-book shelf / bench project cycle), indoor seats, walkability & hub waypoints |
-| `src/game/residents.ts`, `simulation.ts` | 10 founding resident definitions, traits, schedules, needs/emotions, encounters & gossip triggers |
+| `src/game/residents.ts`, `simulation.ts`, `perceptions.ts` | 10 founding resident definitions, traits, schedules, needs/emotions, encounters, directional perceptions & gossip triggers |
 | `src/game/memories.ts`, `storylines.ts`, `journal.ts`, `relationships.ts` | Bounded per-NPC subjective memories/gossip, multi-stage personal/conflict storylines, player-knowledge Pocket Journal projection, tiers & events |
-| `src/game/dialogue/` (27 modules + `index.ts`), `narrative.ts` / `dialogueEngine.ts` | Dialogue content modules (105 topics: quest, personal arcs, events, interiors incl. `copperwheel.ts`, everyday) aggregated in original order; `narrative.ts` re-exports `DIALOGUE_TOPICS` + quest cues & `computeEnvironmentState()`; `dialogueEngine.ts` = declarative selector, knowledge-based gossip & reactions |
-| `src/game/actions.ts`, `playerController.ts` | Pure state transition reducers (cottage cooking/vase/keepsakes, greenhouse sow/water/harvest/notes, bakery/nook/copperwheel rituals, gifting, gathering, water), the all-interiors sit-and-sip ritual, locomotion & bench logic |
+| `src/game/dialogue/` (`41` files; `34` imported modules + `index.ts`), `narrative.ts` / `dialogueEngine.ts` | Dialogue content modules (`134` golden topics: quest, personal arcs, events, interiors incl. `copperwheel.ts`, everyday echoes) aggregated in original order; `narrative.ts` re-exports `DIALOGUE_TOPICS` + quest cues & `computeEnvironmentState()`; `dialogueEngine.ts` = declarative selector, knowledge-based gossip & reactions |
+| `src/game/actions.ts`, `playerController.ts` | Pure state transition reducers (cottage cooking/vase/keepsakes, greenhouse sow/water/harvest/notes, bakery/nook/copperwheel rituals, fishing, photography, gardens, community, decor studio, festivals, gifting, gathering, water), the all-interiors sit-and-sip ritual, locomotion & bench logic |
 | `src/game/environment.ts` | Pure 5-Layer Environment Composer (time, seeded weather, season, flags, NPC touches) |
-| `src/game/migrations.ts`, `storage.ts`, `audio.ts` | `v1 -> … -> v12` migrations, `localStorage` autosave + revision hash + interior-aware day rollover, Web Audio SFX |
+| `src/game/migrations.ts`, `storage.ts`, `audio.ts` | `v1 -> … -> v13` (`12` sequential migrations), `localStorage` autosave + revision hash + export/import + interior-aware day rollover, Web Audio SFX |
 | `src/game/exploration.ts` | Build 10 Wild Hollows discovery registry — deterministic exterior-only grants (`sideFlags` + journal memory) hooked into the sim step; centers/radii mirror `LANDMARK_ZONES` |
 | `src/scene/builders/wilds.ts` | The Wild Hollows exterior geography (Foxglove Rise terraced lookout, Old Stone Well, Sorrel Hollow birches/brooklet, Marigold Lane drifts, wild bee log) with base × season-wash materials |
 | `src/game/*.test.ts`, `src/scene/*.test.ts` | Deterministic `node:test` suites covering engine rules, cottage interior, satchel/gifting, journal knowledge boundaries, saves, exploration discoveries, and 3D contracts |

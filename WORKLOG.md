@@ -2069,4 +2069,28 @@ conciliation for Phase C finalization)
   - **Updated [`docs/MASTER-ROADMAP.md`](docs/MASTER-ROADMAP.md)**: Reconciled live snapshot (`WorldState v13`, `1,393/1,393` tests, `134` golden dialogue topics across `34` imported modules, Entries 084–090), surfaced verified Year 2+ longevity defects (`JOURNAL_MEMORY_CAP = 96` oldest eviction + `deriveCollections` photo/fish loss, Year-1 boolean festival lock, unpruned `needDone_*` flags, unwired `SEASONAL_GREETINGS`, season-blind `residents.ts` schedules, absent `navigator.storage.persist()` / welcome-back digest), and unified §8 & §12 into the **5-Stage Lifelong World Plan**.
   - **Reconciled & Cross-Linked**: Appended §10 Follow-up Reconciliation (`2026-12-02`) to `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` (lines 1–92 preserved verbatim); aligned `HANDOVER.md`, `README.md`, `GAME_DESIGN.md` §12.3, and `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md`.
 
+---
+
+## Entry 092 — Lifelong World Strategy: Roadmap Reconciliation & Documentation Integrity (2026-12-02)
+- **Date**: 2026-12-02
+- **Status**: Verified in workspace (Docs-only — zero gameplay code, schema, dependency, or test edits; zero git commit/push/merge)
+- **Baseline & Provenance Note**:
+  - `.git` metadata is absent in the imported `/app/applet` container (`git status` exits with `not a git repository`); live verification relied on direct source/test inspection anchored to `WORKLOG.md` Entries 084–091 and recorded `origin/main` `03a9491` (PR #57).
+- **Documents Audited**:
+  - `docs/MASTER-ROADMAP.md`, `docs/design/LIFELONG-WORLD-DESIGN.md`, `docs/audits/2026-11-30-lifetime-game-strategic-audit.md`, `HANDOVER.md`, `AGENTS.md`, `ARCHITECTURE.md`, `GAME_DESIGN.md`, `README.md`, `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md`, and `WORKLOG.md` Entry 091.
+- **Structural Conflicts & Stale Claims Resolved**:
+  1. Removed competing active six-stage (`Stage 1..Stage 6`) headings and stale `"7-step table above"` reference inside `docs/MASTER-ROADMAP.md` §8; established **§8 Authoritative Implementation Sequence — Unified Five-Stage Lifelong World Plan** (`Stage 1 — Seasonal Rhythm & World Integrity` .. `Stage 5 — Modular Content Pipeline & World Expansion`) with Purpose, Workstreams, Dependencies, Verified Work, Remaining Work, Blockers, and explicit *"Do NOT implement yet"* boundaries per stage, while archiving the superseded 6-phase record into **§8A Historical Reference (`Historical Phase I..VI`)**.
+  2. Added the explicit governance boundary in `docs/MASTER-ROADMAP.md`, `docs/design/LIFELONG-WORLD-DESIGN.md`, and `GAME_DESIGN.md` §12.3: `LIFELONG-WORLD-DESIGN.md` defines strategic vision and design principles; `docs/MASTER-ROADMAP.md` defines the authoritative implementation sequence, dependencies, priorities, and verified delivery status.
+  3. Removed duplicate execution-status tracking from `docs/design/LIFELONG-WORLD-DESIGN.md` §7, aligned the Nine Pillars & Eight Design Principles (1–8 / A–H) cleanly, and fixed minor count precision (`41` `.ts` files / `34` imported modules under `src/game/dialogue/`, `migrations.ts` `2,789` lines, `12` sequential migrations).
+  4. Reconciled `docs/MASTER-ROADMAP.md` §6 Pillar 1 (`NPC Intelligence Evolution S1–S6` marked **MERGED** via PR #23 instead of stale `IN DEVELOPMENT`) and harmonized §6 status labels.
+  5. Updated `HANDOVER.md` (removed stale `LR-3 is DESIGNED — gated` claim; tagged §1–§2 as reconciled historical baseline snapshots), `AGENTS.md` §8 (removed stale `110 topics / 28 modules` & `7-step sequence` routing), `00-LIFELONG-NARRATIVE-VISION.md` (added `[Reconciled 2026-12-02]` notes at stale `95 topics` / `LR-3` / `Stage 3/5` passages), `GAME_DESIGN.md` §12.1–§12.3, `ARCHITECTURE.md`, and `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` §10 (preserving lines 1–92 verbatim).
+- **Verified Live Source Evidence (`2026-12-02`)**:
+  - `CURRENT_SCHEMA_VERSION = 13` (`src/game/migrations.ts:146`, `12` chained migrations), `134` golden dialogue topics (`scripts/dialogue-topics-golden.json`) across `34` imported modules (`41` `.ts` files), `10` residents (`RESIDENT_ORDER`), `46` personal items, `13` recipes, `15` photo subjects, `5` fish species, `4` Wild Hollows sites, `12` postage stamps, `36` decor presets (`9` slots), `6` storylines, `3` shelf + `1` staged community projects, `4` seasonal festivals, `1` region (`willow_square`).
+  - Confirmed open longevity defects in source: `JOURNAL_MEMORY_CAP = 96` oldest eviction + `deriveCollections` photo/fish coupling (`journal.ts:1505-1522`), `MAX_PERMANENT_MEMORIES_PER_RESIDENT = 6` (`memories.ts:34`), Year-1 festival boolean lock (`actions.ts:4936-4945`), unwired `SEASONAL_GREETINGS` (`seasonalRotation.ts:208`), season-blind `residents.ts` schedules, unbounded `needDone_*` `sideFlags` (`residentNeeds.ts:215, 248`), and zero `navigator.storage.persist()` / `C-05` welcome-back digest.
+- **Verification & Governance**:
+  - `npm run lint` (`tsc --noEmit`): **0 errors**.
+  - `npm test`: **1,393/1,393 passed** (`0` failures).
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: **OK** (`93` game / `98` scene / `17` component files, acyclic).
+  - Confirmed zero gameplay source, test, schema, dependency, or git history modifications.
+
 

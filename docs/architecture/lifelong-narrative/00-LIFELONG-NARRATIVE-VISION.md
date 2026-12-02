@@ -322,7 +322,7 @@ requirement**, not a selected implementation technology.
 > **Seasonal-content FOMO carve-out:** "seasonal content" and "recurring traditions"
 (listed above as sustainability engines) are classic FOMO vectors in cozy games.
 They must follow the same anti-FOMO discipline as the PLANNED Sunday Market
-(`docs/MASTER-ROADMAP.md` §1 Pillar 6: "Sunday Market FOMO risk (Stage 5)") — seasonal
+(`docs/MASTER-ROADMAP.md` §1 Pillar 6: "Sunday Market FOMO risk" — mapped to Stage 3 in `§8` as of `2026-12-02`) — seasonal
 content must be **returnable and non-missable** (a tradition that recurs, not a
 one-time event the player can permanently miss). "Story templates where appropriate"
 means authoring patterns that assist human writers, never a procedural-generation
@@ -349,8 +349,7 @@ The following strategic program is **PROPOSED** for integration into the existin
 roadmap sequence. It uses the repository's established status vocabulary
 (`MASTER-ROADMAP.md` §3). **None of these are approved for implementation.** They are
 strategic initiatives that future design/roadmap review must approve, in dependency
-order, before any implementation begins. They do **not** supersede or block the active
-milestone (LR-3, `MASTER-ROADMAP.md` §5) or the Stage 3 everyday-activity work.
+order, before any implementation begins. They do **not** supersede the authoritative execution sequence in `docs/MASTER-ROADMAP.md` §8 *(reconciled 2026-12-02: `LR-3..LR-6` shipped; `ST-0..ST-6` are unified into `Stage 1`..`Stage 5`)*.
 
 | Initiative | Status | Purpose | Depends on |
 |---|---|---|---|
@@ -365,8 +364,7 @@ milestone (LR-3, `MASTER-ROADMAP.md` §5) or the Stage 3 everyday-activity work.
 **Dependency note:** ST-0 is the natural first step (audit before architecture). ST-1/ST-2/ST-3
 can proceed in parallel after ST-0. ST-4 depends on ST-1. ST-5 depends on ST-4 + owner
 approval. ST-6 depends on ST-1 + ST-4. **No ST initiative is authorized for implementation
-by this document.** The active milestone (LR-3) and the Stage 3 everyday-activity work
-remain the current execution priority.
+by this document.** Execution priority is strictly governed by the Unified Five-Stage Plan in `docs/MASTER-ROADMAP.md` §8 *(reconciled 2026-12-02: `Stage 1 — Seasonal Rhythm & World Integrity` is next)*.
 
 ---
 
@@ -418,10 +416,10 @@ doc; `MASTER-ROADMAP.md` remains the single source of truth.
 Any future agent proposing narrative, story, or district work must:
 
 1. **Read `docs/MASTER-ROADMAP.md` §12 and this document first.**
-2. **Audit existing narrative content before creating new stories** (ST-0 discipline;
-   do not duplicate the 6 shipped storylines, 95 dialogue topics, or community echoes).
-3. **Respect the active milestone** (LR-3) and the Stage 3 everyday-activity priority —
-   the ST program is PROPOSED, not a priority override.
+2. **Audit existing narrative content before creating new stories** (`ST-0` discipline;
+   do not duplicate the `6` shipped storylines, `134` golden dialogue topics across `34` imported modules as of `2026-12-02` `[historically 95 at proposal time]`, or community echoes).
+3. **Respect the active execution stage** in `docs/MASTER-ROADMAP.md` §8 (`Stage 1`..`Stage 5`) —
+   the `ST` labels remain mapped cross-references inside §8/§12, not an independent override.
 4. **Not independently invent** district progression, mandatory prerequisites, story
    tiers, content economies, or story architecture without the appropriate
    design/roadmap review (`docs/architecture/master-architecture/10-operating-directive.md` §3, §8).
