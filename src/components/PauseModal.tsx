@@ -56,14 +56,13 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   const [resetArmed, setResetArmed] = useState<boolean>(false);
   const [importPreview, setImportPreview] = useState<SaveImportInspection | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
-  // F-08: a preview or status message left over from a previous pause must
-  // not reappear — cancel semantics leave the current save untouched, and a
-  // stale "Load Day N" offer above a changed world would be dishonest.
+  // F-08: a preview or status message must never survive an open/close
+  // transition — cancel semantics leave the current save untouched, a stale
+  // "Load Day N" offer above a changed world would be dishonest, and a
+  // FileReader result that lands after the modal closed must not resurface.
   useEffect(() => {
-    if (!open) {
-      setImportPreview(null);
-      setSaveMessage(null);
-    }
+    setImportPreview(null);
+    setSaveMessage(null);
   }, [open]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // UI/UX program (WP3): shared focus kit for the pause surface.

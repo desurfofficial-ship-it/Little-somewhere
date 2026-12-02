@@ -806,9 +806,11 @@ export function resetWorldState(): WorldState {
  *    choosing to overwrite whatever is parked under the main key — the same
  *    authorization a deliberate reset gets in resetWorldState. Without this,
  *    saveWorldState would refuse the imported world and it would never persist.
- * 3. Clears the journal read-state cache (reset precedent): the imported
- *    world carries its own memories, so stale "New" markers from the previous
- *    world must not leak onto them.
+ * 3. Clears the persisted journal read-marker key (reset precedent): the
+ *    imported world carries its own memories, so stale "New" markers from the
+ *    previous world must not leak onto them across sessions. (The live
+ *    session's drawer keeps its in-memory cache until its next mount — the
+ *    same caveat the reset path already has.)
  *
  * Pure storage-slot staging — the caller still commits the world through the
  * established path (App commitWorld) and surfaces any write failure.
@@ -824,7 +826,11 @@ export function prepareSaveSlotForImport(): void {
     }
   } catch {
     // Quota/privacy failures must not block the import itself; the commit
-    // write result is surfaced to the player by the caller instead.
+    // write result is surfaced to the player by the caller instead. Known
+    // asymmetry (mirrors the load path): if the tombstone write fails but the
+    // commit succeeds, the previous save is not recoverable — accepted because
+    // both writes failing together is the common quota case, in which the
+    // previous bytes survive under the main key.
   }
   futureSchemaSaveDetected = false;
   try {

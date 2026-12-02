@@ -383,8 +383,8 @@ test('F-08 Save Portability wiring: onImportSave passed, handler stages the slot
     'PauseModal must defer the blob URL revoke for mobile WebKit downloads',
   );
   assert.ok(
-    /if \(!open\) \{[\s\S]{0,120}setImportPreview\(null\);[\s\S]{0,80}setSaveMessage\(null\);/.test(pauseSrc),
-    'PauseModal must reset stale import previews when closed',
+    /useEffect\(\(\) => \{[\s\S]{0,120}setImportPreview\(null\);[\s\S]{0,80}setSaveMessage\(null\);[\s\S]{0,40}\}, \[open\]\);/.test(pauseSrc),
+    'PauseModal must reset import previews on every open/close transition',
   );
   assert.ok(
     /Import replaces this neighborhood with the file you pick/.test(pauseSrc),

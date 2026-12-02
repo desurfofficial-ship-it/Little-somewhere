@@ -480,7 +480,8 @@ export default function App() {
     } else {
       // The world IS loaded in memory; only the disk write was refused. The
       // pre-import tombstone still holds the previous save, and the dirty
-      // flag machinery will retry the write while playing.
+      // flag machinery retries the write while playing (stamp stays stale
+      // until the write lands).
       cozyAudio.playUiTap(0.9);
       showToast('The neighborhood loaded, but writing the save file failed. Your previous save is preserved as a backup.');
     }
@@ -1637,8 +1638,13 @@ export default function App() {
       const current = worldRef.current;
       const stamp = getSaveStamp(current);
       if (stamp !== lastSavedStampRef.current) {
-        lastSavedStampRef.current = stamp;
+        // F-08 (aligned with commitWorld): bump the stamp only after the write
+        // lands, so a failed flush is retried on the next tick instead of
+        // being masked as clean.
         const saveRes = saveWorldState(current);
+        if (saveRes.ok) {
+          lastSavedStampRef.current = stamp;
+        }
         // Overhaul G-13: autosave failures are no longer swallowed — surface
         // them once so a silent no-persistence session cannot go unnoticed.
         if (!saveRes.ok && !saveFailureToastedRef.current) {

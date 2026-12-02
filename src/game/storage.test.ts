@@ -1295,46 +1295,44 @@ test('F-08 Save Portability: exportWorldSaveEnvelope and inspectSaveImportPayloa
 // ============================================================================
 
 test('F-08: prepareSaveSlotForImport tombstones the live save byte-for-byte, clears the future schema guard, and resets journal read markers', () => {
-  if (typeof window === 'undefined') return; // storage-slot staging is browser-localStorage behavior
-  window.localStorage.clear();
+  withMockLocalStorage((store) => {
+    const world = createFreshWorldState();
+    const saveRes = saveWorldState(world);
+    assert.equal(saveRes.ok, true);
+    const rawBefore = store.get(STORAGE_KEY);
+    assert.ok(rawBefore, 'save exists before staging');
 
-  const world = createFreshWorldState();
-  const saveRes = saveWorldState(world);
-  assert.equal(saveRes.ok, true);
-  const rawBefore = window.localStorage.getItem(STORAGE_KEY);
-  assert.ok(rawBefore, 'save exists before staging');
+    // A parked future-schema save blocks writes until an explicit import clears it.
+    const futureRaw = JSON.stringify({
+      ...world,
+      schemaVersion: CURRENT_SCHEMA_VERSION + 9,
+    });
+    store.set(STORAGE_KEY, futureRaw);
+    const reloaded = loadWorldState();
+    assert.equal(reloaded.day, 1, 'future-schema save parks and boots a fresh default');
+    assert.equal(saveWorldState(world).ok, false, 'guard blocks writes while a future save is parked');
 
-  // A parked future-schema save blocks writes until an explicit import clears it.
-  const futureRaw = JSON.stringify({
-    ...world,
-    schemaVersion: CURRENT_SCHEMA_VERSION + 9,
+    // Stage the slot: tombstone + guard clear + journal marker reset.
+    store.set('little_somewhere_journal_read_v1', '{"some_topic":1}');
+    prepareSaveSlotForImport();
+
+    assert.equal(
+      store.get(STORAGE_BACKUP_KEY),
+      futureRaw,
+      'previous save preserved byte-for-byte in the backup key',
+    );
+    assert.equal(saveWorldState(world).ok, true, 'import commit can persist after the guard clears');
+    assert.equal(
+      store.get('little_somewhere_journal_read_v1'),
+      undefined,
+      'journal read markers reset with the world',
+    );
+
+    // No-op safety: staging with no live save writes no tombstone.
+    store.clear();
+    prepareSaveSlotForImport();
+    assert.equal(store.get(STORAGE_BACKUP_KEY), undefined);
   });
-  window.localStorage.setItem(STORAGE_KEY, futureRaw);
-  const reloaded = loadWorldState();
-  assert.equal(reloaded.day, 1, 'future-schema save parks and boots a fresh default');
-  assert.equal(saveWorldState(world).ok, false, 'guard blocks writes while a future save is parked');
-
-  // Stage the slot: tombstone + guard clear + journal marker reset.
-  window.localStorage.setItem('little_somewhere_journal_read_v1', '{"some_topic":1}');
-  prepareSaveSlotForImport();
-
-  assert.equal(
-    window.localStorage.getItem(STORAGE_BACKUP_KEY),
-    futureRaw,
-    'previous save preserved byte-for-byte in the backup key',
-  );
-  assert.equal(saveWorldState(world).ok, true, 'import commit can persist after the guard clears');
-  assert.equal(
-    window.localStorage.getItem('little_somewhere_journal_read_v1'),
-    null,
-    'journal read markers reset with the world',
-  );
-
-  // No-op safety: staging with no live save writes no tombstone.
-  window.localStorage.clear();
-  prepareSaveSlotForImport();
-  assert.equal(window.localStorage.getItem(STORAGE_BACKUP_KEY), null);
-  window.localStorage.clear();
 });
 
 test('F-08: inspectSaveImportPayload rejects unrecognized payloads instead of offering a fresh world', () => {
