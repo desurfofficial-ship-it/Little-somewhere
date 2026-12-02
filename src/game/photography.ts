@@ -412,6 +412,9 @@ export function performPhotoAction(
     ...sideFlags,
     [PHOTO_COUNT_KEY]: nextCount,
     [PHOTO_LAST_DAY_KEY]: world.day,
+    // Stage 1 C-03: photography mastery acknowledgment ("Quiet Observer" —
+    // 3+ captures). Zero schema bump, sanitizer-safe.
+    ...(nextCount >= 3 ? { photoMilestone: true } : {}),
   };
 
   // Witness memories — same discipline as pond stone-skips and fishing catches:

@@ -237,3 +237,46 @@ complete going forward.
   - This entry supersedes the ordering claims of the 2026-12-02 branch-side
     entry above with respect to the `130..133` region only; that entry's
     content and integrity claims for the appended 11 topics remain accurate.
+
+## 2026-12-02 — Stage 1: C-03 Mastery Continuations + Sora/Toby LR Host Parity (145 → 157 topics)
+
+- **Date**: 2026-12-02 (Stage 1 — Seasonal Rhythm & World Integrity campaign, branch `feat/stage1-seasonal-rhythm`)
+- **Regeneration**: `145 → 157` topics (`scripts/dialogue-topics-golden.json`, generator `scripts/generate_dialogue_golden.ts`).
+- **Verification basis**: full battery green on the branch (1,476 tests), `tsc --noEmit` clean, build green, four-season smoke OK.
+
+### What changed and why it is behaviorally justified
+
+Twelve topics were added in two bounded, separately reviewed slices.
+
+**+4 mastery echo continuations (Stage 1 C-03)** — appended to the existing `MASTERY_ECHO_TOPICS` array in `src/game/dialogue/everyday/masteryEcho.ts` (registered mid-registry; no tail shift). Completes the C-03 contract "one expressive gated action per mastered practice" for the four practices that had mastery counters but no acknowledgment:
+
+| id | resident | gate (sideFlagsTrue) | everyday.ts tier |
+|---|---|---|---|
+| `everyday_mastery_tea_nora` | nora | `teaMilestone` (set by `pourReaderCupAction`/`pourKettleCupAction` at 5 combined cups) | tea_tables "Warm Rituals" (5) |
+| `everyday_mastery_mending_arthur` | arthur | `mendingMilestone` (set by `checkWorkbenchProjectAction` at 6 combined sessions/admirations) | mending "Workbench Friend" (6) |
+| `everyday_mastery_fishing_toby` | toby | `fishingMilestone` (set by `performFishingAction` at 4 catches) | fishing "Patient Angler" (4) |
+| `everyday_mastery_photography_sora` | sora | `photoMilestone` (set by `performPhotoAction` at 3 captures) | photography "Quiet Observer" (3) |
+
+All four reuse the established trio's shape exactly (category `relationship_tier`, priority 7, `notSeenToday: true`, trust/emotion consequence choices, zero hyphens per `skills/cozy-character-dialogue/SKILL.md`). Reducer wiring is behaviorally proven in `src/game/c03-milestones.test.ts`; gating in `src/game/masteryEcho.test.ts` (7 topics).
+
+**+8 Sora/Toby invitation quartets (Stage 1 host parity, LR-7/LR-8)** — one quartet per host, registered in `src/game/dialogue/invitations/index.ts` after Barnaby's, mirroring the canonical four-topic host pattern (completion p40 / pending p10 / fresh offer p8 / reminder p6):
+
+| id | purpose |
+|---|---|
+| `inv_sora_teacart_completion` | accepted+live completion for `share_teacart_pause` (exterior, tea cart) |
+| `inv_sora_pending_offer` | re-ask while Sora's offer awaits response |
+| `inv_sora_offer_teacart` | fresh offer, gated `requiresMet` + `flagsTrue: ['brewedChamomileTea']` + `requiresInvitationEligible` |
+| `inv_sora_accepted_reminder` | reminder while accepted and live |
+| `inv_toby_sketching_completion` | accepted+live completion for `share_sketching_hour` (exterior, Hollow Oak) |
+| `inv_toby_pending_offer` | re-ask while Toby's offer awaits response |
+| `inv_toby_offer_sketching` | fresh offer, gated `requiresMet` + `flagsTrue: ['foundBrassClapper']` + `requiresInvitationEligible` |
+| `inv_toby_accepted_reminder` | reminder while accepted and live |
+
+Both flag gates use `flagsTrue` (StoryFlags on `world.flags`) — the flagContainerSafety cross-check stays green. Lifecycle behavior is proven end-to-end in `src/game/lr7-sora.test.ts` (10 cases) and `src/game/lr8-toby.test.ts` (11 cases).
+
+### Integrity statement
+
+- The 145 pre-existing entries are content-identical field-for-field (id, residentId, category, priority, historyScope, condition); positions shift only where the mastery array and the invitation aggregator sit in the module concatenation order. Registry order itself is unchanged (append-only at fixed concatenation points).
+- Golden tail id remains `season_winter_early_lanterns` (all five tail-pin consumers keep passing).
+- Zero-hyphen rule: the registry dash scan (dialogueRegistry.test.ts) covers all 12 new topics across 4 seasons x 4 phases and passes.
+- Zero schema bump: all 4 new milestone flags ride the sanitizer-safe open `sideFlags` record; the invitations ride the registry-driven invitation state.

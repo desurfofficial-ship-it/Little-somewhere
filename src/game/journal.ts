@@ -55,7 +55,7 @@ import {
   countSentPostcards,
   derivePostalDeskView,
 } from './mail';
-import { deriveSeasonalJournalInfo, getTodayFestival } from './seasonalRotation';
+import { deriveSeasonalJournalInfo, getTodayFestival, getFestivalYear, hasAttendedFestivalInYear } from './seasonalRotation';
 import {
   EnvironmentalState,
   JournalMemory,
@@ -1579,7 +1579,9 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
   const todayFest = getTodayFestival(world.day);
   if (todayFest) {
     const sf = world.sideFlags ?? {};
-    if (!Boolean(sf[todayFest.flagKey])) {
+    // Year-scoped read: the hint must recur every in-game year the festival
+    // has not yet been attended, not just in Year 1 (Stage 1 fix).
+    if (!hasAttendedFestivalInYear(sf, todayFest.id, getFestivalYear(world.day))) {
       return {
         kind: 'festival',
         label: `${todayFest.name} today`,

@@ -268,6 +268,109 @@ export const SHARED_ACTIVITIES: Readonly<Record<string, SharedActivityDef>> = {
       return summaries[subject];
     },
   },
+  // LR-7 Sora / South Lantern Caravan — exterior shared activity (tea cart).
+  // Mirrors the LR-6 exterior chassis field-for-field: proximity is checked
+  // against Sora's live npcRuntime position at completion time, not a fixed
+  // station; no interior, no occupancy, no scene builder. Gate:
+  // brewedChamomileTea StoryFlag on world.flags (the chamomile pear recipe the
+  // player brews for her storyline is the trust moment that precedes the
+  // invitation). Offer phases: ['afternoon','golden'] — her afternoon plaza
+  // slot (-3.2, 3.4) and golden tea cart slot (-5.0, -1.8) both sit inside the
+  // invitation home radius (6.0) of her caravan homePos, so the generic
+  // availability gate stays honest in both offered phases.
+  share_teacart_pause: {
+    id: 'share_teacart_pause',
+    hostId: 'sora',
+    title: 'Shared Tea Cart Pause',
+    ledgerTitle: 'Shared Tea Cart Pause at South Lantern Caravan',
+    location: 'exterior',
+    stationId: 'sora_teacart',
+    seatPos: { x: 0, z: 0 },
+    seatFacing: 0,
+    minTier: 'friendly',
+    minAffinity: 45,
+    defaultDurationMinutes: 180,
+    minutesSpent: 15,
+    affinityDelta: 6,
+    reliabilityDelta: 2,
+    memoryId: 'mem_inv_sora_teacart',
+    memoryTitle: 'Chamomile and Slow Arpeggios',
+    npcMemoryTag: 'shared_teacart_pause',
+    activityNoun: 'tea cart pause',
+    offerPhases: ['afternoon', 'golden'],
+    arrivalLine: (hostName) =>
+      `${hostName} sets a second cup on the tea cart and lifts the kettle; the chamomile has been keeping warm for exactly this kind of company.`,
+    summaryCompose: (world) => {
+      const subject = world.day % 3;
+      const summaries = [
+        {
+          memorySummary: `Shared a pot of chamomile pear tea with ${RESIDENTS.sora.name} at the tea cart by South Lantern Caravan; she played a slow arpeggio between refills and the steam carried it down the lane.`,
+          eventSummary: `Shared a tea cart pause with ${RESIDENTS.sora.name} over chamomile pear tea at South Lantern Caravan.`,
+        },
+        {
+          memorySummary: `Sat with ${RESIDENTS.sora.name} at the tea cart while she eased the violin pegs back true; the lantern shadows grew long and the tea stayed warm to the last drop.`,
+          eventSummary: `Shared a tea cart pause with ${RESIDENTS.sora.name} beside the lantern shadows at South Lantern Caravan.`,
+        },
+        {
+          memorySummary: `Let ${RESIDENTS.sora.name} pour the golden hour tea at the cart near South Lantern Caravan; two cups, one unhurried tune, and nothing that needed doing.`,
+          eventSummary: `Shared a tea cart pause with ${RESIDENTS.sora.name} at the tea cart near South Lantern Caravan.`,
+        },
+      ];
+      return summaries[subject];
+    },
+  },
+  // LR-8 Toby / Hollow Oak — exterior shared activity (sketching hour).
+  // Third LR activity hosted exteriorly (location: 'exterior'), mirroring the
+  // LR-6/LR-7 field-for-field shape: proximity is checked against Toby's live
+  // npcRuntime position at completion time, not a fixed station. No interior,
+  // no occupancy, no scene builder. Gate: foundBrassClapper StoryFlag on
+  // world.flags (the brass glint he asks the player to look for inside the old
+  // oak root is the shared discovery that precedes the invitation). Offer
+  // phases: ['golden'] — identity-true single window (precedent: Clara's
+  // ['morning']); his golden schedule slot IS the Hollow Oak anchor (-4.9,
+  // 12.6), 0.5 m from the Linden Loft homePos, so the generic availability
+  // gate passes exactly in the offered phase.
+  share_sketching_hour: {
+    id: 'share_sketching_hour',
+    hostId: 'toby',
+    title: 'Shared Sketching Hour',
+    ledgerTitle: 'Shared Sketching Hour at the Hollow Oak',
+    location: 'exterior',
+    stationId: 'toby_oak_root',
+    seatPos: { x: 0, z: 0 },
+    seatFacing: 0,
+    minTier: 'friendly',
+    minAffinity: 45,
+    defaultDurationMinutes: 180,
+    minutesSpent: 15,
+    affinityDelta: 6,
+    reliabilityDelta: 2,
+    memoryId: 'mem_inv_toby_sketching',
+    memoryTitle: 'Charcoal and Oak Roots',
+    npcMemoryTag: 'shared_sketching_hour',
+    activityNoun: 'sketching hour',
+    offerPhases: ['golden'],
+    arrivalLine: (hostName) =>
+      `${hostName} wipes charcoal on his sleeve and turns the sketchbook so there is room for two pages on the root.`,
+    summaryCompose: (world) => {
+      const subject = world.day % 3;
+      const summaries = [
+        {
+          memorySummary: `Shared the golden hour sketching with ${RESIDENTS.toby.name} under the Hollow Oak; he traced the old root curls in charcoal and left the smudges where they fell.`,
+          eventSummary: `Shared a sketching hour with ${RESIDENTS.toby.name} under the Hollow Oak.`,
+        },
+        {
+          memorySummary: `Sat with ${RESIDENTS.toby.name} at the Hollow Oak drawing dragonfly wings while the light went low; his pencil caught the wings before mine did.`,
+          eventSummary: `Shared a sketching hour with ${RESIDENTS.toby.name}, drawing dragonflies at the Hollow Oak.`,
+        },
+        {
+          memorySummary: `Kept a quiet sketching hour beside ${RESIDENTS.toby.name} at the Hollow Oak, filling pages with pond ripples; neither of us said much and neither of us needed to.`,
+          eventSummary: `Shared a sketching hour with ${RESIDENTS.toby.name}, sketching pond ripples at the Hollow Oak.`,
+        },
+      ];
+      return summaries[subject];
+    },
+  },
 };
 
 /**

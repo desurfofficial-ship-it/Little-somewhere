@@ -189,7 +189,7 @@ import {
   getSharedActivityDef,
 } from './activities';
 import { findMatchingNeed, needFulfillmentKey } from './residentNeeds';
-import { isCropInSeason, getSeasonalForage, getTodayFestival, getSeasonalFestival, SEASONAL_FESTIVALS } from './seasonalRotation';
+import { isCropInSeason, getSeasonalForage, getTodayFestival, getSeasonalFestival, SEASONAL_FESTIVALS, getFestivalYear, festivalAttendanceKey, hasAttendedFestivalInYear } from './seasonalRotation';
 
 export interface GainedItemChip {
   itemId: PersonalItemId;
@@ -4043,6 +4043,16 @@ export function pourReaderCupAction(world: WorldState): PropInteractionResult {
         teaSharedDay: world.day,
         teasShared: nk.teasShared + 1,
       },
+      // Stage 1 C-03: tea_tables mastery acknowledgment ("Warm Rituals" — 5+
+      // combined cups across both venues). Zero schema bump, sanitizer-safe.
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        ...(
+          nk.teasShared + 1 + (world.copperwheelState?.teasShared ?? 0) >= 5
+            ? { teaMilestone: true }
+            : {}
+        ),
+      },
       memories: nextMemories,
     },
     title: 'Reader’s Tea Tray',
@@ -4286,6 +4296,12 @@ export function checkWorkbenchProjectAction(world: WorldState): PropInteractionR
         project.memoryTitle,
         project.memorySummary,
       );
+  // Stage 1 C-03: mending mastery acknowledgment ("Workbench Friend" — 6+
+  // combined winding sessions and admired projects). Zero schema bump.
+  const nextWindingSessions = isRestDay ? cws.windingSessions : cws.windingSessions + 1;
+  const nextProjectsAdmired = admiredBefore
+    ? cws.projectsAdmired
+    : Math.min(4, cws.projectsAdmired + 1);
 
   return {
     nextWorld: {
@@ -4295,10 +4311,12 @@ export function checkWorkbenchProjectAction(world: WorldState): PropInteractionR
         ...cws,
         benchCheckedDay: world.day,
         helpedDay: isRestDay ? cws.helpedDay : world.day,
-        windingSessions: isRestDay ? cws.windingSessions : cws.windingSessions + 1,
-        projectsAdmired: admiredBefore
-          ? cws.projectsAdmired
-          : Math.min(4, cws.projectsAdmired + 1),
+        windingSessions: nextWindingSessions,
+        projectsAdmired: nextProjectsAdmired,
+      },
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        ...(nextWindingSessions + nextProjectsAdmired >= 6 ? { mendingMilestone: true } : {}),
       },
       memories: afterProjectMemory,
     },
@@ -4349,6 +4367,16 @@ export function pourKettleCupAction(world: WorldState): PropInteractionResult {
         ...cws,
         teaSharedDay: world.day,
         teasShared: cws.teasShared + 1,
+      },
+      // Stage 1 C-03: tea_tables mastery acknowledgment ("Warm Rituals" — 5+
+      // combined cups across both venues). Zero schema bump, sanitizer-safe.
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        ...(
+          cws.teasShared + 1 + (world.nookState?.teasShared ?? 0) >= 5
+            ? { teaMilestone: true }
+            : {}
+        ),
       },
       memories: nextMemories,
     },
@@ -5045,15 +5073,26 @@ export function attendFestivalAction(world: WorldState): {
     return { ok: false, nextWorld: world, toast: 'There is no festival today.' };
   }
   const sf = world.sideFlags ?? {};
-  if (Boolean(sf[fest.flagKey])) {
+  // Year-scoped attendance (Stage 1 multi-year festival integrity): each
+  // festival is attendable once per in-game year and recurs every year.
+  // Year 1 keeps writing the legacy flagKey so older saves and existing
+  // consumers see identical Year-1 behavior.
+  const festYear = getFestivalYear(world.day);
+  if (hasAttendedFestivalInYear(sf, fest.id, festYear)) {
     return { ok: false, nextWorld: world, toast: 'You have already attended today.' };
   }
 
-  const nextSideFlags = { ...sf, [fest.flagKey]: true };
+  const attendKey = festivalAttendanceKey(fest.id, festYear);
+  const nextSideFlags = { ...sf, [attendKey]: true };
+  if (festYear <= 1) {
+    nextSideFlags[fest.flagKey] = true;
+  }
   const phase = getTimePhase(world.minuteOfDay);
 
-  // Award a journal memory
-  const memId = `mem_festival_${fest.id}`;
+  // Award a journal memory. Year 1 keeps the legacy memory id so a save from
+  // the pre-year-scoped era dedupes against its existing row; later years
+  // earn their own memory of the returning tradition.
+  const memId = festYear <= 1 ? `mem_festival_${fest.id}` : `mem_festival_${fest.id}_y${festYear}`;
   const hasMem = world.memories.some((m) => m.id === memId);
   const nextMemories = hasMem
     ? world.memories

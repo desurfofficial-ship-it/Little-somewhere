@@ -1,5 +1,5 @@
 {
- "count": 145,
+ "count": 157,
  "topics": [
   {
    "index": 0,
@@ -1510,6 +1510,138 @@
   },
   {
    "index": 97,
+   "id": "inv_sora_teacart_completion",
+   "residentId": "sora",
+   "category": "invitation",
+   "priority": 40,
+   "historyScope": null,
+   "condition": {
+    "requiresActiveInvitation": {
+     "hostId": "sora",
+     "activityId": "share_teacart_pause",
+     "status": "accepted",
+     "requireLive": true
+    }
+   }
+  },
+  {
+   "index": 98,
+   "id": "inv_sora_pending_offer",
+   "residentId": "sora",
+   "category": "invitation",
+   "priority": 10,
+   "historyScope": null,
+   "condition": {
+    "requiresActiveInvitation": {
+     "hostId": "sora",
+     "activityId": "share_teacart_pause",
+     "status": "offered",
+     "requireLive": true
+    }
+   }
+  },
+  {
+   "index": 99,
+   "id": "inv_sora_offer_teacart",
+   "residentId": "sora",
+   "category": "invitation",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresMet": true,
+    "flagsTrue": [
+     "brewedChamomileTea"
+    ],
+    "requiresInvitationEligible": {
+     "hostId": "sora",
+     "activityId": "share_teacart_pause"
+    }
+   }
+  },
+  {
+   "index": 100,
+   "id": "inv_sora_accepted_reminder",
+   "residentId": "sora",
+   "category": "invitation",
+   "priority": 6,
+   "historyScope": null,
+   "condition": {
+    "requiresActiveInvitation": {
+     "hostId": "sora",
+     "activityId": "share_teacart_pause",
+     "status": "accepted",
+     "requireLive": true
+    }
+   }
+  },
+  {
+   "index": 101,
+   "id": "inv_toby_sketching_completion",
+   "residentId": "toby",
+   "category": "invitation",
+   "priority": 40,
+   "historyScope": null,
+   "condition": {
+    "requiresActiveInvitation": {
+     "hostId": "toby",
+     "activityId": "share_sketching_hour",
+     "status": "accepted",
+     "requireLive": true
+    }
+   }
+  },
+  {
+   "index": 102,
+   "id": "inv_toby_pending_offer",
+   "residentId": "toby",
+   "category": "invitation",
+   "priority": 10,
+   "historyScope": null,
+   "condition": {
+    "requiresActiveInvitation": {
+     "hostId": "toby",
+     "activityId": "share_sketching_hour",
+     "status": "offered",
+     "requireLive": true
+    }
+   }
+  },
+  {
+   "index": 103,
+   "id": "inv_toby_offer_sketching",
+   "residentId": "toby",
+   "category": "invitation",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresMet": true,
+    "flagsTrue": [
+     "foundBrassClapper"
+    ],
+    "requiresInvitationEligible": {
+     "hostId": "toby",
+     "activityId": "share_sketching_hour"
+    }
+   }
+  },
+  {
+   "index": 104,
+   "id": "inv_toby_accepted_reminder",
+   "residentId": "toby",
+   "category": "invitation",
+   "priority": 6,
+   "historyScope": null,
+   "condition": {
+    "requiresActiveInvitation": {
+     "hostId": "toby",
+     "activityId": "share_sketching_hour",
+     "status": "accepted",
+     "requireLive": true
+    }
+   }
+  },
+  {
+   "index": 105,
    "id": "everyday_shared_visit_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1527,7 +1659,7 @@
    }
   },
   {
-   "index": 98,
+   "index": 106,
    "id": "everyday_community_basket_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1546,7 +1678,7 @@
    }
   },
   {
-   "index": 99,
+   "index": 107,
    "id": "everyday_community_completion_celebration",
    "residentId": "any",
    "category": "event_reaction",
@@ -1572,7 +1704,7 @@
    }
   },
   {
-   "index": 100,
+   "index": 108,
    "id": "everyday_community_project_pride",
    "residentId": "any",
    "category": "event_reaction",
@@ -1588,7 +1720,7 @@
    }
   },
   {
-   "index": 101,
+   "index": 109,
    "id": "everyday_photo_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1607,7 +1739,7 @@
    }
   },
   {
-   "index": 102,
+   "index": 110,
    "id": "everyday_photo_noticer",
    "residentId": "any",
    "category": "event_reaction",
@@ -1627,7 +1759,7 @@
    }
   },
   {
-   "index": 103,
+   "index": 111,
    "id": "everyday_garden_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1645,7 +1777,7 @@
    }
   },
   {
-   "index": 104,
+   "index": 112,
    "id": "everyday_garden_noticer",
    "residentId": "any",
    "category": "event_reaction",
@@ -1664,7 +1796,7 @@
    }
   },
   {
-   "index": 105,
+   "index": 113,
    "id": "everyday_fishing_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1683,7 +1815,7 @@
    }
   },
   {
-   "index": 106,
+   "index": 114,
    "id": "everyday_fishing_noticer",
    "residentId": "any",
    "category": "event_reaction",
@@ -1703,7 +1835,7 @@
    }
   },
   {
-   "index": 107,
+   "index": 115,
    "id": "everyday_encounter_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1724,7 +1856,7 @@
    }
   },
   {
-   "index": 108,
+   "index": 116,
    "id": "everyday_encounter_participant_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1752,7 +1884,7 @@
    }
   },
   {
-   "index": 109,
+   "index": 117,
    "id": "everyday_encounter_reconciled_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1773,7 +1905,7 @@
    }
   },
   {
-   "index": 110,
+   "index": 118,
    "id": "everyday_encounter_friction_witness",
    "residentId": "any",
    "category": "event_reaction",
@@ -1794,7 +1926,7 @@
    }
   },
   {
-   "index": 111,
+   "index": 119,
    "id": "everyday_encounter_friction_participant",
    "residentId": "any",
    "category": "event_reaction",
@@ -1815,7 +1947,7 @@
    }
   },
   {
-   "index": 112,
+   "index": 120,
    "id": "everyday_fountain_wish_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1837,7 +1969,7 @@
    }
   },
   {
-   "index": 113,
+   "index": 121,
    "id": "everyday_pond_skip_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1859,7 +1991,7 @@
    }
   },
   {
-   "index": 114,
+   "index": 122,
    "id": "everyday_player_blunt_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1881,7 +2013,7 @@
    }
   },
   {
-   "index": 115,
+   "index": 123,
    "id": "everyday_player_amends_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1903,7 +2035,7 @@
    }
   },
   {
-   "index": 116,
+   "index": 124,
    "id": "teaching_nora_featured_reading",
    "residentId": "nora",
    "category": "event_reaction",
@@ -1924,7 +2056,7 @@
    }
   },
   {
-   "index": 117,
+   "index": 125,
    "id": "teaching_arthur_escapement_basics",
    "residentId": "arthur",
    "category": "event_reaction",
@@ -1945,7 +2077,7 @@
    }
   },
   {
-   "index": 118,
+   "index": 126,
    "id": "teaching_barnaby_quiet_repair",
    "residentId": "barnaby",
    "category": "event_reaction",
@@ -1967,7 +2099,7 @@
    }
   },
   {
-   "index": 119,
+   "index": 127,
    "id": "daily_rowan_blossom_ledger",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -1976,7 +2108,7 @@
    "condition": {}
   },
   {
-   "index": 120,
+   "index": 128,
    "id": "daily_rowan_crabapple_boughs",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -1985,7 +2117,7 @@
    "condition": {}
   },
   {
-   "index": 121,
+   "index": 129,
    "id": "season_spring_buds",
    "residentId": "any",
    "category": "daily_slice",
@@ -2000,7 +2132,7 @@
    }
   },
   {
-   "index": 122,
+   "index": 130,
    "id": "season_summer_shade",
    "residentId": "any",
    "category": "daily_slice",
@@ -2015,7 +2147,7 @@
    }
   },
   {
-   "index": 123,
+   "index": 131,
    "id": "season_autumn_harvest",
    "residentId": "any",
    "category": "daily_slice",
@@ -2030,7 +2162,7 @@
    }
   },
   {
-   "index": 124,
+   "index": 132,
    "id": "season_winter_hearths",
    "residentId": "any",
    "category": "daily_slice",
@@ -2045,7 +2177,7 @@
    }
   },
   {
-   "index": 125,
+   "index": 133,
    "id": "everyday_accomplishment_herb_loaf_clara",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2059,7 +2191,7 @@
    }
   },
   {
-   "index": 126,
+   "index": 134,
    "id": "everyday_accomplishment_zine_pip",
    "residentId": "pip",
    "category": "relationship_tier",
@@ -2073,7 +2205,7 @@
    }
   },
   {
-   "index": 127,
+   "index": 135,
    "id": "everyday_mastery_greenhouse_mina",
    "residentId": "mina",
    "category": "relationship_tier",
@@ -2087,7 +2219,7 @@
    }
   },
   {
-   "index": 128,
+   "index": 136,
    "id": "everyday_mastery_reading_nora",
    "residentId": "nora",
    "category": "relationship_tier",
@@ -2101,7 +2233,7 @@
    }
   },
   {
-   "index": 129,
+   "index": 137,
    "id": "everyday_mastery_baking_clara",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2115,7 +2247,63 @@
    }
   },
   {
-   "index": 130,
+   "index": 138,
+   "id": "everyday_mastery_tea_nora",
+   "residentId": "nora",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "teaMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 139,
+   "id": "everyday_mastery_mending_arthur",
+   "residentId": "arthur",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "mendingMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 140,
+   "id": "everyday_mastery_fishing_toby",
+   "residentId": "toby",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "fishingMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 141,
+   "id": "everyday_mastery_photography_sora",
+   "residentId": "sora",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "photoMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 142,
    "id": "everyday_resident_need",
    "residentId": "any",
    "category": "daily_slice",
@@ -2128,7 +2316,7 @@
    }
   },
   {
-   "index": 131,
+   "index": 143,
    "id": "everyday_perception_friction_echo",
    "residentId": "any",
    "category": "emotion_reaction",
@@ -2142,7 +2330,7 @@
    }
   },
   {
-   "index": 132,
+   "index": 144,
    "id": "everyday_perception_clara_warming_toward_arthur",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2157,7 +2345,7 @@
    }
   },
   {
-   "index": 133,
+   "index": 145,
    "id": "everyday_perception_toby_guarded_toward_sora",
    "residentId": "toby",
    "category": "relationship_tier",
@@ -2172,7 +2360,7 @@
    }
   },
   {
-   "index": 134,
+   "index": 146,
    "id": "daily_rowan_blossom_tally",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2181,7 +2369,7 @@
    "condition": {}
   },
   {
-   "index": 135,
+   "index": 147,
    "id": "daily_rowan_skep_hum",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2190,7 +2378,7 @@
    "condition": {}
   },
   {
-   "index": 136,
+   "index": 148,
    "id": "daily_rowan_bench_journal",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2199,7 +2387,7 @@
    "condition": {}
   },
   {
-   "index": 137,
+   "index": 149,
    "id": "season_spring_planters",
    "residentId": "any",
    "category": "daily_slice",
@@ -2214,7 +2402,7 @@
    }
   },
   {
-   "index": 138,
+   "index": 150,
    "id": "season_spring_postcards",
    "residentId": "any",
    "category": "daily_slice",
@@ -2229,7 +2417,7 @@
    }
   },
   {
-   "index": 139,
+   "index": 151,
    "id": "season_summer_pond_ripples",
    "residentId": "any",
    "category": "daily_slice",
@@ -2244,7 +2432,7 @@
    }
   },
   {
-   "index": 140,
+   "index": 152,
    "id": "season_summer_greenhouse_mist",
    "residentId": "any",
    "category": "daily_slice",
@@ -2259,7 +2447,7 @@
    }
   },
   {
-   "index": 141,
+   "index": 153,
    "id": "season_autumn_crisp_morning",
    "residentId": "any",
    "category": "daily_slice",
@@ -2274,7 +2462,7 @@
    }
   },
   {
-   "index": 142,
+   "index": 154,
    "id": "season_autumn_pressed_leaves",
    "residentId": "any",
    "category": "daily_slice",
@@ -2289,7 +2477,7 @@
    }
   },
   {
-   "index": 143,
+   "index": 155,
    "id": "season_winter_pond_ice_rim",
    "residentId": "any",
    "category": "daily_slice",
@@ -2304,7 +2492,7 @@
    }
   },
   {
-   "index": 144,
+   "index": 156,
    "id": "season_winter_early_lanterns",
    "residentId": "any",
    "category": "daily_slice",
