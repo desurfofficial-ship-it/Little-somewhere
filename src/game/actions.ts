@@ -189,7 +189,7 @@ import {
   getSharedActivityDef,
 } from './activities';
 import { findMatchingNeed, needFulfillmentKey } from './residentNeeds';
-import { isCropInSeason, getSeasonalForage, getTodayFestival, getSeasonalFestival, SEASONAL_FESTIVALS } from './seasonalRotation';
+import { isCropInSeason, getSeasonalForage, getSeasonalBake, getTodayFestival, getSeasonalFestival, SEASONAL_FESTIVALS } from './seasonalRotation';
 
 export interface GainedItemChip {
   itemId: PersonalItemId;
@@ -1853,6 +1853,12 @@ export function interactWithProp(
       };
     }
     const pool: PersonalItemId[] = ['smooth_river_glass', 'heron_feather', 'pressed_fern', 'cedar_shaving_rose'];
+    // Seasonal Rotation (C-04 §4) wiring: the seasonal forage find joins the
+    // shoreline pool in its season (deduped — pressed_fern and the cedar rose
+    // are already shoreline finds). Season is day-derived, so the roll stays
+    // fully deterministic, and the journal's "Forage find" line is now true.
+    const seasonalForage = getSeasonalForage(world.season);
+    if (seasonalForage && !pool.includes(seasonalForage)) pool.push(seasonalForage);
     const foundId = pool[(world.day + Math.floor(world.minuteOfDay / 60)) % pool.length];
     const foundDef = PERSONAL_ITEM_MAP[foundId];
     const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
@@ -2826,12 +2832,20 @@ export function harvestPlotAction(
             : p,
         ),
       },
-      sideFlags: {
-        ...(world.sideFlags ?? {}),
-        greenhouseHarvested: true,
-        // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (honeyDipper tier)
-        ...(gh.totalHarvests + 1 >= 3 ? { greenhouseHarvestMilestone: true } : {}),
-      },
+      // Close-the-loop (cooking-expansion wiring): a harvested crop marks its
+      // ingredient as discovered so its hearth recipe unlocks — same idempotent
+      // marking as the window box, orchard, and fishing paths. Without this the
+      // three garden-infusion recipes stay undiscoverable despite their own
+      // discoverHint copy instructing exactly this action.
+      sideFlags: markIngredientDiscovered(
+        {
+          ...(world.sideFlags ?? {}),
+          greenhouseHarvested: true,
+          // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (honeyDipper tier)
+          ...(gh.totalHarvests + 1 >= 3 ? { greenhouseHarvestMilestone: true } : {}),
+        },
+        crop.cropItemId,
+      ),
       memories: nextMemories,
     },
     toast: lush
@@ -3287,6 +3301,39 @@ export function harvestFromGardenAction(
   const newPlot = { ...plot };
   harvestPlotInPlace(newPlot, crop.harvestCount, lush);
   emitFeedback({ type: 'crop_harvest', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 2 });
+  // Close-the-loop social mirror: nearby residents remember seeing you harvest
+  // the bed — the same witness-memory discipline as fishing and NPC tending.
+  // GARDEN_ECHO_TOPICS consume these player-subject memories so residents can
+  // react to YOUR gardening, not only to NPC tending. Deterministic: fixed
+  // witness radius, day-and-garden-scoped event id (idempotent per day).
+  const nextNpcMemories = cloneNpcMemories(world.npcMemories);
+  const harvestWitnesses = collectWitnessesForPosition(world, world.playerPos, LOCAL_WITNESS_RADIUS);
+  const gardenEvId = `garden_player_${gardenId}_d${world.day}`;
+  const roundedMinute = Math.round(world.minuteOfDay);
+  for (const witnessId of harvestWitnesses) {
+    recordNpcMemoryInPlace(
+      nextNpcMemories,
+      witnessId,
+      createNpcMemoryEntry({
+        id: gardenEvId,
+        eventId: gardenEvId,
+        tag: 'garden',
+        category: 'event',
+        subjectPlayer: true,
+        subjectResidents: [],
+        provenance: 'firsthand',
+        sourceKind: 'witness',
+        createdDay: world.day,
+        createdMinute: roundedMinute,
+        importance: 2,
+        retention: 'ephemeral',
+        valence: 'warm',
+        emotionalWeight: 34,
+        detail: { placeName: def.label },
+      }),
+      world.day,
+    );
+  }
   return {
     ok: true,
     nextWorld: {
@@ -3294,7 +3341,12 @@ export function harvestFromGardenAction(
       minuteOfDay: harvestSpend.minuteOfDay,
       inventory: invRes.inventory,
       discoveredItemIds: invRes.discoveredItemIds,
-      sideFlags: { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
+      // Close-the-loop (cooking-expansion wiring): harvested crops mark their
+      // ingredient as discovered (see the greenhouse harvest for the rationale).
+      sideFlags: markIngredientDiscovered(
+        { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
+        crop.cropItemId,
+      ),
       gardens: {
         ...world.gardens,
         [gardenId]: {
@@ -3304,6 +3356,7 @@ export function harvestFromGardenAction(
           plots: state.plots.map((p, idx) => (idx === plotIndex ? newPlot : p)),
         },
       },
+      npcMemories: nextNpcMemories,
     },
     toast: lush
       ? `Harvested ${cropDef.label} ×${yieldCount} from ${def.label} — especially lush, thanks to your steady care (+${GARDEN_HARVEST_MINUTES}m). Kept one seed fold.`
@@ -3473,6 +3526,12 @@ export function checkMorningBakeAction(world: WorldState): PropInteractionResult
   }
   const bk = getBakeryStateSafe(world);
   const bake = getBakeForDay(world.day);
+  // Close-the-loop (C-04 §2 wiring): name the seasonal special on oven-rest
+  // days so the oven card, the counter share, and the journal card agree.
+  const restSpecial = bake.id === 'oven_rest' ? getSeasonalBake(world.season) : null;
+  const restSpecialSuffix = restSpecial
+    ? ` The counter holds Clara’s ${restSpecial.label.toLowerCase()} special today.`
+    : '';
   const alreadyChecked = bk.bakeCheckedDay === world.day;
 
   const ovenLead =
@@ -3484,7 +3543,7 @@ export function checkMorningBakeAction(world: WorldState): PropInteractionResult
     return {
       nextWorld: world,
       title: 'Brick Dome Bake Oven',
-      body: `Today’s bake: ${bake.label}. ${bake.blurb} ${ovenLead}`,
+      body: `Today’s bake: ${bake.label}. ${bake.blurb} ${ovenLead}${restSpecialSuffix}`,
     };
   }
 
@@ -3504,7 +3563,7 @@ export function checkMorningBakeAction(world: WorldState): PropInteractionResult
       memories: nextMemories,
     },
     title: 'Brick Dome Bake Oven',
-    body: `Today’s bake: ${bake.label}. ${bake.blurb} (+${BAKERY_CHECK_MINUTES}m)`,
+    body: `Today’s bake: ${bake.label}. ${bake.blurb} (+${BAKERY_CHECK_MINUTES}m)${restSpecialSuffix}`,
     memoryUnlockedTitle: unlocked ? 'The Morning Bake Reveal' : undefined,
   };
 }
@@ -3581,7 +3640,15 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
   const bk = getBakeryStateSafe(world);
   const bake = getBakeForDay(world.day);
 
-  if (!bake.shareItemId) {
+  // Close-the-loop (C-04 §2 wiring): on oven-rest days in a season with a
+  // seasonal bake, Clara's counter offers the seasonal special — the journal's
+  // "Bakery special" card already promises exactly this. The regular day-1..3
+  // roster is untouched; the seasonal special maps onto an existing dish via
+  // SEASONAL_BAKES' shareItemId (the established C-04 representation).
+  const seasonalBake = bake.shareItemId ? null : getSeasonalBake(world.season);
+  const shareItemId = bake.shareItemId ?? seasonalBake?.shareItemId ?? null;
+
+  if (!shareItemId) {
     return {
       nextWorld: world,
       title: 'Service Counter & Loaf Shelf',
@@ -3594,7 +3661,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
     return {
       nextWorld: world,
       title: 'Service Counter & Loaf Shelf',
-      body: `Today’s ${PERSONAL_ITEM_MAP[bake.shareItemId].label.toLowerCase()} is already wrapped in your satchel. Clara waves — “come back tomorrow, the dome’s already talking about it.”`,
+      body: `Today’s ${PERSONAL_ITEM_MAP[shareItemId].label.toLowerCase()} is already wrapped in your satchel. Clara waves — “come back tomorrow, the dome’s already talking about it.”`,
     };
   }
 
@@ -3603,7 +3670,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
   const invRes = addItemToInventory(
     world.inventory,
     world.discoveredItemIds,
-    bake.shareItemId,
+    shareItemId,
     shareCount,
   );
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_SHARE_MINUTES);
@@ -3614,8 +3681,8 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
     'Clara set aside the morning bake for me at Hearth & Crumb — warm paper wrapping, butter-gold crust, and a neighbor’s “see you tomorrow.”',
   );
 
-  const shareDef = PERSONAL_ITEM_MAP[bake.shareItemId];
-  const gainedItems: GainedItemChip[] = [{ itemId: bake.shareItemId, count: shareCount }];
+  const shareDef = PERSONAL_ITEM_MAP[shareItemId];
+  const gainedItems: GainedItemChip[] = [{ itemId: shareItemId, count: shareCount }];
   return {
     nextWorld: {
       ...world,
@@ -3630,7 +3697,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
       memories: nextMemories,
     },
     title: 'Service Counter & Loaf Shelf',
-    body: `Clara wraps today’s ${shareDef.label.toLowerCase()} in butter paper${kneaded ? ' and splits the batch you kneaded — two, warm side to warm side' : ''} and slides it across the counter with a nod (+${BAKERY_SHARE_MINUTES}m).`,
+    body: `${seasonalBake ? 'Clara’s seasonal bake is out of the dome today, and ' : ''}she wraps today’s ${seasonalBake ? 'special' : shareDef.label.toLowerCase()} in butter paper${kneaded ? ' and splits the batch you kneaded — two, warm side to warm side' : ''} and slides it across the counter with a nod (+${BAKERY_SHARE_MINUTES}m).`,
     memoryUnlockedTitle: unlocked ? 'A Warm Loaf, Offered' : undefined,
     gainedItems,
   };

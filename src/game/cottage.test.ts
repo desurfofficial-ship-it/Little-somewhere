@@ -256,11 +256,15 @@ test('outdoor gathering props grant daily items cleanly and respect once-per-day
   const pond = interactWithProp(world, 'pond_driftwood');
   world = pond.nextWorld;
   assert.equal(world.dailyActivities.pondCombedToday, true);
+  // Close-the-loop (C-04 §4 wiring): spring joins the seasonal forage find
+  // (meadow_posy) to the shoreline pool, so exactly one shoreline-or-forage
+  // item lands per comb on any season.
   assert.ok(
     getItemCount(world.inventory, 'smooth_river_glass') +
       getItemCount(world.inventory, 'heron_feather') +
       getItemCount(world.inventory, 'pressed_fern') +
-      getItemCount(world.inventory, 'cedar_shaving_rose') === 1,
+      getItemCount(world.inventory, 'cedar_shaving_rose') +
+      getItemCount(world.inventory, 'meadow_posy') === 1,
   );
 });
 

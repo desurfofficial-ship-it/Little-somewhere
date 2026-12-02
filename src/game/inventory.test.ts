@@ -167,3 +167,9 @@ test('Pass 15: the kettle offers a second sipable ritual — lavender chamomile 
   }
   assert.ok(sipableDefs.length >= 2, 'The tea table offers more than one quiet cup');
 });
+
+
+test('Close-the-loop: every fish species has at least one gift home (ice_perch liked by arthur)', () => {
+  assert.equal(getGiftReactionTier('arthur', 'ice_perch'), 'liked',
+    'the winter-keeper values the winter fish — ice_perch no longer gifts neutral to everyone');
+});

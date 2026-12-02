@@ -802,7 +802,10 @@ export const RESIDENT_GIFT_PREFS: Record<
   },
   arthur: {
     loved: ['chamomile_pear_tea', 'herb_loaf', 'pressed_fern'],
-    liked: ['crabapple_tart', 'cedar_shaving_rose', 'chamomile_blossom', 'trout_thyme_soup', 'sage_grilled_perch'],
+    // ice_perch: the winter-keeper's quiet fish — Close-the-loop wiring gives
+    // every species at least one social home (it previously gifted neutral
+    // to all ten residents and only closed its loop through cooking).
+    liked: ['crabapple_tart', 'cedar_shaving_rose', 'chamomile_blossom', 'trout_thyme_soup', 'sage_grilled_perch', 'ice_perch'],
   },
   mina: {
     loved: ['chamomile_blossom', 'lavender_sprig', 'pressed_fern', 'foxglove_bloom'],

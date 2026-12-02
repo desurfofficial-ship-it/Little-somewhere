@@ -254,3 +254,26 @@ test('indoor tap-walk helpers respect runtime reading_corner obstacle when place
   );
   assert.ok(waypoints.length >= 1);
 });
+
+
+test('Close-the-loop: cook-threshold decor unlocks read recipeFirstCooked and survive the day roll', () => {
+  const base = createFreshWorldState();
+  // A recipe cooked YESTERDAY: the first-cook sideFlag persists, while
+  // bakedCountToday resets to 0 overnight (the old bakedToday fallback).
+  const cooked = {
+    ...base,
+    sideFlags: { ...(base.sideFlags ?? {}), recipeFirstCooked_recipe_herb_loaf: true },
+    dailyActivities: { ...base.dailyActivities, bakedCountToday: 0 },
+  };
+  // 'honey_check' rug: "Cook 1 hearth recipe or harvest 1 crop" — cooking
+  // alone must satisfy it (fresh world: zero harvests, spring season).
+  assert.equal(isDecorItemUnlocked(cooked, 'honey_check'), true,
+    'the cooked-once flag satisfies the cook-or-harvest rug unlock');
+  // 'terracotta_velvet': "Cook 1 recipe or welcome Autumn/Winter" — a fresh
+  // spring world with the flag must unlock purely through the cook count.
+  assert.equal(isDecorItemUnlocked(cooked, 'terracotta_velvet'), true,
+    'the cooked-once flag satisfies the cook-or-season curtain unlock');
+  // Without the flag (and spring, zero harvests) both stay locked.
+  assert.equal(isDecorItemUnlocked(base, 'honey_check'), false);
+  assert.equal(isDecorItemUnlocked(base, 'terracotta_velvet'), false);
+});

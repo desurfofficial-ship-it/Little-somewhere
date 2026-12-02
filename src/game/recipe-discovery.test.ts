@@ -26,8 +26,11 @@ import {
   recipeFirstCookedKey,
 } from './inventory';
 import { cookRecipeAction, interactWithProp } from './actions';
+import { harvestFromGardenAction, harvestPlotAction } from './actions';
+import { createInitialGreenhousePlot, createInitialGreenhouseState } from './greenhouse';
+import { GARDENS } from './gardens';
 import { deriveEverydayPracticeProfile } from './everyday';
-import type { WorldState, PersonalItemId } from './types';
+import type { WorldState, PersonalItemId, GreenhouseCropId, GreenhousePlotState } from './types';
 
 function stageExterior(overrides: Partial<WorldState> = {}): WorldState {
   const world = createFreshWorldState();
@@ -235,4 +238,59 @@ test('RD-12: isRecipeDiscovered returns correct booleans for all recipes', () =>
       `${recipe.id} discovered with all ingredients`,
     );
   }
+});
+
+
+// ── RD-13/14/15: harvest -> ingredient discovery closes the 3 locked recipes ──
+// Before the Close-the-loop wiring, the ONLY writers of ingredientDiscovered_*
+// were fishing, the window box, and the orchard — so sage_sprig /
+// marigold_bloom / foxglove_bloom could never be marked and their three
+// recipes were permanently undiscoverable despite their own discoverHint copy.
+
+function readyGreenhouseWith(cropId: GreenhouseCropId, plotIndex: number): WorldState {
+  const base = createFreshWorldState();
+  const gh = createInitialGreenhouseState();
+  const staged: GreenhousePlotState = { cropId, plantedDay: 1, nightsGrown: 3, stage: 3, wateredToday: false, waterStreak: 0 };
+  gh.plots[plotIndex] = staged;
+  gh.totalPlanted = 1;
+  return { ...base, playerLocation: 'greenhouse_interior', greenhouseState: gh, minuteOfDay: 700 };
+}
+
+function readyGardenPlot(gardenId: string, cropId: GreenhouseCropId): WorldState {
+  const base = createFreshWorldState();
+  const def = GARDENS.find((g) => g.id === gardenId)!;
+  const staged: GreenhousePlotState = { cropId, plantedDay: 1, nightsGrown: 3, stage: 3, wateredToday: false, waterStreak: 0 };
+  const rest: GreenhousePlotState[] = [];
+  for (let i = 1; i < def.plotCount; i++) rest.push(createInitialGreenhousePlot());
+  const gardens: WorldState['gardens'] = {
+    ...base.gardens,
+    [gardenId]: { plots: [staged, ...rest], totalHarvests: 0, totalPlanted: 1, lastTendedDay: 0 },
+  };
+  return { ...base, playerLocation: 'exterior', gardens, minuteOfDay: 700 };
+}
+
+test('RD-13: greenhouse harvest marks the crop ingredient and unlocks recipe_sage_honey_tea', () => {
+  const world = readyGreenhouseWith('sage', 0);
+  assert.equal(isRecipeDiscovered(world.sideFlags, HEARTH_RECIPES.find((r) => r.id === 'recipe_sage_honey_tea')!), false,
+    'sage honey tea starts undiscovered on a fresh save');
+  const res = harvestPlotAction(world, 0);
+  assert.equal(res.ok, true);
+  assert.equal(res.nextWorld.sideFlags[ingredientDiscoveredKey('sage_sprig')], true);
+  assert.equal(isRecipeDiscovered(res.nextWorld.sideFlags, HEARTH_RECIPES.find((r) => r.id === 'recipe_sage_honey_tea')!), true);
+});
+
+test('RD-14: garden bed harvest marks the crop ingredient and unlocks recipe_marigold_infusion', () => {
+  const world = readyGardenPlot('pond_iris_border', 'marigold');
+  const res = harvestFromGardenAction(world, 'pond_iris_border', 0);
+  assert.equal(res.ok, true);
+  assert.equal(res.nextWorld.sideFlags[ingredientDiscoveredKey('marigold_bloom')], true);
+  assert.equal(isRecipeDiscovered(res.nextWorld.sideFlags, HEARTH_RECIPES.find((r) => r.id === 'recipe_marigold_infusion')!), true);
+});
+
+test('RD-15: greenhouse harvest of foxglove unlocks recipe_foxglove_salad (third locked recipe)', () => {
+  const world = readyGreenhouseWith('foxglove', 1);
+  const res = harvestPlotAction(world, 1);
+  assert.equal(res.ok, true);
+  assert.equal(res.nextWorld.sideFlags[ingredientDiscoveredKey('foxglove_bloom')], true);
+  assert.equal(isRecipeDiscovered(res.nextWorld.sideFlags, HEARTH_RECIPES.find((r) => r.id === 'recipe_foxglove_salad')!), true);
 });

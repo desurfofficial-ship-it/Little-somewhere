@@ -37,8 +37,9 @@ import { GREENHOUSE_CROPS, createInitialGreenhousePlot, stageForNights } from '.
 import { applyItemGrants, consumeItemFromInventory, getItemCount } from './inventory';
 import { PERSONAL_ITEM_MAP } from './inventory';
 import { deriveEverydayPracticeProfile } from './everyday';
+import { createNpcMemoryEntry } from './memories';
 import { DIALOGUE_TOPICS } from './dialogue';
-import type { WorldState, GardenState, GreenhousePlotState, PersonalItemId } from './types';
+import type { WorldState, GardenState, GreenhousePlotState, GreenhouseCropId, PersonalItemId } from './types';
 
 // ── Registry ──────────────────────────────────────────────────────────────────
 
@@ -851,4 +852,74 @@ test('Neighborhood Echoes: each echo topic has markMemoryTagsMentioned on its ch
     // The topic should have a build function (makeSimpleTopic creates one)
     assert.ok(typeof topic?.build === 'function', `${topicId} has build function`);
   }
+});
+
+
+// ── Close-the-loop: player gardening has a social mirror ──
+
+test('Close-the-loop: harvestFromGardenAction writes a player-subject garden witness memory', () => {
+  const base = createFreshWorldState();
+  const def = GARDENS.find((g) => g.id === 'pond_iris_border')!;
+  const stagedPlot: GreenhousePlotState = {
+    cropId: 'marigold' as GreenhouseCropId,
+    plantedDay: 1,
+    nightsGrown: 3,
+    stage: 3,
+    wateredToday: false,
+    waterStreak: 0,
+  };
+  const restPlots: GreenhousePlotState[] = [];
+  for (let i = 1; i < def.plotCount; i++) restPlots.push(createInitialGreenhousePlot());
+  const gardens: WorldState['gardens'] = {
+    ...base.gardens,
+    pond_iris_border: { plots: [stagedPlot, ...restPlots], totalHarvests: 0, totalPlanted: 1, lastTendedDay: 0 },
+  };
+  const world: WorldState = { ...base, playerLocation: 'exterior', gardens, minuteOfDay: 700 };
+  // Witnesses are collected around the player's position (no omniscience) —
+  // put Mina right beside the player so she sees the harvest.
+  world.npcRuntime.mina.position = { x: world.playerPos.x + 0.4, z: world.playerPos.z };
+  world.npcRuntime.mina.posture = 'standing';
+
+  const res = harvestFromGardenAction(world, 'pond_iris_border', 0);
+  assert.equal(res.ok, true);
+  const mem = res.nextWorld.npcMemories?.mina?.find((m) => m.id === 'garden_player_pond_iris_border_d1');
+  assert.ok(mem, 'witness holds the day-scoped player garden memory');
+  assert.equal(mem!.subjectPlayer, true, 'memory subject is the player');
+  assert.equal(mem!.tag, 'garden');
+  assert.equal(mem!.sourceKind, 'witness');
+
+  // Re-harvest is impossible (plot reset), and the event id is day-scoped, so
+  // a second harvest same day cannot duplicate the memory entry.
+  const again = harvestFromGardenAction(res.nextWorld, 'pond_iris_border', 0);
+  assert.equal(again.ok, false, 'plot was reset — premature harvest refuses');
+});
+
+test('Close-the-loop: garden witness echo speaks to the player about their own harvest', () => {
+  const base = createFreshWorldState();
+  const witnessEntry = createNpcMemoryEntry({
+    id: 'garden_player_pond_iris_border_d1',
+    eventId: 'garden_player_pond_iris_border_d1',
+    tag: 'garden',
+    category: 'event',
+    subjectPlayer: true,
+    subjectResidents: [],
+    provenance: 'firsthand',
+    sourceKind: 'witness',
+    createdDay: 1,
+    createdMinute: 700,
+    importance: 2,
+    retention: 'ephemeral',
+    valence: 'warm',
+    emotionalWeight: 34,
+    detail: { placeName: 'Mirror Pond Iris Border' },
+  });
+  const world: WorldState = {
+    ...base,
+    playerLocation: 'exterior',
+    npcMemories: { ...base.npcMemories, mina: [witnessEntry] },
+  };
+  const topic = DIALOGUE_TOPICS.find((t) => t.id === 'everyday_garden_witness_echo')!;
+  const built = topic.build('mina', world, 'morning');
+  const rootText = built.nodes.root.text;
+  assert.ok(rootText.includes('I saw you out at'), `player-subject phrasing expected, got: ${rootText}`);
 });
