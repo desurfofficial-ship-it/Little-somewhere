@@ -73,6 +73,8 @@ const NEED_POOL: Array<{
     residentId: 'clara',
     needs: [
       { itemId: 'chamomile_blossom', reason: 'tomorrow morning\'s chamomile tea loaves' },
+      { itemId: 'chamomile_blossom', reason: 'the bakery counter display wreath' },
+      { itemId: 'chamomile_blossom', reason: 'a calming evening brew for the proofing shift' },
       { itemId: 'lavender_sprig', reason: 'infusing the shortbread glaze' },
       { itemId: 'crabapple', reason: 'a test batch of crabapple galettes' },
     ],
@@ -177,10 +179,39 @@ export function deriveResidentNeeds(world: WorldState): ResidentNeed[] {
     [poolShuffled[i], poolShuffled[j]] = [poolShuffled[j], poolShuffled[i]];
   }
 
+  // Track which items have already been assigned today to prevent
+  // scarce-resource conflicts (e.g. two residents both needing chamomile
+  // when daily supply is only 1 to 2). Also track scarce GROUPS —
+  // pond items (smooth_river_glass, pressed_fern, heron_feather,
+  // cedar_shaving_rose) share a single daily supply pool.
+  const usedItems = new Set<PersonalItemId>();
+  const usedGroups = new Set<string>();
+
+  /** Map an item to its scarce-resource group (or undefined if none). */
+  function scarceGroup(itemId: PersonalItemId): string | undefined {
+    const pondItems: ReadonlySet<string> = new Set([
+      'smooth_river_glass', 'pressed_fern', 'heron_feather', 'cedar_shaving_rose',
+    ]);
+    if (pondItems.has(itemId)) return 'pond';
+    return undefined;
+  }
+
   for (let i = 0; i < Math.min(numResidents, poolShuffled.length); i++) {
     const entry = poolShuffled[i];
-    const needIdx = needHash(world.simSeed, world.day, `${entry.residentId}_pick`) % entry.needs.length;
-    const need = entry.needs[needIdx];
+    // Filter out needs whose item is already taken by another resident today,
+    // OR whose scarce group is already used (e.g. pond items share 1/day supply).
+    const available = entry.needs.filter((n) => {
+      if (usedItems.has(n.itemId)) return false;
+      const group = scarceGroup(n.itemId);
+      if (group && usedGroups.has(group)) return false;
+      return true;
+    });
+    if (available.length === 0) continue; // all this resident's needs conflict; skip
+    const needIdx = needHash(world.simSeed, world.day, `${entry.residentId}_pick`) % available.length;
+    const need = available[needIdx];
+    usedItems.add(need.itemId);
+    const group = scarceGroup(need.itemId);
+    if (group) usedGroups.add(group);
     const flagKey = `needDone_${entry.residentId}_${world.day}`;
     results.push({
       residentId: entry.residentId,
