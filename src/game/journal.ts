@@ -49,6 +49,12 @@ import {
 } from './everyday';
 import { getCommunityProjectsView } from './community';
 import {
+  VILLAGE_STAMPS,
+  countCollectedStamps,
+  countSentPostcards,
+  derivePostalDeskView,
+} from './mail';
+import {
   EnvironmentalState,
   JournalMemory,
   NpcMemoryEntry,
@@ -1012,14 +1018,17 @@ function buildDiscoveriesSection(
   // M3 Build 9: the Copperwheel row reads only the player-observed workshop state.
   const cwToday = world.copperwheelState ?? createInitialCopperwheelState();
   const todayProject = getProjectForDay(world.day);
+  const postalView = derivePostalDeskView(world);
+  const sentCards = countSentPostcards(world);
 
   const landmarksRaw: Array<Omit<JournalDiscoveryLandmark, 'entryKey' | 'isNew'>> = [
     {
       id: 'willow_cottage',
       name: 'Willow Step Cottage & Mailbox',
-      statusKind: world.mailboxUnread ? 'active' : 'transformed',
-      statusLabel: world.mailboxUnread ? 'Unread mail' : 'Up to date',
-      summary: `${lettersRead} neighborhood ${lettersRead === 1 ? 'letter' : 'letters'} read${world.mailboxUnread ? ' · a fresh note waits in the mailbox' : ''}.`,
+      statusKind: world.mailboxUnread || postalView.unreadCount > 0 ? 'active' : 'transformed',
+      statusLabel:
+        world.mailboxUnread || postalView.unreadCount > 0 ? 'Unread mail' : 'Up to date',
+      summary: `${lettersRead} ${lettersRead === 1 ? 'letter' : 'letters'} read · ${sentCards} ${sentCards === 1 ? 'postcard' : 'postcards'} sent · ${postalView.stampsCollected}/${postalView.totalStamps} village stamps${world.mailboxUnread || postalView.unreadCount > 0 ? ' · fresh mail waits in the box' : ''}.`,
     },
     {
       id: 'stone_fountain',
@@ -1519,6 +1528,11 @@ export function deriveCollections(world: WorldState): JournalCollections {
         (item) => ownedKeepsakeIds.has(item.id) || displayedSet.has(item.id),
       ).length,
       total: shelfItems.length,
+    },
+    {
+      label: 'Postage Stamps',
+      found: countCollectedStamps(world),
+      total: VILLAGE_STAMPS.length,
     },
   ];
 

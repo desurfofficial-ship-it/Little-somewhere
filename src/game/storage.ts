@@ -99,6 +99,132 @@ export function deserializeWorldState(rawJson: string): MigrationResult {
   }
 }
 
+export const SAVE_EXPORT_FORMAT = 'little_somewhere_save_v1' as const;
+
+export interface WorldSaveEnvelope {
+  format: typeof SAVE_EXPORT_FORMAT;
+  exportedAt: string;
+  schemaVersion: number;
+  day: number;
+  season: WorldState['season'];
+  world: WorldState;
+}
+
+export interface SaveImportInspection {
+  ok: true;
+  state: WorldState;
+  day: number;
+  season: WorldState['season'];
+  metCount: number;
+  memoriesCount: number;
+  warnings: string[];
+  migratedFromVersion: number | null;
+}
+
+export interface SaveImportError {
+  ok: false;
+  error: string;
+}
+
+export type SaveImportResult = SaveImportInspection | SaveImportError;
+
+/**
+ * Build a versioned, portable save JSON envelope without reading or modifying localStorage.
+ */
+export function exportWorldSaveEnvelope(state: WorldState, nowIso = new Date().toISOString()): string {
+  const sanitized = sanitizeWorldState(state);
+  const envelope: WorldSaveEnvelope = {
+    format: SAVE_EXPORT_FORMAT,
+    exportedAt: nowIso,
+    schemaVersion: sanitized.schemaVersion,
+    day: sanitized.day,
+    season: sanitized.season,
+    world: sanitized,
+  };
+  return JSON.stringify(envelope, null, 2);
+}
+
+/**
+ * Inspect and validate an imported save JSON string (envelope or raw WorldState)
+ * without writing to localStorage or changing module state.
+ */
+export function inspectSaveImportPayload(rawJson: string): SaveImportResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return {
+      ok: false,
+      error: 'Could not read this file as valid JSON.',
+    };
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return {
+      ok: false,
+      error: 'Save file does not contain a valid neighborhood object.',
+    };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  let candidate: unknown = parsed;
+
+  if ('format' in record) {
+    if (record.format !== SAVE_EXPORT_FORMAT) {
+      return {
+        ok: false,
+        error: `Unsupported save format "${String(record.format)}".`,
+      };
+    }
+    if (typeof record.world !== 'object' || record.world === null || Array.isArray(record.world)) {
+      return {
+        ok: false,
+        error: 'Exported save envelope is missing neighborhood world data.',
+      };
+    }
+    candidate = record.world;
+  }
+
+  const candRec = candidate as Record<string, unknown>;
+  if (
+    typeof candRec.residents !== 'object' ||
+    candRec.residents === null ||
+    typeof candRec.flags !== 'object' ||
+    candRec.flags === null ||
+    typeof candRec.day !== 'number'
+  ) {
+    return {
+      ok: false,
+      error: 'This JSON file is missing core Little Somewhere neighborhood fields.',
+    };
+  }
+
+  if (
+    typeof candRec.schemaVersion === 'number' &&
+    Number.isFinite(candRec.schemaVersion) &&
+    candRec.schemaVersion > CURRENT_SCHEMA_VERSION
+  ) {
+    return {
+      ok: false,
+      error: `This save was created by a newer version (schema v${candRec.schemaVersion}).`,
+    };
+  }
+
+  const migrated = migrateWorldState(candidate);
+  const metCount = Object.values(migrated.state.residents).filter((r) => r.met).length;
+
+  return {
+    ok: true,
+    state: migrated.state,
+    day: migrated.state.day,
+    season: migrated.state.season,
+    metCount,
+    memoriesCount: migrated.state.memories.length,
+    warnings: migrated.warnings,
+    migratedFromVersion: migrated.migratedFromVersion,
+  };
+}
+
 /**
  * Overhaul G-2: set when a future-schema save was detected at load time.
  * While flagged, autosave must not write the main key — the raw newer save

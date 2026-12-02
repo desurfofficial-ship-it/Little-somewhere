@@ -6,6 +6,7 @@ import {
   Compass,
   Feather,
   Heart,
+  Mail,
   Sparkles,
   Users,
   X,
@@ -26,6 +27,7 @@ interface JournalDrawerProps {
   world: WorldState;
   onClose: () => void;
   onAdvanceTime: () => void;
+  onOpenMailbox?: () => void;
   initialTab?: JournalTabId;
 }
 
@@ -45,6 +47,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
   world,
   onClose,
   onAdvanceTime,
+  onOpenMailbox,
   initialTab = 'stories',
 }) => {
   const [tab, setTab] = useState<JournalTabId>(initialTab);
@@ -1031,6 +1034,20 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                     </li>
                   ))}
                 </ul>
+                {onOpenMailbox && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markTabEntriesRead(tab);
+                      onClose();
+                      onOpenMailbox();
+                    }}
+                    className="mt-3 min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-linen hover:bg-linen-deep border border-stone-line text-xs sm:text-sm font-semibold text-espresso flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Mail className="w-4 h-4 text-terracotta" aria-hidden="true" />
+                    <span>Open Village Post &amp; Stamp Folio</span>
+                  </button>
+                )}
               </section>
 
               {/* Places & Landmarks */}

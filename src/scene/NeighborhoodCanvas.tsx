@@ -952,6 +952,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       noticeboardRig,
       oakGlint,
       mbFlag,
+      willowMailbox,
       bellSwingVelRef,
       isSoftwareGl,
       reactiveRigs: buildAndMountReactiveRigs(),

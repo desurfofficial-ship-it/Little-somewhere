@@ -13,7 +13,10 @@ import {
   computeWorldSaveRevision,
   createFreshWorldState,
   deserializeWorldState,
+  exportWorldSaveEnvelope,
+  inspectSaveImportPayload,
   loadWorldState,
+  SAVE_EXPORT_FORMAT,
   saveWorldState,
   serializeWorldState,
 } from './storage';
@@ -1228,3 +1231,57 @@ test('LR2-14: sleep during an accepted interior visit ejects player cleanly, cle
     'Nora reset cleanly to walkable exterior position',
   );
 });
+
+test('F-08 Save Portability: exportWorldSaveEnvelope and inspectSaveImportPayload round-trip cleanly and reject invalid files', () => {
+  let world = createFreshWorldState();
+  world = {
+    ...world,
+    day: 7,
+    season: 'spring',
+    residents: {
+      ...world.residents,
+      clara: { ...world.residents.clara, met: true, trust: 4 },
+      arthur: { ...world.residents.arthur, met: true, trust: 3 },
+    },
+    sideFlags: {
+      ...world.sideFlags,
+      mail_stamp_willow_leaf: true,
+      mail_reply_count: 2,
+    },
+  };
+
+  const json = exportWorldSaveEnvelope(world, '2026-12-02T10:00:00.000Z');
+  const parsedEnvelope = JSON.parse(json) as { format: string; schemaVersion: number; day: number };
+  assert.equal(parsedEnvelope.format, SAVE_EXPORT_FORMAT);
+  assert.equal(parsedEnvelope.schemaVersion, CURRENT_SCHEMA_VERSION);
+  assert.equal(parsedEnvelope.day, 7);
+
+  // Side-effect-free inspection restores full state
+  const inspected = inspectSaveImportPayload(json);
+  assert.equal(inspected.ok, true);
+  if (inspected.ok) {
+    assert.equal(inspected.day, 7);
+    assert.equal(inspected.metCount, 2);
+    assert.equal(inspected.state.sideFlags.mail_stamp_willow_leaf, true);
+    assert.equal(inspected.state.sideFlags.mail_reply_count, 2);
+  }
+
+  // Raw WorldState JSON (without envelope wrapper) is also accepted cleanly
+  const rawResult = inspectSaveImportPayload(serializeWorldState(world));
+  assert.equal(rawResult.ok, true);
+
+  // Corrupt JSON, arbitrary objects, unsupported formats, and future schemas fail gracefully
+  assert.equal(inspectSaveImportPayload('{not json').ok, false);
+  assert.equal(inspectSaveImportPayload('{"hello":"world"}').ok, false);
+  assert.equal(
+    inspectSaveImportPayload(JSON.stringify({ format: 'wrong_format', world })).ok,
+    false,
+  );
+  const futurePayload = JSON.stringify({
+    ...world,
+    schemaVersion: CURRENT_SCHEMA_VERSION + 5,
+  });
+  const futureRes = inspectSaveImportPayload(futurePayload);
+  assert.equal(futureRes.ok, false);
+});
+

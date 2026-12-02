@@ -123,6 +123,13 @@ import { GreenhousePanel, GreenhousePanelMode } from './components/GreenhousePan
 import { GardenPanel } from './components/GardenPanel';
 import { CommunityProjectsPanel } from './components/CommunityProjectsPanel';
 import { PhotoPanel, PhotoPanelMode } from './components/PhotoPanel';
+import { MailboxModal, type MailboxTabId } from './components/MailboxModal';
+import {
+  markLetterReadAction,
+  replyToLetterAction,
+  sendGreetingPostcardAction,
+  type PostcardMotifId,
+} from './game/mail';
 import { performPhotoAction } from './game/photography';
 import { PauseModal } from './components/PauseModal';
 
@@ -222,6 +229,8 @@ export default function App() {
   // Stage 3 Continuation — Photography (Workstream B): the camera panel mode
   // (null = closed; 'viewfinder' = subject list; 'album' = kept photographs).
   const [photoMode, setPhotoMode] = useState<PhotoPanelMode>(null);
+  const [mailboxOpen, setMailboxOpen] = useState<boolean>(false);
+  const [mailboxInitialTab, setMailboxInitialTab] = useState<MailboxTabId>('inbox');
   const [muted, setMuted] = useState<boolean>(false);
   const [bellRingCounter, setBellRingCounter] = useState<number>(0);
   const [fountainWishCounter, setFountainWishCounter] = useState<number>(0);
@@ -982,6 +991,77 @@ export default function App() {
     [commitWorld, showToast, triggerPlayerPulse],
   );
 
+  const handleMarkLetterRead = useCallback(
+    (letterId: string) => {
+      const next = markLetterReadAction(worldRef.current, letterId);
+      if (next !== worldRef.current) {
+        commitWorld(next);
+      }
+    },
+    [commitWorld],
+  );
+
+  const handleReplyToLetter = useCallback(
+    (letterId: string, replyId: string) => {
+      const res = replyToLetterAction(worldRef.current, letterId, replyId);
+      if (!res.ok) {
+        cozyAudio.playUiTap(0.95);
+        showToast(res.toast);
+        return;
+      }
+      commitWorld(res.nextWorld);
+      triggerPlayerPulse('interact');
+      cozyAudio.playPostcardSend();
+      if (res.memoryUnlockedTitle) {
+        cozyAudio.playMemoryChime();
+      }
+      showToast(res.toast);
+    },
+    [commitWorld, showToast, triggerPlayerPulse],
+  );
+
+  const handleSendGreetingPostcard = useCallback(
+    (residentId: ResidentId, motifId: PostcardMotifId) => {
+      const res = sendGreetingPostcardAction(worldRef.current, residentId, motifId);
+      if (!res.ok) {
+        cozyAudio.playUiTap(0.95);
+        showToast(res.toast);
+        return;
+      }
+      commitWorld(res.nextWorld);
+      triggerPlayerPulse('interact');
+      cozyAudio.playPostcardSend();
+      if (res.memoryUnlockedTitle) {
+        cozyAudio.playMemoryChime();
+      }
+      showToast(res.toast);
+    },
+    [commitWorld, showToast, triggerPlayerPulse],
+  );
+
+  const handleImportWorldSave = useCallback(
+    (nextState: WorldState, summaryText: string) => {
+      commitWorld(nextState);
+      lastSavedStampRef.current = getSaveStamp(nextState);
+      saveWorldState(nextState);
+      setDialogueSession(null);
+      setActivePropId(null);
+      setPropCard(null);
+      setJournalOpen(false);
+      setInventoryOpen(false);
+      setCottageStationMode(null);
+      setGreenhousePanelMode(null);
+      setGardenPanelGardenId(null);
+      setCommunityProjectsOpen(false);
+      setPhotoMode(null);
+      setMailboxOpen(false);
+      setScreenState('playing');
+      cozyAudio.playMemoryChime();
+      showToast(summaryText);
+    },
+    [commitWorld, showToast],
+  );
+
   const handlePropAction = useCallback(
     (actionType: NonNullable<PropInteractionResult['actionType']>) => {
       if (actionType === 'rest_next_day') {
@@ -1119,6 +1199,11 @@ export default function App() {
         setActivePropId(null);
         setPropCard(null);
         setCommunityProjectsOpen(true);
+      } else if (actionType === 'postal_panel') {
+        setActivePropId(null);
+        setPropCard(null);
+        setMailboxInitialTab('inbox');
+        setMailboxOpen(true);
       } else if (actionType === 'ring_bell') {
         const res = performRingBellAction(worldRef.current);
         commitWorld(res.nextWorld);
@@ -1251,6 +1336,10 @@ export default function App() {
           setCommunityProjectsOpen(false);
           return;
         }
+        if (mailboxOpen) {
+          setMailboxOpen(false);
+          return;
+        }
         if (photoMode) {
           setPhotoMode(null);
           return;
@@ -1285,6 +1374,7 @@ export default function App() {
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
+        setMailboxOpen(false);
         setPhotoMode(null);
         setJournalOpen((o) => !o);
         return;
@@ -1297,8 +1387,24 @@ export default function App() {
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
+        setMailboxOpen(false);
         setPhotoMode(null);
         setInventoryOpen((o) => !o);
+        return;
+      }
+
+      if (e.code === 'KeyL' && !dialogueSession && !propCard) {
+        e.preventDefault();
+        cozyAudio.playUiTap(1.04);
+        setJournalOpen(false);
+        setInventoryOpen(false);
+        setCottageStationMode(null);
+        setGreenhousePanelMode(null);
+        setGardenPanelGardenId(null);
+        setCommunityProjectsOpen(false);
+        setPhotoMode(null);
+        setMailboxInitialTab('inbox');
+        setMailboxOpen((o) => !o);
         return;
       }
 
@@ -1314,7 +1420,8 @@ export default function App() {
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
-        !communityProjectsOpen
+        !communityProjectsOpen &&
+        !mailboxOpen
       ) {
         e.preventDefault();
         if (worldRef.current.playerLocation !== 'exterior') {
@@ -1337,6 +1444,7 @@ export default function App() {
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
         !communityProjectsOpen &&
+        !mailboxOpen &&
         !photoMode
       ) {
         e.preventDefault();
@@ -1355,6 +1463,7 @@ export default function App() {
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
         !communityProjectsOpen &&
+        !mailboxOpen &&
         !photoMode
       ) {
         e.preventDefault();
@@ -1375,6 +1484,7 @@ export default function App() {
     handleToggleMute,
     inventoryOpen,
     journalOpen,
+    mailboxOpen,
     nearestTarget,
     openTargetInteraction,
     photoMode,
@@ -1491,6 +1601,7 @@ export default function App() {
     Boolean(greenhousePanelMode) ||
     Boolean(gardenPanelGardenId) ||
     communityProjectsOpen ||
+    mailboxOpen ||
     photoMode !== null;
 
   return (
@@ -1595,6 +1706,7 @@ export default function App() {
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
+                  setMailboxOpen(false);
                   setPhotoMode(null);
                   setInventoryOpen(true);
                 }}
@@ -1643,6 +1755,7 @@ export default function App() {
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
+                  setMailboxOpen(false);
                   setPhotoMode(null);
                   setJournalInitialTab('stories');
                   setJournalOpen(true);
@@ -1706,6 +1819,7 @@ export default function App() {
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
+                  setMailboxOpen(false);
                   setPhotoMode(null);
                   setScreenState('paused');
                 }}
@@ -1934,6 +2048,17 @@ export default function App() {
         onContribute={handleContribute}
       />
 
+      {/* Village Post & Commemorative Stamp Folio */}
+      <MailboxModal
+        open={mailboxOpen}
+        world={worldSnapshot}
+        initialTab={mailboxInitialTab}
+        onClose={() => setMailboxOpen(false)}
+        onMarkLetterRead={handleMarkLetterRead}
+        onReplyToLetter={handleReplyToLetter}
+        onSendGreeting={handleSendGreetingPostcard}
+      />
+
       {/* Camera Viewfinder & Album — opened from the HUD Camera button or [F]
           (Stage 3 Continuation, Workstream B Photography everyday activity). */}
       <PhotoPanel
@@ -1951,6 +2076,11 @@ export default function App() {
         world={worldSnapshot}
         onClose={() => setJournalOpen(false)}
         onAdvanceTime={handleAdvanceTwoHours}
+        onOpenMailbox={() => {
+          cozyAudio.playUiTap(1.04);
+          setMailboxInitialTab('stamps');
+          setMailboxOpen(true);
+        }}
         initialTab={journalInitialTab}
       />
 
@@ -1976,6 +2106,13 @@ export default function App() {
           handleAdvanceTwoHours();
           setScreenState('playing');
         }}
+        onOpenMailbox={() => {
+          cozyAudio.playUiTap(1.04);
+          setScreenState('playing');
+          setMailboxInitialTab('inbox');
+          setMailboxOpen(true);
+        }}
+        onImportSave={handleImportWorldSave}
         onOpenCamera={() => {
           setScreenState('playing');
           if (worldRef.current.playerLocation !== 'exterior') {
@@ -1996,6 +2133,7 @@ export default function App() {
           setGreenhousePanelMode(null);
           setGardenPanelGardenId(null);
           setCommunityProjectsOpen(false);
+          setMailboxOpen(false);
           setPhotoMode(null);
           setScreenState('title');
         }}

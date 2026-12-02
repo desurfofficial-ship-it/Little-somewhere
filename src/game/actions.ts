@@ -217,6 +217,7 @@ export interface PropInteractionResult {
     | 'greenhouse_harvest_panel'
     | 'garden_panel'
     | 'community_projects_panel'
+    | 'postal_panel'
     | 'share_featured_reading'
     | 'share_morning_pastry'
     | 'share_workbench_hour';
@@ -1350,17 +1351,25 @@ export function interactWithProp(
 
   if (propId === 'player_mailbox') {
     const letter = getDailyMailboxLetter(world);
+    const sf = world.sideFlags ?? {};
+    const nextSideFlags =
+      !world.flags.heardBellMystery && world.day === 1
+        ? { ...sf, mail_read_welcome_committee: true }
+        : sf;
     const nextWorld: WorldState = {
       ...world,
       mailboxUnread: false,
       dailyLettersRead: world.dailyLettersRead.includes(world.day)
         ? world.dailyLettersRead
         : [...world.dailyLettersRead, world.day],
+      sideFlags: nextSideFlags,
     };
     return {
       nextWorld,
       title: `${letter.subject} — from ${letter.sender}`,
       body: letter.body,
+      actionLabel: 'Open Postal Desk',
+      actionType: 'postal_panel',
     };
   }
 
