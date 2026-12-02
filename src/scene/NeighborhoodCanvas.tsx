@@ -128,12 +128,13 @@ import {
 } from './botanicalCatalog';
 import { buildWildHollows } from './builders/wilds';
 import { buildPlazaGarlandRig } from './builders/plazaGarland';
-import { buildPlazaLampsBatched } from './builders/plazaLamps';
 import { buildOrchardLanternsRig } from './builders/orchardLanterns';
 import { buildPondMosaicRig } from './builders/pondMosaic';
 import { disposeAmbientMotion } from './ambientSway';
 import { buildFernHollowOrchard } from './builders/orchard';
 import { buildOrchardAmbientExtras, buildOrchardMicroLife } from './builders/orchardMicroLife';
+import { buildNeighborhoodBirdsRig } from './builders/ambientBird';
+import { buildPlazaLampPostsBatch } from './builders/plazaLamps';
 import { buildAllReactiveRigs } from './builders/reactiveProps';
 import { buildCobbleNetworkGeometry } from './builders/cobbleNetwork';
 import { buildProgressionPresentation } from './progressionPresentation';
@@ -690,9 +691,20 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     const orchardMicroLifeRig = buildOrchardMicroLife({ isSoftwareGl });
     exteriorRoot.add(orchardMicroLifeRig.group);
 
-    // Fern Hollow ambient extras: 3 composite orchard songbirds + seasonal blossom/leaf drift
-    const orchardAmbientExtrasRig = buildOrchardAmbientExtras({ isSoftwareGl });
+    // Fern Hollow ambient extras: 3 articulated orchard songbirds + seasonal blossom/leaf drift
+    const orchardAmbientExtrasRig = buildOrchardAmbientExtras({
+      isSoftwareGl,
+      palette,
+      shadowTex,
+    });
     exteriorRoot.add(orchardAmbientExtrasRig.group);
+
+    // Mirror Pond, Cedar Bridge & Plaza Noticeboard living songbirds
+    const neighborhoodBirdsRig = buildNeighborhoodBirdsRig({
+      palette,
+      shadowTex,
+    });
+    exteriorRoot.add(neighborhoodBirdsRig.group);
 
     // Gardening Expansion — five outdoor garden bed rigs. Each is built once
     // from the GARDENS registry + PROP_INTERACTABLES positions, added to the
@@ -844,11 +856,14 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     lanternMat.emissiveMap = createLanternGlowTexture(4);
     lanternMat.needsUpdate = true;
     palette.registerTexture(lanternMat.emissiveMap);
-    const lampStoneMat = palette.standard(STORYBOOK_PALETTE.limestone, 0.88, 0.02);
-    const lampIronMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72);
-    const festoonGroup = new THREE.Group();
-    const plazaLampsRig = buildPlazaLampsBatched(shadowTex, lampStoneMat, lampIronMat, lanternMat);
+    const plazaLampsRig = buildPlazaLampPostsBatch({
+      palette,
+      shadowTex,
+      lanternMat,
+      castShadow: !isSoftwareGl,
+    });
     exteriorRoot.add(plazaLampsRig.group);
+    const festoonGroup = new THREE.Group();
 
     // Festoon lantern bulbs + overhead swag wire strung across plaza
     const wireMat = palette.standard('#3E3B39', 0.65, 0.4);
@@ -946,6 +961,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       orchardRig,
       orchardMicroLife: orchardMicroLifeRig,
       orchardAmbientExtras: orchardAmbientExtrasRig,
+      neighborhoodBirds: neighborhoodBirdsRig,
       wildsRig,
       garlandRig,
       orchardRig2: orchardLanternRig,
@@ -3221,6 +3237,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       orchardRig.dispose();
       orchardMicroLifeRig.dispose();
       orchardAmbientExtrasRig.dispose();
+      neighborhoodBirdsRig.dispose();
       plazaLampsRig.dispose();
       // Gardening Expansion — dispose garden bed rigs.
       for (const { rig } of gardenBedRigs) rig.dispose();

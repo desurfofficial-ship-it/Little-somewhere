@@ -8,6 +8,7 @@ import {
   OrchardAmbientExtrasRig,
   OrchardMicroLifeRig,
 } from './builders/orchardMicroLife';
+import type { NeighborhoodBirdsRig } from './builders/ambientBird';
 import { GroveTreesRig } from './builders/vegetation';
 import { WildsRig } from './builders/wilds';
 import { ReactiveVisualRigs } from './builders/reactiveProps';
@@ -147,6 +148,8 @@ export interface EnvironmentRendererDeps {
   orchardMicroLife?: OrchardMicroLifeRig;
   /** Optional Fern Hollow Orchard extras rig (songbirds & seasonal blossom/leaf drift). */
   orchardAmbientExtras?: OrchardAmbientExtrasRig;
+  /** Optional Neighborhood pond/bridge/noticeboard songbird rig. */
+  neighborhoodBirds?: NeighborhoodBirdsRig;
   /** Optional Wild Hollows rig (Build 10) for seasonal crown/knoll tints. */
   wildsRig?: WildsRig;
   /** Stage 2: Plaza Garlands progressive visual rig. */
@@ -839,9 +842,9 @@ export class EnvironmentVisualController {
         windStrength,
       });
     }
+    const songbirdsActive =
+      effWeather !== 'light_rain' && composed.timeOfDay.phase !== 'dusk';
     if (this.deps.orchardAmbientExtras) {
-      const songbirdsActive =
-        effWeather !== 'light_rain' && composed.timeOfDay.phase !== 'dusk';
       const driftActive =
         effWeather !== 'light_rain' &&
         composed.season.season !== 'winter' &&
@@ -852,6 +855,9 @@ export class EnvironmentVisualController {
         season: composed.season.season,
         windStrength,
       });
+    }
+    if (this.deps.neighborhoodBirds) {
+      this.deps.neighborhoodBirds.update(elapsed, songbirdsActive);
     }
   }
 

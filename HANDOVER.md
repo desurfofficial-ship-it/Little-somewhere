@@ -1,9 +1,9 @@
 # HANDOVER.md — Agent & Engineer Handover Brief
 
 **Project**: LITTLE SOMEWHERE  
-**Current Phase**: **Trusted Trunk reliability gate closed (PR #57, VERIFIED) · STEP 3 Depth Before Size active (`C-01` emergent story threads wired in Pocket Journal & `D-02` witness echoes shipped in PR #64)** atop `WorldState v13` (Living Relationships LR-1..LR-6 incl. Barnaby PR #56; Gardening Expansion, Fishing v1.1, Photography, Everyday Gameplay GA-0..GA-6, Botanical Catalog PR #64, Character Visual Evolution, Camera Professionalization PR #55)
-  *[Reconciled 2026-11-30: `WorldState` remains **v13**; **1193/1193** unit tests (incl. 8 app-shell protection tests), `tsc` clean, build green, layer boundaries clean. See `docs/MASTER-ROADMAP.md` §5 and `WORKLOG.md` Entry 082.]*
-**Target Next Milestone**: **Complete STEP 3 — Depth Before Size** per `docs/MASTER-ROADMAP.md` §8 (seasonal slice topics + Rowan slice pool `C-02`, mastery consequences `C-03`, seasonal registry rotation `C-04`; design-first, no new engine).
+**Current Phase**: **Trusted Trunk reliability gate closed (PR #57, VERIFIED) · Spatial Consolidation Phases 0–3 · Core Gameplay Integration Phases 1–4 (`C-01`–`C-03 lite`, NPC Daily Needs, Zero-Hyphen Dialogue) · Ambient Living Songbirds & `BatchedMesh` Plaza Lamps (`Entry 088`)** atop `WorldState v13`
+  *[Reconciled 2026-12-02: `WorldState` remains **v13**; **1340/1340** unit tests (`src/game/*.test.ts`, `src/game/spatial/*.test.ts`, `src/scene/*.test.ts`, `src/app-shell.test.ts`), `134` golden dialogue topics across `32` modules, `tsc` clean, build green, layer boundaries clean, live `?perf=1` `1,297` draw calls. See `docs/MASTER-ROADMAP.md` §5 and `WORKLOG.md` Entries 085–088.]*
+**Target Next Milestone**: **Complete remaining STEP 3 — Depth Before Size** (`C-04` seasonal schedule/registry rotation; full expressive `C-03` mastery actions where desired; design-first, no new engine).
 
 > **Authoritative product vision & roadmap:** [`docs/MASTER-ROADMAP.md`](docs/MASTER-ROADMAP.md) — the single source of truth for the product vision, six pillars, product boundaries, implementation status, milestone sequence, and strategic development order. Audit evidence: [`docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md`](docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md). Every agent reads this before starting a feature (AGENTS.md §7 rule 1).
 >

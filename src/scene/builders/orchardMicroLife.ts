@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createProceduralSongbird, type ProceduralBird } from './ambientBird';
+import type { MaterialPalette } from '../materials';
+import {
+  createProceduralSongbird,
+  type BirdSpecies,
+  type ProceduralBird,
+} from './ambientBird';
 
 /**
  * FERN HOLLOW ORCHARD MICRO-LIFE — Milestone 3 Build 4.
@@ -22,6 +27,8 @@ import { createProceduralSongbird, type ProceduralBird } from './ambientBird';
 
 export interface OrchardMicroLifeContext {
   isSoftwareGl: boolean;
+  palette?: MaterialPalette;
+  shadowTex?: THREE.Texture;
 }
 
 export interface OrchardMicroLifeUpdateOptions {
@@ -275,6 +282,7 @@ export function buildOrchardMicroLife(ctx: OrchardMicroLifeContext): OrchardMicr
 
 export interface OrchardSongbirdAnchor {
   id: string;
+  species: BirdSpecies;
   x: number;
   y: number;
   z: number;
@@ -286,6 +294,7 @@ export interface OrchardSongbirdAnchor {
 export const ORCHARD_SONGBIRD_ANCHORS: readonly OrchardSongbirdAnchor[] = [
   {
     id: 'gate_wren',
+    species: 'wren',
     x: -2.05,
     y: 2.23,
     z: -14.9,
@@ -295,6 +304,7 @@ export const ORCHARD_SONGBIRD_ANCHORS: readonly OrchardSongbirdAnchor[] = [
   },
   {
     id: 'bench_robin',
+    species: 'robin',
     x: -11.32,
     y: 0.76,
     z: -20.15,
@@ -304,12 +314,13 @@ export const ORCHARD_SONGBIRD_ANCHORS: readonly OrchardSongbirdAnchor[] = [
   },
   {
     id: 'east_finch',
+    species: 'finch',
     x: -0.9,
     y: 1.785,
     z: -14.9,
     yaw: -0.95,
-    plumageColor: '#C59A3D',
-    breastColor: '#F5E7B8',
+    plumageColor: '#6D6644',
+    breastColor: '#E3B94E',
   },
 ] as const;
 
@@ -324,7 +335,6 @@ export interface OrchardAmbientExtrasRig {
   group: THREE.Group;
   readonly birdCount: number;
   readonly driftCount: number;
-  readonly songbirds?: ReadonlyArray<ProceduralBird>;
   update(elapsed: number, opts: OrchardAmbientExtrasUpdateOptions): void;
   dispose(): void;
 }
@@ -336,7 +346,7 @@ export interface OrchardAmbientExtrasRig {
  * Zero per-frame heap allocations inside `update()`.
  */
 export function buildOrchardAmbientExtras(ctx: OrchardMicroLifeContext): OrchardAmbientExtrasRig {
-  const { isSoftwareGl } = ctx;
+  const { isSoftwareGl, palette, shadowTex } = ctx;
   const group = new THREE.Group();
   const birdsGroup = new THREE.Group();
   const ownedGeos: THREE.BufferGeometry[] = [];
@@ -351,42 +361,23 @@ export function buildOrchardAmbientExtras(ctx: OrchardMicroLifeContext): Orchard
     return m;
   };
 
-  // Articulated procedural songbirds (skills/animate-procedural-birds)
-  // mounted inside anchor groups so each bird's pose(seconds, flightWeight)
-  // hops/flutters relative to its perch coordinate without losing base anchors.
-  interface BirdEntry {
-    anchor: THREE.Group;
-    bird: ProceduralBird;
-    anchorY: number;
-    baseYaw: number;
-    cycleOffset: number;
-    cyclePeriod: number;
-  }
-  const birds: BirdEntry[] = [];
-
+  // Articulated procedural songbirds (`animate-procedural-birds`) seated cleanly
+  // on the orchard gate lintel, bench backrest, and east stone pier cap.
+  const birds: ProceduralBird[] = [];
   for (let i = 0; i < ORCHARD_SONGBIRD_ANCHORS.length; i++) {
     const a = ORCHARD_SONGBIRD_ANCHORS[i];
-    const anchor = new THREE.Group();
-    anchor.name = `orchard_songbird_${a.id}`;
-    anchor.position.set(a.x, a.y, a.z);
-    anchor.rotation.y = a.yaw;
-
     const bird = createProceduralSongbird({
+      species: a.species,
       plumageColor: a.plumageColor,
       breastColor: a.breastColor,
-      scale: 1.08,
-      seed: 109 + i * 37,
+      seed: 41 + i * 29,
+      palette,
+      shadowTex,
     });
-    anchor.add(bird.root);
-    birdsGroup.add(anchor);
-    birds.push({
-      anchor,
-      bird,
-      anchorY: a.y,
-      baseYaw: a.yaw,
-      cycleOffset: i * 4.7,
-      cyclePeriod: 13.5 + i * 1.9,
-    });
+    bird.root.position.set(a.x, a.y, a.z);
+    bird.root.rotation.y = a.yaw;
+    birdsGroup.add(bird.root);
+    birds.push(bird);
   }
   group.add(birdsGroup);
 
@@ -423,29 +414,17 @@ export function buildOrchardAmbientExtras(ctx: OrchardMicroLifeContext): Orchard
   const _driftMat4 = new THREE.Matrix4();
   let lastDriftSeason: OrchardAmbientExtrasUpdateOptions['season'] | null = null;
 
-  const songbirds = birds.map((b) => b.bird);
-
   const extrasRig: OrchardAmbientExtrasRig = {
     group,
     birdCount: birds.length,
     driftCount,
-    songbirds,
     update(elapsed: number, opts: OrchardAmbientExtrasUpdateOptions) {
       const wind = Math.min(1, Math.max(0, opts.windStrength));
 
       birdsGroup.visible = opts.songbirdsActive;
       if (opts.songbirdsActive) {
         for (let i = 0; i < birds.length; i++) {
-          const b = birds[i];
-          // Light state machine: perched (flightWeight = 0) → periodic wing-stretch flutter (0..1..0) → re-perch
-          const cyclePos = (elapsed + b.cycleOffset) % b.cyclePeriod;
-          const flutterDur = 2.0;
-          const flightWeight =
-            cyclePos < flutterDur ? Math.sin((cyclePos / flutterDur) * Math.PI) : 0;
-
-          b.anchor.position.y = b.anchorY + flightWeight * 0.11;
-          b.anchor.rotation.y = b.baseYaw + Math.sin(elapsed * 0.65 + i * 2.1) * 0.14;
-          b.bird.pose(elapsed + i * 2.1, flightWeight);
+          birds[i].updateCycle(elapsed);
         }
       }
 
@@ -486,7 +465,7 @@ export function buildOrchardAmbientExtras(ctx: OrchardMicroLifeContext): Orchard
       group.visible = birdsGroup.visible || driftMesh.visible;
     },
     dispose() {
-      for (const b of birds) b.bird.dispose();
+      for (const b of birds) b.dispose();
       for (const geo of ownedGeos) geo.dispose();
       for (const mat of ownedMats) mat.dispose();
       group.clear();
