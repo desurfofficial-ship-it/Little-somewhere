@@ -3747,7 +3747,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
       memories: nextMemories,
     },
     title: 'Service Counter & Loaf Shelf',
-    body: `she wraps today’s ${shareDef.label.toLowerCase()} in butter paper${kneaded ? ' and splits the batch you kneaded — two, warm side to warm side' : ''} and slides it across the counter with a nod (+${BAKERY_SHARE_MINUTES}m).`,
+    body: `Clara wraps today’s ${shareDef.label.toLowerCase()} in butter paper${kneaded ? ' and splits the batch you kneaded — two, warm side to warm side' : ''} and slides it across the counter with a nod (+${BAKERY_SHARE_MINUTES}m).`,
     memoryUnlockedTitle: unlocked ? 'A Warm Loaf, Offered' : undefined,
     gainedItems,
   };
