@@ -50,9 +50,12 @@ You can pass `?autostart=1` to skip the orbiting title screen and boot directly 
 ├── AGENTS.md              # Engineering rules, visual constitution, & workflow
 ├── ARCHITECTURE.md        # System layers, camera math, & reactivity pipeline
 ├── GAME_DESIGN.md         # Authoritative Game Design Document (vision, loops, progression & lifecycle)
-├── HANDOVER.md            # Current milestone status, gotchas, & next backlog
+├── HANDOVER.md            # Current milestone status, contracts, & verified baseline
 ├── WORKLOG.md             # Chronological build & verification log
 ├── CHANGELOG.md           # Versioned release notes
+├── docs/
+│   ├── MASTER-ROADMAP.md              # Single authoritative product vision & Stages 1–5 roadmap
+│   └── design/LIFELONG-WORLD-DESIGN.md # Nine Lifelong World Pillars, Principles A–H, & long-term architecture
 ├── src/
 │   ├── App.tsx            # Game shell, top HUD, keyboard shortcuts, persistence
 │   ├── components/        # TitleOverlay, VirtualJoystick, DialogueSheet, JournalDrawer, PauseModal

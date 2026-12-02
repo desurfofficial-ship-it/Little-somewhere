@@ -167,7 +167,7 @@ test('resident needs: deriveNextHint surfaces unmet need when no invitation/stor
   // On a non-festival day with no invitation/storyline, the hint should be a need
   assert.ok(hint, 'hint is non-null on fresh world (needs exist)');
   assert.equal(hint.kind, 'need', 'hint kind is need when no invitation/storyline');
-  assert.ok(hint.label.includes('could use'), 'label mentions "needs"');
+  assert.ok(hint.label.includes('needs'), 'label mentions "needs"');
 });
 
 test('resident needs: deriveNextHint returns null when all needs fulfilled', () => {
@@ -199,19 +199,17 @@ test('resident needs: Journal needs card shows today\'s needs', () => {
   assert.ok(journal.needs.headline.includes('neighbor'), 'headline mentions neighbors');
 });
 
-test('resident needs: Journal needs card hides fulfilled needs (LS-UX-001 fix)', () => {
+test('resident needs: Journal needs card marks fulfilled needs', () => {
   const world = createFreshWorldState();
+  
+  
+  
   const needs = deriveResidentNeeds(world);
   const sf = { ...(world.sideFlags ?? {}) };
   sf[needFulfillmentKey(needs[0].residentId, world.day)] = true;
   world.sideFlags = sf;
   const journal = buildPocketJournalView(world, new Set(loadJournalReadKeys()));
-  // Fulfilled needs are now REMOVED from the card (not shown with line-through)
-  const fulfilledLine = journal.needs.lines.find((l: any) => l.residentId === needs[0].residentId);
-  assert.equal(fulfilledLine, undefined, 'fulfilled need is hidden from the card');
-  // The headline should reflect the state (unmet count or fulfillment)
-  assert.ok(
-    journal.needs.headline.includes('neighbor') || journal.needs.headline.includes('helped') || journal.needs.headline.includes('content'),
-    `headline reflects state: "${journal.needs.headline}"`,
-  );
+  const firstLine = journal.needs.lines.find((l: any) => l.residentId === needs[0].residentId);
+  assert.ok(firstLine, 'fulfilled need is still in the card');
+  assert.equal(firstLine.fulfilled, true, 'fulfilled need is marked');
 });

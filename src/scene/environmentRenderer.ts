@@ -459,7 +459,7 @@ export class EnvironmentVisualController {
         const phaseNow = composed.timeOfDay.phase;
         const baseGlow =
           phaseNow === 'dusk'
-            ? 2.7
+            ? 2.1
             : phaseNow === 'golden'
             ? 0.9
             : composed.weather.effective === 'light_rain'
@@ -468,11 +468,7 @@ export class EnvironmentVisualController {
         const smoke = computeChimneySmokeStrength(world);
         let willowGlow = baseGlow;
         if (phaseNow === 'dusk') {
-          // Dusk contrast strengthening (Agent C P0-A): willow values scaled
-          // proportionally with the neighborhood base (2.1→2.7). Lit hearth
-          // (2.5→3.1) and kettle-warm (2.85→3.45) maintain their +0.4/+0.75
-          // delta above the neighborhood. Cold hearth (0.3) stays dark.
-          willowGlow = smoke === 0 ? 0.3 : smoke > 1 ? 3.45 : 3.1;
+          willowGlow = smoke === 0 ? 0.3 : smoke > 1 ? 2.85 : 2.5;
         } else if (phaseNow === 'golden') {
           willowGlow =
             smoke === 0 ? baseGlow * 0.55 : baseGlow * (smoke > 1 ? 1.78 : 1.39);
@@ -492,12 +488,9 @@ export class EnvironmentVisualController {
     // willowWindowMaterials stay exclusively owned by the hearth-truth section above.
     {
       const phase = composed.timeOfDay.phase;
-      // Dusk contrast strengthening (Agent C P0-A): push window glow from 2.1→2.7
-      // at dusk so warm hearths read as "pools of warm light in cool darkness"
-      // (VISUAL_IDENTITY §5) against the now-darker ambient.
       const baseGlow =
         phase === 'dusk'
-          ? 2.7
+          ? 2.1
           : phase === 'golden'
           ? 0.9
           : composed.weather.effective === 'light_rain'
@@ -519,13 +512,10 @@ export class EnvironmentVisualController {
     {
       const phase = composed.timeOfDay.phase;
       const breathe = phase === 'dusk' ? Math.sin(elapsed * 2.6) * 0.06 : 0;
-      // Dusk contrast strengthening (Agent C P0-A): push lantern glow from 2.15→2.8
-      // at dusk so porch lamps and festoons read as warm pools against the
-      // now-darker ambient. Festoon prototype mats pushed 2.35→2.9 to match.
       lanternMat.emissiveIntensity =
-        (phase === 'dusk' ? 2.8 : composed.timeOfDay.lanternScheduleActive ? 0.95 : 0.15) + breathe;
+        (phase === 'dusk' ? 2.15 : composed.timeOfDay.lanternScheduleActive ? 0.95 : 0.15) + breathe;
       const protoGlow =
-        (phase === 'dusk' ? 2.9 : composed.timeOfDay.lanternScheduleActive ? 0.95 : 0.22) + breathe;
+        (phase === 'dusk' ? 2.35 : composed.timeOfDay.lanternScheduleActive ? 0.95 : 0.22) + breathe;
       for (let i = 0; i < prototypeLanternMats.length; i++) {
         prototypeLanternMats[i].emissiveIntensity = protoGlow;
       }
@@ -574,18 +564,12 @@ export class EnvironmentVisualController {
     }
 
     const duskFactor = Math.max(0, (tNorm - 0.58) / 0.42);
-    // Dusk contrast strengthening (Agent C P0-A): the original intensity floors
-    // (hemi 0.22, env 0.15) kept ambient too bright at deep dusk, producing an
-    // "overcast late afternoon" look instead of the "twilight periwinkle-indigo
-    // with warm pools in cool darkness" mandated by VISUAL_IDENTITY §5.
-    // Lowered floors: hemi 0.22→0.12, env 0.15→0.07. The cool color grade was
-    // already correct; it was just washed out by the bright ambient.
     hemiLight.color.copy(_hemiSkyMorning).lerp(_hemiSkyDusk, duskFactor);
     // Season-aware ground: the season mood owns the daylight ground color and
     // the existing twilight ground remains the shared dusk destination.
     hemiLight.groundColor.copy(_hemiGroundSeasonWork).lerp(_hemiGroundDusk, duskFactor);
-    hemiLight.intensity = THREE.MathUtils.lerp(0.54, 0.12, duskFactor);
-    scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 0.07, duskFactor);
+    hemiLight.intensity = THREE.MathUtils.lerp(0.54, 0.22, duskFactor);
+    scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 0.15, duskFactor);
 
     // Dusk rim curve (Doc 06 §3.3): intensity eases 0.45 → 0.18 and the color
     // shifts #C8DCF2 → #9FA8D8 so twilight sculpts silhouettes instead of
@@ -595,13 +579,8 @@ export class EnvironmentVisualController {
       this.deps.rimLight.color.copy(_rimWork.copy(_rimDay).lerp(_rimDusk, duskFactor));
     }
     const rainSunScale = effWeather === 'light_rain' ? 0.78 : 1.0;
-    // Dusk contrast strengthening (Agent C P0-A): sun intensity floor lowered
-    // from 0.44 → 0.22 at deep dusk so cast shadows fade into twilight instead
-    // of reading as "late afternoon." The directional key still provides
-    // moonlight-cool silhouette definition (#8099D8 at dusk per VISUAL_IDENTITY §5)
-    // without washing the ambient.
     sunLight.intensity =
-      THREE.MathUtils.lerp(1.52, 0.22, Math.max(0, (tNorm - 0.62) / 0.38)) * rainSunScale;
+      THREE.MathUtils.lerp(1.52, 0.44, Math.max(0, (tNorm - 0.62) / 0.38)) * rainSunScale;
 
     // R-01: lengthened azimuth sweep + lower raking elevation so golden hour casts
     // long shadows and dusk settles into genuine twilight (was 0.5..2.4 / flat 26-height arc)

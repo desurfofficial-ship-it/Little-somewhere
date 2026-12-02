@@ -244,58 +244,6 @@ export const PERSONAL_ITEMS: readonly PersonalItemDef[] = [
     giftable: false,
   },
 
-  // Keepsake Expansion — 5 new neighbor keepsakes for Sora, Clara, Jun, Rowan,
-  // and Nora. Closes the asymmetric reward loop where only 5 of 10 residents
-  // produced a permanent memento at high affinity. Each keepsake reflects the
-  // resident's craft and personality, following the same pattern as the
-  // original 5 (non-giftable, shelf-displayable, granted once when the
-  // player's affinity crosses the resident's threshold).
-  {
-    id: 'chamomile_pear_recipe_card',
-    label: 'Chamomile Pear Recipe Card',
-    category: 'keepsake',
-    description:
-      'A carefully lettered recipe card from Sora, inked in her softest hand, for the chamomile pear tea she brews at golden hour.',
-    homeDisplayable: 'shelf',
-    giftable: false,
-  },
-  {
-    id: 'sourdough_starter_jar',
-    label: 'Sourdough Starter Jar',
-    category: 'keepsake',
-    description:
-      'A corked clay jar holding a bubbling spoonful of Clara’s own sourdough starter, passed warm across the bakery counter.',
-    homeDisplayable: 'shelf',
-    giftable: false,
-  },
-  {
-    id: 'brass_mail_clip',
-    label: 'Brass Route Clip',
-    category: 'keepsake',
-    description:
-      'A polished brass satchel clip from Jun’s mail route, warm from his pocket, strong enough to hold a season’s worth of letters.',
-    homeDisplayable: 'shelf',
-    giftable: false,
-  },
-  {
-    id: 'pressed_blossom_bookmark',
-    label: 'Pressed Blossom Bookmark',
-    category: 'keepsake',
-    description:
-      'A waxed paper bookmark holding a single pressed crabapple blossom from Rowan’s orchard journal, slipped between pages of blossom counts.',
-    homeDisplayable: 'shelf',
-    giftable: false,
-  },
-  {
-    id: 'linden_leaf_bookmark',
-    label: 'Linden Leaf Bookmark',
-    category: 'keepsake',
-    description:
-      'A gently pressed linden leaf on a linen ribbon from Nora’s book nook, slipped from the almanac she reads most every morning.',
-    homeDisplayable: 'shelf',
-    giftable: false,
-  },
-
   // SC-B — Community Project completion keepsakes. Each is a pressed / miniature
   // memento of the finished town endeavor: non-giftable, displayable on the oak
   // cottage shelf, granted once per project via `contributeToCommunityProject`'s
@@ -854,10 +802,7 @@ export const RESIDENT_GIFT_PREFS: Record<
   },
   arthur: {
     loved: ['chamomile_pear_tea', 'herb_loaf', 'pressed_fern'],
-    // ice_perch: the winter-keeper's quiet fish — Close-the-loop wiring gives
-    // every species at least one social home (it previously gifted neutral
-    // to all ten residents and only closed its loop through cooking).
-    liked: ['crabapple_tart', 'cedar_shaving_rose', 'chamomile_blossom', 'trout_thyme_soup', 'sage_grilled_perch', 'ice_perch'],
+    liked: ['crabapple_tart', 'cedar_shaving_rose', 'chamomile_blossom', 'trout_thyme_soup', 'sage_grilled_perch'],
   },
   mina: {
     loved: ['chamomile_blossom', 'lavender_sprig', 'pressed_fern', 'foxglove_bloom'],
@@ -930,39 +875,6 @@ export const NEIGHBOR_KEEPSAKE_REWARDS: readonly NeighborKeepsakeReward[] = [
     itemId: 'cedar_music_box',
     minAffinity: 45,
     note: 'Barnaby planed a beeswax-rubbed cedar keepsake dish for your cottage shelf.',
-  },
-  // Keepsake Expansion — 5 new keepsakes for Sora, Clara, Jun, Rowan, Nora.
-  // Closes the asymmetric reward loop: previously only 5 of 10 residents
-  // produced a permanent memento at high affinity. Now all 10 do.
-  {
-    residentId: 'sora',
-    itemId: 'chamomile_pear_recipe_card',
-    minAffinity: 40,
-    note: 'Sora inked you a carefully lettered recipe card for her golden hour chamomile pear tea.',
-  },
-  {
-    residentId: 'clara',
-    itemId: 'sourdough_starter_jar',
-    minAffinity: 45,
-    note: 'Clara passed a corked jar of her own sourdough starter across the bakery counter, warm and bubbling.',
-  },
-  {
-    residentId: 'jun',
-    itemId: 'brass_mail_clip',
-    minAffinity: 40,
-    note: 'Jun unclipped the polished brass satchel clip from his route and pressed it into your hand.',
-  },
-  {
-    residentId: 'rowan',
-    itemId: 'pressed_blossom_bookmark',
-    minAffinity: 40,
-    note: 'Rowan slipped a pressed crabapple blossom bookmark from his orchard journal into your satchel.',
-  },
-  {
-    residentId: 'nora',
-    itemId: 'linden_leaf_bookmark',
-    minAffinity: 45,
-    note: 'Nora tucked a gently pressed linden leaf bookmark from her almanac into your keeping.',
   },
 ];
 

@@ -2569,54 +2569,6 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       }
       void activeOccupantSynced;
 
-      // Agent B P0 — NPC-NPC encounter whisper: surface the encounter summary
-      // as an ambient whisper bubble when the player approaches within earshot.
-      // The encounter `summary` field is already authored (simulation.ts:1497)
-      // but was previously invisible to the player. This makes the lane's social
-      // life audible: walk near two chatting neighbors and overhear a snippet.
-      // Whichever bubble source (greeting or encounter) is closer to the player
-      // wins — `nearestBubbleDist` is shared between both checks.
-      if (!isIndoors) {
-        for (let ei = 0; ei < world.activeEncounters.length; ei++) {
-          const enc = world.activeEncounters[ei];
-          if (world.minuteOfDay >= enc.endsMinute) continue;
-          if (enc.spots.length === 0) continue;
-          // Compute the midpoint of the conversation spots
-          let mx = 0;
-          let mz = 0;
-          for (let s = 0; s < enc.spots.length; s++) {
-            mx += enc.spots[s].x;
-            mz += enc.spots[s].z;
-          }
-          mx /= enc.spots.length;
-          mz /= enc.spots.length;
-          const eDist = distance2D(world.playerPos, { x: mx, z: mz });
-          // Earshot radius: 5.5m — slightly wider than the 4.6m greeting bubble
-          // radius, since you can overhear a conversation from a bit further
-          // away than a directed greeting.
-          if (eDist < 5.5 && eDist < nearestBubbleDist) {
-            const names = enc.participants.map((pid) => RESIDENTS[pid].name);
-            const displayName =
-              names.length >= 3
-                ? `${names[0]}, ${names[1]} & ${names[2]}`
-                : names.length === 2
-                ? `${names[0]} & ${names[1]}`
-                : names[0];
-            // The summary is formatted as "Actors: Topic label" — extract the
-            // topic label for the bubble text (the actor names are already in
-            // the display name).
-            const colonIdx = enc.summary.indexOf(': ');
-            const topicLabel = colonIdx >= 0 ? enc.summary.slice(colonIdx + 2) : enc.summary;
-            nearbyBubble = {
-              residentId: enc.participants[0],
-              name: displayName,
-              text: topicLabel,
-            };
-            nearestBubbleDist = eDist;
-          }
-        }
-      }
-
       const nearestTarget = selectBestInteractiveTarget(world, RESIDENTS);
 
       // Edge-gated throttled HUD sync

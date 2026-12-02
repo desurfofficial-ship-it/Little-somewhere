@@ -25,7 +25,7 @@ import { RESIDENT_ORDER } from './residents';
 import { PersonalItemId } from './types';
 
 test('personal item catalog, starter inventory, and stack clamping enforce invariants', () => {
-  assert.equal(PERSONAL_ITEMS.length, 51); // 46 prior + 5 Keepsake Expansion neighbor keepsakes (Sora, Clara, Jun, Rowan, Nora)
+  assert.equal(PERSONAL_ITEMS.length, 46); // 25 baseline + 5 Willow Jetty pond catches (Stage 3) + 3 SC-B community-project keepsakes + 1 Photography framed-photo keepsake (Stage 3 Cont.) + 4 Gardening Expansion crops (marigold + sage seeds/harvests) + 8 Cooking Expansion dishes (5 fish + 3 garden infusions)
   const uniqueIds = new Set(PERSONAL_ITEMS.map((item) => item.id));
   assert.equal(uniqueIds.size, PERSONAL_ITEMS.length);
 
@@ -90,7 +90,7 @@ test('hearth recipes, gift preferences, keepsake rewards, and category filters v
   assert.equal(getGiftReactionTier('pip', 'lemon_thyme'), 'neutral');
 
   // Keepsake rewards map to displayable keepsake items
-  assert.equal(NEIGHBOR_KEEPSAKE_REWARDS.length, 10);
+  assert.equal(NEIGHBOR_KEEPSAKE_REWARDS.length, 5);
   for (const reward of NEIGHBOR_KEEPSAKE_REWARDS) {
     const def = PERSONAL_ITEM_MAP[reward.itemId];
     assert.equal(def.category, 'keepsake');
@@ -166,101 +166,4 @@ test('Pass 15: the kettle offers a second sipable ritual — lavender chamomile 
     );
   }
   assert.ok(sipableDefs.length >= 2, 'The tea table offers more than one quiet cup');
-});
-
-// ============================================================================
-// Keepsake Expansion — all 10 residents have keepsake rewards (Agent A P1)
-// ============================================================================
-
-test('Keepsake Expansion: all 10 residents have a keepsake reward', () => {
-  // Previously only 5 of 10 residents (Pip, Toby, Arthur, Mina, Barnaby) had
-  // keepsake rewards. The expansion adds Sora, Clara, Jun, Rowan, Nora.
-  const rewardedResidents = new Set(NEIGHBOR_KEEPSAKE_REWARDS.map((r) => r.residentId));
-  for (const id of RESIDENT_ORDER) {
-    assert.ok(
-      rewardedResidents.has(id),
-      `${id} must have a keepsake reward`,
-    );
-  }
-  assert.equal(NEIGHBOR_KEEPSAKE_REWARDS.length, 10, 'exactly 10 keepsake rewards (one per resident)');
-});
-
-test('Keepsake Expansion: the 5 new keepsakes are shelf-displayable and non-giftable', () => {
-  const newKeepsakeIds = [
-    'chamomile_pear_recipe_card',
-    'sourdough_starter_jar',
-    'brass_mail_clip',
-    'pressed_blossom_bookmark',
-    'linden_leaf_bookmark',
-  ] as PersonalItemId[];
-  for (const id of newKeepsakeIds) {
-    const def = PERSONAL_ITEM_MAP[id];
-    assert.ok(def, `${id} exists in PERSONAL_ITEM_MAP`);
-    assert.equal(def.category, 'keepsake', `${id} is a keepsake`);
-    assert.equal(def.homeDisplayable, 'shelf', `${id} is shelf-displayable`);
-    assert.equal(def.giftable, false, `${id} is non-giftable`);
-  }
-});
-
-test('Keepsake Expansion: each new keepsake maps to a valid subject scene', () => {
-  // The subject scene mapping is required for the inventory drawer to render
-  // the item icon. Verify the 5 new items resolve to registered scenes.
-  const newKeepsakeIds = [
-    'chamomile_pear_recipe_card',
-    'sourdough_starter_jar',
-    'brass_mail_clip',
-    'pressed_blossom_bookmark',
-    'linden_leaf_bookmark',
-  ] as PersonalItemId[];
-  for (const id of newKeepsakeIds) {
-    const def = PERSONAL_ITEM_MAP[id];
-    assert.ok(def, `${id} exists`);
-  }
-});
-
-test('Keepsake Expansion: the 5 new keepsake notes have zero hyphens (cozy-character-dialogue skill)', () => {
-  // The keepsake note is shown as a toast when the keepsake is awarded. It must
-  // follow the zero-hyphen rule per the cozy-character-dialogue skill.
-  const newResidents = ['sora', 'clara', 'jun', 'rowan', 'nora'] as const;
-  for (const residentId of newResidents) {
-    const reward = NEIGHBOR_KEEPSAKE_REWARDS.find((r) => r.residentId === residentId);
-    assert.ok(reward, `${residentId} has a keepsake reward`);
-    assert.ok(
-      !reward!.note.includes('-'),
-      `${residentId} keepsake note must not contain hyphens: "${reward!.note}"`,
-    );
-    assert.ok(
-      !reward!.note.includes('—'),
-      `${residentId} keepsake note must not contain em dashes: "${reward!.note}"`,
-    );
-  }
-});
-
-test('Keepsake Expansion: the 5 new keepsake item descriptions have zero hyphens', () => {
-  // The item description is shown in the inventory drawer. It must follow the
-  // zero-hyphen rule.
-  const newKeepsakeIds = [
-    'chamomile_pear_recipe_card',
-    'sourdough_starter_jar',
-    'brass_mail_clip',
-    'pressed_blossom_bookmark',
-    'linden_leaf_bookmark',
-  ] as PersonalItemId[];
-  for (const id of newKeepsakeIds) {
-    const def = PERSONAL_ITEM_MAP[id];
-    assert.ok(def, `${id} exists`);
-    assert.ok(
-      !def.description.includes('-'),
-      `${id} description must not contain hyphens: "${def.description}"`,
-    );
-    assert.ok(
-      !def.description.includes('—'),
-      `${id} description must not contain em dashes: "${def.description}"`,
-    );
-  }
-});
-
-test('Close-the-loop: every fish species has at least one gift home (ice_perch liked by arthur)', () => {
-  assert.equal(getGiftReactionTier('arthur', 'ice_perch'), 'liked',
-    'the winter-keeper values the winter fish — ice_perch no longer gifts neutral to everyone');
 });

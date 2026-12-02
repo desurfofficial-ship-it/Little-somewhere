@@ -2,15 +2,6 @@
 
 All notable changes to **LITTLE SOMEWHERE** are documented in this file.
 
-## [0.14.0] — 2026-12-02
-
-### Seasons That Live — STEP 3 C-02 (seasonal routines + seasonal dialogue)
-- **Seasonal resident routines**: optional `ActivityCandidate.onlySeasons` hard eligibility (mirrors `onlyWeathers`), evaluated pre-RNG in the existing activity-selection chain; eight new personality-matched seasonal activities (two per season across eight residents, all reusing existing walkable locations): winter almanac fireside (Nora) & café duet (Sora), spring garden route (Jun) & paper boats (Pip), summer clover walk (Rowan) & oak-shade sketching (Toby), autumn harvest ladder (Barnaby) & preserve day (Clara).
-- **Seasonal dialogue**: `SEASON_TOPICS` adds two `daily_slice` topics per season (8 total) as first extended consumers of the dormant `seasons` condition, strictly additive with the anti-exclusivity contract (registry-wide season-invariance sweep); Rowan's day-1 `ROWAN_SLICE_TOPICS` pool (3 unconditional, season-aware text) registered after being discovered as an orphaned dead module from an empty push.
-- **Determinism & registry integrity**: golden snapshot regenerated 134 → 145 via the authoritative generator with ledger entry; append-only tail pins migrated across six suites; same-seed replay byte-identical; seasonal filters consume zero RNG draws for excluded candidates.
-- **Four-season runtime smoke**: `scripts/smoke_seasons_that_live.ts` (real calendar, real activity + dialogue selection, seasonal observability, deterministic replay, save/load twin continuity) wired into CI as a dedicated step.
-- **Trunk repairs (pre-mission baseline)**: fixed the red typecheck on `main` (speculative `orchardMicroLife.test.ts` API usage), restored the accidentally reverted intelligent `residentNeeds.ts` generator, and repaired the speculative songbird-mount test against the real rig contract.
-
 ## [0.13.0] — 2026-11-29
 
 ### Trusted Trunk — Reliability Gate Closure

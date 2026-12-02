@@ -41,18 +41,6 @@ export const GARDEN_ECHO_TOPICS: readonly DialogueTopic[] = [
           return `Someone was out tending their garden earlier. The neighborhood is looking greener these days.`;
         }
         const place = mem.detail?.placeName ?? 'their garden';
-        // Close-the-loop: player-harvest witness memories carry subjectPlayer
-        // (written by harvestFromGardenAction), so residents can speak to YOU
-        // about your own gardening instead of only reacting to NPC tending.
-        // Epistemic honesty (cozy-character-dialogue skill): only firsthand
-        // witnesses say "I saw you"; gossip transfer preserves subjectPlayer,
-        // so hearsay gets an honest secondhand phrasing instead.
-        if (mem.subjectPlayer && mem.provenance === 'firsthand' && mem.sourceKind === 'witness') {
-          return `I saw you out at ${place} earlier, hands full of the harvest. The beds look happier for it, I think.`;
-        }
-        if (mem.subjectPlayer) {
-          return `Word is you were out at ${place} with a full basket of harvest. The beds look happier for it, I think.`;
-        }
         const gardener = mem.subjectResidents?.[0] ?? 'a neighbor';
         return `I saw ${gardener} out tending ${place} earlier. It's nice seeing the gardens come alive, isn't it?`;
       },

@@ -5,7 +5,6 @@ import {
   NpcNeeds,
   NpcRuntimeState,
   ResidentId,
-  SeasonType,
   StoryFlags,
   TimePhase,
   Vec2,
@@ -59,7 +58,6 @@ import {
 import { cloneStorylines } from './storylines';
 import { expireInvitationsInPlace } from './invitations';
 import { discoverExplorationInPlace } from './exploration';
-import { getSeasonalGreeting } from './seasonalRotation';
 import { distance2D, getLandmarkAt, getSeatById, isPointWalkable } from './worldMap';
 
 export interface SimulationStepOptions {
@@ -120,26 +118,9 @@ function getGreetingBubbleText(
   affinity: number,
   reliability = 25,
   met = true,
-  season: SeasonType = 'spring',
-  day = 1,
 ): string {
   const def = RESIDENTS[id];
   const tier = getRelationshipTier(affinity);
-
-  // Seasonal Rotation (C-04): on seasonal days, residents occasionally use a
-  // seasonal greeting line instead of their standard one. Deterministic 1-in-3
-  // rotation per resident per day — no RNG, no repetition within a day.
-  // Only fires for met residents in a non-distressed state, to preserve
-  // the emotional priority chain below.
-  if (met && reliability >= 20 && emotion !== 'frustrated' && emotion !== 'angry' && emotion !== 'sad' && emotion !== 'tired') {
-    const seasonalLine = getSeasonalGreeting(season, RESIDENT_ORDER.indexOf(id) + day);
-    if (seasonalLine) {
-      // Deterministic 1-in-3: use seasonal line when (day + residentIndex) % 3 === 0
-      if ((day + RESIDENT_ORDER.indexOf(id)) % 3 === 0) {
-        return seasonalLine;
-      }
-    }
-  }
 
   if (reliability < 20 || emotion === 'frustrated' || emotion === 'angry') {
     return def.traits.temperament === 'industrious'
@@ -434,7 +415,7 @@ function selectActivityForResident(
   const flags = world.flags;
   const weather = world.weather;
   const minuteOfDay = world.minuteOfDay;
-  const anchor = getResidentScheduleSlot(id, phase, flags.claraArthurReconciled, world.season);
+  const anchor = getResidentScheduleSlot(id, phase, flags.claraArthurReconciled);
 
   // Special Golden Hour reconciliation beats hold top priority
   if (flags.claraArthurReconciled && phase === 'golden' && (id === 'clara' || id === 'arthur')) {
@@ -580,12 +561,6 @@ function selectActivityForResident(
     if (cand.requiresFlag && !flags[cand.requiresFlag]) continue;
     if (cand.requiresSideFlag && !world.sideFlags?.[cand.requiresSideFlag]) continue;
     if (cand.onlyWeathers && !cand.onlyWeathers.includes(weather)) continue;
-    // Seasons That Live (STEP 3 C-02): hard seasonal eligibility, evaluated in
-    // the same pre-scoring filter chain as `onlyWeathers`. Excluded candidates
-    // consume zero RNG draws (the per-candidate draw sits inside the scoring
-    // expression below), so same-seed replay stays byte-identical within a
-    // build, and all-season activities are never filtered.
-    if (cand.onlySeasons && !cand.onlySeasons.includes(world.season)) continue;
     if (cand.seatId && isSeatClaimed(world, cand.seatId, id)) continue;
     // A1: skip activities recently found unreachable via stuck-recovery.
     const candActivityId = `${phase}:${cand.id}`;
@@ -780,69 +755,14 @@ function updateResidentEmotionInPlace(
   }
 }
 
-/**
- * Staggered wake times (Agent B P1): maps the `morningLark` trait (0.0..1.0)
- * to a per-resident wake minute. Early risers (morningLark > 0.5) wake before
- * the base 8:00 AM; late risers (morningLark < 0.5) wake after. The ±40-minute
- * range creates a natural morning stagger instead of all 10 NPCs appearing at
- * their posts simultaneously.
- *
- * Formula: wakeMinute = baseMinute + round((0.5 - morningLark) * 80)
- * - morningLark=1.0 → -40 min (7:20 AM)
- * - morningLark=0.5 → 0 min (8:00 AM)
- * - morningLark=0.0 → +40 min (8:40 AM)
- */
-export function getWakeMinuteForResident(id: ResidentId, baseMinute: number): number {
-  const lark = RESIDENTS[id]?.traits?.morningLark ?? 0.5;
-  const offset = Math.round((0.5 - lark) * 80);
-  return Math.max(360, Math.min(DAY_END_MINUTE, baseMinute + offset)); // clamp to 6:00 AM..day end
-}
-
-/**
- * Apply staggered wake to an existing npcRuntime: move late risers (who haven't
- * reached their wake minute yet) from their schedule target to their home
- * position, and gate their activity selector via goalCommittedUntilMinute.
- * Called by advanceToNextDay after createInitialNpcRuntime. NOT called by the
- * sanitizer (which preserves saved fields and doesn't need wake staggering).
- */
-export function applyStaggeredWakeInPlace(
-  runtime: Record<ResidentId, NpcRuntimeState>,
-  minuteOfDay: number,
-): void {
-  for (const id of RESIDENT_ORDER) {
-    const rt = runtime[id];
-    if (!rt) continue;
-    const wakeMinute = getWakeMinuteForResident(id, minuteOfDay);
-    if (minuteOfDay < wakeMinute) {
-      // Late riser: move to home, gate the activity selector
-      const homePos = RESIDENTS[id].homePos;
-      if (homePos) {
-        rt.position = { x: homePos.x, z: homePos.z };
-        rt.facing = 0;
-        rt.targetPos = { x: homePos.x, z: homePos.z };
-        rt.targetFacing = 0;
-        rt.waypoints = [];
-        rt.animState = 'idle';
-        rt.currentActivityId = `${getTimePhase(minuteOfDay)}:home_wake`;
-        rt.currentPlaceName = RESIDENTS[id].homeName ?? 'Home';
-        rt.currentActivityLabel = 'Waking up at home';
-        rt.activityUntilMinute = Math.min(DAY_END_MINUTE, wakeMinute + 55);
-        rt.emotionUntilMinute = wakeMinute + 25;
-        rt.goalCommittedUntilMinute = wakeMinute;
-      }
-    }
-  }
-}
-
 export function createInitialNpcRuntime(
   minuteOfDay: number,
   reconciled: boolean,
-  season?: import('./types').SeasonType,
 ): Record<ResidentId, NpcRuntimeState> {
   const phase = getTimePhase(minuteOfDay);
   const out = {} as Record<ResidentId, NpcRuntimeState>;
   for (const id of RESIDENT_ORDER) {
-    const slot = getResidentScheduleSlot(id, phase, reconciled, season);
+    const slot = getResidentScheduleSlot(id, phase, reconciled);
     const baseEmotion = getInitialEmotionForResident(id, reconciled);
     const needs: NpcNeeds = {
       energy: id === 'pip' || id === 'jun' ? 88 : 82,
@@ -1417,7 +1337,7 @@ export function stepSimulationInPlace(
         ) {
           const met = world.residents[id]?.met ?? true;
           rt.lastGreetedPlayerMinute = world.minuteOfDay;
-          rt.activeBubbleText = getGreetingBubbleText(id, rt.emotion, affinity, reliability, met, world.season, world.day);
+          rt.activeBubbleText = getGreetingBubbleText(id, rt.emotion, affinity, reliability, met);
           rt.activeBubbleUntilMinute = world.minuteOfDay + 8;
           // Character-quality program (Workstream C): a first-ever meeting flashes an
           // organic surprised reaction alongside the greeting bubble.

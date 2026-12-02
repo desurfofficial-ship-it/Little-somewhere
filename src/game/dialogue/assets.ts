@@ -543,14 +543,6 @@ const ITEM_SUBJECT_SPECS: Record<PersonalItemId, ItemSubjectSpec> = {
   // wood + cool pond-glass tones. SC-B cast idiom — computed key bypasses the
   // object-literal excess-property check; runtime lookup resolves to this spec.
   ['framed_photo_keepsake' as PersonalItemId]: { subject: 'item_watercolor_card', primary: '#C9A253', accent: '#7FB5C4' },
-  // Keepsake Expansion — 5 new neighbor keepsakes. Reuse existing scene painters
-  // (paper items use zine, jars use honey_jar, brass uses bell, pressed flora
-  // uses sprig/fern) with colors matching each resident's palette.
-  chamomile_pear_recipe_card: { subject: 'item_zine', primary: '#8C6BB1', accent: '#E5A93C' },
-  sourdough_starter_jar: { subject: 'item_honey_jar', primary: '#D4A652', accent: '#6B4834' },
-  brass_mail_clip: { subject: 'item_bell', primary: '#C9A253', accent: '#5693B5' },
-  pressed_blossom_bookmark: { subject: 'item_sprig', primary: '#E8B84B', accent: '#5E8062' },
-  linden_leaf_bookmark: { subject: 'item_fern', primary: '#5E8062', accent: '#7B9F5C' },
   // Cooking Expansion — fish dishes and garden infusions.
   grilled_dace: { subject: 'item_fish', primary: '#B8D4DC', accent: '#7B9F5C' },
   herb_crusted_perch: { subject: 'item_fish', primary: '#E5A93C', accent: '#5E8062' },

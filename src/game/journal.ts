@@ -60,7 +60,6 @@ import {
   EnvironmentalState,
   JournalMemory,
   NpcMemoryEntry,
-  PersonalItemId,
   RelationshipTier,
   ResidentId,
   StorylineStatus,
@@ -910,7 +909,7 @@ function buildPeopleList(
     const prog = world.residents[id];
     const runtime = world.npcRuntime?.[id];
     const rel = world.playerRelations?.[id];
-    const slot = getResidentScheduleSlot(id, phase, env.reconciledTogether, world.season);
+    const slot = getResidentScheduleSlot(id, phase, env.reconciledTogether);
 
     if (!prog.met) {
       const starterCue = id === 'pip' && !world.flags.heardBellMystery ? 'story' : 'none';
@@ -1025,7 +1024,7 @@ function buildDiscoveriesSection(
   const greenhouseSummary = summarizeGreenhousePlots(gh);
   // M3 Build 7: the bakery kitchen row reads only the player-observed bakery state.
   const bkToday = world.bakeryState ?? createInitialBakeryState();
-  const todayBake = getBakeForDay(world.day, world.season);
+  const todayBake = getBakeForDay(world.day);
   // M3 Build 8: the book nook row reads only the player-observed nook state.
   const nkToday = world.nookState ?? createInitialNookState();
   const todayBook = getFeaturedBookForDay(world.day);
@@ -1462,28 +1461,21 @@ export function buildPocketJournalView(
     communityProjects,
     collections: deriveCollections(world),
     needs: (() => {
-      // P0 fix: hide specific item/reason for unmet needs — only reveal through dialogue.
       const derivedNeeds = deriveResidentNeeds(world);
-      // Only show unmet needs in the card (fulfilled needs are removed to
-      // reduce checklist pressure — LS-UX-001 fix)
-      const unmetNeeds = derivedNeeds.filter((n) => !n.fulfilled);
-      const lines = unmetNeeds.map((n) => ({
+      const lines = derivedNeeds.map((n) => ({
         residentId: n.residentId,
         residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
-        itemId: '???' as PersonalItemId,
-        itemLabel: 'something',
-        reason: 'Talk to them to learn what they need',
-        fulfilled: false,
+        itemId: n.itemId,
+        itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
+        reason: n.reason,
+        fulfilled: n.fulfilled,
       }));
-      const unmetCount = lines.length;
-      const fulfilledCount = derivedNeeds.length - unmetCount;
+      const unmetCount = lines.filter((l) => !l.fulfilled).length;
       return {
         lines,
         headline: unmetCount > 0
           ? `${unmetCount} neighbor${unmetCount === 1 ? '' : 's'} could use your help today`
-          : fulfilledCount > 0
-            ? 'You helped everyone who needed something today'
-            : 'The lane is content today',
+          : 'The lane is content today',
       };
     })(),
     seasonalInfo: deriveSeasonalJournalInfo(world.season, world.day, world.sideFlags ?? {}),
@@ -1619,17 +1611,17 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
     };
   }
 
-  // Priority 3: unmet resident need — surface a VAGUE hint (resident name only,
-  // NOT the specific item or reason) so the player is encouraged to talk to the
-  // resident to discover what they need. Full detail only via dialogue topic.
+  // Priority 3: unmet resident need — surface the first unfulfilled need
+  // so the player knows someone on the lane could use their help today.
   const needs = deriveResidentNeeds(world);
   const unmetNeed = needs.find((n) => !n.fulfilled);
   if (unmetNeed) {
     const residentName = RESIDENTS[unmetNeed.residentId]?.name ?? unmetNeed.residentId;
+    const itemLabel = PERSONAL_ITEM_MAP[unmetNeed.itemId]?.label ?? unmetNeed.itemId;
     return {
       kind: 'need',
-      label: `${residentName} could use your help`,
-      detail: 'Talk to them to learn what they need',
+      label: `${residentName} needs ${itemLabel}`,
+      detail: unmetNeed.reason,
       tab: 'stories',
     };
   }

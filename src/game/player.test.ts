@@ -1,8 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   PLAYER_RUN_SPEED,
   PLAYER_SPRINT_SPEED,
@@ -25,7 +22,7 @@ import {
   togglePlayerSitAction,
 } from './actions';
 import { RESIDENTS } from './residents';
-import { createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { createFreshWorldState } from './storage';
 import {
   PLAYER_SPAWN,
   PROP_INTERACTABLES,
@@ -688,114 +685,4 @@ test('cottage seats: sit locks to the stool, movement stands onto the walkable a
   assert.ok(standTarget && standTarget.kind === 'seat');
   assert.equal(standTarget.actionLabel, 'Stand Up');
   assert.equal(standTarget.sipItemId, undefined);
-});
-
-// ============================================================================
-// Sim-time cooldown tests (Overhaul G-12 revised — Date.now() → sim-clock)
-// ============================================================================
-
-test('fountain wish cooldown: second wish within 15 sim-minutes is blocked', () => {
-  const base = createFreshWorldState();
-  base.flags = { ...base.flags, repairedFountain: true };
-  base.day = 5;
-  base.minuteOfDay = 600; // 10:00 AM
-
-  const first = performFountainWishAction(base);
-  assert.equal(first.nextWorld.sideFlags?.fountainWishesCount, 1);
-  assert.ok(first.nextWorld.sideFlags?.lastFountainWishAbsMin, 'cooldown timestamp stored');
-
-  // 10 sim-minutes later — still on cooldown
-  const withinCooldown = { ...first.nextWorld, minuteOfDay: 610 };
-  const second = performFountainWishAction(withinCooldown);
-  assert.equal(second.nextWorld.sideFlags?.fountainWishesCount, 1, 'count unchanged');
-  assert.equal(
-    second.toast,
-    'The water is still settling. Give it a moment.',
-    'cooldown toast shown',
-  );
-});
-
-test('fountain wish cooldown: wish after 15+ sim-minutes succeeds', () => {
-  const base = createFreshWorldState();
-  base.flags = { ...base.flags, repairedFountain: true };
-  base.day = 5;
-  base.minuteOfDay = 600;
-
-  const first = performFountainWishAction(base);
-  // 16 sim-minutes later — cooldown expired
-  const afterCooldown = { ...first.nextWorld, minuteOfDay: 616 };
-  const second = performFountainWishAction(afterCooldown);
-  assert.equal(second.nextWorld.sideFlags?.fountainWishesCount, 2, 'count incremented');
-  assert.notEqual(
-    second.toast,
-    'The water is still settling. Give it a moment.',
-    'cooldown toast NOT shown',
-  );
-});
-
-test('fountain wish cooldown: survives save/reload (persisted in sideFlags)', () => {
-  const base = createFreshWorldState();
-  base.flags = { ...base.flags, repairedFountain: true };
-  base.day = 5;
-  base.minuteOfDay = 600;
-
-  const first = performFountainWishAction(base);
-
-  // Simulate save/reload: serialize + deserialize
-  const json = serializeWorldState(first.nextWorld);
-  const reloaded = deserializeWorldState(json).state;
-
-  // After reload, the cooldown should still be active (only 10 min later)
-  const afterReload = { ...reloaded, minuteOfDay: 610 };
-  const second = performFountainWishAction(afterReload);
-  assert.equal(
-    second.toast,
-    'The water is still settling. Give it a moment.',
-    'cooldown survives save/reload',
-  );
-  assert.equal(
-    second.nextWorld.sideFlags?.fountainWishesCount,
-    1,
-    'count still 1 after reload-blocked attempt',
-  );
-});
-
-test('pond stone skip cooldown: second skip within 15 sim-minutes is blocked', () => {
-  const base = createFreshWorldState();
-  base.day = 5;
-  base.minuteOfDay = 600;
-
-  const first = performPondStoneSkipAction(base);
-  assert.equal(first.nextWorld.sideFlags?.pondPebblesSkipped, 1);
-  assert.ok(first.nextWorld.sideFlags?.lastPondSkipAbsMin, 'cooldown timestamp stored');
-
-  // 5 sim-minutes later — still on cooldown
-  const withinCooldown = { ...first.nextWorld, minuteOfDay: 605 };
-  const second = performPondStoneSkipAction(withinCooldown);
-  assert.equal(second.nextWorld.sideFlags?.pondPebblesSkipped, 1, 'count unchanged');
-  assert.equal(
-    second.toast,
-    'The pond is still rippling. Wait for a calm stretch.',
-    'cooldown toast shown',
-  );
-  assert.equal(second.skipsThisThrow, 0, 'no skips on cooldown');
-});
-
-test('cooldown: no Date.now() in production code (determinism guard)', () => {
-  // This test guards against regression: the cooldown must NOT use Date.now().
-  const __dirname = dirname(fileURLToPath(import.meta.url));
-  const src = readFileSync(join(__dirname, 'actions.ts'), 'utf8');
-  // Strip comments to avoid false positives from explanatory comments.
-  const codeOnly = src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/.*$/gm, '');
-  // Check the cooldown function area specifically
-  const cooldownArea = codeOnly.substring(
-    codeOnly.indexOf('WISH_COOLDOWN_SIM_MINUTES'),
-    codeOnly.indexOf('WISH_COOLDOWN_SIM_MINUTES') + 3000,
-  );
-  assert.ok(
-    !cooldownArea.includes('Date.now()'),
-    'cooldown implementation must not use Date.now() — use sim-time via world.minuteOfDay',
-  );
 });

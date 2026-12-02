@@ -187,12 +187,8 @@ function countTotalHarvests(world: WorldState): number {
 function countCookedRecipes(world: WorldState): number {
   let count = 0;
   const sideFlags = world.sideFlags ?? {};
-  // Close-the-loop fix: cookRecipeAction stamps `recipeFirstCooked_<id>` (the
-  // inventory.ts helper contract); this counter previously scanned a
-  // `recipe_cooked_` prefix that no writer ever produces, so every
-  // cook-threshold decor unlock silently stayed locked after the day rolled.
   for (const key of Object.keys(sideFlags)) {
-    if (key.startsWith('recipeFirstCooked_') && sideFlags[key] === true) {
+    if (key.startsWith('recipe_cooked_') && sideFlags[key] === true) {
       count += 1;
     }
   }

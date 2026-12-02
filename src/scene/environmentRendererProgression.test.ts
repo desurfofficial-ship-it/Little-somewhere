@@ -194,11 +194,11 @@ test('late warm windows: +0.2 step at 21:00+ on windowMaterials only', () => {
   const f = createFixture();
   updateAt(f, worldAt({ day: 3, season: 'spring', minuteOfDay: 1245 })); // 20:45 dusk
   const duskGlow = f.windowMats[0].emissiveIntensity;
-  assert.ok(Math.abs(duskGlow - 2.7) < 1e-6, `dusk base glow 2.7 (got ${duskGlow})`);
+  assert.ok(Math.abs(duskGlow - 2.1) < 1e-6, `dusk base glow 2.1 (got ${duskGlow})`);
   const willowBefore = f.willowWindowMats[0].emissiveIntensity; // hearth-truth value
   updateAt(f, worldAt({ day: 3, season: 'spring', minuteOfDay: 1275 })); // 21:15
   const lateGlow = f.windowMats[0].emissiveIntensity;
-  assert.ok(Math.abs(lateGlow - 2.9) < 1e-6, `late step applied (got ${lateGlow})`);
+  assert.ok(Math.abs(lateGlow - 2.3) < 1e-6, `late step applied (got ${lateGlow})`);
   // willow windows keep their hearth-truth ownership — untouched by the hint step
   assert.equal(f.willowWindowMats[0].emissiveIntensity, willowBefore);
 });

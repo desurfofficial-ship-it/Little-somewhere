@@ -33,9 +33,8 @@ test('C-02: Rowan has dedicated unconditional daily_slice topics and rotates cle
   const rowanDaily = DIALOGUE_TOPICS.filter(
     (t) => t.residentId === 'rowan' && t.category === 'daily_slice',
   );
-  // 2 seasonalSlice topics + the existing bee-line wilds check-in + the 3
-  // rowanSlice day-1 pool topics (Seasons That Live C-02 tail registration).
-  assert.equal(rowanDaily.length, 6);
+  // 2 new everyday daily_slice topics + existing bee-line wilds check-in
+  assert.equal(rowanDaily.length, 3);
   assert.ok(rowanDaily.some((t) => t.id === 'daily_rowan_blossom_ledger'));
   assert.ok(rowanDaily.some((t) => t.id === 'daily_rowan_crabapple_boughs'));
 

@@ -1515,16 +1515,10 @@ export function interactWithProp(
         body: 'Today’s ripe crabapples and wild honeycomb have been gathered cleanly beneath the orchard boughs.',
       };
     }
-    // Seasonal Rotation (C-04): append the seasonal forage item (if any) as a bonus.
-    const seasonalForageId = getSeasonalForage(world.season);
-    const grants: { itemId: PersonalItemId; amount: number }[] = [
+    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
       { itemId: 'crabapple', amount: 2 },
       { itemId: 'wild_honey', amount: 1 },
-    ];
-    if (seasonalForageId) {
-      grants.push({ itemId: seasonalForageId, amount: 1 });
-    }
-    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, grants);
+    ]);
     const phase = getTimePhase(world.minuteOfDay);
     const memId = 'mem_orchard_harvest';
     const hasMem = world.memories.some((m) => m.id === memId);
@@ -1859,30 +1853,12 @@ export function interactWithProp(
       };
     }
     const pool: PersonalItemId[] = ['smooth_river_glass', 'heron_feather', 'pressed_fern', 'cedar_shaving_rose'];
-    // Seasonal Rotation (C-04 §4) wiring — reconciled from both integration
-    // sides: the seasonal forage find joins the shoreline pool in its season
-    // (deduped — pressed_fern and the cedar rose are already shoreline finds),
-    // AND the same item is granted as a bonus whenever the deterministic roll
-    // lands on a different shoreline find. Season is day-derived, so the roll
-    // stays fully deterministic, and the journal's "Forage find" line is true
-    // in every season that advertises it.
-    const seasonalForage = getSeasonalForage(world.season);
-    if (seasonalForage && !pool.includes(seasonalForage)) pool.push(seasonalForage);
     const foundId = pool[(world.day + Math.floor(world.minuteOfDay / 60)) % pool.length];
     const foundDef = PERSONAL_ITEM_MAP[foundId];
-    // Seasonal Rotation (C-04): the seasonal forage rides along as a bonus
-    // find — unless the shoreline roll itself surfaced it, in which case no
-    // duplicate grant and no duplicate mention in the card text.
-    const grants: { itemId: PersonalItemId; amount: number }[] = [{ itemId: foundId, amount: 1 }];
-    if (seasonalForage && seasonalForage !== foundId) {
-      grants.push({ itemId: seasonalForage, amount: 1 });
-    }
-    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, grants);
+    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+      { itemId: foundId, amount: 1 },
+    ]);
     const pondSpend = spendMinutes(world, 15);
-    const seasonalForageDef = seasonalForage && seasonalForage !== foundId ? PERSONAL_ITEM_MAP[seasonalForage] : null;
-    const bodyText = seasonalForageDef
-      ? `While listening to water lap against the driftwood bank, you spotted ${foundDef.label} nestled beside the reeds, and a ${seasonalForageDef.label.toLowerCase()} drifted close enough to catch (+15m).`
-      : `While listening to water lap against the driftwood bank, you spotted ${foundDef.label} nestled beside the reeds and tucked it into your satchel (+15m).`;
     return {
       nextWorld: {
         ...world,
@@ -1892,7 +1868,7 @@ export function interactWithProp(
         dailyActivities: { ...da, pondCombedToday: true },
       },
       title: 'Mirror Pond Driftwood Nook',
-      body: bodyText,
+      body: `While listening to water lap against the driftwood bank, you spotted ${foundDef.label} nestled beside the reeds and tucked it into your satchel (+15m).`,
       gainedItems: invRes.gainedItems,
     };
   }
@@ -2189,54 +2165,26 @@ export function performRingBellAction(world: WorldState): {
   };
 }
 
-// Overhaul G-12 (revised): simulation-time cooldowns stored in world.sideFlags.
-//
-// The original implementation used Date.now() + module-scope `let` variables,
-// which violated three constraints simultaneously:
-//   1. Pillar 6 / AGENTS.md §7 rule 7: "Do not introduce real-world progression
-//      timers — simulation time governs all progression."
-//   2. Determinism: Date.now() is non-deterministic across runs/machines.
-//   3. Persistence: module-scope state is lost on save/reload, so players could
-//      bypass the cooldown by saving and reloading.
-//
-// The fix: store the last-action absolute-minute (day * 1440 + minuteOfDay) in
-// world.sideFlags and gate on the sim-clock difference. 15 in-game minutes ≈
-// 5 real seconds at normal speed — enough to prevent click-spam, short enough
-// to never feel like a progression gate, and fully deterministic + persisted.
-const WISH_COOLDOWN_SIM_MINUTES = 15;
-
-function absoluteSimMinute(day: number, minuteOfDay: number): number {
-  return day * 1440 + Math.max(0, Math.min(1439, Math.floor(minuteOfDay)));
-}
-
-function isFountainWishOnCooldown(world: WorldState): boolean {
-  const last = world.sideFlags?.lastFountainWishAbsMin;
-  if (typeof last !== 'number' || !Number.isFinite(last)) return false;
-  const now = absoluteSimMinute(world.day, world.minuteOfDay);
-  return now - last < WISH_COOLDOWN_SIM_MINUTES;
-}
-
-function isPondSkipOnCooldown(world: WorldState): boolean {
-  const last = world.sideFlags?.lastPondSkipAbsMin;
-  if (typeof last !== 'number' || !Number.isFinite(last)) return false;
-  const now = absoluteSimMinute(world.day, world.minuteOfDay);
-  return now - last < WISH_COOLDOWN_SIM_MINUTES;
-}
+// Overhaul G-12: session-scoped interaction cooldowns (reset on reload by
+// design — they exist to stop the per-click spam loop, not to persist).
+const WISH_COOLDOWN_MS = 30_000;
+let lastFountainWishAt = 0;
+let lastStoneSkipAt = 0;
 
 export function performFountainWishAction(world: WorldState): {
   nextWorld: WorldState;
   toast: string;
   memoryUnlockedTitle?: string;
 } {
-  // Overhaul G-12 (revised): sim-time spam cooldown — persisted in sideFlags,
-  // deterministic, survives save/reload. See WISH_COOLDOWN_SIM_MINUTES above.
-  if (isFountainWishOnCooldown(world)) {
+  // Overhaul G-12: session-level spam cooldown — every wish used to increment
+  // counters and write a unique-id witness memory until the daily prune.
+  if (Date.now() - lastFountainWishAt < WISH_COOLDOWN_MS) {
     return {
       nextWorld: world,
       toast: 'The water is still settling. Give it a moment.',
     };
   }
-  const nowAbs = absoluteSimMinute(world.day, world.minuteOfDay);
+  lastFountainWishAt = Date.now();
   const prevCount = Number(world.sideFlags?.fountainWishesCount ?? 0);
   const nextCount = prevCount + 1;
   const memId = 'mem_fountain_wish';
@@ -2291,7 +2239,6 @@ export function performFountainWishAction(world: WorldState): {
       sideFlags: {
         ...(world.sideFlags ?? {}),
         fountainWishesCount: nextCount,
-        lastFountainWishAbsMin: nowAbs,
       },
       memories: nextMemories,
       npcMemories: nextNpcMemories,
@@ -2310,15 +2257,15 @@ export function performPondStoneSkipAction(world: WorldState): {
   memoryUnlockedTitle?: string;
   skipsThisThrow: number;
 } {
-  // Overhaul G-12 (revised): same sim-time spam cooldown as fountain wishes.
-  if (isPondSkipOnCooldown(world)) {
+  // Overhaul G-12: same session-level spam cooldown as fountain wishes.
+  if (Date.now() - lastStoneSkipAt < WISH_COOLDOWN_MS) {
     return {
       nextWorld: world,
       toast: 'The pond is still rippling. Wait for a calm stretch.',
       skipsThisThrow: 0,
     };
   }
-  const nowAbs = absoluteSimMinute(world.day, world.minuteOfDay);
+  lastStoneSkipAt = Date.now();
   const prevCount = Number(world.sideFlags?.pondPebblesSkipped ?? 0);
   const nextCount = prevCount + 1;
   const skipsThisThrow = world.season === 'winter' ? 1 : 2 + ((world.day + nextCount) % 4);
@@ -2374,7 +2321,6 @@ export function performPondStoneSkipAction(world: WorldState): {
       sideFlags: {
         ...(world.sideFlags ?? {}),
         pondPebblesSkipped: nextCount,
-        lastPondSkipAbsMin: nowAbs,
       },
       memories: nextMemories,
       npcMemories: nextNpcMemories,
@@ -2880,21 +2826,12 @@ export function harvestPlotAction(
             : p,
         ),
       },
-      // Close-the-loop / LS-BUG-003 fix (cooking-expansion wiring): a harvested
-      // crop marks its ingredient as discovered so its hearth recipe unlocks —
-      // the same idempotent marking as the window box, orchard, and fishing
-      // paths. Without this the three garden-infusion recipes (sage_honey_tea,
-      // marigold_infusion, foxglove_salad) stay undiscoverable despite their own
-      // discoverHint copy instructing exactly this action.
-      sideFlags: markIngredientDiscovered(
-        {
-          ...(world.sideFlags ?? {}),
-          greenhouseHarvested: true,
-          // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (honeyDipper tier)
-          ...(gh.totalHarvests + 1 >= 3 ? { greenhouseHarvestMilestone: true } : {}),
-        },
-        crop.cropItemId,
-      ),
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        greenhouseHarvested: true,
+        // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (honeyDipper tier)
+        ...(gh.totalHarvests + 1 >= 3 ? { greenhouseHarvestMilestone: true } : {}),
+      },
       memories: nextMemories,
     },
     toast: lush
@@ -3350,39 +3287,6 @@ export function harvestFromGardenAction(
   const newPlot = { ...plot };
   harvestPlotInPlace(newPlot, crop.harvestCount, lush);
   emitFeedback({ type: 'crop_harvest', pos: { x: world.playerPos.x, z: world.playerPos.z }, intensity: 2 });
-  // Close-the-loop social mirror: nearby residents remember seeing you harvest
-  // the bed — the same witness-memory discipline as fishing and NPC tending.
-  // GARDEN_ECHO_TOPICS consume these player-subject memories so residents can
-  // react to YOUR gardening, not only to NPC tending. Deterministic: fixed
-  // witness radius, day-and-garden-scoped event id (idempotent per day).
-  const nextNpcMemories = cloneNpcMemories(world.npcMemories);
-  const harvestWitnesses = collectWitnessesForPosition(world, world.playerPos, LOCAL_WITNESS_RADIUS);
-  const gardenEvId = `garden_player_${gardenId}_d${world.day}`;
-  const roundedMinute = Math.round(world.minuteOfDay);
-  for (const witnessId of harvestWitnesses) {
-    recordNpcMemoryInPlace(
-      nextNpcMemories,
-      witnessId,
-      createNpcMemoryEntry({
-        id: gardenEvId,
-        eventId: gardenEvId,
-        tag: 'garden',
-        category: 'event',
-        subjectPlayer: true,
-        subjectResidents: [],
-        provenance: 'firsthand',
-        sourceKind: 'witness',
-        createdDay: world.day,
-        createdMinute: roundedMinute,
-        importance: 2,
-        retention: 'ephemeral',
-        valence: 'warm',
-        emotionalWeight: 34,
-        detail: { placeName: def.label },
-      }),
-      world.day,
-    );
-  }
   return {
     ok: true,
     nextWorld: {
@@ -3390,13 +3294,7 @@ export function harvestFromGardenAction(
       minuteOfDay: harvestSpend.minuteOfDay,
       inventory: invRes.inventory,
       discoveredItemIds: invRes.discoveredItemIds,
-      // Close-the-loop / LS-BUG-003 fix (cooking-expansion wiring): harvested
-      // crops mark their ingredient as discovered (see the greenhouse harvest
-      // for the rationale).
-      sideFlags: markIngredientDiscovered(
-        { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
-        crop.cropItemId,
-      ),
+      sideFlags: { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
       gardens: {
         ...world.gardens,
         [gardenId]: {
@@ -3406,7 +3304,6 @@ export function harvestFromGardenAction(
           plots: state.plots.map((p, idx) => (idx === plotIndex ? newPlot : p)),
         },
       },
-      npcMemories: nextNpcMemories,
     },
     toast: lush
       ? `Harvested ${cropDef.label} ×${yieldCount} from ${def.label} — especially lush, thanks to your steady care (+${GARDEN_HARVEST_MINUTES}m). Kept one seed fold.`
@@ -3532,9 +3429,7 @@ export function interactWithBakeryProp(
       active.activityId === 'share_morning_pastry' &&
       isInvitationLive(active, world.day, world.minuteOfDay)
     ) {
-      // C-04 §2 (reconciled): season-aware bake lookup so the café card names
-      // the seasonal bake on the seasonal-bake day (day-of-season 4).
-      const bake = getBakeForDay(world.day, world.season);
+      const bake = getBakeForDay(world.day);
       return {
         nextWorld: world,
         title: BAKERY_CAFE_TABLE_CARD_TITLE,
@@ -3577,12 +3472,7 @@ export function checkMorningBakeAction(world: WorldState): PropInteractionResult
     };
   }
   const bk = getBakeryStateSafe(world);
-  // C-04 §2 (reconciled): the season-aware lookup makes the first oven-rest
-  // day of each season (day-of-season 4) the seasonal-bake day, so the oven
-  // card, the counter share, and the journal card all name the same bake.
-  // The second rest day (day-of-season 8) stays a true rest — no special,
-  // preserving mainline's "oven needs a rest" rhythm.
-  const bake = getBakeForDay(world.day, world.season);
+  const bake = getBakeForDay(world.day);
   const alreadyChecked = bk.bakeCheckedDay === world.day;
 
   const ovenLead =
@@ -3633,8 +3523,7 @@ export function helpKneadDoughAction(world: WorldState): PropInteractionResult {
   }
   const bk = getBakeryStateSafe(world);
   const alreadyKneaded = bk.kneadedDay === world.day;
-  // C-04 §2 (reconciled): season-aware lookup — see checkMorningBakeAction.
-  const bake = getBakeForDay(world.day, world.season);
+  const bake = getBakeForDay(world.day);
 
   if (alreadyKneaded) {
     return {
@@ -3690,19 +3579,13 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
     };
   }
   const bk = getBakeryStateSafe(world);
-  // C-04 §2 (reconciled): the season-aware lookup substitutes the seasonal
-  // bake on the first oven-rest day of each season (day-of-season 4), so the
-  // counter offers the seasonal special through the normal share path — the
-  // journal's "Bakery special" card and the oven card name the same bake.
-  // The second rest day (day-of-season 8) stays a true rest: nothing shared.
-  const bake = getBakeForDay(world.day, world.season);
-  const shareItemId = bake.shareItemId;
+  const bake = getBakeForDay(world.day);
 
-  if (!shareItemId) {
+  if (!bake.shareItemId) {
     return {
       nextWorld: world,
       title: 'Service Counter & Loaf Shelf',
-      body: 'The loaf shelf is swept clean today — Clara rests the old dome. She leaves a pot of honey butter out anyway, for whoever wanders in.',
+      body: 'The loaf shelf is swept clean today — Clara rests the old dome on day four. She leaves a pot of honey butter out anyway, for whoever wanders in.',
     };
   }
 
@@ -3711,7 +3594,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
     return {
       nextWorld: world,
       title: 'Service Counter & Loaf Shelf',
-      body: `Today’s ${PERSONAL_ITEM_MAP[shareItemId].label.toLowerCase()} is already wrapped in your satchel. Clara waves — “come back tomorrow, the dome’s already talking about it.”`,
+      body: `Today’s ${PERSONAL_ITEM_MAP[bake.shareItemId].label.toLowerCase()} is already wrapped in your satchel. Clara waves — “come back tomorrow, the dome’s already talking about it.”`,
     };
   }
 
@@ -3720,7 +3603,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
   const invRes = addItemToInventory(
     world.inventory,
     world.discoveredItemIds,
-    shareItemId,
+    bake.shareItemId,
     shareCount,
   );
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_SHARE_MINUTES);
@@ -3731,8 +3614,8 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
     'Clara set aside the morning bake for me at Hearth & Crumb — warm paper wrapping, butter-gold crust, and a neighbor’s “see you tomorrow.”',
   );
 
-  const shareDef = PERSONAL_ITEM_MAP[shareItemId];
-  const gainedItems: GainedItemChip[] = [{ itemId: shareItemId, count: shareCount }];
+  const shareDef = PERSONAL_ITEM_MAP[bake.shareItemId];
+  const gainedItems: GainedItemChip[] = [{ itemId: bake.shareItemId, count: shareCount }];
   return {
     nextWorld: {
       ...world,
@@ -4950,32 +4833,37 @@ export function giveInventoryItemAction(
   if (matchingNeed) {
     needFulfilled = true;
     const needKey = needFulfillmentKey(residentId, world.day);
-    // LS-BUG-002 fix: apply bonus affinity + reliability directly to the relation
-    // WITHOUT calling recordPlayerTalkAffinity. The previous approach (isGift: false)
-    // was blocked by the small-talk daily cap; the alternative (isGift: true)
-    // incorrectly incremented giftsGiven. Direct application avoids both problems:
-    // the bonus is not a second gift, it's extra warmth from the same gift.
-    const bonusAffinity = 10; // SMALLTALK_FIRST_DAILY_AFFINITY equivalent
-    const bonusReliability = 4;
-    const currentRel = nextWorld.playerRelations?.[residentId];
-    if (currentRel) {
-      nextWorld = {
-        ...nextWorld,
-        playerRelations: {
-          ...nextWorld.playerRelations!,
-          [residentId]: {
-            ...currentRel,
-            affinity: Math.min(100, currentRel.affinity + bonusAffinity),
-            reliability: Math.min(100, (currentRel.reliability ?? 25) + bonusReliability),
-            lastEmotion: 'excited',
-          },
-        },
-        sideFlags: {
-          ...(nextWorld.sideFlags ?? {}),
-          [needKey]: true,
-        },
-      };
-    }
+    // Apply bonus trust (+1 on top of the regular gift trust)
+    const bonusRel = recordPlayerTalkAffinity(
+      nextPlayerRel,
+      nextResidentProg,
+      {
+        day: world.day,
+        phase,
+        minuteOfDay: world.minuteOfDay,
+        requestedTrustDelta: 1,
+        requestedReliabilityDelta: 4,
+        isStoryMilestone: false,
+        isGift: false,
+        nextNodeId: 'gift_reaction',
+        forcedEmotion: 'excited',
+      },
+    );
+    nextWorld = {
+      ...nextWorld,
+      playerRelations: {
+        ...nextWorld.playerRelations!,
+        [residentId]: bonusRel.relation,
+      },
+      residents: {
+        ...nextWorld.residents,
+        [residentId]: bonusRel.progress,
+      },
+      sideFlags: {
+        ...(nextWorld.sideFlags ?? {}),
+        [needKey]: true,
+      },
+    };
     needToastSuffix = ` — and that's exactly what ${RESIDENTS[residentId].name} needed today!`;
   }
 
@@ -5062,23 +4950,11 @@ export function attendFestivalAction(world: WorldState): {
         ...world.memories,
       ];
 
-  // Small trust bump (+1) for all met residents, and a visible affinity bump
-  // so the player sees heart movement in the dialogue UI. LS-BUG-005 fix:
-  // previously only bumped residents[id].trust (invisible — the UI reads
-  // playerRelations[id].affinity via getHeartLevel).
+  // Small trust bump (+1) for all met residents
   const nextResidents = { ...world.residents };
-  const nextPlayerRelations = { ...(world.playerRelations ?? {}) };
   for (const id of Object.keys(nextResidents) as ResidentId[]) {
     if (nextResidents[id]?.met) {
       nextResidents[id] = { ...nextResidents[id], trust: Math.min(5, (nextResidents[id].trust ?? 0) + 1) };
-      // Also bump affinity so the heart UI reflects the festival warmth
-      const rel = nextPlayerRelations[id];
-      if (rel) {
-        nextPlayerRelations[id] = {
-          ...rel,
-          affinity: Math.min(100, rel.affinity + 5), // +0.25 hearts — small, visible
-        };
-      }
     }
   }
 
@@ -5089,7 +4965,6 @@ export function attendFestivalAction(world: WorldState): {
       sideFlags: nextSideFlags,
       memories: nextMemories,
       residents: nextResidents,
-      playerRelations: nextPlayerRelations,
     },
     toast: `${fest.name}! ${fest.description}`,
     memoryUnlockedTitle: hasMem ? undefined : fest.memoryTitle,
