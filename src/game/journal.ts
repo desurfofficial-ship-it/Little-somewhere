@@ -55,7 +55,7 @@ import {
   countSentPostcards,
   derivePostalDeskView,
 } from './mail';
-import { deriveSeasonalJournalInfo } from './seasonalRotation';
+import { deriveSeasonalJournalInfo, getTodayFestival } from './seasonalRotation';
 import {
   EnvironmentalState,
   JournalMemory,
@@ -272,7 +272,7 @@ export interface JournalEmergentThread {
 }
 
 export interface JournalNextHint {
-  kind: 'invitation' | 'storyline' | 'need';
+  kind: 'invitation' | 'storyline' | 'need' | 'festival';
   label: string;
   detail?: string;
   tab: JournalTabId;
@@ -1556,8 +1556,31 @@ export function deriveCollections(world: WorldState): JournalCollections {
  * Derive-only HUD "what next" affordance: highlights a live invitation first,
  * then an active non-cooldown storyline, and returns null when nothing is
  * immediately current (zero FOMO fallback).
+ *
+ * Priority order:
+ * 1. Today's unattended seasonal festival (rare, once-per-season event)
+ * 2. Live invitation currently inside its time window
+ * 3. Active, non-cooldown storyline with a next stage
+ * 4. First unmet daily resident need
+ * 5. null (no FOMO fallback)
  */
 export function deriveNextHint(world: WorldState): JournalNextHint | null {
+  // Priority 1: today's unattended seasonal festival (C-04). Fires only on the
+  // first day of a new season when the player has not yet attended. The
+  // festival hint opens the Discoveries tab where the Attend button lives.
+  const todayFest = getTodayFestival(world.day);
+  if (todayFest) {
+    const sf = world.sideFlags ?? {};
+    if (!Boolean(sf[todayFest.flagKey])) {
+      return {
+        kind: 'festival',
+        label: `${todayFest.name} today`,
+        detail: 'Open to attend',
+        tab: 'discoveries',
+      };
+    }
+  }
+
   const activeInv = world.invitations?.active;
   if (activeInv && isInvitationLive(activeInv, world.day, world.minuteOfDay)) {
     const hostName = RESIDENTS[activeInv.hostId]?.name ?? activeInv.hostId;

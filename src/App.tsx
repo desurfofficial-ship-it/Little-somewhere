@@ -54,6 +54,7 @@ import {
 import {
   PropInteractionResult,
   applyDialogueChoice,
+  attendFestivalAction,
   cookRecipeAction,
   enterCottageAction,
   exitCottageAction,
@@ -390,6 +391,27 @@ export default function App() {
     lastSavedStampRef.current = getSaveStamp(next);
     saveWorldState(next);
   }, []);
+
+  // C-04 Seasonal Rotation: attend today's seasonal festival. Surfaces a
+  // memory chime + toast when the player joins the lane. No-op when no
+  // festival is live or the player has already attended today.
+  const handleAttendFestival = useCallback(() => {
+    const current = worldRef.current;
+    const res = attendFestivalAction(current);
+    if (!res.ok) {
+      if (res.toast) showToast(res.toast);
+      cozyAudio.playUiTap(0.92);
+      return;
+    }
+    commitWorld(res.nextWorld);
+    cozyAudio.playUiTap(1.06);
+    if (res.memoryUnlockedTitle) {
+      cozyAudio.playMemoryChime();
+      showToast(`Memory saved: ${res.memoryUnlockedTitle}`);
+    } else if (res.toast) {
+      showToast(res.toast);
+    }
+  }, [commitWorld, showToast]);
 
   const handleStartGame = useCallback(() => {
     cozyAudio.playUiTap(1.0);
@@ -2085,6 +2107,7 @@ export default function App() {
         world={worldSnapshot}
         onClose={() => setJournalOpen(false)}
         onAdvanceTime={handleAdvanceTwoHours}
+        onAttendFestival={handleAttendFestival}
         initialTab={journalInitialTab}
       />
 

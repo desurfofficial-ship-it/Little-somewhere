@@ -160,9 +160,11 @@ test('resident needs: derivation does not mutate world', () => {
 
 test('resident needs: deriveNextHint surfaces unmet need when no invitation/storyline', () => {
   const world = createFreshWorldState();
-  
+  // Move to a non-festival day so the festival hint doesn't take priority
+  // (fresh world is day 1 — Spring Blossom Festival day).
+  world.day = 5;
   const hint = deriveNextHint(world);
-  // On a fresh world with no invitation/storyline, the hint should be a need
+  // On a non-festival day with no invitation/storyline, the hint should be a need
   assert.ok(hint, 'hint is non-null on fresh world (needs exist)');
   assert.equal(hint.kind, 'need', 'hint kind is need when no invitation/storyline');
   assert.ok(hint.label.includes('needs'), 'label mentions "needs"');
@@ -170,7 +172,8 @@ test('resident needs: deriveNextHint surfaces unmet need when no invitation/stor
 
 test('resident needs: deriveNextHint returns null when all needs fulfilled', () => {
   const world = createFreshWorldState();
-  
+  // Move to a non-festival day so the festival hint doesn't take priority.
+  world.day = 5;
   
   // Fulfill all needs
   const needs = deriveResidentNeeds(world);

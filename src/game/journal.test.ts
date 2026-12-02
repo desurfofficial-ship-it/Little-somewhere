@@ -924,3 +924,57 @@ test('STEP 3 C-01: PocketJournalView projects emergentThreads purely, respects b
   assert.equal(readView.emergentThreads.every((t) => !t.isNew), true);
 });
 
+// ============================================================================
+// C-04 Seasonal Rotation — seasonalInfo projection through the journal view
+// ============================================================================
+
+test('C-04 journal view: buildPocketJournalView exposes seasonalInfo on a fresh spring world', () => {
+  const world = createFreshWorldState();
+  // Fresh world is day 1, spring — the Spring Blossom Festival day
+  const view = buildPocketJournalView(world);
+  assert.ok(view.seasonalInfo, 'seasonalInfo is populated');
+  assert.equal(view.seasonalInfo.season, 'spring');
+  assert.equal(view.seasonalInfo.featuredFish, 'silver_dace', 'spring featured fish is silver dace');
+  assert.ok(view.seasonalInfo.seasonalBake, 'seasonal bake is populated');
+  assert.equal(view.seasonalInfo.seasonalBake!.season, 'spring');
+  assert.ok(view.seasonalInfo.bonusCrops.includes('chamomile'), 'spring bonus crops include chamomile');
+  assert.ok(view.seasonalInfo.bonusCrops.includes('lavender'), 'spring bonus crops include lavender');
+  assert.equal(view.seasonalInfo.forageItem, 'meadow_posy', 'spring forage is meadow posy');
+  assert.ok(view.seasonalInfo.festival, 'festival is populated');
+  assert.equal(view.seasonalInfo.festival!.season, 'spring');
+  assert.equal(view.seasonalInfo.festivalAttended, false, 'festival not yet attended');
+  assert.equal(view.seasonalInfo.isFestivalDay, true, 'day 1 is a festival day');
+});
+
+test('C-04 journal view: seasonalInfo reflects festival attendance state', () => {
+  const world = createFreshWorldState();
+  world.day = 1;
+  world.sideFlags = { festivalSpringBlossom: true };
+  const view = buildPocketJournalView(world);
+  assert.equal(view.seasonalInfo.festivalAttended, true, 'festival attendance reflected in journal view');
+});
+
+test('C-04 journal view: seasonalInfo tracks season across the year cycle', () => {
+  const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+  const festivalDays = [1, 11, 21, 31];
+  for (let i = 0; i < 4; i++) {
+    const world = createFreshWorldState();
+    world.day = festivalDays[i];
+    world.season = seasons[i];
+    const view = buildPocketJournalView(world);
+    assert.equal(view.seasonalInfo.season, seasons[i], `season ${seasons[i]} on day ${festivalDays[i]}`);
+    assert.equal(view.seasonalInfo.isFestivalDay, true, `day ${festivalDays[i]} is a festival day`);
+    assert.ok(view.seasonalInfo.festival, `festival defined for ${seasons[i]}`);
+    assert.equal(view.seasonalInfo.festival!.season, seasons[i], `festival season matches ${seasons[i]}`);
+  }
+});
+
+test('C-04 journal view: non-festival day reports isFestivalDay = false', () => {
+  const world = createFreshWorldState();
+  world.day = 5; // Mid-spring, not a festival day
+  const view = buildPocketJournalView(world);
+  assert.equal(view.seasonalInfo.isFestivalDay, false, 'day 5 is not a festival day');
+  // Festival is still defined (it's the current season's festival), just not today
+  assert.ok(view.seasonalInfo.festival, 'festival is still populated for the current season');
+});
+

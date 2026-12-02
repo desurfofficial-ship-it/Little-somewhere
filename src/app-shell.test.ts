@@ -201,4 +201,63 @@ test('App-shell: JournalDrawer renders emergentThreads in Stories tab without ba
   );
 });
 
+test('App-shell: C-04 seasonal festival UI is wired end-to-end (JournalDrawer + App.tsx)', () => {
+  // The seasonal festival system (seasonalRotation.ts, attendFestivalAction) is
+  // engine-only by default. The UI wiring is what makes it reachable for the
+  // player: a Discoveries-tab "Seasonal Rhythms" card with an Attend button,
+  // and an App-level handler that calls attendFestivalAction and surfaces the
+  // memory + toast. This test guards the wiring against regression.
+  const journalSrc = readFileSync(join(PROJECT_ROOT, 'src', 'components', 'JournalDrawer.tsx'), 'utf8');
+  const appSrc = readApp();
 
+  // JournalDrawer accepts an onAttendFestival callback prop
+  assert.ok(
+    /onAttendFestival\?:?\s*\(\)\s*=>\s*void/.test(journalSrc),
+    'JournalDrawer must declare an onAttendFestival callback prop',
+  );
+  // Seasonal Rhythms section is present in the Discoveries tab
+  assert.ok(
+    /Seasonal Rhythms/.test(journalSrc),
+    'JournalDrawer must render a "Seasonal Rhythms" section',
+  );
+  assert.ok(
+    /journal-heading-seasonal/.test(journalSrc),
+    'JournalDrawer must anchor the seasonal section with a stable heading id',
+  );
+  // The Attend button is rendered with a stable test id
+  assert.ok(
+    /data-testid="festival-attend-btn"/.test(journalSrc),
+    'JournalDrawer must render the festival-attend-btn test id on the Attend button',
+  );
+  // Attended-state badge exists
+  assert.ok(
+    /data-testid="festival-attended-badge"/.test(journalSrc),
+    'JournalDrawer must render the festival-attended-badge test id when the festival is attended',
+  );
+  // The seasonalView derivation memo exists
+  assert.ok(
+    /const seasonalView = useMemo/.test(journalSrc),
+    'JournalDrawer must derive seasonalView via useMemo (no per-frame allocation)',
+  );
+
+  // App.tsx imports attendFestivalAction
+  assert.ok(
+    /\battendFestivalAction\b/.test(appSrc),
+    'App.tsx must import attendFestivalAction from game/actions',
+  );
+  // App.tsx defines a handleAttendFestival callback
+  assert.ok(
+    /const handleAttendFestival = useCallback/.test(appSrc),
+    'App.tsx must define handleAttendFestival as a useCallback',
+  );
+  // App.tsx wires the callback into JournalDrawer
+  assert.ok(
+    /onAttendFestival=\{handleAttendFestival\}/.test(appSrc),
+    'App.tsx must pass onAttendFestival={handleAttendFestival} to JournalDrawer',
+  );
+  // The handler commits the world and surfaces the memory chime + toast
+  assert.ok(
+    /cozyAudio\.playMemoryChime\(\)/.test(appSrc),
+    'handleAttendFestival must play the memory chime when a memory is unlocked',
+  );
+});
