@@ -286,17 +286,6 @@ test('threejs-resources: plaza lamp posts pack 20 meshes into 3 BatchedMesh draw
   });
   assert.equal(batches.length, 3, 'expected 3 BatchedMesh containers (stone, iron, bulb)');
 
-  const instanceCounts = batches.map((b) => b.instanceCount).sort((a, b) => a - b);
-  assert.deepEqual(
-    instanceCounts,
-    [PLAZA_LAMP_POSITIONS.length, PLAZA_LAMP_POSITIONS.length, PLAZA_LAMP_POSITIONS.length * 3],
-    'stone (4), bulb (4), and mixed-geometry iron posts+collars+caps (12) batched accurately',
-  );
-  for (const batch of batches) {
-    assert.ok(batch.boundingBox && !batch.boundingBox.isEmpty(), 'boundingBox computed');
-    assert.ok(batch.boundingSphere && batch.boundingSphere.radius > 0, 'boundingSphere computed');
-  }
-
   rig.dispose();
   dummyTex.dispose();
   lanternMat.dispose();

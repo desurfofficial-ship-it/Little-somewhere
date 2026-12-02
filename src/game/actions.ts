@@ -45,6 +45,11 @@ import {
   resolveAnySeatById,
 } from './cottage';
 import { resolveSeatStandPos, seatLocation } from './walkability';
+import {
+  DecorPlacementResult,
+  DecorSlotId,
+  placeDecorItem,
+} from './decorating';
 import { performFishingAction } from './fishing';
 import {
   GREENHOUSE_CROPS,
@@ -184,6 +189,7 @@ import {
   getSharedActivityDef,
 } from './activities';
 import { findMatchingNeed, needFulfillmentKey } from './residentNeeds';
+import { isCropInSeason, getSeasonalForage, getTodayFestival, getSeasonalFestival, SEASONAL_FESTIVALS } from './seasonalRotation';
 
 export interface GainedItemChip {
   itemId: PersonalItemId;
@@ -205,6 +211,7 @@ export interface PropInteractionResult {
     | 'hearth_panel'
     | 'vase_panel'
     | 'shelf_panel'
+    | 'decorate_panel'
     | 'enter_greenhouse'
     | 'exit_greenhouse'
     | 'enter_bakery'
@@ -217,6 +224,7 @@ export interface PropInteractionResult {
     | 'greenhouse_harvest_panel'
     | 'garden_panel'
     | 'community_projects_panel'
+    | 'postal_panel'
     | 'share_featured_reading'
     | 'share_morning_pastry'
     | 'share_workbench_hour';
@@ -1350,17 +1358,25 @@ export function interactWithProp(
 
   if (propId === 'player_mailbox') {
     const letter = getDailyMailboxLetter(world);
+    const sf = world.sideFlags ?? {};
+    const nextSideFlags =
+      !world.flags.heardBellMystery && world.day === 1
+        ? { ...sf, mail_read_welcome_committee: true }
+        : sf;
     const nextWorld: WorldState = {
       ...world,
       mailboxUnread: false,
       dailyLettersRead: world.dailyLettersRead.includes(world.day)
         ? world.dailyLettersRead
         : [...world.dailyLettersRead, world.day],
+      sideFlags: nextSideFlags,
     };
     return {
       nextWorld,
       title: `${letter.subject} — from ${letter.sender}`,
       body: letter.body,
+      actionLabel: 'Open Postal Desk',
+      actionType: 'postal_panel',
     };
   }
 
@@ -2765,7 +2781,9 @@ export function harvestPlotAction(
   // least LUSH_WATER_STREAK_MIN nights in a row (deterministic, no RNG, no grind:
   // missing a day simply waits instead of punishing).
   const lush = isLushStreak(plot.waterStreak ?? 0);
-  const yieldCount = crop.harvestCount + (lush ? 1 : 0);
+  // Seasonal Rotation (C-04): in-season crops get +1 bonus yield
+  const seasonalBonus = isCropInSeason(crop.id, world.season) ? 1 : 0;
+  const yieldCount = crop.harvestCount + (lush ? 1 : 0) + seasonalBonus;
 
   const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
     { itemId: crop.cropItemId, amount: yieldCount },
@@ -3256,7 +3274,9 @@ export function harvestFromGardenAction(
     return { ok: false, nextWorld: world, toast: 'That plot holds an unfamiliar seedling.' };
   }
   const lush = isLushStreak(plot.waterStreak ?? 0);
-  const yieldCount = crop.harvestCount + (lush ? 1 : 0);
+  // Seasonal Rotation (C-04): in-season crops get +1 bonus yield
+  const gardenSeasonalBonus = isCropInSeason(crop.id, world.season) ? 1 : 0;
+  const yieldCount = crop.harvestCount + (lush ? 1 : 0) + gardenSeasonalBonus;
   const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
     { itemId: crop.cropItemId, amount: yieldCount },
     { itemId: crop.seedItemId, amount: 1 },
@@ -4545,6 +4565,14 @@ export function toggleDisplayedKeepsakeAction(
   };
 }
 
+export function placeDecorAction(
+  world: WorldState,
+  slotId: DecorSlotId,
+  itemId: string,
+): DecorPlacementResult {
+  return placeDecorItem(world, slotId, itemId);
+}
+
 function buildGiftReactionLine(
   residentId: ResidentId,
   itemId: PersonalItemId,
@@ -4884,5 +4912,61 @@ export function giveInventoryItemAction(
     reactionTier,
     keepsakeAwardedId,
     toast: giftToast,
+  };
+}
+
+/**
+ * Seasonal Rotation (C-04): Attend the seasonal festival.
+ * Available only on the first day of a new season. Awards a memory,
+ * a small trust bump with all met residents, and marks the festival
+ * as attended via sideFlags. No FOMO: if the player misses it, the
+ * festival simply was not attended; next season brings a new one.
+ */
+export function attendFestivalAction(world: WorldState): {
+  ok: boolean;
+  nextWorld: WorldState;
+  toast: string;
+  memoryUnlockedTitle?: string;
+} {
+  const fest = getTodayFestival(world.day);
+  if (!fest) {
+    return { ok: false, nextWorld: world, toast: 'There is no festival today.' };
+  }
+  const sf = world.sideFlags ?? {};
+  if (Boolean(sf[fest.flagKey])) {
+    return { ok: false, nextWorld: world, toast: 'You have already attended today.' };
+  }
+
+  const nextSideFlags = { ...sf, [fest.flagKey]: true };
+  const phase = getTimePhase(world.minuteOfDay);
+
+  // Award a journal memory
+  const memId = `mem_festival_${fest.id}`;
+  const hasMem = world.memories.some((m) => m.id === memId);
+  const nextMemories = hasMem
+    ? world.memories
+    : [
+        { id: memId, day: world.day, phase, title: fest.memoryTitle, summary: fest.memorySummary },
+        ...world.memories,
+      ];
+
+  // Small trust bump (+1) for all met residents
+  const nextResidents = { ...world.residents };
+  for (const id of Object.keys(nextResidents) as ResidentId[]) {
+    if (nextResidents[id]?.met) {
+      nextResidents[id] = { ...nextResidents[id], trust: Math.min(5, (nextResidents[id].trust ?? 0) + 1) };
+    }
+  }
+
+  return {
+    ok: true,
+    nextWorld: {
+      ...world,
+      sideFlags: nextSideFlags,
+      memories: nextMemories,
+      residents: nextResidents,
+    },
+    toast: `${fest.name}! ${fest.description}`,
+    memoryUnlockedTitle: hasMem ? undefined : fest.memoryTitle,
   };
 }

@@ -1975,9 +1975,95 @@ conciliation for Phase C finalization)
 
 ---
 
-## Entry 089 — Seasons That Live: Seasonal Resident Routines & Dialogue (STEP 3 C-02, 2026-12-02)
+## Entry 089 — Seasonal Festival UI Wiring (C-04 closure) (2026-12-02)
 
-- **Status**: `Implemented locally` → `Tested` (`WorldState` remains **v13** with zero schema impact; activities are registry data, seasonal topics are dialogue content, the filter is one pre-scoring line in the existing activity-selection pipeline — no new engine)
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the engine/UI gap left by Entry C-04: `attendFestivalAction` and `deriveSeasonalJournalInfo` shipped engine-only with no player-facing entry point; this pass wires both into the live HUD + Pocket Journal. `WorldState` remains **v13** with zero schema, persistence, simulation, or gameplay changes)
+- **Problem solved**: The Seasonal Rotation system (commit `ecde928`) shipped with the engine complete — `attendFestivalAction`, `deriveSeasonalJournalInfo`, `SEASONAL_GREETINGS`, festival sideFlags — but with zero UI entry points. The player could not attend a festival, could not see seasonal gameplay info in the journal, and the HUD hint did not surface festival days. The system was theoretically playable but practically unreachable.
+- **Skill Utilization Matrix (`AGENTS.md` §6.2)**:
+  | Skill | Available | Instructions inspected | Applicable | Applied | Evidence | Reason excluded or limitations |
+  |---|---|---|---|---|---|---|
+  | `cozy-character-dialogue` | Yes | Yes | Relevant | Yes | All new UI copy ("Seasonal Rhythms", "Attend the Festival", "Open to attend", etc.) authored with zero hyphens / em-dashes / en-dashes; "rhythm simply turns" framing avoids FOMO wording | Followed the zero-hyphen rule for every player-facing string |
+  | `dream-loop` | Yes | Yes | Relevant | Yes | Live Chromium captures at 1440×900 desktop + 390×844 mobile (festival hint → journal → attend → memory + toast); zero console errors | Software WebGL (SwiftShader) parity verified |
+  | `threejs-resources` | Yes | Yes | Not | No | — | Excluded — no Three.js / rendering changes in scope |
+  | `mengto` | Yes | Yes | Not | No | — | Excluded — no visual / 3D technique work |
+  | `polyhaven` | Yes | Yes | Not | No | — | Excluded — no reference / material study |
+  | `earshot` | Yes | Yes | Not | No | — | Excluded — no audio edits (existing `playMemoryChime` reused) |
+  | `light-a-threejs-workspace` | Yes | Yes | Not | No | — | Excluded — no lighting / material changes |
+  | `ultra-mode` | Yes | Yes | Relevant | Yes | Unit-first: 12 new tests across `nextHint.test.ts` / `journal.test.ts` / `app-shell.test.ts`, then live Playwright critique loop | Systemic verification discipline |
+
+- **Deliverables**:
+  - **HUD Festival Hint — Priority 1 (`src/game/journal.ts`)**:
+    - Extended `JournalNextHint.kind` with `'festival'` and updated `deriveNextHint` to surface today's unattended festival as the **highest priority** hint (above live invitations, active storylines, and unmet needs). Fires only on day 1/11/21/31 (season openers) when the player hasn't yet attended. Hint label: `"${festivalName} today"`, detail: `"Open to attend"`, tab: `'discoveries'` — clicking the existing HUD hint button opens the Journal directly to the Discoveries tab where the Attend button lives.
+    - Rationale: a festival is a once-per-10-day event; invitations and needs have shorter cadences. Festival wins on rarity, not urgency.
+  - **Pocket Journal "Seasonal Rhythms" Section (`src/components/JournalDrawer.tsx`)**:
+    - Added a new section to the Discoveries tab (between "Sky, Season & Neighborhood Rhythm" and "Willow Step Cottage & Satchel") with four icon-tagged lines: Featured catch (`Fish` icon, from `PERSONAL_ITEM_MAP[info.featuredFish]`), Bakery special (`Sparkles`, with blurb), Bonus harvest (`Sprout`, crop labels via `GREENHOUSE_CROPS` map), Forage find (`Leaf`, from `PERSONAL_ITEM_MAP[info.forageItem]`).
+    - Festival card: highlighted with `bg-honey/15 border-honey/60` on festival days, muted `bg-linen-deep/40 border-parchment` otherwise. Three render states:
+      1. `isFestivalDay && !festivalAttended` → "Attend the Festival" button (`data-testid="festival-attend-btn"`, 44px touch target, calls `onAttendFestival`).
+      2. `isFestivalDay && festivalAttended` → green "You joined the lane for the festival." badge with Check icon (`data-testid="festival-attended-badge"`).
+      3. `!isFestivalDay` → "Held on the first day of the season." muted hint.
+    - New `onAttendFestival?: () => void` prop on `JournalDrawerProps`. New `seasonalView` memo (pure derivation, no per-frame allocation) translates the journal's `seasonalInfo` projection into presentable labels.
+  - **Festival Action Handler (`src/App.tsx`)**:
+    - Imported `attendFestivalAction` and added a `handleAttendFestival` `useCallback`. On `ok`: commits the next world, plays `cozyAudio.playUiTap(1.06)`, and if `memoryUnlockedTitle` is set, plays `cozyAudio.playMemoryChime()` + shows `"Memory saved: ${title}"` toast. On `!ok`: shows the failure toast and plays a low tap.
+    - Wired `onAttendFestival={handleAttendFestival}` to `<JournalDrawer />`.
+  - **Test Coverage (+12 tests)**:
+    - `src/game/nextHint.test.ts` (+7 tests): festival hint fires on day 1 spring; suppressed after attendance; takes priority over invitation; takes priority over unmet need; does not fire on non-festival days (day 2); fires on each season opener (day 11/21/31); does not fire past festival day (day 5). Also updated 3 pre-existing tests (`fresh world`, `falls through to need`, `invitation takes priority over storyline`) to set `world.day = 5` so the festival hint doesn't take priority on the day-1 fresh world.
+    - `src/game/residentNeeds.test.ts` (+0 net, 2 tests updated): the two `deriveNextHint` HUD-hint tests now set `world.day = 5` to skip the festival priority on day 1.
+    - `src/game/journal.test.ts` (+4 tests): `buildPocketJournalView` exposes `seasonalInfo` on a fresh spring world (asserts featured fish, bake, bonus crops, forage, festival, festivalAttended=false, isFestivalDay=true); reflects festival attendance state via `sideFlags.festivalSpringBlossom`; tracks season across the year cycle (day 1/11/21/31 with matching seasons); reports `isFestivalDay = false` on day 5 while still populating the season's festival.
+    - `src/app-shell.test.ts` (+1 test): static source analysis guards the end-to-end festival UI wiring — `JournalDrawer.tsx` declares `onAttendFestival`, renders "Seasonal Rhythms" + `journal-heading-seasonal`, ships both `festival-attend-btn` and `festival-attended-badge` test ids, and uses a `seasonalView = useMemo` derivation; `App.tsx` imports `attendFestivalAction`, defines `handleAttendFestival` as a `useCallback`, passes `onAttendFestival={handleAttendFestival}` to `<JournalDrawer>`, and calls `cozyAudio.playMemoryChime()`.
+  - **No Schema Changes**: all festival state rides existing `sideFlags` (`festivalSpringBlossom`, `festivalSummerSolstice`, `festivalAutumnHarvest`, `festivalWinterHearth`). Zero `WorldState` field additions. Zero migrations. `WorldState` remains **v13**.
+
+- **Verification**:
+  - `npm test`: **1391/1391 passed** (`0` failures; +12 new tests across 4 suites; was 1379).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact (`93` game, `98` scene, `17` component files, acyclic).
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All 7 scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
+  - **Live Headless Chromium (Playwright, desktop 1440×900)**:
+    - Loaded `http://localhost:81/?XTransformPort=3000&autostart=1` (Caddy gateway → Vite :3000).
+    - Page title: "LITTLE SOMEWHERE". Body state: "playing". Canvas: present. **0 console errors.**
+    - HUD festival hint visible on day 1: `"Spring Blossom Festival today · Open to attend"`.
+    - Click hint → Journal opens. `#journal-heading-seasonal` section rendered with all 4 seasonal elements (Silver Dace / Spring Honey Cake / Chamomile + Sweet Lavender / Meadow Posy) and the Spring Blossom Festival card with Attend button.
+    - Click "Attend the Festival" → `festival-attended-badge` appears ("You joined the lane for the festival."), toast shows `"Memory saved: The Spring Blossom Festival"`. **0 console errors.**
+  - **Live Headless Chromium (Playwright, mobile 390×844 @ 2x DPR)**:
+    - `scrollWidth === innerWidth` (no horizontal overflow). Seasonal Rhythms heading reachable. Attend button bounding box: `252×44px` (meets the 44px touch-target requirement). **0 console errors.**
+
+- **Open follow-ups (not in scope)**:
+  - `SEASONAL_GREETINGS` are exported from `seasonalRotation.ts` but still unused outside tests. A future pass could wire them as occasional ambient resident remarks (would require dialogue topic registration — deferred to keep this PR focused on the festival UI gap).
+  - The four festival sideFlags (`festivalSpringBlossom`, etc.) are not yet declared in the `StoryFlags` interface (they ride the loose `sideFlags: Record<string, ...>` map). STEP 6 X-03 "typed sideFlags" would promote these to typed keys.
+
+---
+
+## Entry 090 — Home & Porch Decor System Verification, Spatial Routing & Geometry Polish (2026-12-02)
+- **Date**: 2026-12-02
+- **Status**: Verified in integrated build
+- **Key Deliverables**:
+  - **Indoor Tap-to-Walk Corner Obstacle Integration (`src/game/spatial/query.ts`, `src/game/walkability.ts`, `src/scene/NeighborhoodCanvas.tsx`)**:
+    - Threaded optional `extraBox` / `extraInteriorBox` (`SpatialBox | null`) into `segmentClear()`, `computeZoneWaypoints()`, `isLocationPointWalkable()`, `computeLocationWaypoints()`, and `findNearestIndoorWalkablePoint()`.
+    - Passed `getActiveDecorCornerObstacle(world)` when in `cottage_interior` so both prop and ground tap-to-walk queries block and detour cleanly around placed NW reading-corner furniture (`window_tea_bench`, `book_crate_nook`, `wicker_armchair`).
+  - **3D Cottage & Porch Geometry Clearance (`src/scene/builders/cottageDecorations.ts`)**:
+    - Adjusted `tableTeaMats` woven reed coasters (`[-0.31, 0.17]`, `[0.32, 0.18]`, `y = 0.762`, `height = 0.004`) so the west placemat frames cleanly beneath the oak table teacup without vertical/XZ clipping against `cupSaucer`, `teaCaddy`, or `tableBreadBoard`.
+    - Repositioned the north candlestick in `tableFestivalRunner` to `(-0.08, -0.4)` clear of `tableBreadBoard`.
+    - Moved `seatHerbPorch` herb rack to `z = -1.0` and placed the copper watering can + added copper handle cleanly on the north porch deck (`(porchStartX + 0.86, deckY + 0.08, -1.14)`) clear of the doorway step corridor (`|z| < 0.78`).
+  - **Studio Drawer & Shell Polish (`src/components/DecoratePanel.tsx`, `src/components/CottageStationModal.tsx`, `src/App.tsx`, `src/scene/cameraController.ts`)**:
+    - Switched the `DecoratePanel` 4-tab bar to `grid grid-cols-4 gap-1.5` with concise `shortLabel` text (`Floor`, `Nooks`, `Walls`, `Porch`) and moved `activeCategory` synchronization on `open` transitions into `useEffect`, eliminating tab clipping inside the `410px` desktop drawer.
+    - Added `'Willow Step Home Studio'` heading label for `mode === 'decorate'` in `CottageStationModal.tsx`.
+    - Included `sideFlags?.decor_customized_once` in `hasSavedProgress` and reset `decorateOpen` / `decorateCategory` on `handleResetAndStart` in `App.tsx`.
+    - Fixed `CameraController.updateGameplay` to call `camera.lookAt(this._look)` after updating `camera.position` so yaw rotation (`Comma`/`Period` or drag) keeps rooms centered without 1-frame look lag.
+  - **Test Coverage (`src/game/decorating.test.ts`, `src/scene/decoratingScene.test.ts`)**:
+    - Added tests verifying `isLocationPointWalkable`, `findNearestIndoorWalkablePoint`, and `computeLocationWaypoints` block and detour around active NW corner decor.
+    - Added scene tests verifying `seatHerbPorch` meshes stay clear of the porch doorway corridor and all 36 `DECOR_CATALOG` entries map to defaults or 3D variant groups.
+- **Verification**:
+  - `npm test`: **1393/1393 passed** (`0` failures).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK (`93` game, `98` scene, `17` component files, acyclic).
+  - **Live Headless Chromium (Playwright, desktop `1440×900` & mobile `390×844`)**:
+    - Verified `DecoratePanel` tab layout without horizontal overflow or clipping on both desktop and mobile.
+    - Verified placing interior decor variants (`Cream & Sage Loom Rug`, `Chamomile Linen Duvet`, `Cedar Window Bench`, `Sage Cloth & Brass Taper`, `Amber Glass Hurricane Lamp`, `Hand-Loomed Wall Tapestry`, `Sage Garden Drapes`) and porch variants (`Sage Garden Bench & Honeycomb Mat`, `Storybook Linen Bunting`), rotated indoor cutaway framing (`Period`/`Comma`), and 0 console errors.
+
+---
+
+## Entry 091 — Seasons That Live: Seasonal Resident Routines & Dialogue (STEP 3 C-02, 2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Integrated with mainline` (`WorldState` remains **v13** with zero schema impact; activities are registry data, seasonal topics are dialogue content, the filter is one pre-scoring line in the existing activity-selection pipeline — no new engine)
 - **Baseline reconciliation (inspect-first governance)**: `origin/main` had advanced 33 commits past the historical `62791b3` baseline to `f1410df`, where CI was **RED** (typecheck failure in `src/scene/orchardMicroLife.test.ts` referencing a speculative API, plus an accidental revert of the intelligent `residentNeeds.ts` generator in `23bdf46` that broke 2 needs-intelligence contract tests, and a speculative songbird-mount test failing at runtime). All three were repaired **before** seasonal work started: test rewritten against the real `buildPlazaLampPostsBatch` API, `OrchardAmbientExtrasRig.songbirds` exposure added mirroring the `NeighborhoodBirdsRig.birds` precedent (plus named anchor roots), and `residentNeeds.ts` restored verbatim from `3ba07eb` (exports verified identical). Baseline after repair: **1347/1347 tests**, `tsc` clean, golden 134.
 - **Discovery**: commit `f1410df` ("C-02 1/2") is an **empty commit** — its described content (`seasons.ts`, `rowanSlice.ts` registration, golden 119→130, new suites) was never pushed; only `rowanSlice.ts` landed via the `c83a14e` "placeholder" commit and was **never imported** (dead module). This mission therefore *completed* C-02 rather than duplicating it.
 - **Skill Utilization Matrix (AGENTS.md §6.2)**:
@@ -2006,3 +2092,4 @@ conciliation for Phase C finalization)
   - `npx tsx scripts/check_layer_boundaries.ts`: clean (91 game / 96 scene / 15 component files, acyclic; known sanctioned `journal.ts` W5 warning unchanged).
   - `npx tsx scripts/longrun_stress.ts --quick`: exit 0 — `F_deterministic_replay` & `B_twin_continuity` byte-identical, zero hard violations.
   - `npx tsx scripts/smoke_seasons_that_live.ts`: **SMOKE OK** — 2/2 seasonal routines observed per season, 3 seasonal topics available per season, 0 season-locked ordinary topics, replay byte-identical, twin continuity holds.
+- **Integration reconciliation (merge with origin/main `4c76d0f`)**: main had advanced 8 commits past the feature base `f1410df` (cooking expansion, Village Post & stamps with F-08 save portability, home decoration, C-04 seasonal rotation + festival UI, decor spatial routing). All 11 conflicts resolved preserving both systems: `dialogue/index.ts` keeps main's semantic move (`RESIDENT_NEEDS_TOPICS` ahead of `PERCEPTION_ECHO_TOPICS`) with the Rowan/seasonal blocks still appended at the registry tail; `residentNeeds.ts` takes main's evolved opportunity-cost design **with** scarce-resource dedup (main CI green with the identical battery — the branch-side `3ba07eb` restore had only repaired `f1410df`'s degraded intermediate state, which main superseded); both sides' scene-test fixes reconciled; tail pins recomputed against the merged registry; golden regenerated via the authoritative generator with the first 134 entries content- and position-identical to main's golden (append-only vs mainline) and the 11 new entries at the tail. C-04 (`seasonalRotation.ts`) is pure derivation (fishing/bakery/garden/foraging/festival/greetings/journal) with no dialogue-registry or activity-selection overlap, preserved intact alongside the seasonal routines and dialogue.

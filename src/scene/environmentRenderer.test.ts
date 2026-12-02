@@ -14,7 +14,8 @@ import {
 import { animateCharacterRig, buildStorybookCharacter } from './builders/characters';
 import { buildStorybookBench, buildStorybookFountain } from './builders/landmarks';
 import { buildMirrorPondAndBridge } from './builders/vegetation';
-import { buildStorybookJun } from './prototypes/willowLaneDiorama';
+import { buildStorybookJun, buildWillowMailbox } from './prototypes/willowLaneDiorama';
+import { replyToLetterAction, sendGreetingPostcardAction } from '../game/mail';
 import { MaterialPalette } from './materials';
 import { getWaterShaderUniforms } from './waterShaders';
 
@@ -790,3 +791,86 @@ test('WP-2: sun placement derives from the composer sunElevation/sunAzimuth outp
   // The floor is total: even a degenerate elevation can never dip below 8.
   assert.equal(computeSunPlacement(-0.5, 1).y, 8);
 });
+
+test('Village Post: upgraded Willow Mailbox toggles cubby postcard parcels and unread seal glow dynamically', () => {
+  const palette = new MaterialPalette();
+  const dummyTex = new THREE.Texture();
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#DCEBF2');
+
+  const willowMailbox = buildWillowMailbox({
+    palette,
+    shadowTex: dummyTex,
+    terracottaRoofTex: dummyTex,
+    windowMaterials: [],
+    lanternMaterials: [],
+    flowerGroups: [],
+  });
+  assert.equal(willowMailbox.cubbyParcels?.length, 3);
+  assert.ok(willowMailbox.unreadSealMat);
+
+  const controller = new EnvironmentVisualController({
+    scene,
+    groundMat: new THREE.MeshStandardMaterial(),
+    groveRig: {
+      group: new THREE.Group(),
+      crownBaseMat: new THREE.MeshStandardMaterial(),
+      crownTopMat: new THREE.MeshStandardMaterial(),
+    },
+    hemiLight: new THREE.HemisphereLight(),
+    sunLight: new THREE.DirectionalLight(),
+    windowMaterials: [],
+    lanternMat: new THREE.MeshStandardMaterial(),
+    prototypeLanternMats: [],
+    flowerGroups: [],
+    gazeboRig: {
+      group: new THREE.Group(),
+      bellPivot: new THREE.Group(),
+      bellMesh: new THREE.Mesh(),
+      clapperMesh: new THREE.Mesh(),
+      ivyGroup: new THREE.Group(),
+      ribbonMesh: new THREE.Mesh(),
+    },
+    fountainRig: { group: new THREE.Group(), waterMesh: new THREE.Mesh(), spoutParticles: new THREE.Group() },
+    bakeryTablesGroup: new THREE.Group(),
+    festoonGroup: new THREE.Group(),
+    noticeboardRig: { group: new THREE.Group(), flyers: [] },
+    oakGlint: new THREE.Mesh(),
+    mbFlag: willowMailbox.flagMesh,
+    willowMailbox,
+    bellSwingVelRef: { current: 0 },
+    isSoftwareGl: true,
+  });
+
+  // Fresh world: 1 unread welcome letter, 0 sent postcards
+  let world = createFreshWorldState();
+  controller.update(composeEnvironmentState(world), world, world.playerPos, 0, 0);
+  assert.equal(willowMailbox.unreadSealMat!.emissiveIntensity, 0.85);
+  assert.equal(willowMailbox.cubbyParcels!.filter((p) => p.visible).length, 0);
+
+  // Reply to welcome letter: 1 cubby parcel visible, all unread read -> crest calms to 0
+  world = replyToLetterAction(world, 'welcome_committee', 'excited_to_explore').nextWorld;
+  controller.update(composeEnvironmentState(world), world, world.playerPos, 0.1, 0.03);
+  assert.equal(willowMailbox.unreadSealMat!.emissiveIntensity, 0);
+  assert.equal(willowMailbox.cubbyParcels!.filter((p) => p.visible).length, 1);
+
+  // Send two more greeting cards -> all 3 cubby parcels stacked
+  world = {
+    ...world,
+    residents: {
+      ...world.residents,
+      clara: { ...world.residents.clara, met: true },
+      arthur: { ...world.residents.arthur, met: true },
+    },
+  };
+  world = sendGreetingPostcardAction(world, 'clara', 'cobble_sketch').nextWorld;
+  world = sendGreetingPostcardAction(world, 'arthur', 'tea_steam').nextWorld;
+  controller.update(composeEnvironmentState(world), world, world.playerPos, 0.2, 0.03);
+  assert.equal(willowMailbox.cubbyParcels!.filter((p) => p.visible).length, 3);
+
+  controller.dispose();
+  willowMailbox.unreadSealMat!.dispose();
+  palette.disposeAll();
+  dummyTex.dispose();
+});
+

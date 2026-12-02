@@ -15,6 +15,7 @@ import { PHOTO_SUBJECTS } from './photography';
 import { HEARTH_RECIPES, recipeFirstCookedKey } from './inventory';
 import { EXPLORATION_DISCOVERIES } from './exploration';
 import { KNOWN_KNOWLEDGE_IDS } from './activities';
+import { VILLAGE_STAMPS, stampFlagKey } from './mail';
 import type { WorldState, PersonalItemId } from './types';
 
 test('deriveCollections: fresh world returns zero found for all collections', () => {
@@ -102,6 +103,20 @@ test('deriveCollections: counts keepsakes from inventory correctly', () => {
   const collections = deriveCollections(world);
   const keepsakeRow = collections.rows.find((r) => r.label === 'Keepsakes')!;
   assert.ok(keepsakeRow.found >= 2, 'at least 2 keepsakes counted');
+});
+
+test('deriveCollections: counts Village Post postage stamps from sideFlags', () => {
+  const world = createFreshWorldState();
+  world.sideFlags = {
+    ...world.sideFlags,
+    [stampFlagKey(VILLAGE_STAMPS[0].id)]: true,
+    [stampFlagKey(VILLAGE_STAMPS[1].id)]: true,
+    [stampFlagKey(VILLAGE_STAMPS[2].id)]: true,
+  };
+  const collections = deriveCollections(world);
+  const stampRow = collections.rows.find((r) => r.label === 'Postage Stamps')!;
+  assert.equal(stampRow.found, 3, '3 stamps counted');
+  assert.equal(stampRow.total, VILLAGE_STAMPS.length, 'stamp total matches registry');
 });
 
 test('deriveCollections: does not mutate world state', () => {

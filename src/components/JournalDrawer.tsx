@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  CalendarHeart,
   Check,
   Clock,
   Compass,
   Feather,
+  Fish,
   Heart,
+  Leaf,
+  PartyPopper,
   Sparkles,
+  Sprout,
   Users,
   X,
 } from 'lucide-react';
@@ -17,6 +22,8 @@ import {
   saveJournalReadKeys,
 } from '../game/journal';
 import { WorldState } from '../game/types';
+import { PERSONAL_ITEM_MAP } from '../game/inventory';
+import { GREENHOUSE_CROPS } from '../game/greenhouse';
 import { PortraitCanvas } from './DialogueVisuals';
 import { resolvePortrait } from '../game/dialogue/assets';
 import { useDialogA11y } from './useDialogA11y';
@@ -26,6 +33,8 @@ interface JournalDrawerProps {
   world: WorldState;
   onClose: () => void;
   onAdvanceTime: () => void;
+  /** C-04: Attend today's seasonal festival. No-op when no festival is live. */
+  onAttendFestival?: () => void;
   initialTab?: JournalTabId;
 }
 
@@ -45,6 +54,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
   world,
   onClose,
   onAdvanceTime,
+  onAttendFestival,
   initialTab = 'stories',
 }) => {
   const [tab, setTab] = useState<JournalTabId>(initialTab);
@@ -60,6 +70,29 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
     () => buildPocketJournalView(world, seenKeys),
     [world, seenKeys],
   );
+
+  // C-04 Seasonal Rotation: derive presentable seasonal rhythm labels from the
+  // journal's seasonalInfo projection. Pure derivation over the same world
+  // snapshot — no extra state, no per-frame work.
+  const seasonalView = useMemo(() => {
+    const info = journal.seasonalInfo;
+    const cropLabelMap = new Map<string, string>(
+      GREENHOUSE_CROPS.map((c) => [c.id, c.label]),
+    );
+    return {
+      info,
+      featuredFishLabel:
+        PERSONAL_ITEM_MAP[info.featuredFish]?.label ?? info.featuredFish,
+      seasonalBakeLabel: info.seasonalBake?.label ?? null,
+      seasonalBakeBlurb: info.seasonalBake?.blurb ?? null,
+      bonusCropLabels: info.bonusCrops.map(
+        (id) => cropLabelMap.get(id) ?? id,
+      ),
+      forageLabel: info.forageItem
+        ? (PERSONAL_ITEM_MAP[info.forageItem]?.label ?? info.forageItem)
+        : null,
+    };
+  }, [journal.seasonalInfo]);
 
   const markTabEntriesRead = useCallback(
     (targetTab: JournalTabId) => {
@@ -896,6 +929,119 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 </ul>
               </section>
 
+              {/* C-04 Seasonal Rotation — seasonal rhythms & festival card */}
+              <section
+                aria-labelledby="journal-heading-seasonal"
+                className="p-4 rounded-xl bg-card-warm border border-parchment"
+              >
+                <h3
+                  id="journal-heading-seasonal"
+                  className="font-display text-lg font-semibold text-espresso mb-2 flex items-center gap-2"
+                >
+                  <CalendarHeart className="w-4 h-4 text-terracotta" aria-hidden="true" />
+                  Seasonal Rhythms
+                </h3>
+                <p className="text-xs text-umber mb-3 leading-snug">
+                  Each season rotates what the lane offers. No deadlines, no missed chances — the rhythm simply turns.
+                </p>
+                <ul className="text-sm text-[#3D3128] space-y-2">
+                  <li className="flex items-start gap-2">
+                    <Fish className="w-4 h-4 text-sage-deep mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Featured catch: <strong>{seasonalView.featuredFishLabel}</strong>{' '}
+                      <span className="text-xs text-umber">(more often at the jetty this season)</span>
+                    </span>
+                  </li>
+                  {seasonalView.seasonalBakeLabel && (
+                    <li className="flex items-start gap-2">
+                      <Sparkles className="w-4 h-4 text-honey mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Bakery special: <strong>{seasonalView.seasonalBakeLabel}</strong>
+                        {seasonalView.seasonalBakeBlurb && (
+                          <span className="block text-xs text-umber leading-snug mt-0.5">
+                            {seasonalView.seasonalBakeBlurb}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  )}
+                  {seasonalView.bonusCropLabels.length > 0 && (
+                    <li className="flex items-start gap-2">
+                      <Sprout className="w-4 h-4 text-sage mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Bonus harvest:{' '}
+                        <strong>{seasonalView.bonusCropLabels.join(', ')}</strong>{' '}
+                        <span className="text-xs text-umber">(+1 yield when picked)</span>
+                      </span>
+                    </li>
+                  )}
+                  {seasonalView.forageLabel && (
+                    <li className="flex items-start gap-2">
+                      <Leaf className="w-4 h-4 text-sage-deep mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Forage find: <strong>{seasonalView.forageLabel}</strong>{' '}
+                        <span className="text-xs text-umber">(along the pond and orchard)</span>
+                      </span>
+                    </li>
+                  )}
+                </ul>
+
+                {/* Festival card — only rendered when there is a festival for the current season */}
+                {seasonalView.info.festival && (
+                  <div
+                    className={`mt-3 p-3 rounded-lg border ${
+                      seasonalView.info.isFestivalDay
+                        ? 'bg-honey/15 border-honey/60'
+                        : 'bg-linen-deep/40 border-parchment'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <PartyPopper className="w-4 h-4 text-terracotta mt-0.5 shrink-0" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display text-sm font-semibold text-espresso">
+                          {seasonalView.info.festival.name}
+                        </p>
+                        <p className="text-xs text-umber leading-snug mt-0.5">
+                          {seasonalView.info.festival.description}
+                        </p>
+
+                        {seasonalView.info.isFestivalDay && !seasonalView.info.festivalAttended && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onAttendFestival?.();
+                            }}
+                            disabled={!onAttendFestival}
+                            aria-label={`Attend ${seasonalView.info.festival.name}`}
+                            data-testid="festival-attend-btn"
+                            className="mt-2 w-full min-h-[44px] px-3 py-2 rounded-lg bg-terracotta hover:bg-terracotta-deep disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold text-linen flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <PartyPopper className="w-4 h-4" aria-hidden="true" />
+                            <span>Attend the Festival</span>
+                          </button>
+                        )}
+
+                        {seasonalView.info.isFestivalDay && seasonalView.info.festivalAttended && (
+                          <p
+                            className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-sage-deep"
+                            data-testid="festival-attended-badge"
+                          >
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>You joined the lane for the festival.</span>
+                          </p>
+                        )}
+
+                        {!seasonalView.info.isFestivalDay && (
+                          <p className="mt-1 text-[11px] text-espresso-muted leading-snug">
+                            Held on the first day of the season.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </section>
+
               {/* Willow Step Cottage & Home Life */}
               <section
                 aria-labelledby="journal-heading-cottage-home"
@@ -918,6 +1064,13 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                         ? journal.homeSummary.displayedKeepsakeLabels.join(', ')
                         : 'No neighbor keepsakes arranged on the shelf yet'}
                     </strong>
+                  </li>
+                  <li>
+                    Home &amp; porch touches:{' '}
+                    <strong>{journal.homeSummary.decorHarmonyLabel}</strong>{' '}
+                    <span className="font-mono-nums text-espresso-muted text-xs">
+                      ({journal.homeSummary.decorCustomizedCount}/{journal.homeSummary.decorTotalSlots} styled)
+                    </span>
                   </li>
                   <li>
                     Satchel finds discovered:{' '}

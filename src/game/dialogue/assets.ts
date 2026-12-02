@@ -543,6 +543,15 @@ const ITEM_SUBJECT_SPECS: Record<PersonalItemId, ItemSubjectSpec> = {
   // wood + cool pond-glass tones. SC-B cast idiom — computed key bypasses the
   // object-literal excess-property check; runtime lookup resolves to this spec.
   ['framed_photo_keepsake' as PersonalItemId]: { subject: 'item_watercolor_card', primary: '#C9A253', accent: '#7FB5C4' },
+  // Cooking Expansion — fish dishes and garden infusions.
+  grilled_dace: { subject: 'item_fish', primary: '#B8D4DC', accent: '#7B9F5C' },
+  herb_crusted_perch: { subject: 'item_fish', primary: '#E5A93C', accent: '#5E8062' },
+  trout_thyme_soup: { subject: 'teacup', primary: '#6E8C7B', accent: '#E5A93C' },
+  honey_glazed_carp: { subject: 'item_fish', primary: '#C99A5B', accent: '#E5A93C' },
+  sage_grilled_perch: { subject: 'item_fish', primary: '#B8D4DC', accent: '#7B9F5C' },
+  sage_honey_tea: { subject: 'teacup', primary: '#7B9F5C', accent: '#E5A93C' },
+  marigold_infusion: { subject: 'teacup', primary: '#E5A93C', accent: '#C86446' },
+  foxglove_salad: { subject: 'item_shortbread', primary: '#9B8BC4', accent: '#7B9F5C' },
 };
 
 /** Resolves a satchel item id into its paintable subject thumbnail descriptor. */

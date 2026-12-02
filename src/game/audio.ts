@@ -403,6 +403,82 @@ class CozyAudioEngine {
     playLayer(0.05, 0.52, 0.014, 0.004, 2600, 2600, null, 1.6);
   }
 
+  /** Soft cushioned wax stamp press + warm brass ring for philatelic stamp inspection. */
+  public playWaxSealTap(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const body = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(240, now);
+    body.frequency.exponentialRampToValueAtTime(145, now + 0.07);
+    bodyGain.gain.setValueAtTime(0.04, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    body.connect(bodyGain);
+    bodyGain.connect(ctx.destination);
+    body.start(now);
+    body.stop(now + 0.095);
+
+    const chime = ctx.createOscillator();
+    const chimeGain = ctx.createGain();
+    chime.type = 'sine';
+    chime.frequency.setValueAtTime(784, now + 0.02);
+    chimeGain.gain.setValueAtTime(0.001, now + 0.02);
+    chimeGain.gain.linearRampToValueAtTime(0.025, now + 0.035);
+    chimeGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+    chime.connect(chimeGain);
+    chimeGain.connect(ctx.destination);
+    chime.start(now + 0.02);
+    chime.stop(now + 0.24);
+  }
+
+  /** Crisp postcard envelope tuck followed by a bright two-note village post chime. */
+  public playPostcardSend(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const tuckSize = Math.floor(ctx.sampleRate * 0.14);
+    const tuckBuf = ctx.createBuffer(1, tuckSize, ctx.sampleRate);
+    const tuckData = tuckBuf.getChannelData(0);
+    for (let i = 0; i < tuckSize; i++) {
+      const env = Math.sin((i / tuckSize) * Math.PI);
+      tuckData[i] = (Math.random() * 2 - 1) * env;
+    }
+    const tuck = ctx.createBufferSource();
+    tuck.buffer = tuckBuf;
+    const tuckFilter = ctx.createBiquadFilter();
+    tuckFilter.type = 'bandpass';
+    tuckFilter.frequency.setValueAtTime(1600, now);
+    tuckFilter.frequency.linearRampToValueAtTime(2800, now + 0.13);
+    tuckFilter.Q.value = 1.1;
+    const tuckGain = ctx.createGain();
+    tuckGain.gain.setValueAtTime(0.001, now);
+    tuckGain.gain.linearRampToValueAtTime(0.028, now + 0.03);
+    tuckGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    tuck.connect(tuckFilter);
+    tuckFilter.connect(tuckGain);
+    tuckGain.connect(ctx.destination);
+    tuck.start(now);
+
+    const notes = [587.33, 880];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = now + 0.09 + idx * 0.09;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.042, t + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.36);
+    });
+  }
+
   /**
    * Soft rain patter room-tone (Pass 9 + WP-2 outdoor mode). One looped bed,
    * idempotent — calling start twice keeps one bed. `outdoor` selects the lighter

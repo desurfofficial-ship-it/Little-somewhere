@@ -10,6 +10,7 @@ import {
 } from './vegetation';
 import { addStaticContactShadow } from '../contactShadows';
 import { buildCopperKettle } from './interiorKit';
+import { buildCottageInteriorDecorRig, CottageInteriorDecorRig } from './cottageDecorations';
 
 /**
  * Round-4 Pass 13 helpers: allocation-free memory lookups for the rig's per-frame
@@ -117,6 +118,8 @@ export interface WillowCottageInteriorRig {
    * firewood stack). Winter-gated in rig.update; visual-only, zero game-state.
    */
   winterComforts: THREE.Group;
+  /** Interactive cottage interior decorating rig (rugs, bedding, reading corner, linens, lamps, wall art, curtains). */
+  decorRig: CottageInteriorDecorRig;
   update(world: WorldState, phase: TimePhase, elapsed: number): void;
   dispose(): void;
 }
@@ -315,6 +318,7 @@ export function buildWillowCottageInterior(
   }
 
   // Braided oval rug in center-west hearth area
+  const defaultRugGroup = new THREE.Group();
   const rugOuter = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.55, 1.58, 0.024, 24)), sageMat);
   rugOuter.scale.set(1.22, 1, 0.85);
   rugOuter.position.set(-0.35, 0.014, -0.25);
@@ -327,7 +331,8 @@ export function buildWillowCottageInterior(
   rugCenter.scale.set(1.18, 1, 0.8);
   rugCenter.position.set(-0.35, 0.018, -0.25);
   rugCenter.receiveShadow = true;
-  group.add(rugOuter, rugMid, rugCenter);
+  defaultRugGroup.add(rugOuter, rugMid, rugCenter);
+  group.add(defaultRugGroup);
 
   // 2. Cutaway Walls (Full North & West walls, low stepped East & South curbs)
   const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(7.3, 2.75, 0.18)), plasterMat);
@@ -789,10 +794,12 @@ export function buildWillowCottageInterior(
   headboard.position.set(-0.84, 0.54, 0);
   const mattress = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.56, 0.18, 1.4)), linenMat);
   mattress.position.set(0.02, 0.47, 0);
+  const defaultBeddingGroup = new THREE.Group();
   const quilt = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.12, 0.2, 1.44)), terracottaMat);
   quilt.position.set(0.24, 0.49, 0);
   const quiltStripe = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.36, 0.21, 1.45)), sageMat);
   quiltStripe.position.set(-0.08, 0.495, 0);
+  defaultBeddingGroup.add(quilt, quiltStripe);
   // BUILD 02 (Doc 05 §4.2.2): pillows become squashed-sphere forms with tucked
   // corners (superellipsoid read) — same footprint as the old slabs, cloth
   // softness at zero runtime cost.
@@ -804,7 +811,7 @@ export function buildWillowCottageInterior(
   const pillowB = new THREE.Mesh(pillowGeo, linenMat);
   pillowB.position.set(-0.54, 0.6, 0.34);
   pillowB.rotation.z = -0.12;
-  bedGroup.add(bedFrame, headboard, mattress, quilt, quiltStripe, pillowA, pillowB);
+  bedGroup.add(bedFrame, headboard, mattress, defaultBeddingGroup, pillowA, pillowB);
   group.add(bedGroup);
 
   // C. Oak Table & Vase (cottage_table: x=-0.45..0.95, z=0.35..1.65, focus=(0.25, 1.0))
@@ -817,8 +824,10 @@ export function buildWillowCottageInterior(
   tablePedestal.position.set(0, 0.36, 0);
   const tableFoot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.36, 0.42, 0.08, 12)), cedarDarkMat);
   tableFoot.position.set(0, 0.04, 0);
+  const defaultTableRunnerGroup = new THREE.Group();
   const tableRunner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.34, 0.015, 1.06)), linenMat);
   tableRunner.position.set(0, 0.766, 0);
+  defaultTableRunnerGroup.add(tableRunner);
 
   // Ceramic stoneware pitcher body
   const pitcherBody = new THREE.Mesh(
@@ -839,7 +848,7 @@ export function buildWillowCottageInterior(
     ceramicMat,
   );
   pitcherBody.position.set(0, 0.77, 0);
-  tableGroup.add(tableTop, tablePedestal, tableFoot, tableRunner, pitcherBody);
+  tableGroup.add(tableTop, tablePedestal, tableFoot, defaultTableRunnerGroup, pitcherBody);
 
   // Empty-vase indicator (coiled twine collar + dry rim pebble resting beside empty pitcher)
   const vaseEmptyGroup = new THREE.Group();
@@ -1159,13 +1168,15 @@ export function buildWillowCottageInterior(
   almanacCover.position.set(-0.16, 0.8, 0.02);
   const almanacPages = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.05, 0.3)), linenMat);
   almanacPages.position.set(-0.16, 0.815, 0.02);
+  const defaultLampGroup = new THREE.Group();
   const lampBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 10)), brassMat);
   lampBase.position.set(0.44, 0.805, -0.14);
   const lampStem = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.022, 0.026, 0.28, 8)), brassMat);
   lampStem.position.set(0.44, 0.96, -0.14);
   const lampShade = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.16, 0.16, 12)), almanacLampMat);
   lampShade.position.set(0.44, 1.14, -0.14);
-  deskGroup.add(deskTop, almanacCover, almanacPages, lampBase, lampStem, lampShade);
+  defaultLampGroup.add(lampBase, lampStem, lampShade);
+  deskGroup.add(deskTop, almanacCover, almanacPages, defaultLampGroup);
   group.add(deskGroup);
 
   // F. Sunlit Sill Planter (cottage_planter: focus=(-3.5, 0.0))
@@ -1543,6 +1554,7 @@ export function buildWillowCottageInterior(
   curtainRod.rotation.x = Math.PI * 0.5;
   curtainRod.position.set(-3.53, 2.16, 0);
   group.add(curtainRod);
+  const defaultCurtainGroup = new THREE.Group();
   const curtainNorth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.07, 1.16, 0.34)), linenMat);
   curtainNorth.position.set(-3.52, 1.5, -0.86);
   curtainNorth.rotation.z = 0.02;
@@ -1555,7 +1567,9 @@ export function buildWillowCottageInterior(
   const curtainTieS = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.075, 0.016, 5, 10)), brassMat);
   curtainTieS.position.set(-3.51, 1.28, 0.83);
   curtainTieS.rotation.y = Math.PI * 0.5;
-  group.add(curtainNorth, curtainSouth, curtainTieN, curtainTieS);
+  defaultCurtainGroup.add(curtainNorth, curtainSouth, curtainTieN, curtainTieS);
+  group.add(defaultCurtainGroup);
+  tagShell(defaultCurtainGroup, 'W', true);
   for (const d of [curtainRod, curtainNorth, curtainSouth, curtainTieN, curtainTieS]) tagShell(d, 'W', true);
 
   // H3. Framed botanical prints on the north wall (either side of keepsake shelf clock)
@@ -1943,6 +1957,18 @@ export function buildWillowCottageInterior(
     hitProxies.push(proxy);
   }
 
+  // Interactive Cottage Interior Decorating Rig (rugs, bedding, reading corner,
+  // table textiles, ambient lamps, north wall art, west window curtains)
+  const decorRig = buildCottageInteriorDecorRig(palette, shadowTex, {
+    defaultRugGroup,
+    defaultBeddingGroup,
+    defaultTableRunnerGroup,
+    defaultLampGroup,
+    defaultNorthArtGroup: printFrameA,
+    defaultCurtainGroup,
+  });
+  group.add(decorRig.group);
+
   function update(world: WorldState, phase: TimePhase, elapsed: number): void {
     const cs = world.cottageState;
 
@@ -2109,9 +2135,12 @@ export function buildWillowCottageInterior(
       moteArr[i3 + 2] = moteBase[i3 + 2] + Math.cos(elapsed * 0.41 + i * 2.3) * 0.08;
     }
     moteGeo.attributes.position.needsUpdate = true;
+
+    decorRig.update(world, phase, elapsed);
   }
 
   function dispose(): void {
+    decorRig.dispose();
     for (const g of ownedGeos) {
       g.dispose();
     }
@@ -2168,6 +2197,7 @@ export function buildWillowCottageInterior(
     },
     seasonLife,
     winterComforts,
+    decorRig,
     update,
     dispose,
   };

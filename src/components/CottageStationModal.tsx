@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Flame, Flower2, Frame, Sparkles, X } from 'lucide-react';
+import { Check, Flame, Flower2, Frame, Home, Sparkles, X } from 'lucide-react';
 import {
   HEARTH_RECIPES,
   PERSONAL_ITEM_MAP,
@@ -34,6 +34,7 @@ const STATION_TABS: ReadonlyArray<{
   { id: 'hearth', label: 'Hearth & Kettle', Icon: Flame },
   { id: 'vase', label: 'Table Vase', Icon: Flower2 },
   { id: 'shelf', label: 'Keepsake Shelf', Icon: Frame },
+  { id: 'decorate', label: 'Decorate Home', Icon: Home },
 ];
 
 export const CottageStationModal: React.FC<CottageStationModalProps> = ({
@@ -103,6 +104,8 @@ export const CottageStationModal: React.FC<CottageStationModalProps> = ({
       ? 'Copper Kettle & Stone Hearth'
       : mode === 'vase'
       ? 'Oak Table & Stoneware Vase'
+      : mode === 'decorate'
+      ? 'Willow Step Home Studio'
       : 'Oak Keepsake Display Shelf';
 
   return (

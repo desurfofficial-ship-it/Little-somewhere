@@ -25,7 +25,7 @@ import { RESIDENT_ORDER } from './residents';
 import { PersonalItemId } from './types';
 
 test('personal item catalog, starter inventory, and stack clamping enforce invariants', () => {
-  assert.equal(PERSONAL_ITEMS.length, 38); // 25 baseline + 5 Willow Jetty pond catches (Stage 3) + 3 SC-B community-project keepsakes + 1 Photography framed-photo keepsake (Stage 3 Cont.) + 4 Gardening Expansion crops (marigold + sage seeds/harvests)
+  assert.equal(PERSONAL_ITEMS.length, 46); // 25 baseline + 5 Willow Jetty pond catches (Stage 3) + 3 SC-B community-project keepsakes + 1 Photography framed-photo keepsake (Stage 3 Cont.) + 4 Gardening Expansion crops (marigold + sage seeds/harvests) + 8 Cooking Expansion dishes (5 fish + 3 garden infusions)
   const uniqueIds = new Set(PERSONAL_ITEMS.map((item) => item.id));
   assert.equal(uniqueIds.size, PERSONAL_ITEMS.length);
 
@@ -58,7 +58,7 @@ test('personal item catalog, starter inventory, and stack clamping enforce invar
 });
 
 test('hearth recipes, gift preferences, keepsake rewards, and category filters validate cleanly', () => {
-  assert.equal(HEARTH_RECIPES.length, 5);
+  assert.equal(HEARTH_RECIPES.length, 13);
   for (const recipe of HEARTH_RECIPES) {
     assert.ok(PERSONAL_ITEM_MAP[recipe.outputItemId], `Missing output ${recipe.outputItemId}`);
     for (const ing of recipe.ingredients) {

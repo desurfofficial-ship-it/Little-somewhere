@@ -13,6 +13,7 @@ import {
   selectBestInteriorTarget,
 } from './cottage';
 import { resolveLocationMovement, resolveSeatStandPos } from './walkability';
+import type { SpatialBox } from './spatial/schema';
 import {
   isGreenhouseInteriorWalkable,
   selectBestGreenhouseTarget,
@@ -178,6 +179,7 @@ export interface StepPlayerMovementInput {
   posture: WorldState['playerPosture'];
   seatId: string | null;
   location?: PlayerLocation;
+  extraInteriorBox?: SpatialBox | null;
   dt: number;
 }
 
@@ -321,6 +323,7 @@ export function stepPlayerMovement(input: StepPlayerMovementInput): StepPlayerMo
     pos,
     nextPosCandidate,
     isInterior ? INTERIOR_RADIUS : PLAYER_RADIUS,
+    input.extraInteriorBox,
   );
 
   // Measure actual traveled velocity after sliding collision (damps into wall cleanly without sticky rebound)

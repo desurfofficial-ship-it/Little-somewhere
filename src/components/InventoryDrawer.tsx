@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { PackageOpen, X } from 'lucide-react';
+import { Home, PackageOpen, X } from 'lucide-react';
 import { KeepsakeIcon, SproutIcon } from './icons';
 import { SubjectCanvas } from './DialogueVisuals';
 import { subjectForItem } from '../game/dialogue/assets';
@@ -17,7 +17,7 @@ import {
   WorldState,
 } from '../game/types';
 
-export type CottageStationMode = 'hearth' | 'vase' | 'shelf';
+export type CottageStationMode = 'hearth' | 'vase' | 'shelf' | 'decorate';
 
 interface InventoryDrawerProps {
   open: boolean;
@@ -96,14 +96,30 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
               discovered
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close satchel"
-            className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-xl text-espresso-muted hover:bg-[#EFE5D5] transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenCottageStation && (isIndoors || playerLocation === 'exterior') && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenCottageStation('decorate');
+                }}
+                aria-label="Open Willow Step Home Studio"
+                className="min-h-[44px] px-3 py-1.5 rounded-xl bg-linen-deep hover:bg-[#E7DAC5] border border-stone-line text-xs font-semibold text-espresso flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Home className="w-4 h-4 text-terracotta shrink-0" />
+                <span className="hidden sm:inline">Decorate</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close satchel"
+              className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-xl text-espresso-muted hover:bg-[#EFE5D5] transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Category Filters */}

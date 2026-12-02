@@ -6,7 +6,7 @@ import { NOOK_OCCUPANT_APPROACH_POS } from './occupancy';
 import { isPointWalkable, resolveMovement } from './worldMap';
 import { interiorZoneFor } from './spatial/zones';
 import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
-import { INTERIOR_RADIUS } from './spatial/schema';
+import { INTERIOR_RADIUS, type SpatialBox } from './spatial/schema';
 
 /**
  * Location-aware walkability dispatch.
@@ -30,10 +30,11 @@ export function isLocationPointWalkable(
   x: number,
   z: number,
   actorRadius = INTERIOR_RADIUS,
+  extraInteriorBox?: SpatialBox | null,
 ): boolean {
   const zone = interiorZoneFor(location);
   if (zone) {
-    return walkablePoint(zone, x, z, actorRadius);
+    return walkablePoint(zone, x, z, actorRadius, extraInteriorBox);
   }
   return isPointWalkable(x, z, actorRadius);
 }
@@ -51,10 +52,11 @@ export function resolveLocationMovement(
   current: Vec2,
   desired: Vec2,
   actorRadius: number,
+  extraInteriorBox?: SpatialBox | null,
 ): Vec2 {
   const zone = interiorZoneFor(location);
   if (zone) {
-    return resolveZoneMovement(zone, current, desired, actorRadius);
+    return resolveZoneMovement(zone, current, desired, actorRadius, extraInteriorBox);
   }
   return resolveMovement(current, desired, actorRadius);
 }
@@ -73,10 +75,11 @@ export function computeLocationWaypoints(
   from: Vec2,
   to: Vec2,
   actorRadius = INTERIOR_RADIUS,
+  extraInteriorBox?: SpatialBox | null,
 ): Vec2[] {
   const zone = interiorZoneFor(location);
   if (zone) {
-    return computeZoneWaypoints(zone, from, to, actorRadius);
+    return computeZoneWaypoints(zone, from, to, actorRadius, extraInteriorBox);
   }
   return computeInteriorWaypoints(from, to, actorRadius);
 }
@@ -96,19 +99,20 @@ export function findNearestIndoorWalkablePoint(
   x: number,
   z: number,
   location: PlayerLocation | undefined,
+  extraInteriorBox?: SpatialBox | null,
 ): Vec2 | null {
   const zone = interiorZoneFor(location) ?? COTTAGE_ZONE;
   const b = zone.bounds;
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
   const cx = clamp(x, b.minX + 0.45, b.maxX - 0.45);
   const cz = clamp(z, b.minZ + 0.45, b.maxZ - 0.45);
-  if (walkablePoint(zone, cx, cz, INTERIOR_RADIUS)) return { x: cx, z: cz };
+  if (walkablePoint(zone, cx, cz, INTERIOR_RADIUS, extraInteriorBox)) return { x: cx, z: cz };
   for (let r = 0.45; r <= 2.4; r += 0.45) {
     for (let a = 0; a < 8; a++) {
       const ang = (a / 8) * Math.PI * 2;
       const nx = clamp(cx + Math.cos(ang) * r, b.minX + 0.45, b.maxX - 0.45);
       const nz = clamp(cz + Math.sin(ang) * r, b.minZ + 0.45, b.maxZ - 0.45);
-      if (walkablePoint(zone, nx, nz, INTERIOR_RADIUS)) return { x: nx, z: nz };
+      if (walkablePoint(zone, nx, nz, INTERIOR_RADIUS, extraInteriorBox)) return { x: nx, z: nz };
     }
   }
   return null;

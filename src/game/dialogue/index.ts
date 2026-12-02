@@ -43,8 +43,8 @@ import { ROWAN_SLICE_TOPICS } from './everyday/rowanSlice';
 import { SEASON_TOPICS } from './everyday/seasons';
 import { ACCOMPLISHMENT_ECHO_TOPICS } from './everyday/accomplishmentEcho';
 import { MASTERY_ECHO_TOPICS } from './everyday/masteryEcho';
-import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
 import { RESIDENT_NEEDS_TOPICS } from './everyday/residentNeedsEcho';
+import { PERCEPTION_ECHO_TOPICS } from './everyday/perceptionEcho';
 import { GREENHOUSE_TOPICS } from './interiors/greenhouse';
 import { BAKERY_TOPICS } from './interiors/bakery';
 import { BOOK_NOOK_TOPICS } from './interiors/bookNook';
@@ -124,14 +124,20 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...ACCOMPLISHMENT_ECHO_TOPICS,
   // Everyday activity mastery acknowledgments (Phase 3 C-03 lite).
   ...MASTERY_ECHO_TOPICS,
+  // Gameplay Evolution: NPC-initiated daily needs. Residents express what they
+  // need today (derived from simSeed + day), creating real opportunity cost —
+  // the player's finite daily items have multiple competing consumers.
+  // Fulfilling a need via gifting grants bonus trust. No FOMO: unmet needs
+  // expire silently. Golden 133 → 134.
+  ...RESIDENT_NEEDS_TOPICS,
   // Directional NPC perception echoes (Core Gameplay Integration Campaign, Workstream F).
   ...PERCEPTION_ECHO_TOPICS,
-  // Daily resident needs (opportunity-cost gifting echo), appended at the tail.
-  ...RESIDENT_NEEDS_TOPICS,
   // Rowan day-1 daily-slice pool (STEP 3 C-02): three unconditional topics
   // sourced from his authored orchard schedule, season-aware via world.season
   // inside buildText (seasonal color, never seasonal exclusivity). Appended
-  // after RESIDENT_NEEDS_TOPICS per the append-only ordering contract.
+  // after PERCEPTION_ECHO_TOPICS per the append-only ordering contract
+  // (integration reconciliation: RESIDENT_NEEDS moved ahead of perception
+  // echoes on main; the Seasons That Live blocks stay at the registry tail).
   ...ROWAN_SLICE_TOPICS,
   // Seasonal everyday voices (STEP 3 C-02, Seasons That Live): two topics per
   // season consuming the dormant `seasons` condition, gated exactly `seasons`

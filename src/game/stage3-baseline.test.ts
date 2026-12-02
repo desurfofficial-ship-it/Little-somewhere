@@ -535,13 +535,14 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     ['daily_rowan_blossom_tally', 'daily_rowan_skep_hum', 'daily_rowan_bench_journal'],
     'Rowan day-1 slice pool remains contiguous before the seasonal voices',
   );
-  const tailResidentNeeds = DIALOGUE_TOPICS.slice(-12, -11).map((t) => t.id);
+  const tailResidentNeeds = DIALOGUE_TOPICS.slice(-15, -14).map((t) => t.id);
   assert.deepEqual(
     tailResidentNeeds,
     ['everyday_resident_need'],
-    'resident needs echo remains contiguous before the Rowan slice pool',
+    'resident needs echo sits between mastery echoes and perception echoes '
+      + '(moved ahead of perception echoes on main, preserved through integration)',
   );
-  const tailPerception = DIALOGUE_TOPICS.slice(-15, -12).map((t) => t.id);
+  const tailPerception = DIALOGUE_TOPICS.slice(-14, -11).map((t) => t.id);
   assert.deepEqual(
     tailPerception,
     [
@@ -549,7 +550,7 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_perception_clara_warming_toward_arthur',
       'everyday_perception_toby_guarded_toward_sora',
     ],
-    'perception echo topics remain contiguous before resident needs echo',
+    'perception echo topics sit between the resident needs echo and the Rowan slice pool',
   );
   const tailMastery = DIALOGUE_TOPICS.slice(-18, -15).map((t) => t.id);
   assert.deepEqual(
@@ -559,7 +560,7 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_mastery_reading_nora',
       'everyday_mastery_baking_clara',
     ],
-    'mastery echo topics remain contiguous before perception echoes',
+    'mastery echo topics remain contiguous before resident needs',
   );
   const tailAccomplishment = DIALOGUE_TOPICS.slice(-20, -18).map((t) => t.id);
   assert.deepEqual(

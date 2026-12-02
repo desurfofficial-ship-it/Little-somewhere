@@ -3,6 +3,7 @@ import {
   BookOpen,
   Camera,
   Clock,
+  Home,
   MessageCircle,
   Pause,
   ShoppingBag,
@@ -53,6 +54,7 @@ import {
 import {
   PropInteractionResult,
   applyDialogueChoice,
+  attendFestivalAction,
   cookRecipeAction,
   enterCottageAction,
   exitCottageAction,
@@ -89,7 +91,9 @@ import {
   waterGardenAction,
   harvestFromGardenAction,
   gardenIdForProp,
+  placeDecorAction,
 } from './game/actions';
+import type { DecorCategoryId, DecorSlotId } from './game/decorating';
 import {
   COMMUNITY_REASON_LABELS,
   contributeToCommunityProject,
@@ -123,6 +127,7 @@ import { GreenhousePanel, GreenhousePanelMode } from './components/GreenhousePan
 import { GardenPanel } from './components/GardenPanel';
 import { CommunityProjectsPanel } from './components/CommunityProjectsPanel';
 import { PhotoPanel, PhotoPanelMode } from './components/PhotoPanel';
+import { DecoratePanel } from './components/DecoratePanel';
 import { performPhotoAction } from './game/photography';
 import { PauseModal } from './components/PauseModal';
 
@@ -222,6 +227,8 @@ export default function App() {
   // Stage 3 Continuation — Photography (Workstream B): the camera panel mode
   // (null = closed; 'viewfinder' = subject list; 'album' = kept photographs).
   const [photoMode, setPhotoMode] = useState<PhotoPanelMode>(null);
+  const [decorateOpen, setDecorateOpen] = useState<boolean>(false);
+  const [decorateCategory, setDecorateCategory] = useState<DecorCategoryId | undefined>(undefined);
   const [muted, setMuted] = useState<boolean>(false);
   const [bellRingCounter, setBellRingCounter] = useState<number>(0);
   const [fountainWishCounter, setFountainWishCounter] = useState<number>(0);
@@ -248,6 +255,7 @@ export default function App() {
     worldSnapshot.memories.length > 1 ||
     worldSnapshot.dailyLettersRead.length > 0 ||
     worldSnapshot.bellRungCount > 0 ||
+    Boolean(worldSnapshot.sideFlags?.decor_customized_once) ||
     Object.values(worldSnapshot.residents).some((r) => r.met) ||
     Object.entries(worldSnapshot.flags).some(([k, v]) =>
       k === 'mediationStyle' ? v !== 'none' : v === true,
@@ -385,6 +393,27 @@ export default function App() {
     saveWorldState(next);
   }, []);
 
+  // C-04 Seasonal Rotation: attend today's seasonal festival. Surfaces a
+  // memory chime + toast when the player joins the lane. No-op when no
+  // festival is live or the player has already attended today.
+  const handleAttendFestival = useCallback(() => {
+    const current = worldRef.current;
+    const res = attendFestivalAction(current);
+    if (!res.ok) {
+      if (res.toast) showToast(res.toast);
+      cozyAudio.playUiTap(0.92);
+      return;
+    }
+    commitWorld(res.nextWorld);
+    cozyAudio.playUiTap(1.06);
+    if (res.memoryUnlockedTitle) {
+      cozyAudio.playMemoryChime();
+      showToast(`Memory saved: ${res.memoryUnlockedTitle}`);
+    } else if (res.toast) {
+      showToast(res.toast);
+    }
+  }, [commitWorld, showToast]);
+
   const handleStartGame = useCallback(() => {
     cozyAudio.playUiTap(1.0);
     if (document.activeElement instanceof HTMLElement) {
@@ -415,6 +444,8 @@ export default function App() {
     setJournalOpen(false);
     setInventoryOpen(false);
     setCottageStationMode(null);
+    setDecorateOpen(false);
+    setDecorateCategory(undefined);
     setGreenhousePanelMode(null);
     setGardenPanelGardenId(null);
     setCommunityProjectsOpen(false);
@@ -898,6 +929,46 @@ export default function App() {
     [commitWorld, showToast, triggerPlayerPulse],
   );
 
+  const handlePlaceDecor = useCallback(
+    (slotId: DecorSlotId, itemId: string) => {
+      const res = placeDecorAction(worldRef.current, slotId, itemId);
+      if (res.ok && res.nextWorld !== worldRef.current) {
+        commitWorld(res.nextWorld);
+        if (
+          worldRef.current.playerLocation === 'cottage_interior' ||
+          worldRef.current.playerLocation === 'exterior'
+        ) {
+          triggerPlayerPulse('interact');
+        }
+        if (res.unlockedMemory) {
+          cozyAudio.playMemoryChime();
+          showToast(`${res.toast} · Memory saved: ${res.unlockedMemory.title}`);
+          return;
+        }
+        cozyAudio.playArrangePop();
+      } else if (!res.ok) {
+        cozyAudio.playUiTap(0.9);
+      }
+      if (res.toast) {
+        showToast(res.toast);
+      }
+    },
+    [commitWorld, showToast, triggerPlayerPulse],
+  );
+
+  const openCottageStationOrDecorate = useCallback((mode: CottageStationMode) => {
+    if (mode === 'decorate') {
+      setCottageStationMode(null);
+      setDecorateCategory(
+        worldRef.current.playerLocation === 'exterior' ? 'exterior_porch' : 'floor_cozy',
+      );
+      setDecorateOpen(true);
+    } else {
+      setDecorateOpen(false);
+      setCottageStationMode(mode);
+    }
+  }, []);
+
   // M3 Build 6 — Sunbeam Greenhouse shared growing-corner handlers
   const handlePlantSeed = useCallback(
     (
@@ -1030,6 +1101,10 @@ export default function App() {
         setActivePropId(null);
         setPropCard(null);
         setCottageStationMode('shelf');
+      } else if (actionType === 'decorate_panel') {
+        setActivePropId(null);
+        setPropCard(null);
+        openCottageStationOrDecorate('decorate');
       } else if (actionType === 'enter_greenhouse') {
         playSceneVeil(() => {
           const entered = enterGreenhouseAction(worldRef.current);
@@ -1188,7 +1263,7 @@ export default function App() {
         }
       }
     },
-    [commitWorld, showToast, triggerPlayerPulse, playSceneVeil],
+    [commitWorld, openCottageStationOrDecorate, showToast, triggerPlayerPulse, playSceneVeil],
   );
 
   const handleAdvanceTwoHours = useCallback(() => {
@@ -1235,6 +1310,10 @@ export default function App() {
         // WP1 (UI/UX program): unwind the visually top-most surface first.
         // Journal/satchel/station panels render above the dialogue sheet
         // (z-40 > z-30), so they close before a conversation underneath them.
+        if (decorateOpen) {
+          setDecorateOpen(false);
+          return;
+        }
         if (cottageStationMode) {
           setCottageStationMode(null);
           return;
@@ -1282,6 +1361,7 @@ export default function App() {
         e.preventDefault();
         setInventoryOpen(false);
         setCottageStationMode(null);
+        setDecorateOpen(false);
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
@@ -1294,11 +1374,36 @@ export default function App() {
         e.preventDefault();
         setJournalOpen(false);
         setCottageStationMode(null);
+        setDecorateOpen(false);
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
         setPhotoMode(null);
         setInventoryOpen((o) => !o);
+        return;
+      }
+
+      if (e.code === 'KeyH' && !dialogueSession && !propCard) {
+        e.preventDefault();
+        const loc = worldRef.current.playerLocation ?? 'exterior';
+        const pos = worldRef.current.playerPos;
+        const nearCottage =
+          loc === 'cottage_interior' ||
+          (loc === 'exterior' && Math.hypot(pos.x - -11.2, pos.z - 10.0) <= 6.2);
+        if (!nearCottage) {
+          cozyAudio.playUiTap(0.92);
+          showToast('Walk over to Willow Step Cottage or step inside to arrange home decor.');
+          return;
+        }
+        setJournalOpen(false);
+        setInventoryOpen(false);
+        setCottageStationMode(null);
+        setGreenhousePanelMode(null);
+        setGardenPanelGardenId(null);
+        setCommunityProjectsOpen(false);
+        setPhotoMode(null);
+        setDecorateCategory(loc === 'exterior' ? 'exterior_porch' : 'floor_cozy');
+        setDecorateOpen((o) => !o);
         return;
       }
 
@@ -1311,6 +1416,7 @@ export default function App() {
         !propCard &&
         !journalOpen &&
         !inventoryOpen &&
+        !decorateOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
@@ -1333,6 +1439,7 @@ export default function App() {
         !propCard &&
         !journalOpen &&
         !inventoryOpen &&
+        !decorateOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
@@ -1351,6 +1458,7 @@ export default function App() {
         !propCard &&
         !journalOpen &&
         !inventoryOpen &&
+        !decorateOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
@@ -1367,6 +1475,7 @@ export default function App() {
   }, [
     communityProjectsOpen,
     cottageStationMode,
+    decorateOpen,
     dialogueSession,
     gardenPanelGardenId,
     greenhousePanelMode,
@@ -1482,11 +1591,15 @@ export default function App() {
       : playerLocation === 'copperwheel_interior'
       ? 'Copperwheel Cottage'
       : landmark.name;
+  const isAtWillowHomeOrPorch =
+    playerLocation === 'cottage_interior' ||
+    (playerLocation === 'exterior' && Math.hypot(playerPos.x - -11.2, playerPos.z - 10.0) <= 6.2);
   const isSheetOpen = Boolean(dialogueSession || propCard);
   const anyModalOpen =
     isSheetOpen ||
     journalOpen ||
     inventoryOpen ||
+    decorateOpen ||
     Boolean(cottageStationMode) ||
     Boolean(greenhousePanelMode) ||
     Boolean(gardenPanelGardenId) ||
@@ -1531,7 +1644,7 @@ export default function App() {
         <div className="fixed inset-0 z-10 pointer-events-none touch-none flex flex-col justify-between safe-area-pad">
           {/* Top Bar: Left Location & Clock | Right Compact Utility Buttons */}
           <div className="flex items-start justify-between gap-2 sm:gap-3">
-            <div className="bg-linen/95 border border-stone-line rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 shadow-elevation-card pointer-events-auto min-w-0 max-w-[172px] sm:max-w-md">
+            <div className="bg-linen/95 border border-stone-line rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5 shadow-elevation-card pointer-events-auto min-w-0 max-w-[120px] sm:max-w-md">
               <div className="font-display text-sm sm:text-lg font-semibold text-espresso truncate">
                 {locationLabel}
               </div>
@@ -1586,12 +1699,44 @@ export default function App() {
                 <span className="hidden sm:inline">+2h</span>
               </button>
 
+              {isAtWillowHomeOrPorch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cozyAudio.playUiTap(1.06);
+                    setJournalOpen(false);
+                    setInventoryOpen(false);
+                    setCottageStationMode(null);
+                    setGreenhousePanelMode(null);
+                    setGardenPanelGardenId(null);
+                    setCommunityProjectsOpen(false);
+                    setPhotoMode(null);
+                    setDecorateCategory(
+                      playerLocation === 'exterior' ? 'exterior_porch' : 'floor_cozy',
+                    );
+                    setDecorateOpen((prev) => !prev);
+                  }}
+                  aria-label="Open Home Studio"
+                  title="Decorate Home & Porch [H]"
+                  data-testid="hud-decorate-btn"
+                  className={`min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    decorateOpen
+                      ? 'bg-terracotta-deep border-terracotta-deep text-linen'
+                      : 'bg-linen/95 hover:bg-linen-deep border-stone-line text-espresso'
+                  }`}
+                >
+                  <Home className={`w-4 h-4 shrink-0 ${decorateOpen ? 'text-linen' : 'text-terracotta'}`} />
+                  <span className="hidden sm:inline">Decorate</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   cozyAudio.playUiTap(1.05);
                   setJournalOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
@@ -1621,6 +1766,7 @@ export default function App() {
                   setJournalOpen(false);
                   setInventoryOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
@@ -1640,6 +1786,7 @@ export default function App() {
                   cozyAudio.playUiTap(1.05);
                   setInventoryOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
@@ -1703,6 +1850,7 @@ export default function App() {
                   setJournalOpen(false);
                   setInventoryOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
@@ -1865,18 +2013,29 @@ export default function App() {
         world={worldSnapshot}
         playerLocation={playerLocation}
         onClose={() => setInventoryOpen(false)}
-        onOpenCottageStation={(mode) => setCottageStationMode(mode)}
+        onOpenCottageStation={openCottageStationOrDecorate}
       />
 
       {/* Willow Step Cottage Home Stations (Hearth, Table Vase, Keepsake Shelf) */}
       <CottageStationModal
         mode={cottageStationMode}
         world={worldSnapshot}
-        onChangeMode={(mode) => setCottageStationMode(mode)}
+        onChangeMode={openCottageStationOrDecorate}
         onClose={() => setCottageStationMode(null)}
         onCookRecipe={handleCookRecipe}
         onPlaceFlower={handlePlaceFlower}
         onToggleKeepsake={handleToggleKeepsake}
+      />
+
+      {/* Willow Step Home & Porch Studio (Floor, Nooks, Walls, Porch) */}
+      <DecoratePanel
+        open={decorateOpen}
+        world={worldSnapshot}
+        playerLocation={playerLocation}
+        initialCategory={decorateCategory}
+        onPlaceItem={handlePlaceDecor}
+        onClose={() => setDecorateOpen(false)}
+        onOpenCottageStation={openCottageStationOrDecorate}
       />
 
       {/* Sunbeam Greenhouse Station Panels (M3 Build 6) */}
@@ -1951,6 +2110,7 @@ export default function App() {
         world={worldSnapshot}
         onClose={() => setJournalOpen(false)}
         onAdvanceTime={handleAdvanceTwoHours}
+        onAttendFestival={handleAttendFestival}
         initialTab={journalInitialTab}
       />
 
@@ -1993,6 +2153,7 @@ export default function App() {
           setJournalOpen(false);
           setInventoryOpen(false);
           setCottageStationMode(null);
+          setDecorateOpen(false);
           setGreenhousePanelMode(null);
           setGardenPanelGardenId(null);
           setCommunityProjectsOpen(false);

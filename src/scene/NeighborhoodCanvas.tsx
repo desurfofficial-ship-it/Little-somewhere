@@ -64,6 +64,7 @@ import {
   computeChimneySmokeStrength,
   resolveAnySeatById,
 } from '../game/cottage';
+import { getActiveDecorCornerObstacle } from '../game/decorating';
 import { GREENHOUSE_INTERACTABLES } from '../game/greenhouse';
 import { BAKERY_INTERACTABLES } from '../game/bakery';
 import { NOOK_INTERACTABLES } from '../game/bookNook';
@@ -952,6 +953,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       noticeboardRig,
       oakGlint,
       mbFlag,
+      willowMailbox,
       bellSwingVelRef,
       isSoftwareGl,
       reactiveRigs: buildAndMountReactiveRigs(),
@@ -1763,10 +1765,13 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         }
         const dest = walkDest ?? { ...tPos };
         if (isIndoors) {
-          const walkableDest = isLocationPointWalkable(worldRef.current.playerLocation, dest.x, dest.z, 0.42)
-          ? dest
-          : findNearestIndoorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest;
-          const waypoints = computeLocationWaypoints(worldRef.current.playerLocation, pPos, walkableDest, 0.42);
+          const loc = worldRef.current.playerLocation;
+          const extraIndoorBox =
+            loc === 'cottage_interior' ? getActiveDecorCornerObstacle(worldRef.current) : null;
+          const walkableDest = isLocationPointWalkable(loc, dest.x, dest.z, 0.42, extraIndoorBox)
+            ? dest
+            : findNearestIndoorWalkablePoint(dest.x, dest.z, loc, extraIndoorBox) ?? dest;
+          const waypoints = computeLocationWaypoints(loc, pPos, walkableDest, 0.42, extraIndoorBox);
           return { kind: 'walk', dest: walkableDest, waypoints, pending: targetObj };
         }
         const walkableDest = isPointWalkable(dest.x, dest.z, 0.48)
@@ -1783,13 +1788,23 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       // Ground tap-to-walk
       if (_raycaster.ray.intersectPlane(_groundPlane, _vec3A)) {
         if (isIndoors) {
+          const loc = worldRef.current.playerLocation ?? 'exterior';
+          const extraIndoorBox =
+            loc === 'cottage_interior' ? getActiveDecorCornerObstacle(worldRef.current) : null;
           const walkableDest = findNearestIndoorWalkablePoint(
             _vec3A.x,
             _vec3A.z,
-            worldRef.current.playerLocation ?? 'exterior',
+            loc,
+            extraIndoorBox,
           );
           if (!walkableDest) return null;
-          const waypoints = computeLocationWaypoints(worldRef.current.playerLocation, worldRef.current.playerPos, walkableDest, 0.42);
+          const waypoints = computeLocationWaypoints(
+            loc,
+            worldRef.current.playerPos,
+            walkableDest,
+            0.42,
+            extraIndoorBox,
+          );
           return { kind: 'walk', dest: walkableDest, waypoints, pending: null };
         }
         const walkableDest = findNearestWalkablePoint(_vec3A.x, _vec3A.z, worldRef.current.playerPos);
@@ -2164,6 +2179,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           elapsed,
           computeChimneySmokeStrength(world),
           world.season,
+          world,
+          composed.timeOfDay.phase,
         );
         // Pass 26: the bakery & book nook porches keep the seasons like the
         // cottage porch does (R5 Pass 18) — four scalar visibility writes each,
@@ -2910,6 +2927,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           posture: world.playerPosture ?? 'standing',
           seatId: world.playerSeatId ?? null,
           location: curLocation,
+          extraInteriorBox:
+            curLocation === 'cottage_interior' ? getActiveDecorCornerObstacle(world) : null,
           dt: moveStep,
         });
 
@@ -3214,6 +3233,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       progressionRigs.dispose();
       staticContactShadows.dispose();
       cottageInteriorRig.dispose();
+      willowCottage.porchDecorRig.dispose();
       greenhouseInteriorRig.dispose();
       bakeryInteriorRig.dispose();
       nookInteriorRig.dispose();

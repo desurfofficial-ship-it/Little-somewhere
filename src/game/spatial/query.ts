@@ -20,19 +20,21 @@
  */
 
 import type { Vec2 } from '../types';
-import type { SpatialZone } from './schema';
+import type { SpatialBox, SpatialZone } from './schema';
 
 /**
  * Radius-inflated point test against one zone: inside bounds, not inside any
  * box (strict inequalities, authored array order), not inside any circle.
  * Identical arithmetic to the historic `isPointWalkable` and the five
- * interior `is*Walkable` functions.
+ * interior `is*Walkable` functions. Supports an optional runtime-mutable
+ * extra obstacle box (e.g. player-placed corner furniture).
  */
 export function walkablePoint(
   zone: SpatialZone,
   x: number,
   z: number,
   actorRadius: number,
+  extraBox?: SpatialBox | null,
 ): boolean {
   const b = zone.bounds;
   if (
@@ -53,6 +55,16 @@ export function walkablePoint(
     ) {
       return false;
     }
+  }
+
+  if (
+    extraBox &&
+    x > extraBox.minX - actorRadius &&
+    x < extraBox.maxX + actorRadius &&
+    z > extraBox.minZ - actorRadius &&
+    z < extraBox.maxZ + actorRadius
+  ) {
+    return false;
   }
 
   const circles = zone.circles;
@@ -81,14 +93,15 @@ export function resolveZoneMovement(
   current: Vec2,
   desired: Vec2,
   actorRadius: number,
+  extraBox?: SpatialBox | null,
 ): Vec2 {
-  if (walkablePoint(zone, desired.x, desired.z, actorRadius)) {
+  if (walkablePoint(zone, desired.x, desired.z, actorRadius, extraBox)) {
     return desired;
   }
-  if (walkablePoint(zone, desired.x, current.z, actorRadius)) {
+  if (walkablePoint(zone, desired.x, current.z, actorRadius, extraBox)) {
     return { x: desired.x, z: current.z };
   }
-  if (walkablePoint(zone, current.x, desired.z, actorRadius)) {
+  if (walkablePoint(zone, current.x, desired.z, actorRadius, extraBox)) {
     return { x: current.x, z: desired.z };
   }
   return current;
@@ -105,12 +118,13 @@ export function segmentClear(
   a: Vec2,
   b: Vec2,
   actorRadius: number,
+  extraBox?: SpatialBox | null,
 ): boolean {
   const dist = Math.hypot(a.x - b.x, a.z - b.z);
   const steps = Math.max(4, Math.ceil(dist / 0.2));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
-    if (!walkablePoint(zone, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, actorRadius)) {
+    if (!walkablePoint(zone, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, actorRadius, extraBox)) {
       return false;
     }
   }
@@ -133,19 +147,20 @@ export function computeZoneWaypoints(
   from: Vec2,
   to: Vec2,
   actorRadius: number,
+  extraBox?: SpatialBox | null,
 ): Vec2[] {
   const hubs = zone.hubs ?? [];
-  if (segmentClear(zone, from, to, actorRadius)) {
+  if (segmentClear(zone, from, to, actorRadius, extraBox)) {
     return [to];
   }
 
   let bestSingle: Vec2[] | null = null;
   let bestSingleCost = Infinity;
   for (const hub of hubs) {
-    if (!walkablePoint(zone, hub.x, hub.z, actorRadius)) continue;
+    if (!walkablePoint(zone, hub.x, hub.z, actorRadius, extraBox)) continue;
     if (
-      segmentClear(zone, from, hub, actorRadius) &&
-      segmentClear(zone, hub, to, actorRadius)
+      segmentClear(zone, from, hub, actorRadius, extraBox) &&
+      segmentClear(zone, hub, to, actorRadius, extraBox)
     ) {
       const cost = distance2D(from, hub) + distance2D(hub, to);
       if (cost < bestSingleCost) {
@@ -159,14 +174,14 @@ export function computeZoneWaypoints(
   let bestPair: Vec2[] | null = null;
   let bestPairCost = Infinity;
   for (const h1 of hubs) {
-    if (!walkablePoint(zone, h1.x, h1.z, actorRadius)) continue;
-    if (!segmentClear(zone, from, h1, actorRadius)) continue;
+    if (!walkablePoint(zone, h1.x, h1.z, actorRadius, extraBox)) continue;
+    if (!segmentClear(zone, from, h1, actorRadius, extraBox)) continue;
     for (const h2 of hubs) {
       if (h1 === h2) continue;
-      if (!walkablePoint(zone, h2.x, h2.z, actorRadius)) continue;
+      if (!walkablePoint(zone, h2.x, h2.z, actorRadius, extraBox)) continue;
       if (
-        segmentClear(zone, h1, h2, actorRadius) &&
-        segmentClear(zone, h2, to, actorRadius)
+        segmentClear(zone, h1, h2, actorRadius, extraBox) &&
+        segmentClear(zone, h2, to, actorRadius, extraBox)
       ) {
         const cost = distance2D(from, h1) + distance2D(h1, h2) + distance2D(h2, to);
         if (cost < bestPairCost) {

@@ -17,7 +17,6 @@ import {
   getTimePhase,
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
-import { deriveResidentNeeds } from './residentNeeds';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
@@ -48,6 +47,15 @@ import {
   formatTouchedTodayLine,
 } from './everyday';
 import { getCommunityProjectsView } from './community';
+import { deriveResidentNeeds } from './residentNeeds';
+import { getDecorSummary } from './decorating';
+import {
+  VILLAGE_STAMPS,
+  countCollectedStamps,
+  countSentPostcards,
+  derivePostalDeskView,
+} from './mail';
+import { deriveSeasonalJournalInfo, getTodayFestival } from './seasonalRotation';
 import {
   EnvironmentalState,
   JournalMemory,
@@ -190,6 +198,9 @@ export interface JournalHomeSummary {
   almanacReadToday: boolean;
   /** Pass 11: count of first-time tea-table ritual memories (`mem_teatable_*`). */
   homeRitualCount: number;
+  decorCustomizedCount: number;
+  decorTotalSlots: number;
+  decorHarmonyLabel: string;
 }
 
 /**
@@ -260,22 +271,8 @@ export interface JournalEmergentThread {
   isNew: boolean;
 }
 
-export interface JournalNeedsLine {
-  residentId: ResidentId;
-  residentName: string;
-  itemId: string;
-  itemLabel: string;
-  reason: string;
-  fulfilled: boolean;
-}
-
-export interface JournalNeedsCard {
-  headline: string;
-  lines: JournalNeedsLine[];
-}
-
 export interface JournalNextHint {
-  kind: 'invitation' | 'storyline' | 'need';
+  kind: 'invitation' | 'storyline' | 'need' | 'festival';
   label: string;
   detail?: string;
   tab: JournalTabId;
@@ -285,6 +282,25 @@ export interface JournalCollectionRow {
   label: string;
   found: number;
   total: number;
+}
+
+/**
+ * Gameplay Evolution extension: a "Today's Needs" card for the Journal Stories tab.
+ * Shows which residents need what today, derived from the residentNeeds module.
+ * Reflective — helps the player remember who asked for what, not an obligation tracker.
+ */
+export interface JournalNeedLine {
+  residentId: ResidentId;
+  residentName: string;
+  itemId: string;
+  itemLabel: string;
+  reason: string;
+  fulfilled: boolean;
+}
+
+export interface JournalNeedsCard {
+  lines: JournalNeedLine[];
+  headline: string;
 }
 
 export interface JournalCollections {
@@ -314,8 +330,11 @@ export interface PocketJournalView {
   /** Everyday Gameplay GA-3 — derive-only participation & discovery summary card. */
   dailyPractices: JournalPracticeCard;
   communityProjects: JournalCommunityCard;
-  needs: JournalNeedsCard;
   collections: JournalCollections;
+  /** Gameplay Evolution: today's resident needs (derive-only). */
+  needs: JournalNeedsCard;
+  /** Seasonal Rotation (C-04): seasonal gameplay info for the Discoveries tab. */
+  seasonalInfo: import('./seasonalRotation').SeasonalJournalInfo;
   noticeboardFlyerCount: number;
   greenhouseStage: number;
   plantersBloomed: number;
@@ -1348,6 +1367,7 @@ export function buildPocketJournalView(
 
   const cottage = world.cottageState;
   const placedFlowerId = cottage?.placedFlowerId ?? null;
+  const decorSummary = getDecorSummary(world);
   const homeSummary: JournalHomeSummary = {
     placedFlowerLabel: placedFlowerId ? (PERSONAL_ITEM_MAP[placedFlowerId]?.label ?? null) : null,
     vaseDescription: describePlacedFlower(placedFlowerId),
@@ -1359,6 +1379,9 @@ export function buildPocketJournalView(
     cottageRestCount: cottage?.cottageRestCount ?? 0,
     almanacReadToday: Boolean(cottage?.almanacReadToday),
     homeRitualCount: world.memories.filter((m) => m.id.startsWith('mem_teatable_')).length,
+    decorCustomizedCount: decorSummary.customizedSlots,
+    decorTotalSlots: decorSummary.totalSlots,
+    decorHarmonyLabel: decorSummary.harmonyLabel,
   };
 
   // Everyday Gameplay GA-3 — 'Daily Practices' card (derive-only; no state, no caps touched).
@@ -1414,25 +1437,6 @@ export function buildPocketJournalView(
         })()
       : null;
 
-  // Daily resident needs (derive-only — no new persisted state)
-  const rawNeeds = deriveResidentNeeds(world);
-  const needsLines: JournalNeedsLine[] = rawNeeds.map((n) => ({
-    residentId: n.residentId,
-    residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
-    itemId: n.itemId,
-    itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
-    reason: n.reason,
-    fulfilled: n.fulfilled,
-  }));
-  const openNeedCount = needsLines.filter((l) => !l.fulfilled).length;
-  const needs: JournalNeedsCard = {
-    headline:
-      openNeedCount > 0
-        ? `${openNeedCount} ${openNeedCount === 1 ? 'neighbor has' : 'neighbors have'} a quiet request today`
-        : 'All neighbor requests are looked after today',
-    lines: needsLines,
-  };
-
   return {
     day: world.day,
     phase,
@@ -1455,8 +1459,26 @@ export function buildPocketJournalView(
     homeSummary,
     dailyPractices,
     communityProjects,
-    needs,
     collections: deriveCollections(world),
+    needs: (() => {
+      const derivedNeeds = deriveResidentNeeds(world);
+      const lines = derivedNeeds.map((n) => ({
+        residentId: n.residentId,
+        residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
+        itemId: n.itemId,
+        itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
+        reason: n.reason,
+        fulfilled: n.fulfilled,
+      }));
+      const unmetCount = lines.filter((l) => !l.fulfilled).length;
+      return {
+        lines,
+        headline: unmetCount > 0
+          ? `${unmetCount} neighbor${unmetCount === 1 ? '' : 's'} could use your help today`
+          : 'The lane is content today',
+      };
+    })(),
+    seasonalInfo: deriveSeasonalJournalInfo(world.season, world.day, world.sideFlags ?? {}),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
     greenhouseStage: composed.npcTouches.minaGreenhouseStage,
     plantersBloomed: composed.playerChanges.plantersBloomed,
@@ -1520,6 +1542,11 @@ export function deriveCollections(world: WorldState): JournalCollections {
       ).length,
       total: shelfItems.length,
     },
+    {
+      label: 'Postage Stamps',
+      found: VILLAGE_STAMPS.filter((s) => Boolean(sf[`mail_stamp_${s.id}`])).length,
+      total: VILLAGE_STAMPS.length,
+    },
   ];
 
   return { rows };
@@ -1529,8 +1556,31 @@ export function deriveCollections(world: WorldState): JournalCollections {
  * Derive-only HUD "what next" affordance: highlights a live invitation first,
  * then an active non-cooldown storyline, and returns null when nothing is
  * immediately current (zero FOMO fallback).
+ *
+ * Priority order:
+ * 1. Today's unattended seasonal festival (rare, once-per-season event)
+ * 2. Live invitation currently inside its time window
+ * 3. Active, non-cooldown storyline with a next stage
+ * 4. First unmet daily resident need
+ * 5. null (no FOMO fallback)
  */
 export function deriveNextHint(world: WorldState): JournalNextHint | null {
+  // Priority 1: today's unattended seasonal festival (C-04). Fires only on the
+  // first day of a new season when the player has not yet attended. The
+  // festival hint opens the Discoveries tab where the Attend button lives.
+  const todayFest = getTodayFestival(world.day);
+  if (todayFest) {
+    const sf = world.sideFlags ?? {};
+    if (!Boolean(sf[todayFest.flagKey])) {
+      return {
+        kind: 'festival',
+        label: `${todayFest.name} today`,
+        detail: 'Open to attend',
+        tab: 'discoveries',
+      };
+    }
+  }
+
   const activeInv = world.invitations?.active;
   if (activeInv && isInvitationLive(activeInv, world.day, world.minuteOfDay)) {
     const hostName = RESIDENTS[activeInv.hostId]?.name ?? activeInv.hostId;
@@ -1561,7 +1611,10 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
     };
   }
 
-  const unmetNeed = deriveResidentNeeds(world).find((n) => !n.fulfilled);
+  // Priority 3: unmet resident need — surface the first unfulfilled need
+  // so the player knows someone on the lane could use their help today.
+  const needs = deriveResidentNeeds(world);
+  const unmetNeed = needs.find((n) => !n.fulfilled);
   if (unmetNeed) {
     const residentName = RESIDENTS[unmetNeed.residentId]?.name ?? unmetNeed.residentId;
     const itemLabel = PERSONAL_ITEM_MAP[unmetNeed.itemId]?.label ?? unmetNeed.itemId;

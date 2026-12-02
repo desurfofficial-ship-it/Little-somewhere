@@ -336,6 +336,66 @@ export const PERSONAL_ITEMS: readonly PersonalItemDef[] = [
     description: 'A winter-bright perch nosed up through the kept-open gap beside the frozen jetty.',
     giftable: true,
   },
+  // Cooking Expansion — fish dishes (connect fishing to hearth cooking).
+  {
+    id: 'grilled_dace',
+    label: 'Grilled Dace',
+    category: 'baked_treat',
+    description: 'A silver dace grilled over the hearth with a twist of lemon thyme and sea salt butter.',
+    giftable: true,
+  },
+  {
+    id: 'herb_crusted_perch',
+    label: 'Herb Crusted Perch',
+    category: 'baked_treat',
+    description: 'Sun perch baked in a sage and breadcrumb crust until the scales crackle.',
+    giftable: true,
+  },
+  {
+    id: 'trout_thyme_soup',
+    label: 'Trout and Thyme Soup',
+    category: 'baked_treat',
+    description: 'A slow simmered rain trout soup with lemon thyme, potatoes, and a splash of cream.',
+    giftable: true,
+  },
+  {
+    id: 'honey_glazed_carp',
+    label: 'Honey Glazed Carp',
+    category: 'baked_treat',
+    description: 'Mirror carp roasted with a wild honey glaze until the skin turns amber and crisp.',
+    giftable: true,
+  },
+  {
+    id: 'sage_grilled_perch',
+    label: 'Sage Grilled Perch',
+    category: 'baked_treat',
+    description: 'Ice perch pan grilled with fresh sage leaves and a knob of hearth butter.',
+    giftable: true,
+  },
+  // Cooking Expansion — garden infusions (connect unused crops to hearth cooking).
+  {
+    id: 'sage_honey_tea',
+    label: 'Sage Honey Tea',
+    category: 'baked_treat',
+    description: 'A warming infusion of fresh sage sprigs and wild honey, steeped in the copper kettle.',
+    giftable: true,
+    sipable: true,
+  },
+  {
+    id: 'marigold_infusion',
+    label: 'Marigold Infusion',
+    category: 'baked_treat',
+    description: 'Golden marigold blooms steeped in honey water, a tea that tastes like late summer.',
+    giftable: true,
+    sipable: true,
+  },
+  {
+    id: 'foxglove_salad',
+    label: 'Foxglove Petal Salad',
+    category: 'baked_treat',
+    description: 'Foxglove blooms and meadow posies tossed with lemon thyme and honey dressing.',
+    giftable: true,
+  },
 ];
 
 export const PERSONAL_ITEM_MAP: Record<PersonalItemId, PersonalItemDef> = PERSONAL_ITEMS.reduce(
@@ -451,6 +511,136 @@ export const HEARTH_RECIPES: readonly RecipeDef[] = [
     firstCookTitle: 'First Lavender Biscuits',
     firstCookSummary: 'My first lavender butter biscuits at the Willow Step hearth — dried lavender folded into crisp biscuit dough with orchard apple glaze, a treat that tastes like the whole neighborhood in one bite.',
   },
+  // Cooking Expansion — fish recipes (connect fishing to hearth cooking).
+  {
+    id: 'recipe_grilled_dace',
+    outputItemId: 'grilled_dace',
+    outputCount: 1,
+    label: 'Grill Silver Dace',
+    description: 'Sear a silver dace over the hearth with lemon thyme and butter (+20m).',
+    minutesRequired: 20,
+    ingredients: [
+      { itemId: 'silver_dace', count: 1 },
+      { itemId: 'lemon_thyme', count: 1 },
+    ],
+    discoverKey: 'silver_dace',
+    discoverHint: 'Catch a silver dace at the willow jetty to discover this recipe.',
+    firstCookTitle: 'First Grilled Dace',
+    firstCookSummary: 'My first grilled silver dace at the Willow Step hearth — the little fish crackled over the coals, lemon thyme and butter sizzling, tasting like the pond itself came to dinner.',
+  },
+  {
+    id: 'recipe_herb_crusted_perch',
+    outputItemId: 'herb_crusted_perch',
+    outputCount: 1,
+    label: 'Bake Herb Crusted Perch',
+    description: 'Crust a sun perch with sage and breadcrumbs, bake until golden (+25m).',
+    minutesRequired: 25,
+    ingredients: [
+      { itemId: 'sun_perch', count: 1 },
+      { itemId: 'sage_sprig', count: 1 },
+    ],
+    discoverKey: 'sun_perch',
+    discoverHint: 'Catch a sun perch at the willow jetty to discover this recipe.',
+    firstCookTitle: 'First Herb Crusted Perch',
+    firstCookSummary: 'My first herb crusted sun perch at the Willow Step hearth — sage and breadcrumb crust crackling over golden fish, the kind of meal that makes the cottage smell like the lakeshore at sundown.',
+  },
+  {
+    id: 'recipe_trout_thyme_soup',
+    outputItemId: 'trout_thyme_soup',
+    outputCount: 1,
+    label: 'Simmer Trout and Thyme Soup',
+    description: 'Slow simmer rain trout with lemon thyme into a hearty soup (+30m).',
+    minutesRequired: 30,
+    ingredients: [
+      { itemId: 'rain_trout', count: 1 },
+      { itemId: 'lemon_thyme', count: 1 },
+    ],
+    discoverKey: 'rain_trout',
+    discoverHint: 'Catch a rain trout at the willow jetty to discover this recipe.',
+    firstCookTitle: 'First Trout Soup',
+    firstCookSummary: 'My first rain trout and thyme soup at the Willow Step hearth — the speckled trout broke into soft flakes in the broth, lemon thyme infusing every spoonful with warmth.',
+  },
+  {
+    id: 'recipe_honey_glazed_carp',
+    outputItemId: 'honey_glazed_carp',
+    outputCount: 1,
+    label: 'Roast Honey Glazed Carp',
+    description: 'Roast mirror carp with a wild honey glaze until amber and crisp (+30m).',
+    minutesRequired: 30,
+    ingredients: [
+      { itemId: 'mirror_carp', count: 1 },
+      { itemId: 'wild_honey', count: 1 },
+    ],
+    discoverKey: 'mirror_carp',
+    discoverHint: 'Catch a mirror carp at the willow jetty to discover this recipe.',
+    firstCookTitle: 'First Honey Glazed Carp',
+    firstCookSummary: 'My first honey glazed mirror carp at the Willow Step hearth — the wild honey caramelized into an amber crust on the broad fish, the kind of dish that fills the whole cottage with sweetness.',
+  },
+  {
+    id: 'recipe_sage_grilled_perch',
+    outputItemId: 'sage_grilled_perch',
+    outputCount: 1,
+    label: 'Pan Grill Sage Perch',
+    description: 'Pan grill an ice perch with fresh sage and hearth butter (+20m).',
+    minutesRequired: 20,
+    ingredients: [
+      { itemId: 'ice_perch', count: 1 },
+      { itemId: 'sage_sprig', count: 1 },
+    ],
+    discoverKey: 'ice_perch',
+    discoverHint: 'Catch an ice perch at the winter jetty to discover this recipe.',
+    firstCookTitle: 'First Sage Grilled Perch',
+    firstCookSummary: 'My first sage grilled ice perch at the Willow Step hearth — the winter bright fish sizzled with sage leaves in hearth butter, a meal that tasted like the first warm day after frost.',
+  },
+  // Cooking Expansion — garden infusion recipes (connect unused crops to hearth cooking).
+  {
+    id: 'recipe_sage_honey_tea',
+    outputItemId: 'sage_honey_tea',
+    outputCount: 1,
+    label: 'Brew Sage Honey Tea',
+    description: 'Steep fresh sage sprigs with wild honey in the copper kettle (+15m).',
+    minutesRequired: 15,
+    ingredients: [
+      { itemId: 'sage_sprig', count: 1 },
+      { itemId: 'wild_honey', count: 1 },
+    ],
+    discoverKey: 'sage_sprig',
+    discoverHint: 'Harvest sage from the greenhouse or garden beds to discover this recipe.',
+    firstCookTitle: 'First Sage Honey Tea',
+    firstCookSummary: 'My first sage honey tea at the Willow Step hearth — fresh sage and wild honey steeped together, a cup that warms the chest and tastes like the garden in late afternoon.',
+  },
+  {
+    id: 'recipe_marigold_infusion',
+    outputItemId: 'marigold_infusion',
+    outputCount: 1,
+    label: 'Steep Marigold Infusion',
+    description: 'Steep golden marigold blooms in honey water for a summer tea (+15m).',
+    minutesRequired: 15,
+    ingredients: [
+      { itemId: 'marigold_bloom', count: 1 },
+      { itemId: 'wild_honey', count: 1 },
+    ],
+    discoverKey: 'marigold_bloom',
+    discoverHint: 'Harvest marigolds from the greenhouse or garden beds to discover this recipe.',
+    firstCookTitle: 'First Marigold Infusion',
+    firstCookSummary: 'My first marigold infusion at the Willow Step hearth — golden blooms steeped in honey water, a tea that tasted like late summer bottled into a single warm cup.',
+  },
+  {
+    id: 'recipe_foxglove_salad',
+    outputItemId: 'foxglove_salad',
+    outputCount: 1,
+    label: 'Toss Foxglove Petal Salad',
+    description: 'Toss foxglove blooms and meadow posies with thyme and honey dressing (+10m).',
+    minutesRequired: 10,
+    ingredients: [
+      { itemId: 'foxglove_bloom', count: 1 },
+      { itemId: 'meadow_posy', count: 1 },
+    ],
+    discoverKey: 'foxglove_bloom',
+    discoverHint: 'Harvest foxglove from the greenhouse or garden beds to discover this recipe.',
+    firstCookTitle: 'First Foxglove Salad',
+    firstCookSummary: 'My first foxglove petal salad at the Willow Step hearth — delicate blooms and meadow posies with a lemon thyme and honey dressing, a plate that looked like a painting of the lane.',
+  },
 ];
 
 /**
@@ -483,6 +673,48 @@ export const RECIPE_ACTIVITY_STEPS: Record<string, readonly [string, string, str
     'Filling the copper kettle from the rain barrel…',
     'Tucking dried lavender beside the chamomile blossoms…',
     'Covering the cup to let the steam steep…',
+  ],
+  // Cooking Expansion — fish recipe activity steps.
+  recipe_grilled_dace: [
+    'Gutting and rinsing the silver dace…',
+    'Seasoning with crushed lemon thyme and sea salt…',
+    'Searing over the hearth coals until the skin blisters…',
+  ],
+  recipe_herb_crusted_perch: [
+    'Crushing sage leaves into rough breadcrumbs…',
+    'Pressing the crust onto the sun perch fillet…',
+    'Baking beside the hearthstone until golden…',
+  ],
+  recipe_trout_thyme_soup: [
+    'Softening onion in the bottom of the kettle…',
+    'Adding trout pieces and lemon thyme sprigs…',
+    'Simmering until the broth turns silky…',
+  ],
+  recipe_honey_glazed_carp: [
+    'Scoring the mirror carp skin in diagonal lines…',
+    'Brushing wild honey into every cut…',
+    'Roasting until the glaze turns amber…',
+  ],
+  recipe_sage_grilled_perch: [
+    'Heating the cast iron pan over the hearth…',
+    'Laying sage leaves in the sizzling butter…',
+    'Grilling the ice perch until the edges curl…',
+  ],
+  // Cooking Expansion — garden infusion recipe activity steps.
+  recipe_sage_honey_tea: [
+    'Filling the copper kettle from the rain barrel…',
+    'Bruising fresh sage sprigs to release the oils…',
+    'Stirring wild honey into the steaming infusion…',
+  ],
+  recipe_marigold_infusion: [
+    'Filling the copper kettle from the rain barrel…',
+    'Plucking marigold petals into the warm water…',
+    'Sweetening with wild honey until golden…',
+  ],
+  recipe_foxglove_salad: [
+    'Plucking foxglove petals into the wooden bowl…',
+    'Tossing with meadow posies and lemon thyme…',
+    'Whisking honey into a light dressing…',
   ],
 };
 
@@ -566,43 +798,43 @@ export const RESIDENT_GIFT_PREFS: Record<
 > = {
   clara: {
     loved: ['crabapple', 'wild_honey', 'chamomile_pear_tea'],
-    liked: ['lemon_thyme', 'lavender_sprig', 'herb_loaf', 'crabapple_tart', 'silver_dace'],
+    liked: ['lemon_thyme', 'lavender_sprig', 'herb_loaf', 'crabapple_tart', 'silver_dace', 'grilled_dace'],
   },
   arthur: {
     loved: ['chamomile_pear_tea', 'herb_loaf', 'pressed_fern'],
-    liked: ['crabapple_tart', 'cedar_shaving_rose', 'chamomile_blossom'],
+    liked: ['crabapple_tart', 'cedar_shaving_rose', 'chamomile_blossom', 'trout_thyme_soup', 'sage_grilled_perch'],
   },
   mina: {
     loved: ['chamomile_blossom', 'lavender_sprig', 'pressed_fern', 'foxglove_bloom'],
-    liked: ['lemon_thyme', 'wild_honey', 'chamomile_pear_tea', 'crabapple', 'meadow_posy'],
+    liked: ['lemon_thyme', 'wild_honey', 'chamomile_pear_tea', 'crabapple', 'meadow_posy', 'foxglove_salad', 'sage_honey_tea'],
   },
   jun: {
     loved: ['lavender_shortbread', 'crabapple_tart', 'smooth_river_glass', 'mirror_carp'],
-    liked: ['chamomile_pear_tea', 'herb_loaf', 'crabapple'],
+    liked: ['chamomile_pear_tea', 'herb_loaf', 'crabapple', 'honey_glazed_carp', 'grilled_dace'],
   },
   barnaby: {
     loved: ['herb_loaf', 'cedar_shaving_rose', 'crabapple_tart'],
-    liked: ['wild_honey', 'crabapple', 'chamomile_pear_tea', 'sun_perch'],
+    liked: ['wild_honey', 'crabapple', 'chamomile_pear_tea', 'sun_perch', 'herb_crusted_perch', 'honey_glazed_carp'],
   },
   sora: {
     loved: ['chamomile_pear_tea', 'heron_feather', 'lavender_shortbread', 'meadow_posy'],
-    liked: ['lavender_sprig', 'pressed_fern', 'chamomile_blossom', 'rain_trout'],
+    liked: ['lavender_sprig', 'pressed_fern', 'chamomile_blossom', 'rain_trout', 'trout_thyme_soup', 'marigold_infusion'],
   },
   toby: {
     loved: ['smooth_river_glass', 'heron_feather', 'pressed_fern'],
-    liked: ['lavender_shortbread', 'crabapple', 'cedar_shaving_rose'],
+    liked: ['lavender_shortbread', 'crabapple', 'cedar_shaving_rose', 'grilled_dace', 'foxglove_salad'],
   },
   nora: {
     loved: ['pressed_fern', 'chamomile_pear_tea', 'lavender_shortbread'],
-    liked: ['lavender_sprig', 'smooth_river_glass', 'crabapple_tart', 'lavender_chamomile_tea'],
+    liked: ['lavender_sprig', 'smooth_river_glass', 'crabapple_tart', 'lavender_chamomile_tea', 'sage_honey_tea', 'marigold_infusion'],
   },
   pip: {
     loved: ['crabapple_tart', 'wild_honey', 'smooth_river_glass'],
-    liked: ['lavender_shortbread', 'crabapple', 'heron_feather'],
+    liked: ['lavender_shortbread', 'crabapple', 'heron_feather', 'grilled_dace', 'honey_glazed_carp'],
   },
   rowan: {
     loved: ['wild_honey', 'herb_loaf', 'chamomile_pear_tea'],
-    liked: ['crabapple', 'crabapple_tart', 'lemon_thyme', 'lavender_shortbread'],
+    liked: ['crabapple', 'crabapple_tart', 'lemon_thyme', 'lavender_shortbread', 'herb_crusted_perch', 'sage_grilled_perch'],
   },
 };
 

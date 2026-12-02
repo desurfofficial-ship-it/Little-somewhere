@@ -21,6 +21,8 @@ import { CANOPY_DRIFT_TARGETS } from '../game/progressionVisuals';
 import type { ProgressionPresentationRigs } from './progressionPresentation';
 import type { MeadowDressingRig } from './builders/botanicalDressing';
 import type { NeighborhoodFloraRig } from './builders/neighborhoodFlora';
+import type { WillowMailboxRig } from './prototypes/willowLaneDiorama';
+import { countSentPostcards, hasUnreadVillageMail } from '../game/mail';
 
 // ---------------------------------------------------------------------------
 // WP-2 (world-environment initiative, audit-1d): pure weather/sun visual
@@ -162,12 +164,16 @@ export interface EnvironmentRendererDeps {
   meadowDressing?: MeadowDressingRig;
   /** Botanical Diversity Expansion: curated neighborhood flora seasonal tinting. */
   neighborhoodFloraRig?: NeighborhoodFloraRig;
+  /** Village Post: optional full Willow Mailbox rig for cubby parcels and unread crest glow. */
+  willowMailbox?: WillowMailboxRig;
 }
 
 export class EnvironmentVisualController {
   private lastStaticRevision = -1;
   private lastProgressionRevision = -1;
   private lastMailboxUnread: boolean | null = null;
+  private lastSentParcelCount = -1;
+  private lastPostalHasUnread: boolean | null = null;
   private lastSeason: SeasonType | null = null;
   private lastGreenhouseStage = -1;
   private fountainSplashAge = 99;
@@ -409,6 +415,28 @@ export class EnvironmentVisualController {
           env.orchardGatheringOutcome ?? 'none',
           composed.timeOfDay.lanternScheduleActive || composed.timeOfDay.phase === 'golden',
         );
+      }
+    }
+
+    // 2b. Village Post: Willow Mailbox cubby postcard stack & brass crest glint
+    const mailboxRig = this.deps.willowMailbox;
+    if (mailboxRig) {
+      const sentParcelCount = Math.min(3, countSentPostcards(world));
+      const postalHasUnread = hasUnreadVillageMail(world);
+      if (
+        sentParcelCount !== this.lastSentParcelCount ||
+        postalHasUnread !== this.lastPostalHasUnread
+      ) {
+        this.lastSentParcelCount = sentParcelCount;
+        this.lastPostalHasUnread = postalHasUnread;
+        if (mailboxRig.cubbyParcels) {
+          for (let i = 0; i < mailboxRig.cubbyParcels.length; i++) {
+            mailboxRig.cubbyParcels[i].visible = i < sentParcelCount;
+          }
+        }
+        if (mailboxRig.unreadSealMat) {
+          mailboxRig.unreadSealMat.emissiveIntensity = postalHasUnread ? 0.85 : 0.0;
+        }
       }
     }
 
@@ -969,6 +997,7 @@ export class EnvironmentVisualController {
     (this.rainMesh.material as THREE.Material).dispose();
     this.petalMesh.geometry.dispose();
     (this.petalMesh.material as THREE.Material).dispose();
+    this.deps.willowMailbox?.unreadSealMat?.dispose();
     this.deps.reactiveRigs?.disposeAll();
   }
 }

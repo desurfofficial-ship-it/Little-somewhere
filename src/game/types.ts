@@ -251,7 +251,16 @@ export type PersonalItemId =
   | 'sun_perch'
   | 'rain_trout'
   | 'mirror_carp'
-  | 'ice_perch';
+  | 'ice_perch'
+  // Cooking Expansion — fish dishes, garden infusions, connecting fishing + gardening to hearth cooking.
+  | 'grilled_dace'
+  | 'herb_crusted_perch'
+  | 'trout_thyme_soup'
+  | 'honey_glazed_carp'
+  | 'sage_grilled_perch'
+  | 'sage_honey_tea'
+  | 'marigold_infusion'
+  | 'foxglove_salad';
 
 export type GiftReactionTier = 'loved' | 'liked' | 'neutral';
 

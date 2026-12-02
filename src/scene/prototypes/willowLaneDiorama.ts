@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ResidentAppearance, SeasonType } from '../../game/types';
+import { ResidentAppearance, SeasonType, TimePhase, WorldState } from '../../game/types';
 import { CharacterRig } from '../models';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import { buildStorybookCharacter } from '../builders/characters';
 import { addStaticContactShadow } from '../contactShadows';
 import { makeOrganicFoliageLobe } from '../builders/vegetation';
+import { buildWillowPorchDecorRig, WillowPorchDecorRig } from '../builders/cottageDecorations';
 
 export interface WillowCottageRig {
   group: THREE.Group;
@@ -37,11 +38,15 @@ export interface WillowCottageRig {
     boxWinterOverlays: THREE.Group[];
     marigoldBloom: THREE.Group;
   };
+  /** Exterior porch decorating rig (seating, welcome mats, herb terrace, bunting, windchime, eave lights). */
+  porchDecorRig: WillowPorchDecorRig;
 }
 
 export interface WillowMailboxRig {
   group: THREE.Group;
   flagMesh: THREE.Mesh;
+  cubbyParcels?: THREE.Group[];
+  unreadSealMat?: THREE.MeshStandardMaterial;
 }
 
 export interface WillowCourtyardRig {
@@ -884,6 +889,15 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
     group.add(tuft);
   }
 
+  const porchDecorRig = buildWillowPorchDecorRig(palette, {
+    defaultBenchGroup: benchGroup,
+    porchStartX,
+    porchEndX,
+    postX,
+    deckY,
+  });
+  group.add(porchDecorRig.group);
+
   return {
     group,
     smokePuffs,
@@ -903,6 +917,7 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
       boxWinterOverlays,
       marigoldBloom: porchBloom,
     },
+    porchDecorRig,
   };
 }
 
@@ -920,68 +935,165 @@ export function buildWillowMailbox(ctx: WillowPrototypeContext): WillowMailboxRi
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.25, 0.85);
   const paperMat = palette.standard('#FBF4E4', 0.88, 0.0);
   const stampMat = palette.standard('#C86446', 0.68, 0.02);
+  const sageStampMat = palette.standard('#5E8062', 0.68, 0.02);
   const flagMat = palette.standard('#D95642', 0.45, 0.05);
+  const unreadSealMat = new THREE.MeshStandardMaterial({
+    color: STORYBOOK_PALETTE.agedBrass,
+    roughness: 0.25,
+    metalness: 0.82,
+    emissive: '#E5A93C',
+    emissiveIntensity: 0,
+  });
 
-  addStaticContactShadow(group, shadowTex, 1.35, 1.35, 0.48, 0.018);
+  addStaticContactShadow(group, shadowTex, 1.4, 1.4, 0.48, 0.018);
 
-  // Stone base collar + tucked clover & tiny daisies
-  const basePad = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.1, 8), stoneMat);
-  basePad.position.y = 0.05;
-  basePad.receiveShadow = true;
-  group.add(basePad);
+  // 1. Stone collar base + stepped plinth cap (merged) + clover & daisies
+  const stoneGeos: THREE.BufferGeometry[] = [];
+  const basePad = new THREE.CylinderGeometry(0.34, 0.41, 0.09, 8);
+  basePad.translate(0, 0.045, 0);
+  stoneGeos.push(basePad);
+  const baseCollar = new THREE.CylinderGeometry(0.24, 0.3, 0.06, 8);
+  baseCollar.translate(0, 0.115, 0);
+  stoneGeos.push(baseCollar);
+  const stoneMesh = new THREE.Mesh(mergeGeometries(stoneGeos, false)!, stoneMat);
+  for (const g of stoneGeos) g.dispose();
+  stoneMesh.receiveShadow = true;
+  stoneMesh.castShadow = true;
+  group.add(stoneMesh);
 
-  const clover = makeCloverPatch(palette, 0.36, 4);
+  const clover = makeCloverPatch(palette, 0.38, 4);
   clover.position.set(0.06, 0.01, 0.08);
   const daisy = makeFlowerTuft(palette, STORYBOOK_PALETTE.petalCream, 0.72);
   daisy.position.set(-0.24, 0.02, 0.2);
   group.add(clover, daisy);
 
-  // Cedar post + angled support strut
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.02, 0.15), cedarMat);
-  post.position.y = 0.54;
-  post.castShadow = true;
-  const brace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), cedarMat);
-  brace.position.set(0, 0.88, 0.14);
-  brace.rotation.x = 0.72;
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.66), cedarMat);
-  shelf.position.set(0, 1.02, 0.05);
-  group.add(post, brace, shelf);
+  // 2. Handcrafted cedar post, lower postcard cubby shelf, side corbels & upper shelf (merged)
+  const cedarGeos: THREE.BufferGeometry[] = [];
+  const post = new THREE.BoxGeometry(0.15, 0.98, 0.15);
+  post.translate(0, 0.56, 0);
+  cedarGeos.push(post);
 
-  // Curved barrel mailbox housing
-  const lowerBox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.58), boxSageMat);
-  lowerBox.position.set(0, 1.15, 0.05);
-  lowerBox.castShadow = true;
-  const archTop = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.19, 0.19, 0.58, 12, 1, false, 0, Math.PI),
-    boxSageMat,
-  );
-  archTop.rotation.z = Math.PI / 2;
-  archTop.rotation.y = Math.PI / 2;
-  archTop.position.set(0, 1.25, 0.05);
-  archTop.castShadow = true;
-  group.add(lowerBox, archTop);
+  const brace = new THREE.BoxGeometry(0.09, 0.38, 0.09);
+  brace.rotateX(0.72);
+  brace.translate(0, 0.89, 0.13);
+  cedarGeos.push(brace);
 
-  // Tiny pitched decorative shingle cap + brass front latch
+  const topShelf = new THREE.BoxGeometry(0.44, 0.07, 0.68);
+  topShelf.translate(0, 1.03, 0.05);
+  cedarGeos.push(topShelf);
+
+  // Lower postcard cubby tray tucked cleanly along the cedar post
+  const cubbyShelf = new THREE.BoxGeometry(0.36, 0.045, 0.34);
+  cubbyShelf.translate(0, 0.64, 0.16);
+  cedarGeos.push(cubbyShelf);
+
+  const cubbyLipFront = new THREE.BoxGeometry(0.36, 0.06, 0.032);
+  cubbyLipFront.translate(0, 0.675, 0.315);
+  cedarGeos.push(cubbyLipFront);
+
   for (const sx of [-1, 1]) {
-    const eaves = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.64), tinRoofMat);
-    eaves.position.set(sx * 0.11, 1.44, 0.05);
-    eaves.rotation.z = -sx * 0.45;
-    group.add(eaves);
-  }
-  const brassLatch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.06), brassMat);
-  brassLatch.position.set(0, 1.24, 0.35);
-  group.add(brassLatch);
+    const cubbySide = new THREE.BoxGeometry(0.032, 0.07, 0.3);
+    cubbySide.translate(sx * 0.164, 0.675, 0.16);
+    cedarGeos.push(cubbySide);
 
-  // Peeking cream stamped postcard sticking out the front slot
-  const postcard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.2), paperMat);
-  postcard.position.set(-0.02, 1.14, 0.37);
-  postcard.rotation.y = 0.12;
-  const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.055), stampMat);
-  stamp.position.set(0.05, 1.145, 0.42);
+    const corbel = new THREE.BoxGeometry(0.045, 0.14, 0.06);
+    corbel.rotateX(-0.55);
+    corbel.translate(sx * 0.12, 0.57, 0.16);
+    cedarGeos.push(corbel);
+  }
+
+  const cedarMesh = new THREE.Mesh(mergeGeometries(cedarGeos, false)!, cedarMat);
+  for (const g of cedarGeos) g.dispose();
+  cedarMesh.castShadow = true;
+  cedarMesh.receiveShadow = true;
+  group.add(cedarMesh);
+
+  // 3. Curved barrel mailbox housing + sculpted back plate (merged)
+  const sageGeos: THREE.BufferGeometry[] = [];
+  const lowerBox = new THREE.BoxGeometry(0.38, 0.2, 0.58);
+  lowerBox.translate(0, 1.16, 0.05);
+  sageGeos.push(lowerBox);
+
+  const archTop = new THREE.CylinderGeometry(0.19, 0.19, 0.58, 12, 1, false, 0, Math.PI);
+  archTop.rotateZ(Math.PI / 2);
+  archTop.rotateY(Math.PI / 2);
+  archTop.translate(0, 1.26, 0.05);
+  sageGeos.push(archTop);
+
+  const frontDoor = new THREE.BoxGeometry(0.34, 0.19, 0.04);
+  frontDoor.translate(0, 1.16, 0.33);
+  sageGeos.push(frontDoor);
+
+  const sageMesh = new THREE.Mesh(mergeGeometries(sageGeos, false)!, boxSageMat);
+  for (const g of sageGeos) g.dispose();
+  sageMesh.castShadow = true;
+  sageMesh.receiveShadow = true;
+  group.add(sageMesh);
+
+  // 4. Pitched decorative shingle cap + ridge beam (merged)
+  const roofGeos: THREE.BufferGeometry[] = [];
+  for (const sx of [-1, 1]) {
+    const eaves = new THREE.BoxGeometry(0.28, 0.048, 0.65);
+    eaves.rotateZ(-sx * 0.45);
+    eaves.translate(sx * 0.11, 1.45, 0.05);
+    roofGeos.push(eaves);
+  }
+  const ridgeCap = new THREE.CylinderGeometry(0.036, 0.036, 0.66, 6);
+  ridgeCap.rotateX(Math.PI / 2);
+  ridgeCap.translate(0, 1.525, 0.05);
+  roofGeos.push(ridgeCap);
+
+  const roofMesh = new THREE.Mesh(mergeGeometries(roofGeos, false)!, tinRoofMat);
+  for (const g of roofGeos) g.dispose();
+  roofMesh.castShadow = true;
+  group.add(roofMesh);
+
+  // 5. Brass latch, crest medallion (unread signal), & roof bracket
+  const brassLatch = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.055), brassMat);
+  brassLatch.position.set(0, 1.24, 0.36);
+  const crestPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.035, 10), unreadSealMat);
+  crestPlate.rotation.x = Math.PI / 2;
+  crestPlate.position.set(0, 1.35, 0.345);
+  group.add(brassLatch, crestPlate);
+
+  // Peeking cream stamped letter sticking out the front slot
+  const postcardGeos: THREE.BufferGeometry[] = [];
+  const cardBody = new THREE.BoxGeometry(0.22, 0.025, 0.19);
+  cardBody.rotateY(0.12);
+  cardBody.translate(-0.02, 1.15, 0.37);
+  postcardGeos.push(cardBody);
+  const postcard = new THREE.Mesh(mergeGeometries(postcardGeos, false)!, paperMat);
+  for (const g of postcardGeos) g.dispose();
+  const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, 0.055), stampMat);
+  stamp.position.set(0.05, 1.155, 0.42);
   stamp.rotation.y = 0.12;
   group.add(postcard, stamp);
 
-  // Pivoted red wooden flag (rotation.z animated via world.mailboxUnread)
+  // 6. Cubby postcard parcels (toggled visible as player mails postcards & replies)
+  const cubbyParcels: THREE.Group[] = [];
+  const parcelSpecs: Array<{ x: number; z: number; rotY: number; rotZ: number; useSage: boolean }> = [
+    { x: -0.07, z: 0.21, rotY: 0.14, rotZ: 0.02, useSage: false },
+    { x: 0.07, z: 0.22, rotY: -0.22, rotZ: 0.0, useSage: true },
+    { x: 0.0, z: 0.19, rotY: 0.06, rotZ: -0.04, useSage: false },
+  ];
+  for (let i = 0; i < parcelSpecs.length; i++) {
+    const spec = parcelSpecs[i];
+    const parcelGroup = new THREE.Group();
+    parcelGroup.position.set(spec.x, 0.675 + i * 0.022, spec.z);
+    parcelGroup.rotation.set(0, spec.rotY, spec.rotZ);
+    const envelope = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.022, 0.12), paperMat);
+    const waxStamp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.018, 0.014, 8),
+      spec.useSage ? sageStampMat : stampMat,
+    );
+    waxStamp.position.set(0.04, 0.013, 0.022);
+    parcelGroup.add(envelope, waxStamp);
+    parcelGroup.visible = false;
+    group.add(parcelGroup);
+    cubbyParcels.push(parcelGroup);
+  }
+
+  // 7. Pivoted red wooden flag (rotation.z animated via world.mailboxUnread)
   const flagPivot = new THREE.Group();
   flagPivot.position.set(0.21, 1.2, -0.05);
   const flagStem = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.32, 0.05), flagMat);
@@ -991,7 +1103,12 @@ export function buildWillowMailbox(ctx: WillowPrototypeContext): WillowMailboxRi
   flagPivot.add(flagStem, flagTip);
   group.add(flagPivot);
 
-  return { group, flagMesh: flagPivot as unknown as THREE.Mesh };
+  return {
+    group,
+    flagMesh: flagPivot as unknown as THREE.Mesh,
+    cubbyParcels,
+    unreadSealMat,
+  };
 }
 
 /**
@@ -1459,6 +1576,8 @@ export function updateWillowPrototypeMotion(
   elapsed: number,
   smokeStrength = 1,
   season: SeasonType = 'spring',
+  world?: WorldState,
+  phase: TimePhase = 'morning',
 ): void {
   const smoking = smokeStrength > 0;
   const sizeBoost = Math.min(1.35, 0.72 + 0.28 * smokeStrength);
@@ -1510,4 +1629,6 @@ export function updateWillowPrototypeMotion(
     winter: 0xd9b36a,
   };
   life.wreathAccentMat.color.setHex(wreathAccents[season]);
+
+  cottage.porchDecorRig.update(world, elapsed, phase);
 }

@@ -310,7 +310,6 @@ export class CameraController {
     this.lookY = THREE.MathUtils.damp(this.lookY, targetY, LOOK_DAMP, dt);
     this.lookZ = THREE.MathUtils.damp(this.lookZ, focusZ, LOOK_DAMP, dt);
     this._look.set(this.lookX, this.lookY, this.lookZ);
-    this.camera.lookAt(this._look);
 
     // ── Position (snap on first frame, damp thereafter) ───────────────────────
     if (firstFrame) {
@@ -321,6 +320,8 @@ export class CameraController {
       this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, this._pos.y, POS_DAMP, dt);
       this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, this._pos.z, POS_DAMP, dt);
     }
+    // Aim from the updated position so yaw rotation never lags by a frame
+    this.camera.lookAt(this._look);
   }
 
   private updateTitle(dt: number): void {

@@ -147,20 +147,24 @@ complete going forward.
 - Entries `0..118` remain content-identical and position-identical.
 - `lr4-teaching.test.ts`, `lr6-barnaby.test.ts`, `lr5-arthur.test.ts`, `dialogueContext.test.ts`, `community-dialogue.test.ts`, and `stage3-baseline.test.ts` all pin the migrated tail `everyday_perception_toby_guarded_toward_sora` while keeping existence checks for their respective milestone topics.
 
-## 2026-12-02 — Daily Resident Needs Echo (`133 → 134` topics)
+---
+
+## 2026-12-01 — NPC-Initiated Daily Needs (133 → 134 topics)
 
 - **Generator**: `npx --yes tsx scripts/generate_dialogue_golden.ts`.
-- **Scope**: Appends `RESIDENT_NEEDS_TOPICS` (`everyday_resident_need`) at the registry tail (index `133`), keeping indices `0..132` content-identical and position-identical.
+- **Scope**: Gameplay Evolution — NPC-initiated daily needs (`src/game/residentNeeds.ts`, `src/game/dialogue/everyday/residentNeedsEcho.ts`) giving finite daily satchel items competing opportunity cost without FOMO.
 
 ### What changed
 
-1. **`RESIDENT_NEEDS_TOPICS`** (`src/game/dialogue/everyday/residentNeedsEcho.ts`, index `133`, 1 topic):
-   - `everyday_resident_need` (`any`, `daily_slice`, priority `0`, gated on `requiresResidentNeed: true`, `requiresMet: true`, `notSeenToday: true`) — resident expresses a deterministic daily item request.
+1. **One new topic inserted immediately before `PERCEPTION_ECHO_TOPICS`** (`src/game/dialogue/everyday/residentNeedsEcho.ts`, registry index `130`):
+   - `everyday_resident_need` (`any`, `daily_slice`, priority `0`, `requiresResidentNeed: true`, `requiresMet: true`, `notSeenToday: true`) — resident expresses today's deterministic need (`getResidentNeedText`).
+2. **`PERCEPTION_ECHO_TOPICS`** (`131..133`) remains at the tail ending with `everyday_perception_toby_guarded_toward_sora`.
 
 ### Integrity statement
 
-- Entries `0..132` remain content-identical and position-identical.
-- Registry tail pins in `stage3-baseline.test.ts`, `community-dialogue.test.ts`, `lr5-arthur.test.ts`, `lr4-teaching.test.ts`, `lr6-barnaby.test.ts`, and `dialogueContext.test.ts` migrate cleanly to `everyday_resident_need` while retaining existence checks for `everyday_perception_toby_guarded_toward_sora`.
+- Entries `0..129` remain content-identical and position-identical.
+- `stage3-baseline.test.ts` pins `tailResidentNeeds = slice(-4, -3)` and `tailPerception = slice(-3)` (`134` total topics matching `scripts/dialogue-topics-golden.json`).
+
 
 
 ## 2026-12-02 — Seasons That Live: Rowan Slice Pool + Seasonal Voices (134 → 145 topics)
@@ -206,3 +210,30 @@ complete going forward.
   the real selection path, T5 seasonal gating, T6 anti-exclusivity sweep) and
   `seasonalActivities.test.ts` (seasonal activity gate purity, in-season
   selection, filter-before-draw determinism).
+
+## 2026-12-02 — Integration Reconciliation: Seasons That Live merged with mainline C-04/cooking/decoration advancement (145 topics, order-reconciled)
+
+- **Scope**: the feature branch carried the registry as
+  `[..., mastery(3), perception(3), need(1), rowanSlice(3), seasonVoices(8)]`
+  while main had deliberately moved the resident-needs echo ahead of the
+  perception echoes (`[..., mastery(3), need(1), perception(3)]`, golden 134).
+  After merging, the authoritative generator (`generate_dialogue_golden.ts`)
+  was re-run on the reconciled registry:
+  `[..., mastery(3), need(1), perception(3), rowanSlice(3), seasonVoices(8)]`.
+- **Integrity statement**:
+  - Entries `0..133` are content-identical and position-identical to
+    **main's** golden at `4c76d0f` (verified programmatically: 0 mismatches,
+    order-sensitive deep compare) — the append-only contract is preserved
+    against the mainline, and main's needs-before-perception semantics are
+    kept intact.
+  - The 11 Seasons That Live entries remain appended at the tail
+    (`daily_rowan_*` at `134..136`, `season_*` voices at `137..144`),
+    content-identical to the pre-merge branch state.
+  - Tail pins in `stage3-baseline.test.ts` recomputed for the reconciled
+    registry (need at `slice(-15,-14)`, perception at `slice(-14,-11)`,
+    Rowan pool `slice(-11,-8)`, seasonal voices `slice(-8)`; one stale
+    duplicate needs pin from the pre-move ordering removed). The five
+    at(-1) tail suites keep `season_winter_early_lanterns`.
+  - This entry supersedes the ordering claims of the 2026-12-02 branch-side
+    entry above with respect to the `130..133` region only; that entry's
+    content and integrity claims for the appended 11 topics remain accurate.
