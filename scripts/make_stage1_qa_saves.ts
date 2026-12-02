@@ -95,7 +95,7 @@ switch (mode) {
     world = seasonAfternoon(5, 'spring');
     world.sideFlags = { ...world.sideFlags };
     // The trust beat that precedes Sora's offer (StoryFlag on world.flags).
-    (world.flags as Record<string, boolean>).brewedChamomileTea = true;
+    world.flags.brewedChamomileTea = true;
     world.playerRelations.sora = { ...world.playerRelations.sora, affinity: 50 };
     world.residents.sora.met = true;
     break;
@@ -104,7 +104,7 @@ switch (mode) {
     world = seasonAfternoon(5, 'spring');
     world.minuteOfDay = 1080; // 6:00 PM — golden (getTimePhase verifies below)
     if (getTimePhase(world.minuteOfDay) !== 'golden') throw new Error('toby save must stage golden');
-    (world.flags as Record<string, boolean>).foundBrassClapper = true;
+    world.flags.foundBrassClapper = true;
     world.playerRelations.toby = { ...world.playerRelations.toby, affinity: 50 };
     world.residents.toby.met = true;
     // Settle the simulation to golden so the SAVED runtime is already parked
