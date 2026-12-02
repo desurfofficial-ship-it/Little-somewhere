@@ -55,12 +55,12 @@ export interface ResidentNeed {
  * picks 1 need per eligible resident per day, deterministically.
  *
  * Items are chosen to create COMPETITION for the player's finite daily supply:
- * - chamomile_blossom: 1/day (window box) + 1/day (sill planter) = 2/day max
+ * - chamomile_blossom: 1/day (window box OR sill planter — shared daily flag, NOT 2/day)
  * - lavender_sprig: 1/day (window box, even days) or greenhouse
  * - crabapple: 2/day (orchard harvest)
  * - wild_honey: 1/day (orchard harvest)
- * - smooth_river_glass: 1/day (pond driftwood, rotating pool)
- * - pressed_fern: 1/day (pond driftwood, rotating pool)
+ * - smooth_river_glass: 1/4 chance/day (pond driftwood rotating pool — 1/day TOTAL across all 4 pond items)
+ * - pressed_fern: 1/4 chance/day (same shared pool)
  *
  * When Clara needs chamomile AND Sora needs chamomile on the same day,
  * the player has 2 chamomile and 2 consumers — a real trade-off.

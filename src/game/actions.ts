@@ -4816,7 +4816,7 @@ export function giveInventoryItemAction(
         requestedTrustDelta: 1,
         requestedReliabilityDelta: 4,
         isStoryMilestone: false,
-        isGift: false,
+        isGift: true,
         nextNodeId: 'gift_reaction',
         forcedEmotion: 'excited',
       },
@@ -4837,14 +4837,26 @@ export function giveInventoryItemAction(
       },
     };
     needToastSuffix = ` — and that's exactly what ${RESIDENTS[residentId].name} needed today!`;
+    // P2 fix: write a need-fulfillment memory
+    const needMemId = `need_fulfilled_${residentId}_${world.day}`;
+    const hasNeedMem = nextWorld.memories.some((m) => m.id === needMemId);
+    if (!hasNeedMem) {
+      nextWorld = {
+        ...nextWorld,
+        memories: [
+          { id: needMemId, day: world.day, phase, title: 'Helped a Neighbor Today', summary: `${RESIDENTS[residentId].name} needed ${PERSONAL_ITEM_MAP[itemId]?.label ?? itemId} and you had exactly that to share. The lane feels closer for it.` },
+          ...nextWorld.memories,
+        ],
+      };
+    }
   }
 
   const reactionLine = buildGiftReactionLine(residentId, itemId, reactionTier) + keepsakeNote + needToastSuffix;
   const giftToast = keepsakeAwardedId
     ? `${RESIDENTS[residentId].name} gave you ${PERSONAL_ITEM_MAP[keepsakeAwardedId].label}!`
     : reactionTier === 'loved'
-    ? `${RESIDENTS[residentId].name} loved your ${itemDef.label}!`
-    : `Gave ${itemDef.label} to ${RESIDENTS[residentId].name}.`;
+    ? `${RESIDENTS[residentId].name} loved your ${itemDef.label}!${needToastSuffix}`
+    : `Gave ${itemDef.label} to ${RESIDENTS[residentId].name}.${needToastSuffix}`;
 
   const milestoneLabel = keepsakeAwardedId
     ? `Keepsake received!`

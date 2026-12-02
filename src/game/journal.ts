@@ -1444,21 +1444,27 @@ export function buildPocketJournalView(
     communityProjects,
     collections: deriveCollections(world),
     needs: (() => {
+      // P0 fix: hide specific item/reason for unmet needs — only reveal through dialogue.
       const derivedNeeds = deriveResidentNeeds(world);
       const lines = derivedNeeds.map((n) => ({
         residentId: n.residentId,
         residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
-        itemId: n.itemId,
-        itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
-        reason: n.reason,
+        itemId: n.fulfilled ? n.itemId : '???',
+        itemLabel: n.fulfilled
+          ? (PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId)
+          : 'something',
+        reason: n.fulfilled ? n.reason : 'Talk to them to learn what they need',
         fulfilled: n.fulfilled,
       }));
       const unmetCount = lines.filter((l) => !l.fulfilled).length;
+      const fulfilledCount = lines.length - unmetCount;
       return {
         lines,
         headline: unmetCount > 0
           ? `${unmetCount} neighbor${unmetCount === 1 ? '' : 's'} could use your help today`
-          : 'The lane is content today',
+          : fulfilledCount > 0
+            ? 'You helped everyone who needed something today'
+            : 'The lane is content today',
       };
     })(),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
@@ -1571,11 +1577,10 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
   const unmetNeed = needs.find((n) => !n.fulfilled);
   if (unmetNeed) {
     const residentName = RESIDENTS[unmetNeed.residentId]?.name ?? unmetNeed.residentId;
-    const itemLabel = PERSONAL_ITEM_MAP[unmetNeed.itemId]?.label ?? unmetNeed.itemId;
     return {
       kind: 'need',
-      label: `${residentName} needs ${itemLabel}`,
-      detail: unmetNeed.reason,
+      label: `${residentName} could use your help`,
+      detail: 'Talk to them to learn what they need',
       tab: 'stories',
     };
   }
