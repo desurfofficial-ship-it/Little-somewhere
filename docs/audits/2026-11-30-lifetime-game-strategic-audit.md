@@ -89,3 +89,18 @@ Use exactly these labels for implementation status everywhere: **Proposed → De
 ## 9. Audit confidence & limitations (audit §Y + integration notes)
 
 Verified by execution at the audit commit: full source inspection, suite/typecheck/build, byte-level App.tsx verification, runtime registry counts, headless gameplay observation at `056c3b0`, 33 opened research sources. **Limitations that still stand:** no real-device testing (mobile evidence is committed QA screenshots + software-WebGL headless); lifecycle-exhaustion horizons (~40 in-game days) are derived arithmetic, not playtesting; save-size figures partly analytical. **Integration-time limitations (2026-11-30):** the Trusted Trunk verification is CLI-level (tests, tsc, build, CI, `npm ci`) — **no rendered browser/WebGL boot smoke test was performed for PR #57**; the app-shell tests are structural (module contract, not pixels); real-GPU rendering and touch ergonomics remain unverified. Nothing in this integration modified the audit record; discrepancies between audit and live repo are recorded in §2 above.
+
+---
+
+## 10. Follow-up Reconciliation (2026-12-02)
+
+> **Reconciliation note:** Lines 1–92 above remain preserved verbatim as the `2026-11-30` record. Subsequent verified progress (`WORKLOG.md` Entries 084–090) and the **Lifelong World Strategy (`2026-12-02`)** updated live repository truth and unified the long-term roadmap. See [`docs/design/LIFELONG-WORLD-DESIGN.md`](../design/LIFELONG-WORLD-DESIGN.md) and [`docs/MASTER-ROADMAP.md`](../MASTER-ROADMAP.md) (§5, §8, §12).
+
+- **Verified Live Baseline (`2026-12-02`):** `WorldState` remains **v13**; **1,393/1,393** unit tests passing (`tsc` clean, build green); **134** golden dialogue topics across **34** imported modules (`39` dialogue files).
+- **Items Landed Since `2026-11-30` (`WORKLOG.md` Entries 084–090):**
+  - **Spatial Consolidation (Phases 0–3):** Unified `src/game/spatial/` geometry/walkability/ground kernels and dispatchers.
+  - **Step 3 Progress (`C-01`..`C-04` partial):** `C-01` (`deriveEmergentStorySeeds` wired into Pocket Journal), `D-02` (`encounterEcho.ts`), `C-02` (`seasonalSlice.ts` + Rowan topics), `C-03 lite` (`masteryEcho.ts` + `ACCOMPLISHMENT_ECHO_TOPICS`), `C-04 UI` (Festival HUD hint & Journal Attend UI), `perceptionEcho.ts`, `GARDEN_SEED_DISCOVERY` (E1), NPC Daily Needs (`residentNeeds.ts`), `15` Photography subjects, `12` Postage Stamps (`mail.ts`), Zero-Hyphen dialogue enforcement, `36`-preset Home & Porch Decor Studio (`DecoratePanel.tsx`), and Save Export/Import (`PauseModal.tsx`).
+- **Newly Verified Longevity Defects & Unified Next Sequence (`MASTER-ROADMAP.md` §8):**
+  - `deriveCollections()` (`src/game/journal.ts:1505-1522`) relies on `world.memories` for Photographs & Fish Species, causing silent collection regression alongside `JOURNAL_MEMORY_CAP = 96` prepend eviction (`src/game/migrations.ts:452-454`).
+  - `attendFestivalAction` (`src/game/actions.ts:4936-4945`) gates on permanent boolean `sideFlags[fest.flagKey]`, locking Year 2+ festivals; `SEASONAL_GREETINGS` (`src/game/seasonalRotation.ts:208`) stays unwired; `residents.ts` schedules remain season-blind; `needDone_<id>_<day>` bloats `sideFlags` without pruning.
+  - `navigator.storage.persist()` (`F-08`), welcome-back digest (`C-05`), Sunday Market, `migrations.ts` split (`X-02`), `X-01` validator, typed `sideFlags` (`X-03`), `F-05` dead dependency cleanup, and `F-03` strict TypeScript remain open and are now sequenced cleanly into **Stages 1–5** in [`docs/MASTER-ROADMAP.md`](../MASTER-ROADMAP.md) §8.

@@ -3,9 +3,9 @@
 > **AUTHORITATIVE.** This is the single source of truth for the product vision, the six pillars, what the game is and is not, what is actually built, and the strategic order in which development continues. Every other document that touches product direction is SUPPORTING or HISTORICAL relative to this one (see §10 — Document Authority).
 
 **Repository:** https://github.com/desurfofficial-ship-it/Little-somewhere
-**Recorded:** 2026-11-23 (last revised 2026-11-30, atop `origin/main` @ `03a9491` — PR #57 merged).
-**Audit basis:** full repository audit (codebase + tests + docs + git history) by three parallel specialists — see `docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md` for the evidence. Strategic forward-audit: **Lifetime Game Strategic Audit (2026-11-30)** — digest + preserved full record in `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` (roadmap conclusions integrated in §5 and §8 of this file). Collision & physics-engine decision: **JoltPhysics.js Integration & Collision Architecture Audit (2026-11-30)** — decision record + preserved full record in `docs/audits/2026-11-30-joltphysics-integration-audit.md` (verdict: **do not adopt any physics engine at this time; consolidate the existing spatial layer** — implementation governed by its dependency-ordered phased roadmap; engine re-evaluation triggers preserved).
-**Live status snapshot:** `WorldState` **v13** · **1139/1139 tests** green (incl. 7 app-shell protection tests) · `tsc` clean · build green · 12-step migration chain · 110 dialogue topics across 28 modules · Trusted Trunk milestone merged (PR #57).
+**Recorded:** 2026-11-23 (last revised **2026-12-02**, reconciled against live workspace `WORKLOG.md` Entries 084–090; last recorded `origin/main` anchor `03a9491` — PR #57 merged, `.git` absent in imported container).
+**Audit basis:** full repository audit (codebase + tests + docs + git history) — see `docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md`. Strategic forward-audits: **Lifetime Game Strategic Audit (2026-11-30)** (`docs/audits/2026-11-30-lifetime-game-strategic-audit.md`) and **Lifelong World Design Blueprint (2026-12-02)** (`docs/design/LIFELONG-WORLD-DESIGN.md`, synthesizing the Nine Lifelong World Pillars & Principles A–H). Collision & physics-engine decision: **JoltPhysics.js Integration & Collision Architecture Audit (2026-11-30)** (`docs/audits/2026-11-30-joltphysics-integration-audit.md`; verdict: **do not adopt any physics engine; consolidate existing spatial layer** — Phases 0–3 landed).
+**Live status snapshot (2026-12-02):** `WorldState` **v13** · **1,461/1,461 tests** green (`src/game`, `src/game/spatial`, `src/scene`, `src/app-shell.test.ts`) · `tsc` clean · build green · **134** golden dialogue topics across **34** imported modules (`39` dialogue files) · Spatial Consolidation Phases 0–3, Decor Studio (`36` presets), Postal Stamps (`12`), Daily Needs, & Seasonal Festival UI wired.
 
 ---
 
@@ -28,7 +28,7 @@ That is the experience we are building.
 5. **Seasons and Atmosphere** — morning/afternoon/evening/night, seasonal changes, weather, wildlife, ambient sound, lighting, seasonal resident behaviors, community celebrations. The world feels beautiful and peaceful even when the player is not completing an activity.
 6. **No Stressful Progression** — no punishing login requirements, no real-world timers, no energy depletion, no artificial urgency, no grinding, no punishment for breaks, no competitive business progression, no systems that make players feel behind. **Reward returning to the neighborhood. Never punish leaving it.**
 
-> **Strategic pillar (long-term):** beyond the six core pillars, the game aspires to a **lifelong, narrative-driven, multi-district world** — see §12 (Storytelling, Narrative Progression & Lifelong World Expansion) and `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md`. This is a PROPOSED strategic direction, not an implementation authorization, and never overrides Pillar 6.
+> **Lifelong-world strategic direction ("A World That Never Stops Becoming"):** beyond the six core gameplay pillars, LITTLE SOMEWHERE is designed to stay deeply rewarding across months and years through **Nine Lifelong World Pillars** (Cyclical Seasons & Traditions, Endless Creative Canvas, Emergent Daily Experiences, Long-Term Resident Lives, Permanent World History, Evolving Collections & Discovery, Growing Community, Meaningful Return Experience, Sustainable Architecture) and **Eight Non-Negotiable Design Principles (A–H)** — detailed in §12 and [`docs/design/LIFELONG-WORLD-DESIGN.md`](design/LIFELONG-WORLD-DESIGN.md). This long-term blueprint guides stage ordering while preserving Pillar 6 (Zero-FOMO, Zero-Currency, Zero-Real-World Timers) at all times.
 
 ---
 
@@ -59,9 +59,9 @@ That is the experience we are building.
 
 ## 3. Current development status (executive summary)
 
-The project is a genuinely playable, persistent cozy life-sim with a deterministic simulation, 10 named residents with daily routines and NPC↔NPC relationships, 5 visitable interiors, resident gardens (cottage window boxes, outdoor soil beds, orchard tending), multi-spot fishing, photography, recipe-discovery cooking, a branching dialogue engine (110 topics across 28 modules), a Pocket Journal, environmental reactivity, seasonal/weather systems, procedural audio (room-tones, weather beds, foley, UI, page-turn), and `WorldState` v13 persistence — protected by the Trusted Trunk reliability gate (app-shell regression tests, reproducible `npm ci`, single canonical lockfile).
+The project is a genuinely playable, persistent cozy life-sim with a deterministic simulation, 10 named residents with daily routines, directional perceptions, social cliques, and NPC↔NPC relationships, 5 visitable interiors, resident gardens (window boxes, 5 outdoor soil beds, orchard tending), multi-spot fishing, 15-subject photography, recipe-discovery cooking, a home & porch decor studio (36 presets), postal desk & 12 postage stamps, NPC-initiated daily needs, a branching dialogue engine (**134 golden topics across 34 imported modules**), a Pocket Journal with emergent threads & seasonal rhythms, environmental reactivity, seasonal/weather systems, procedural audio, Save Export/Import, consolidated `src/game/spatial/` collision, and `WorldState` v13 persistence (**1,393/1,393 tests** green) — protected by the Trusted Trunk reliability gate.
 
-**All six pillars are embodied.** The codebase is strikingly faithful to the original vision — the negative space (no business sim, no grinding, no multiplayer race, no NPC-quest-dispensers, no real-world timers) is robustly defended in `GAME_DESIGN.md` §2/§11, `AGENTS.md` §7 (product identity + the six pillars + the IS/IS-NOT list), and the living-relationships non-goals.
+**All six core pillars are embodied**, yet verified code inspection (`2026-12-02`) exposes specific **Year 2+ longevity defects** (e.g., `JOURNAL_MEMORY_CAP = 96` oldest-eviction breaking photo/fish collection counts, Year-1 boolean festival lockout, unpruned `needDone_*` flags, season-blind NPC schedules, absent `navigator.storage.persist()` / welcome-back digest) that govern our next execution stages (§5, §8). The negative space (no business sim, no grinding, no multiplayer race, no NPC-quest-dispensers, no real-world timers) remains robustly defended in `GAME_DESIGN.md` §2/§11, `AGENTS.md` §7, and Principles A–H.
 
 **Status vocabulary** (per the directive and the Lifetime Game Strategic Audit — one vocabulary everywhere; evidence in `docs/roadmap/REPOSITORY-ALIGNMENT-AUDIT.md`):
 
@@ -84,7 +84,7 @@ Legacy labels appearing in older tables map as: PLANNED → PROPOSED; IN DEVELOP
 
 ## 4. Completed milestones (authoritative)
 
-All milestones below are **IMPLEMENTED** and merged to `main`, verified by the audit (code + tests + git history). Historical status claims were checked against the current repository before being listed here. Dialogue content: 110 topics across 28 modules (reconciled 2026-11-30; golden snapshot `scripts/dialogue-topics-golden.json`).
+All milestones below are **IMPLEMENTED** and verified in the integrated baseline (historical milestones reconciled through `03a9491` / PR #57, plus subsequent Entries 084–090 recorded in `WORKLOG.md`). Dialogue content: **134** golden topics across **34** imported modules (`scripts/dialogue-topics-golden.json`).
 
 | Milestone | What it delivered | Evidence |
 | :--- | :--- | :--- |
@@ -123,32 +123,27 @@ All milestones below are **IMPLEMENTED** and merged to `main`, verified by the a
 | **Camera Professionalization** | Zoom smoothing, frame-rate-independent drag, reduced-motion support, touch-aware thresholds, pinch tuning | PR #55 |
 | **Living Relationships LR-6** | Barnaby quiet repair — first exterior LR activity | PR #56; `docs/architecture/living-relationships/27-lr6-barnaby-proposal.md` |
 | **Trusted Trunk — Reliability Gate Closure** | App-shell regression protection (7 structural tests), reproducible CI (`npm ci` both workflows), single canonical lockfile (`bun.lock` removed, `packageManager` field), doc-truth fixes | PR #57 |
+| **Spatial Consolidation (Phases 0–3)** | Unified `src/game/spatial/` collision/walkability/ground kernels, single-source `SpatialZone` dispatchers, golden ground fixture verification | `src/game/spatial/`, `WORKLOG.md` Entry 084 |
+| **Core Gameplay Integration & Daily Life (`C-01`–`C-03 lite`)** | `deriveEmergentStorySeeds` wired in Journal, `GARDEN_SEED_DISCOVERY` (E1), `requiresNpcPerception` + `perceptionEcho` (F), `SEASONAL_SLICE_TOPICS` (C-02), `MASTERY_ECHO_TOPICS` (C-03 lite), `ACCOMPLISHMENT_ECHO_TOPICS`, NPC Daily Needs (`residentNeeds.ts`), 15 photo subjects, 12 postage stamps (`mail.ts`), Zero-Hyphen dialogue enforcement | `WORKLOG.md` Entries 085–087 |
+| **Ambient Songbirds, `BatchedMesh` Lamps, Festival UI & Decor Studio** | 5-species articulated songbirds, `BatchedMesh` plaza lamps (`1,297` draw calls), Seasonal Festival HUD hint + Journal Attend UI (`C-04` UI), 36-preset Home & Porch Decor Studio (`DECOR_CATALOG`, `DecoratePanel.tsx`, spatial corner collision), Save Export/Import (`PauseModal.tsx`) | `WORKLOG.md` Entries 088–090 |
 
 ---
 
-## 5. Status reconciliation (2026-11-30) & current position
+## 5. Status reconciliation (2026-12-02) & current position
 
-> **[Reconciliation record — 2026-11-30]** This section supersedes the 2026-11-28 record, which recommended the LR-6 Barnaby slice as the next milestone. That recommendation has since been **executed and merged**: the proposal (`docs/architecture/living-relationships/27-lr6-barnaby-proposal.md`) and implementation landed via PR #56 (2026-11-29), followed by **PR #57 — Trusted Trunk: Reliability Gate Closure** (2026-11-29), which closed the two P0 foundations of the Lifetime Game Strategic Audit. Since the 2026-11-28 record the repository also shipped Camera Professionalization (PR #55) and the bakery warm-hearth Dream Loop pass (PR #54). The full milestone ledger is §4; the historical 2026-11-28 reconciliation and the LR-3 clearance record remain in git history.
+> **[Reconciliation record — 2026-12-02]** Supersedes the 2026-11-30 snapshot. Since PR #57, verified workspace milestones (`WORKLOG.md` Entries 084–090) landed **Spatial Consolidation Phases 0–3**, **Core Gameplay Integration** (`C-01` wired in Journal, `D-02` `encounterEcho`, `C-02` `seasonalSlice` + Rowan pool, `C-03 lite` `masteryEcho`, NPC Daily Needs `residentNeeds.ts`, `perceptionEcho`, `GARDEN_SEED_DISCOVERY`), **Living Songbirds & `BatchedMesh` Plaza Lamps**, **Seasonal Festival UI Wiring (`C-04` partial)**, **Home & Porch Decor Studio (`36` presets)**, **Postal Desk & 12 Stamps**, and **Save Export/Import**. The full verified baseline is **1,393/1,393 tests**, **134** golden dialogue topics (`34` modules), `tsc` clean, build green, atop `WorldState` **v13**.
 
-**Foundations closed by Trusted Trunk (audit F-01/F-02):**
+**Verified Lifelong-World Defects & Architectural Gaps Requiring Attention:**
+1. **`JOURNAL_MEMORY_CAP = 96` Prepend-Eviction Corruption (`migrations.ts:162, 452-454`):** All memory writers prepend newest entries while `sanitizeMemories` trims tail entries past `96`, silently deleting arrival/milestone memories, home memento signals (`cottageInterior.ts`), and `deriveCollections()` photograph/fish counts (`journal.ts:1505-1522`).
+2. **Per-NPC Permanent Memory Eviction (`memories.ts:34, 415-430`) & Unbounded `sideFlags` (`residentNeeds.ts:215, 248`):** `MAX_PERMANENT_MEMORIES_PER_RESIDENT = 6` evicts older permanent NPC memories, and `needDone_<residentId>_<day>` appends unpruned daily keys forever.
+3. **Year-1-Only Festival Lock & Season-Blind Schedules:** `attendFestivalAction` (`actions.ts:4936-4945`) and `deriveNextHint` (`journal.ts:1574`) gate on permanent boolean `sideFlags[fest.flagKey]` and single `mem_festival_${fest.id}` dedupe, locking out Year 2+ festivals while `time.ts` computes an unconsumed `year`, `SEASONAL_GREETINGS` (`seasonalRotation.ts:208`) remains unwired, and `ScheduleSlot`/`ActivityCandidate` (`residents.ts`) lack `seasons` filters.
+4. **Return Durability & Missing Traditions:** Zero `navigator.storage.persist()` call (`storage.ts`), zero absence-aware welcome-back digest (`C-05`), zero Sunday Market implementation, and residual dead dependencies (`F-05`) / strict TS (`F-03`) / monolithic `migrations.ts` (`2,790`L).
 
-- **App-shell regression protection** — 7 structural integrity tests (`src/app-shell.test.ts`) guard `App.tsx` against a repeat of the historical placeholder corruption; the suite is included in `npm test` and runs as a dedicated CI step.
-- **Reproducible CI** — both workflows use `npm ci`; `bun.lock` removed; npm is the canonical package manager (`packageManager: npm@11.19.1`).
-- **Live verification (2026-11-30, documentation agent):** `npm test` **1139/1139 pass**, `tsc --noEmit` **0 errors**, production build **green**; CI green on `main` (both workflows).
+**Unified Lifelong World Execution Position (§8):**
+- **Foundation (Steps 1–2 + Initial Depth):** **VERIFIED** (`PR #57`, `Entries 084–090`).
+- **Next Active Execution Priority:** **Stage 1 (Seasonal Rhythm & World Integrity Repair)** — closes remaining Step 3 items (`C-04` seasonal schedules & multi-year festival unlock, `SEASONAL_GREETINGS` wiring, Sora/Toby LR parity, `F-05` cleanup), paired or immediately followed by **Stage 2 (Memory That Lasts & Welcome Portability, `WorldState v14`)**. Full specifications & governance boundaries live in [`docs/design/LIFELONG-WORLD-DESIGN.md`](design/LIFELONG-WORLD-DESIGN.md).
 
-**Current position on the audit's 7-step sequence (§8):**
-
-- **STEP 1 — Trusted Trunk: MERGED + VERIFIED** (PR #57; gates above). Residuals deliberately left open: dead dependencies (`@google/genai`, `express`, `dotenv`, `motion` — audit F-05) and incremental strict TypeScript (F-03). The app-shell tests are structural, not a rendered boot smoke test — real-device/WebGL validation remains unverified (audit §Y).
-- **STEP 2 — Documentation truth & strategic alignment: this pass** (docs-only: README/MASTER-ROADMAP/AGENTS/HANDOVER reconciliation + integration of the Lifetime Game Strategic Audit; no gameplay code).
-- **STEP 3 — Depth Before Size: IN PROGRESS (C-01 + D-02 + C-02 + C-04 landed; C-03 next).** C-01 (`deriveEmergentStorySeeds` wired into Pocket Journal `Stories` tab as `Whispers & Threads Around the Lane`, capped at `6`, Entry 082), D-02 (dormant friction/witness dialogue echoes in `src/game/dialogue/everyday/encounterEcho.ts`, PR #64), C-02 (Seasons That Live, Entry 091: eight seasonal resident activities behind the pre-RNG `onlySeasons` filter, `SEASON_TOPICS` two-per-season seasonal dialogue, and the Rowan day-1 slice pool registered; golden 134 → 145 reconciled append-only with the advanced mainline), and C-04 (seasonal registry rotation: featured fish, bakery rotation, garden bonus yield, seasonal forage, seasonal festivals with memories, seasonal greetings, journal Discoveries integration — mainline Entries 089/090) are implemented and verified. Next in STEP 3: mastery consequences (C-03). No new engine.
-- **STEP 4 — Memory That Lasts (PROPOSED):** journal milestone shelf beyond `JOURNAL_MEMORY_CAP = 96` (schema v14, guard-test-first), NPC biographical memory compaction (F-07), year-counter consumers. Not started.
-- **STEP 5 — Welcome & Portability (PROPOSED):** save export/import + `navigator.storage.persist()` (F-08), absence-aware welcome-back digest (C-05; in-game-day derived, never wall-clock, never shaming). Not started.
-- **STEP 6 — Content Pipeline Hardening (PROPOSED):** content-pack validation script (X-01), per-version migration split (X-02; `migrations.ts` is 2,789 lines), typed `sideFlags` (X-03), then a content-pack pilot. Note: LR-6 shipped through the existing chassis, **not** a hardened pipeline — the pilot slot stays open for the first post-hardening pack.
-- **STEP 7 — Region Architecture (PROPOSED, gated):** `REGIONS` remains a single entry (`worldMap.ts:57`); verify the existing neighborhood and mobile performance first. Must not start before STEP 6's pilot has exercised the pipeline once.
-
-**Rejected directions remain rejected** (audit register; digest §6): currency economy, daily obligations / login streaks, FOMO events, AI-generated dialogue or content, quest-marker guidance, multiplayer, procedural content generation, and new general-purpose engines (singular-experiences engine, event engine) are not to be built.
-
-**Also open, by readiness (detail in §6):** home decorating expansion (design-first), NPC Intelligence Evolution Tier 1–3 (owned work — do not duplicate, directive §8), Sunday Market & seasonal festivals (PROPOSED, design docs required first), weather depth (snow/heavy rain/storms), cooperative community building phase.
+**Rejected directions remain permanently banned** (Principles A–H & `LIFELONG-WORLD-DESIGN.md` §6): currency economies, daily obligations / login streaks, punitive absence decay, FOMO expiry locks, AI-generated dialogue/content, quest-marker checklists, multiplayer before single-player maturity, and heavyweight physics engines (`2026-11-30-joltphysics-integration-audit.md`).
 
 ---
 
@@ -168,63 +163,57 @@ All milestones below are **IMPLEMENTED** and merged to `main`, verified by the a
 | :--- | :--- | :--- |
 | **Gardening** (full pillar) | IMPLEMENTED | Greenhouse (4 plots, 4 crops) + resident gardens: cottage window boxes, outdoor soil beds, orchard tending (PRs #40, #42, #44, #47). `gardens.ts` + GardenPanel; everyday-practice integrated. |
 | **Fishing** | IMPLEMENTED | Willow Jetty (Stage 3) + West Brook Bank (v1.1, multi-spot `FISHING_SPOTS` registry). `src/game/fishing.ts`. One cast/day, zero-migration, deterministic. |
-| **Photography** | IMPLEMENTED | Stage 3 Continuation. `src/game/photography.ts` (reducer + 13-subject registry) + `src/components/PhotoPanel.tsx` (viewfinder + album). Zero schema bump; first-of-subject journal memories + `framed_photo_keepsake` + `'photo'` witness dialogue echoes. No day-gate, no quota. |
-| **Decorating** (full pillar) | PARTIALLY IMPLEMENTED | Vase flowers + 5-slot keepsake shelf only. Furniture arrangement, wall placement, porch decorating — DESIGNED. |
-| **Cooking & shared meals** | PARTIALLY IMPLEMENTED | Hearth baking, tea brewing, bakery help, and recipe discovery (ingredient-gated unlocks + first-cook memories, PR #43) exist. Teachable exchange shipped via LR-4 knowledge; shared cooking/meals — PLANNED. |
-| **Exploration & discoveries** | IMPLEMENTED | 4 wild destinations + journal discoveries |
-| **Collectibles** | PARTIALLY IMPLEMENTED | Satchel (34 items incl. 5 pond catches + 3 community keepsakes + framed photo); photo album implemented (Photography); no general collection album |
-| **Community activities** | IMPLEMENTED | 3 Community Projects (contribute + social consequences + keepsake rewards) with contribution progression (PR #41). Keepsake physical display complete (3 bespoke meshes + unified shelf map); visible reward rigs rendered (Pillar 4). No cooperative building phase (PLANNED). |
-| **Sunday Market** | PLANNED | `GAME_DESIGN.md:211`. Cadence UNDECIDED. Zero implementation. |
-| **Seasonal Festivals** | PLANNED | `GAME_DESIGN.md:214`. No design doc. |
+| **Photography** | IMPLEMENTED | `src/game/photography.ts` (`15`-subject registry incl. storyline subjects) + `PhotoPanel.tsx`; `'photo'` witness echoes. Relies on `world.memories` for collection row (vulnerable past 96 memories — Stage 2 fix). |
+| **Decorating** (full pillar) | IMPLEMENTED (PARTIAL) | Home & Porch Decor Studio shipped (`decorating.ts`, `36` presets across `9` slots + `DecoratePanel.tsx` + corner collision; Entry 090). Free-form `(x, z, yaw)` placement & photo-wall curation — PROPOSED (Stage 4). |
+| **Cooking & shared meals** | PARTIALLY IMPLEMENTED | Hearth baking, tea brewing, bakery help, and recipe discovery (PR #43) exist. Teachable exchange shipped via LR-4; shared cooking/meals — PROPOSED. |
+| **Exploration & discoveries** | IMPLEMENTED (PARTIAL) | `4` wild destinations (`exploration.ts`) + Journal discoveries; consolidated `DiscoveryDefinition` & observational mysteries (`D-01`..`D-06`) — PROPOSED (Stage 3). |
+| **Collectibles** | IMPLEMENTED (PARTIAL) | `deriveCollections` tracks `7` finite rows (Photos, Fish, Hollows, Recipes, Knowledge, Keepsakes, `12` Postage Stamps via `mail.ts`). Lacks seasonal variants & decoupled permanent ID sets (Stage 2). |
+| **Community activities** | IMPLEMENTED | `COMMUNITY_SHELF_PROJECTS` (`3` plaza/orchard/pond projects, PR #41) + `sorrel_garden` (`communityProjects.ts`) + NPC daily trickle. Recurring seasonal civic prep — PROPOSED (Stage 3). |
+| **Sunday Market** | PROPOSED | `GAME_DESIGN.md:211`. Currency-free weekly social market — Stage 3 candidate (design doc required first). |
+| **Seasonal Festivals** | IMPLEMENTED (YEAR-1 LOCKED) | `seasonalRotation.ts`, Priority-1 HUD hint, Journal Attend UI (`Entry 089`). Locked to Year 1 via boolean `sideFlags` & missing living plaza gathering (Stage 1 fix, Stage 3 expansion). |
 
 ### Pillar 3 — Actual Resident Personalities
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
-| 10 named residents with traits/schedules/needs/emotions | IMPLEMENTED | `residents.ts` |
+| 10 named residents with traits/schedules/needs/emotions | IMPLEMENTED | `residents.ts` (`RESIDENT_ORDER`, `residentNeeds.ts` daily requests) |
 | NPC↔NPC relationships (affinity/tension/familiarity) | IMPLEMENTED | `relationships.ts` |
-| NPC memories (firsthand + gossip, capped) | IMPLEMENTED | `memories.ts` |
+| NPC memories (firsthand + gossip, capped) | IMPLEMENTED (EVICTION CAP) | `memories.ts` (`14` total / `6` permanent cap — biographical compaction `F-07` in Stage 2) |
 | Memory→behavior bridge | IMPLEMENTED | `simulation.ts:343` (PR #23) |
-| Directional perception + social groups + atrophy | IMPLEMENTED | `perceptions.ts` (PR #23) |
-| **LR-3 invitation (Clara)** | IMPLEMENTED | `share_morning_pastry` + bakery occupancy + Clara invitation dialogue; merged via PR #45 |
-| **LR-4 Teaching & shared hobbies** | IMPLEMENTED | `teaching.known` + `knowledgeGranted` chassis + teaching dialogue; commit `4acf2f3` |
-| **LR-5 Arthur/Copperwheel hosting** | IMPLEMENTED | `share_workbench_hour` + `cw_bench` station occupancy + occupant rig; PR #46 |
-| **LR-6 Barnaby quiet repair** | MERGED | First exterior LR activity; proposal `docs/architecture/living-relationships/27-lr6-barnaby-proposal.md`; PR #56 |
-| Tier-gated invitations across remaining hosts (Sora, Toby) | PROPOSED | LR-6 pattern proven; one host per slice, design-first |
-| Per-NPC memory-driven dialogue topics | PARTIALLY IMPLEMENTED | Engine supports `requiresNpcMemory`; more content desired |
-| Deeper personal side arcs | PARTIALLY IMPLEMENTED | 6 storylines shipped; more desired |
+| Directional perception + social groups + atrophy | IMPLEMENTED | `perceptions.ts` (PR #23) + `perceptionEcho.ts` (`3` topics, Entry 085) |
+| **LR-1..LR-6** (Nora, Clara, Arthur, Barnaby) | VERIFIED | `activities.ts`, `invitations.ts`, `occupancy.ts` (PRs #45, #46, #56) |
+| Tier-gated invitations across remaining hosts (Sora, Toby) | PROPOSED | LR-6 pattern proven; one host per slice, Stage 1 |
+| Compositional reflections & emergent thread follow-ups | PROPOSED | `emergentStories.ts` wired in Journal (`C-01`); `D-07` reflections & clique outings in Stage 3 |
+| Long-term resident life chapters & seasonal outfits | PROPOSED | Stage 4 (`year >= 2` personal pursuit evolution, zero-draw-call seasonal accessories) |
 
 ### Pillar 4 — The Neighborhood Remembers
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
-| Environmental reactivity (blooming sills, restored fountain, cleared ivy, lit festoons, café tables, bell) | IMPLEMENTED | `narrative.ts:computeEnvironmentState`; `environmentRenderer.ts` |
-| Community Projects (3 permanent flags) | IMPLEMENTED | `community.ts`; `sideFlags[worldFlag]` |
-| Community Project **visible rewards** (plaza garland, orchard lanterns, pond mosaic scene rendering) | IMPLEMENTED | `src/scene/builders/plazaGarland.ts` / `orchardLanterns.ts` / `pondMosaic.ts`; progressive stages wired in `NeighborhoodCanvas.tsx:946-954` + `environmentRenderer.ts` (PR #41) |
-| Per-NPC memories persist | IMPLEMENTED | `npcMemories` (v4) |
-| Storyline persistence | IMPLEMENTED | `storylines` (v5) |
-| Home/greenhouse/bakery/nook/copperwheel state | IMPLEMENTED | v6-v10 |
-| Cross-district growth | PLANNED | `REGIONS` expansion; long-term |
+| Environmental reactivity (blooming sills, restored fountain, cleared ivy, lit festoons, café tables, bell) | IMPLEMENTED | `environment.ts:computeEnvironmentState`; `environmentRenderer.ts` |
+| Community Projects (3 permanent flags + visible rewards) | IMPLEMENTED | `community.ts`; `plazaGarland.ts`, `orchardLanterns.ts`, `pondMosaic.ts` |
+| Journal Memory Chronicle & Annual Almanac | DEFECTIVE / PROPOSED | `JOURNAL_MEMORY_CAP = 96` (`migrations.ts:452`) drops oldest milestones & breaks `deriveCollections`! Tiered `v14` Chronicle/Almanac (`F-06`) in Stage 2. |
+| Per-NPC memories & Storylines persist | IMPLEMENTED | `npcMemories` (v4), `storylines` (v5) |
+| Home/greenhouse/bakery/nook/copperwheel/gardens/decor state | IMPLEMENTED | `v6–v13` (`gardens.ts`, `decorating.ts`) |
+| Cross-district growth | PROPOSED | `REGIONS` expansion (`X-05` / `ST-4`, gated Stage 5) |
 
 ### Pillar 5 — Seasons and Atmosphere
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
-| 4 time phases (morning/afternoon/golden/dusk) | IMPLEMENTED | `time.ts:16` |
-| 4 seasons (10-day each, 40-day cycle) | IMPLEMENTED | `time.ts:7` |
-| 4 weather types (sunlit/breezy/misty_morning/light_rain) | PARTIALLY IMPLEMENTED | No heavy rain, snow, storms; snow not modeled even in winter |
-| Lighting cycle | IMPLEMENTED | `environmentRenderer.ts` |
-| Procedural audio (room-tones, weather beds, foley, UI, page-turn) | IMPLEMENTED | `audio.ts`; page-turn foley via earshot exercise (PR #50) |
-| Wildlife (butterflies, skep bees) | PARTIALLY IMPLEMENTED | Orchard only; no koi/dragonflies/fireflies as agents (prose mentions exist) |
-| Seasonal NPC behaviors | PARTIALLY IMPLEMENTED | Weather-aware traits; more seasonal routines desired |
+| 4 time phases & 4 seasons (10-day each, 40-day cycle) | IMPLEMENTED | `time.ts` (`year` computed, currently unconsumed outside Journal header) |
+| 4 weather types (sunlit/breezy/misty_morning/light_rain) | PARTIALLY IMPLEMENTED | No snowfall/frost or storm depth (Stage 4) |
+| Lighting cycle & 5-species living songbirds | IMPLEMENTED | `environmentRenderer.ts`, `ambientBird.ts`, `plazaLamps.ts` (`BatchedMesh`, Entry 088) |
+| Procedural audio (room-tones, weather beds, foley, UI, page-turn) | IMPLEMENTED | `audio.ts`; page-turn foley (PR #50) |
+| Wildlife (butterflies, skep bees, 5-species birds) | IMPLEMENTED | `orchardMicroLife.ts`, `ambientBird.ts` |
+| Seasonal NPC behaviors & greetings | ENGINE-PRESENT / MISSING | `SEASONAL_GREETINGS` unwired (`seasonalRotation.ts:208`); `residents.ts` has zero `seasons` schedule conditions (Stage 1) |
 | Seasonal decorations / porch life | IMPLEMENTED | `builders/porchSeasonLife.ts`; seasonal interior dressing |
-| Festivals & community celebrations | PLANNED | No design doc |
+| Multi-year Festivals & plaza gatherings | DEFECTIVE / PROPOSED | Year-1 boolean lock (`actions.ts:4936`); flexible multi-day plaza festivals in Stages 1 & 3 |
 
-### Pillar 6 — No Stressful Progression
+### Pillar 6 — No Stressful Progression & Return Experience
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
-| Currency-free, anti-grind identity | IMPLEMENTED & DEFENDED | `GAME_DESIGN.md:24,29,255-264` |
-| No real-world timers for progression | IMPLEMENTED & DEFENDED | Simulation-time governs all progression; `Date.now()`-free sim |
-| No energy depletion / no punishment for breaks | IMPLEMENTED & DEFENDED | `GAME_DESIGN.md:262-264` |
-| Reward returning, never punish leaving | IMPLEMENTED | Day-rollover welcomes; no missed-day penalties |
-| **Maintain across all future work** | ONGOING DISCIPLINE | Every future feature must honor this pillar; specific future violation surfaces to watch: Community Projects contribution-grind (Stage 2), Gardening watering-grind (Stage 3), Sunday Market FOMO risk (Stage 5) |
+| Currency-free, anti-grind, zero-real-timer identity | IMPLEMENTED & DEFENDED | `GAME_DESIGN.md:24,29,255-264`, Principles A–H |
+| Save Export/Import (portability) | IMPLEMENTED | `storage.ts` + `PauseModal.tsx:188-254` |
+| `navigator.storage.persist()` & Zero-Guilt Welcome-Back Digest (`C-05`) | PROPOSED | Missing today — Stage 2 priority (`F-08`, `C-05`) |
+| **Maintain Principles A–H across all future work** | ONGOING DISCIPLINE | Guard against FOMO windows, collection checklist anxiety, & daily-flag bloat (`needDone_*`) |
 
 ---
 
@@ -240,21 +229,20 @@ All milestones below are **IMPLEMENTED** and merged to `main`, verified by the a
 
 ---
 
-## 8. Strategic development sequence — 7-step execution order (audit-derived)
+## 8. Strategic development sequence — Unified 5-Stage Lifelong World Plan
 
-The **authoritative execution order** comes from the Lifetime Game Strategic Audit (dependency logic, not calendar — `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` §4). The active step must have clear acceptance criteria, dependencies, ownership, and approved scope. This sequence is NOT authorization to start all steps simultaneously; each step's first item needs a design/proposal per governance before implementation.
+The **authoritative execution order** unifies the Lifetime Game Strategic Audit's dependency chain (`Steps 1–7`) and the Lifelong World Strategy (`docs/design/LIFELONG-WORLD-DESIGN.md` §7) into one sequential blueprint. **Steps 1 (Trusted Trunk, PR #57) and 2 (Documentation Alignment) are COMPLETE**, and **Step 3 initial depth (`C-01`, `D-02`, `C-02`, `C-03 lite`, `C-04 UI`, Spatial Phases 0–3, Decor Studio, Daily Needs)** is already shipped in `v13`. This sequence is **NOT** authorization to start all stages simultaneously; each stage's active slice requires an 11-field proposal (`docs/architecture/master-architecture/03` §8), owner alignment, and verification gates.
 
-| # | Step | Contents | Status (2026-11-30) |
+| Stage | Unified Focus & Audit Mapping | Contents & Deliverables | Status (`2026-12-02`) |
 | :--- | :--- | :--- | :--- |
-| 1 | **Trusted Trunk — Reliability Gate Closure** (P0) | App-shell protection, reproducible CI, single lockfile, doc truth | **MERGED + VERIFIED (PR #57)** — residual F-05 dead deps + F-03 strict TS open |
-| 2 | **Documentation Truth & Strategic Alignment** (P1) | README/roadmap reconciliation, audit integration, single status vocabulary | **ACTIVE — this pass** |
-| 3 | **Depth Before Size** (P1/P2) | Wire dormant emergent seeds (C-01); dormant friction/witness dialogue (D-02); seasonal slice topics + Rowan pool (C-02); mastery consequences (C-03); seasonal registry rotation (C-04) | **ACTIVE** — C-01 wired in Pocket Journal, D-02 shipped (`encounterEcho.ts`), C-02 shipped & MERGED (PR #65, Entry 091), C-04 shipped on main (Entries 089/090) and loop-wired (Entry 096, PR #66: forage + seasonal bake + harvest discovery now reachable); C-03 remaining |
-| 4 | **Memory That Lasts** (P1) | Journal milestone shelf (schema v14, guard-test-first); NPC biographical compaction (F-07); year-counter consumers | PROPOSED |
-| 5 | **Welcome & Portability** (P1/P2) | Save export/import + storage persistence (F-08); absence-aware welcome-back digest (C-05) | **ACTIVE** — F-08 save export/import player-facing (Entry 097, PR pending: engine machinery exposed + byte-safe replacement); C-05 remaining |
-| 6 | **Content Pipeline Hardening** (P2) | X-01 validation script; X-02 per-version migrations; X-03 typed sideFlags; then a content-pack pilot | PROPOSED — LR-6 shipped via existing chassis; pilot slot open |
-| 7 | **Region Architecture** (P2, strategic gate) | X-05 region systems milestone, zero new content; then a first second-neighborhood slice (X-08) | PROPOSED — gated on STEP 6 pilot + mobile validation |
+| **Foundation** | Former **Steps 1–2** + **Step 3 partial** | Trusted Trunk (PR #57), Spatial Consolidation Phases 0–3, `C-01`, `D-02`, `C-02` (PR #65, Entry 091), `C-03 lite`, Festival UI (`C-04` partial), Decor Studio (`36` presets), Postal Stamps (`12`), Daily Needs, Seasons That Live routines + dialogue (PR #65, Entry 091), Close the Loop wiring (PR #66, Entry 096), F-08 save export/import UI (Entry 097, PR #67) | **VERIFIED** (`v13`, **1461 tests** green, `tsc` clean, build green, boundaries clean) |
+| **Stage 1** | **Seasonal Rhythm & World Integrity Repair** *(closes Step 3)* | Fix Year-1 festival boolean lock (`actions.ts:4936`), connect `SEASONAL_GREETINGS` (`seasonalRotation.ts:208`), add `seasons` filters to `ScheduleSlot`/`ActivityCandidate` (`residents.ts`), ship Sora/Toby LR host parity + expressive `C-03` actions, prune dead deps (`F-05`) | **PROPOSED — Next Immediate Slice** |
+| **Stage 2** | **Memory That Lasts & Welcome Portability** *(former Steps 4–5 + `X-02`)* | Fix `JOURNAL_MEMORY_CAP = 96` oldest eviction & `deriveCollections` photo/fish loss via `WorldState v14` tiered Chronicle + `almanac[year]` (`F-06`), NPC biographical compaction (`F-07`), `dailyNeeds` flag pruning, `navigator.storage.persist()` *(the save export/import UI half of F-08 already shipped: Entry 097, PR #67)*, zero-guilt welcome-back digest (`C-05`), split `migrations.ts` (`X-02`) | **PROPOSED — High Structural Priority** *(can parallelize disjoint parts with Stage 1)* |
+| **Stage 3** | **Living Traditions, Emergent Depth & Discovery** *(ST-1/ST-3 foundations)* | Multi-day plaza festival gatherings (flexible zero-FOMO windows), currency-free **Sunday Market**, recurring seasonal civic projects, clique outings & `D-07` compositional encounter reflections, consolidated `DiscoveryDefinition` (`D-01`..`D-06`), player garden bed (`C-06`), resident letters (`C-07`) | **PROPOSED** *(depends on Stages 1 & 2)* |
+| **Stage 4** | **Long-Term Resident Lives & Creative Canvas** *(ST-6 depth)* | Multi-year resident life chapters (`year >= 2`), zero-draw-call seasonal outfit variants, bounded free-form cottage/yard decor & photo-wall display via `src/game/spatial/` obstacle checks, winter snowfall/frost weather, multi-year festival callbacks | **PROPOSED** *(depends on Stages 2 & 3)* |
+| **Stage 5** | **Sustainable Pipeline & Multi-District `REGIONS`** *(former Steps 6–7 + `ST-4`/`ST-5`)* | Cross-ref content validator (`X-01`), typed `sideFlags` (`X-03`), strict TS completion (`F-03`), mobile bundle code-splitting (`X-04`), **`X-05` Region Architecture** (relocate Wild Hollows with **zero new content** first), then gated **District 2 (`X-08`/`ST-5`)** after real-device mobile profiling | **PROPOSED — Gated** *(must not start District 2 before `X-01`..`X-05` & mobile validation)* |
 
-Steps 3 and 4 may proceed in parallel under different owners once step 2 lands (disjoint subsystems per the ownership matrix). **Beyond the seven steps**, the lifetime vision (everyday variety, collections & history, community, unexpected knowledge-gated experiences, world expansion, sustainable updates) is carried by §12 and the audit's capability framework — discovery must come from existing systems before any new world.
+Stages 1 and 2 may proceed concurrently only on strictly disjoint modules under separate owners (`docs/architecture/master-architecture/04`). **Stage 5 (`X-08` District 2) is strictly gated** on Stage 2 (`v14` memory), `X-05` Region Architecture verification, and mobile WebGL budget validation (`<= 1,350` draw calls).
 
 ### Long-range product staging (six stages) — context, not the execution order
 
@@ -339,8 +327,9 @@ This section establishes which documents are authoritative for what. See `docs/r
 | `ARCHITECTURE.md` | AUTHORITATIVE — system mechanics | Layers, camera math, reactivity pipeline, file map. |
 | `docs/architecture/master-architecture/00-10` | AUTHORITATIVE — engineering governance | Ownership matrix, contracts, parallel-dev protocol, integration gates, operating directive. **Complementary to this roadmap** — master-architecture = "how teams evolve mechanics in parallel"; this roadmap = "what the product is and where it's going." |
 | `docs/architecture/{living-relationships,build10-lr-recovery,systemic-reliability{,-integration},social-foundation,everyday-gameplay,npc-intelligence-living-simulation,lr3,lr3-qa}` | SUPPORTING — feature-scoped | Per-initiative design + as-built records. |
-| `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md` | SUPPORTING — strategic vision | Full expression of the §12 strategic pillar (lifelong-game ambition, narrative progression framework, 8 narrative engines, narrative web, district expansion strategy, proposed ST-0..ST-6 program, exploratory district concepts). Concise authoritative summary in `docs/MASTER-ROADMAP.md` §12. |
-| `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` (with its preserved full-audit PDF) | SUPPORTING — strategic reference | Curated integration of the **Lifetime Game Strategic Audit**: executive verdict, live-repo reconciliation record, capability framework, 7-step dependency sequence, priority register (F/C/D/X), rejection & deferral register, discovery strategy, status vocabulary, confidence & limitations. Roadmap conclusions are integrated in this file (§5, §8); where the digest and the live repository disagree, **the live repository wins**. |
+| `docs/design/LIFELONG-WORLD-DESIGN.md` | **SUPPORTING — lifelong strategy & architecture** | Comprehensive 9-Pillar evaluation (10-point live-repo audit), Principles A–H, tiered `WorldState v14` Chronicle/Almanac blueprint, 5-Stage Priority Plan, prohibited anti-patterns, and 4-perspective adversarial review. Execution order & authority remain governed by this roadmap. |
+| `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md` | SUPPORTING — strategic vision | Full expression of the §12 narrative pillar (lifelong-game ambition, Tier 1–6 narrative progression framework, 8 narrative engines, narrative web, district expansion strategy, proposed ST-0..ST-6 program, exploratory district concepts). Concise authoritative summary in §12 and unified into Stages 1–5 above. |
+| `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` (with its preserved full-audit PDF + 2026-12-02 reconciliation) | SUPPORTING — strategic reference | Curated integration of the **Lifetime Game Strategic Audit**: executive verdict, live-repo reconciliation record (`2026-11-30` & `2026-12-02`), capability framework, priority register (F/C/D/X), rejection & deferral register, discovery strategy, status vocabulary, confidence & limitations. Where the digest and the live repository disagree, **the live repository wins**. |
 | `docs/audits/2026-11-30-joltphysics-integration-audit.md` (with its preserved full-audit PDF + DOCX) | SUPPORTING — architecture decision record | Curated integration of the **JoltPhysics.js Integration & Collision Architecture Audit**: final verdict (**do not adopt JoltPhysics.js — nor any physics engine — at this time**; consolidate the existing spatial layer, confidence 85%), 14 verified findings + one retracted hypothesis, requirements classification, recommended `src/game/spatial/` consolidation architecture, scope decision register (ship now vs gated), dependency-ordered phased roadmap (Phases 0–4 active; 5–6 gated on Decorating/NPC-density designs), determinism & persistence law, test strategy, risk register, engine re-evaluation triggers, and a live-repo reconciliation record. Where the digest and the live repository disagree, **the live repository wins**. |
 | `docs/milestones/`, `docs/audits/` (except the two 2026-11-30 references above), `docs/research/`, `docs/proposals/`, `docs/production/`, `docs/visual-quality/` | HISTORICAL | Dated records, append-only. Tagged `STATUS: HISTORICAL` where not already. |
 | `CHANGELOG.md` + `WORKLOG.md` + `git tag build-<sha>` | AUTHORITATIVE — release record | Per `docs/architecture/master-architecture/08` §9. |
@@ -375,38 +364,37 @@ Every coding agent must understand these rules. They are mirrored in `AGENTS.md`
 20. **Every major implementation receives independent adversarial review** (directive §5, doc 08 §2) — reviewers actively attempt to disprove correctness; reproducible findings must be addressed.
 21. **Maintain a consolidated team report** per merge cycle (directive §7, doc 07 §11).
 
-**Feature authorization:** agents distinguish between Approved active work, Approved future work, Proposed ideas, and Deferred work. A feature appearing in the original vision does NOT automatically authorize an agent to implement it immediately. The current position (§5) and the 7-step sequence (§8) govern execution.
+**Feature authorization:** agents distinguish between Approved active work, Approved future work, Proposed ideas, and Deferred work. A feature appearing in the original vision does NOT automatically authorize an agent to implement it immediately. The current position (§5) and the Unified 5-Stage Plan (§8) govern execution.
 
 ---
 
-## 12. Strategic pillar — Storytelling, Narrative Progression & Lifelong World Expansion
+## 12. Strategic pillar — The Lifelong World & Storytelling Strategy
 
-> **Status: PROPOSED STRATEGIC DIRECTION — not an implementation authorization.** This pillar elevates storytelling, lifelong progression, district expansion, and narrative difficulty into explicit strategic priorities. It does NOT supersede the current position (§5) or the 7-step sequence (§8), and it does NOT authorize any implementation. Full framework: `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md`.
+> **Status: AUTHORITATIVE STRATEGIC DIRECTION (`2026-12-02`) — implementation governed by §8 Stages 1–5.** This section unifies the Storytelling, Narrative Progression & Lifelong World Expansion pillar (`docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md`) with **The Nine Pillars of the Lifelong World** and **Principles A–H** (`docs/design/LIFELONG-WORLD-DESIGN.md`). Individual feature proposals remain required before coding any stage.
 
-LITTLE SOMEWHERE is intended to be a game players can enjoy for years. The longevity ambition is comparable to games that remain engaging years after release — but achieved through **this game's own identity, systems, and philosophy**, never by copying another game's economy, competitive structure, monetization, timers, or grind. **Pillar 6 (No Stressful Progression) governs this expansion at all times.**
+LITTLE SOMEWHERE is designed to remain welcoming and rewarding across months and years (**"A WORLD THAT NEVER STOPS BECOMING"**), achieved strictly through **this game's own cozy identity**, never by copying competitive, monetary, timer-driven, or FOMO live-service mechanics. **Pillar 6 (No Stressful Progression) and Principles A–H govern every long-term system.**
 
-The pillar visibly recognizes:
+### Nine Lifelong World Pillars & Eight Design Principles (Summary)
+- **Nine Pillars:** *(1)* Cyclical Seasons & Living Traditions (year-aware celebrations, seasonal routines, Sunday Market) · *(2)* Endless Creative Canvas (bounded free-form home/yard expression, zero currency) · *(3)* Emergent Daily Experiences (clique outings, `D-07` compositional reflections, actionable emergent threads) · *(4)* Residents With Long-Term Lives (Year 2+ life chapters, seasonal outfits) · *(5)* Permanent World History & Memories (Chronicle/Almanac tiers immune to `96`-cap churn, NPC biographies, daily flag hygiene) · *(6)* Evolving Collections & Endless Discovery (Field Notebook variants, `D-01`..`D-06` mysteries, zero checklist guilt) · *(7)* Growing Community (recurring seasonal civic preparations, zero fail states) · *(8)* Meaningful Return Experience (`navigator.storage.persist()`, zero-guilt welcome-back digest) · *(9)* Sustainable Architecture (modular migrations, `X-01` validator, typed `sideFlags`, `REGIONS` & mobile render budgets).
+- **Eight Non-Negotiable Principles (A–H):** Zero mandatory end state *(A)* · Zero punitive decay or guilt *(B)* · Zero currencies, shops, or real-world timers *(C)* · Earned, witnessed world memory *(D)* · Bounded compositional authored craft over generic slop or AI dialogue *(E)* · Fair rediscoverable permanence / "everything returns" *(F)* · Depth before size *(G)* · Mobile-first diorama & WebGL performance integrity *(H)*.
 
-- **Lifelong-game ambition** — a world that grows richer over years without making earlier life irrelevant; no FOMO, no daily-login requirements, no real-world decay, no grind.
-- **Storytelling as a deliberate strategic pillar** — not an incidental feature; the 8 narrative engines (personal, relationship, everyday emergent, community, discovery, long-running, district, player-memory) are strategic content opportunities mapped onto existing systems.
-- **Narrative progression & difficulty** — stories are approachable at the start and progressively richer; sophistication grows through character/location/event count, motivation complexity, observation/exploration, relationship integration, meaningful decisions, continuity, and cross-district consequences. ("Difficulty" here means **narrative sophistication and richness**, never punitive challenge or grind — see the full-vision doc's terminology note.) **A proposed Tier 1–6 framework** (Welcoming → Familiar community → Interconnected neighborhood → Investigative → Major community/district → Long-running/lifelong) is a strategic model for future validation — NOT built in gameplay, NOT presented to players as levels.
-- **The narrative web** — stories increasingly connect where meaningful (activities feed stories, discoveries reveal history, journal preserves connections, NPC autonomy creates emergent opportunities authored stories acknowledge). **Independence safeguard:** not every story depends on another; the world needs a mixture of standalone, short, personal, multi-character, discovery, interconnected, long-running, and emergent stories.
-- **District expansion as a long-term direction** — districts are not disposable map expansions; each supports a full ecosystem (residents, stories, routines, activities, discoveries, community projects, traditions, cross-district connections). **District introduction philosophy:** access emerges through natural world connections (discoveries, invitations, relationships, stories, transportation), not level-unlock notifications. **Safeguards:** no mandatory prerequisite chains, no friendship-threshold gates, no real-world timers, older districts stay accessible, mobile-performance validation required first.
-- **Narrative sustainability** — the game stays enjoyable when the player is not pursuing an authored story (NPC autonomy + activities + exploration + community + emergent stories). No premature prescription of procedural/AI generation.
+- **Narrative progression & district safeguards (`00-LIFELONG-NARRATIVE-VISION.md`):**
+  - Stories grow in richness (`Tier 1–6` internal model—never player-facing XP levels) while preserving standalone accessibility (`Narrative Web`).
+  - District expansion (`REGIONS`, `X-05` → `ST-4`/`ST-5`) connects organically through world stories/relationships—never lockouts or level gates—only after mobile WebGL budgets (`<= 1,350` draw calls) and Stage 2–3 foundations clear.
 
-### Proposed ST program (all PROPOSED — not approved for implementation)
+### Proposed ST program mapping (all PROPOSED — governed by §8 Stages 1–5)
 
-| Initiative | Purpose | Depends on |
+| Initiative | Purpose | Unified Plan Mapping (§8) |
 |---|---|---|
-| **ST-0** Narrative & Lifelong-Game Audit | Evidence-based audit of narrative content, systems, progression, district architecture, scalability | Nothing (verify existing audits first). **Evidence base substantially delivered by the Lifetime Game Strategic Audit (2026-11-30)** — formal ST-0 scope remains PROPOSED |
-| **ST-1** Narrative Architecture & Narrative Web | Scalable story lifecycle, discovery, progression, branching, continuity, authoring standards | ST-0 |
-| **ST-2** Early-Game Story Excellence | Welcoming, memorable, non-tutorialized first experience | ST-0 |
-| **ST-3** Narrative Interconnection | Strengthen cross-story/character/activity/discovery connections without dependencies | ST-0 |
-| **ST-4** District Expansion Architecture | Expandable district architecture: identity, connectivity, travel, state, performance, save-migration | ST-1 + `REGIONS` + mobile validation |
-| **ST-5** First Future District Expansion | Implement the first evidence-based district **when approved + dependencies satisfied** | ST-4 + owner approval |
-| **ST-6** Lifelong Narrative Content Pipeline | Sustainable content-production process: authoring standards, QA, continuity validation | ST-1 + ST-4 |
+| **ST-0** Narrative & Lifelong-Game Audit | Evidence-based audit of narrative, progression, district readiness | **Evidence base delivered** (`2026-11-30` Audit + `2026-12-02` `LIFELONG-WORLD-DESIGN.md`) |
+| **ST-1** Narrative Architecture & Narrative Web | Scalable story lifecycle, compositional echoes, authoring standards | **Stage 3** (`D-01`, `D-07`, emergent threads) |
+| **ST-2** Early-Game Story Excellence | Welcoming, memorable, non-tutorialized first experience | **Stage 1** (`C-04` + Sora/Toby LR parity) |
+| **ST-3** Narrative Interconnection | Cross-story, activity, festival, and resident memory connections | **Stage 1 & Stage 3** |
+| **ST-4** District Expansion Architecture | Region-scoped state/navigation/render architecture (`X-05`) | **Stage 5** (pre-requisite `X-01`..`X-04` + `X-05` zero-content proof) |
+| **ST-5** First Future District Expansion | First evidence-based connected neighborhood (`X-08`) | **Stage 5** (gated on `ST-4`/`X-05` + mobile profiling + owner sign-off) |
+| **ST-6** Lifelong Narrative Content Pipeline | Year 2+ life chapters, traditions, & content-validation tooling | **Stage 4 & Stage 5** (`X-01`..`X-03`) |
 
-**Dependency note:** ST-0 is the natural first step. ST-1/2/3 parallelize after ST-0. ST-4 depends on ST-1. ST-5 depends on ST-4 + owner approval. ST-6 depends on ST-1 + ST-4. **No ST initiative is authorized for implementation by this roadmap.** The 7-step sequence (§8) remains the current execution priority.
+**Dependency note:** Execution order is strictly governed by §8 (**Stage 1 → Stage 2 → Stage 3 → Stage 4 → Stage 5**), preserving `MASTER-ROADMAP.md` as the single authoritative roadmap.
 
 ### Exploratory district concepts (NOT APPROVED — examples only)
 

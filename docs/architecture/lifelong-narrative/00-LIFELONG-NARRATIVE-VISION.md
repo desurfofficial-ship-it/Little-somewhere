@@ -1,16 +1,15 @@
 # LIFELONG NARRATIVE VISION — Storytelling, Narrative Progression & Lifelong World Expansion
 
-> **SUPPORTING — strategic vision (full framework).** This document is the full
-> expression of the **Storytelling, Narrative Progression & Lifelong World Expansion**
-> strategic pillar. `docs/MASTER-ROADMAP.md` §12 is the concise authoritative summary;
-> this document is the full framework. See §10 of the master roadmap for the
-> document-authority hierarchy. This doc is SUPPORTING; MASTER-ROADMAP remains the
-> single source of truth.
+> **SUPPORTING — strategic vision (full narrative framework).** This document is the
+> narrative framework for the **Lifelong World & Storytelling Strategy** (`docs/MASTER-ROADMAP.md` §12,
+> unified with the Nine Pillars & Principles A–H in [`docs/design/LIFELONG-WORLD-DESIGN.md`](../../design/LIFELONG-WORLD-DESIGN.md)).
+> `docs/MASTER-ROADMAP.md` (§8 Stages 1–5, §12) remains the **single authoritative source of truth**
+> for execution order and document hierarchy (§10).
 >
 > **Status: PROPOSED STRATEGIC DIRECTION — not an implementation authorization.**
 > Nothing in this document authorizes gameplay, story, NPC, dialogue, district, or
-> world-map implementation. Every ST initiative below is PROPOSED and requires the
-> repository's standard design/roadmap review before any implementation begins
+> world-map implementation. Every ST initiative (mapped into `MASTER-ROADMAP.md` §8 Stages 1–5)
+> requires the repository's standard 11-field proposal and design/roadmap review before coding
 > (`docs/architecture/master-architecture/10-operating-directive.md` §3, §8).
 >
 > **Terminology note:** "narrative difficulty" in this document means **narrative
