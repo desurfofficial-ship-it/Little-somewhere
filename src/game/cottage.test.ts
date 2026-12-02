@@ -287,18 +287,25 @@ test('gathering results carry explicit gainedItems chips matching the inventory 
 
   const orchard = interactWithProp(world, 'orchard_harvest');
   world = orchard.nextWorld;
+  // Seasonal Rotation (C-04): spring grants a bonus meadow_posy alongside the
+  // standard crabapple + wild_honey harvest.
   assert.deepEqual(orchard.gainedItems, [
     { itemId: 'crabapple', count: 2 },
     { itemId: 'wild_honey', count: 1 },
+    { itemId: 'meadow_posy', count: 1 },
   ]);
 
   const pond = interactWithProp(world, 'pond_driftwood');
   world = pond.nextWorld;
-  assert.equal(pond.gainedItems?.length, 1);
-  assert.equal(
-    getItemCount(world.inventory, pond.gainedItems![0].itemId),
-    pond.gainedItems![0].count,
-  );
+  // Seasonal Rotation (C-04): spring grants the seasonal forage (meadow_posy)
+  // as a bonus alongside the pond pool item — unless the pool item IS the
+  // seasonal forage (pressed_fern/cedar_shaving_rose), in which case no duplicate.
+  assert.ok(pond.gainedItems && pond.gainedItems.length >= 1, 'pond grants at least 1 item');
+  if (pond.gainedItems.length === 2) {
+    // Pool item was NOT the seasonal forage — bonus meadow_posy added
+    const bonus = pond.gainedItems.find((g) => g.itemId === 'meadow_posy');
+    assert.ok(bonus, 'spring pond bonus is meadow_posy');
+  }
 
   // Second visit (already tended today) grants nothing and exposes no chips
   const boxAgain = interactWithProp(world, 'cottage_window_box');

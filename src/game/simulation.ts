@@ -5,6 +5,7 @@ import {
   NpcNeeds,
   NpcRuntimeState,
   ResidentId,
+  SeasonType,
   StoryFlags,
   TimePhase,
   Vec2,
@@ -58,6 +59,7 @@ import {
 import { cloneStorylines } from './storylines';
 import { expireInvitationsInPlace } from './invitations';
 import { discoverExplorationInPlace } from './exploration';
+import { getSeasonalGreeting } from './seasonalRotation';
 import { distance2D, getLandmarkAt, getSeatById, isPointWalkable } from './worldMap';
 
 export interface SimulationStepOptions {
@@ -118,9 +120,26 @@ function getGreetingBubbleText(
   affinity: number,
   reliability = 25,
   met = true,
+  season: SeasonType = 'spring',
+  day = 1,
 ): string {
   const def = RESIDENTS[id];
   const tier = getRelationshipTier(affinity);
+
+  // Seasonal Rotation (C-04): on seasonal days, residents occasionally use a
+  // seasonal greeting line instead of their standard one. Deterministic 1-in-3
+  // rotation per resident per day — no RNG, no repetition within a day.
+  // Only fires for met residents in a non-distressed state, to preserve
+  // the emotional priority chain below.
+  if (met && reliability >= 20 && emotion !== 'frustrated' && emotion !== 'angry' && emotion !== 'sad' && emotion !== 'tired') {
+    const seasonalLine = getSeasonalGreeting(season, RESIDENT_ORDER.indexOf(id) + day);
+    if (seasonalLine) {
+      // Deterministic 1-in-3: use seasonal line when (day + residentIndex) % 3 === 0
+      if ((day + RESIDENT_ORDER.indexOf(id)) % 3 === 0) {
+        return seasonalLine;
+      }
+    }
+  }
 
   if (reliability < 20 || emotion === 'frustrated' || emotion === 'angry') {
     return def.traits.temperament === 'industrious'
@@ -1343,7 +1362,7 @@ export function stepSimulationInPlace(
         ) {
           const met = world.residents[id]?.met ?? true;
           rt.lastGreetedPlayerMinute = world.minuteOfDay;
-          rt.activeBubbleText = getGreetingBubbleText(id, rt.emotion, affinity, reliability, met);
+          rt.activeBubbleText = getGreetingBubbleText(id, rt.emotion, affinity, reliability, met, world.season, world.day);
           rt.activeBubbleUntilMinute = world.minuteOfDay + 8;
           // Character-quality program (Workstream C): a first-ever meeting flashes an
           // organic surprised reaction alongside the greeting bubble.

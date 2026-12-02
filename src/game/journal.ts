@@ -1024,7 +1024,7 @@ function buildDiscoveriesSection(
   const greenhouseSummary = summarizeGreenhousePlots(gh);
   // M3 Build 7: the bakery kitchen row reads only the player-observed bakery state.
   const bkToday = world.bakeryState ?? createInitialBakeryState();
-  const todayBake = getBakeForDay(world.day);
+  const todayBake = getBakeForDay(world.day, world.season);
   // M3 Build 8: the book nook row reads only the player-observed nook state.
   const nkToday = world.nookState ?? createInitialNookState();
   const todayBook = getFeaturedBookForDay(world.day);

@@ -1079,7 +1079,7 @@ export function buildHearthCrumbInterior(
   function update(world: WorldState, phase: TimePhase, elapsed: number): void {
     const bk = world.bakeryState;
     const bakeCheckedToday = (bk?.bakeCheckedDay ?? 0) === world.day;
-    const todayBake = getBakeForDay(world.day);
+    const todayBake = getBakeForDay(world.day, world.season);
     const bakeActive = todayBake.id !== 'oven_rest';
 
     // Pass 22: seasonal dressing answers the calendar (visual-only, zero alloc)

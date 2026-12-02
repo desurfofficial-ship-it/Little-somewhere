@@ -10,6 +10,7 @@ import {
 import { computeFacingAlignment, distance2D } from './worldMap';
 import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
 import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
+import { getSeasonalBake, type SeasonalBakeDef } from './seasonalRotation';
 
 /**
  * Hearth & Crumb Bakery enterable interior (Milestone 3 Build 7).
@@ -185,10 +186,41 @@ export const BAKERY_BAKES: readonly BakeryBakeDef[] = [
   },
 ];
 
-/** Deterministic roster: days cycle bake → bake → bake → rest. Pure & unit-testable. */
-export function getBakeForDay(day: number): BakeryBakeDef {
+/**
+ * Deterministic roster: days cycle bake → bake → bake → rest. Pure & unit-testable.
+ *
+ * Seasonal Rotation (C-04): when a seasonal bake is in-season, it replaces the
+ * FIRST oven-rest day of each season (day 4 of the 10-day season cycle). The
+ * second oven-rest day (day 8) remains a true rest day, preserving the
+ * existing REST-gate test invariants and the "oven needs a rest" rhythm.
+ * This means each season has exactly one seasonal-bake day and one true
+ * oven-rest day, plus 8 days of the fixed roster.
+ */
+export function getBakeForDay(day: number, season?: import('./types').SeasonType): BakeryBakeDef {
   const cycleIndex = ((Math.max(1, Math.floor(day)) - 1) % 4 + 4) % 4;
+  // On oven-rest days (cycleIndex === 3), check if this is the FIRST oven-rest
+  // day of the season (day-of-season === 4, i.e. (day-1) % 10 === 3). If so,
+  // substitute the seasonal bake.
+  if (cycleIndex === 3 && season) {
+    const dayOfSeason = ((Math.max(1, Math.floor(day)) - 1) % 10) + 1;
+    if (dayOfSeason === 4) {
+      const seasonalBake = getSeasonalBake(season);
+      if (seasonalBake) {
+        return seasonalBakeToBakeryBake(seasonalBake);
+      }
+    }
+  }
   return BAKERY_BAKES[cycleIndex];
+}
+
+/** Convert a SeasonalBakeDef to the BakeryBakeDef shape expected by the bakery roster. */
+function seasonalBakeToBakeryBake(sb: SeasonalBakeDef): BakeryBakeDef {
+  return {
+    id: sb.id as BakeryBakeId,
+    label: sb.label,
+    blurb: sb.blurb,
+    shareItemId: sb.shareItemId,
+  };
 }
 
 /** In-game minutes spent at each bakery ritual. */

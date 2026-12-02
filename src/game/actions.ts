@@ -1515,10 +1515,16 @@ export function interactWithProp(
         body: 'Today’s ripe crabapples and wild honeycomb have been gathered cleanly beneath the orchard boughs.',
       };
     }
-    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    // Seasonal Rotation (C-04): append the seasonal forage item (if any) as a bonus.
+    const seasonalForageId = getSeasonalForage(world.season);
+    const grants: { itemId: PersonalItemId; amount: number }[] = [
       { itemId: 'crabapple', amount: 2 },
       { itemId: 'wild_honey', amount: 1 },
-    ]);
+    ];
+    if (seasonalForageId) {
+      grants.push({ itemId: seasonalForageId, amount: 1 });
+    }
+    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, grants);
     const phase = getTimePhase(world.minuteOfDay);
     const memId = 'mem_orchard_harvest';
     const hasMem = world.memories.some((m) => m.id === memId);
@@ -1855,10 +1861,18 @@ export function interactWithProp(
     const pool: PersonalItemId[] = ['smooth_river_glass', 'heron_feather', 'pressed_fern', 'cedar_shaving_rose'];
     const foundId = pool[(world.day + Math.floor(world.minuteOfDay / 60)) % pool.length];
     const foundDef = PERSONAL_ITEM_MAP[foundId];
-    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
-      { itemId: foundId, amount: 1 },
-    ]);
+    // Seasonal Rotation (C-04): append the seasonal forage item (if any) as a bonus.
+    const seasonalForageId = getSeasonalForage(world.season);
+    const grants: { itemId: PersonalItemId; amount: number }[] = [{ itemId: foundId, amount: 1 }];
+    if (seasonalForageId && seasonalForageId !== foundId) {
+      grants.push({ itemId: seasonalForageId, amount: 1 });
+    }
+    const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, grants);
     const pondSpend = spendMinutes(world, 15);
+    const seasonalForageDef = seasonalForageId ? PERSONAL_ITEM_MAP[seasonalForageId] : null;
+    const bodyText = seasonalForageDef
+      ? `While listening to water lap against the driftwood bank, you spotted ${foundDef.label} nestled beside the reeds, and a ${seasonalForageDef.label.toLowerCase()} drifted close enough to catch (+15m).`
+      : `While listening to water lap against the driftwood bank, you spotted ${foundDef.label} nestled beside the reeds and tucked it into your satchel (+15m).`;
     return {
       nextWorld: {
         ...world,
@@ -1868,7 +1882,7 @@ export function interactWithProp(
         dailyActivities: { ...da, pondCombedToday: true },
       },
       title: 'Mirror Pond Driftwood Nook',
-      body: `While listening to water lap against the driftwood bank, you spotted ${foundDef.label} nestled beside the reeds and tucked it into your satchel (+15m).`,
+      body: bodyText,
       gainedItems: invRes.gainedItems,
     };
   }
@@ -2165,26 +2179,54 @@ export function performRingBellAction(world: WorldState): {
   };
 }
 
-// Overhaul G-12: session-scoped interaction cooldowns (reset on reload by
-// design — they exist to stop the per-click spam loop, not to persist).
-const WISH_COOLDOWN_MS = 30_000;
-let lastFountainWishAt = 0;
-let lastStoneSkipAt = 0;
+// Overhaul G-12 (revised): simulation-time cooldowns stored in world.sideFlags.
+//
+// The original implementation used Date.now() + module-scope `let` variables,
+// which violated three constraints simultaneously:
+//   1. Pillar 6 / AGENTS.md §7 rule 7: "Do not introduce real-world progression
+//      timers — simulation time governs all progression."
+//   2. Determinism: Date.now() is non-deterministic across runs/machines.
+//   3. Persistence: module-scope state is lost on save/reload, so players could
+//      bypass the cooldown by saving and reloading.
+//
+// The fix: store the last-action absolute-minute (day * 1440 + minuteOfDay) in
+// world.sideFlags and gate on the sim-clock difference. 15 in-game minutes ≈
+// 5 real seconds at normal speed — enough to prevent click-spam, short enough
+// to never feel like a progression gate, and fully deterministic + persisted.
+const WISH_COOLDOWN_SIM_MINUTES = 15;
+
+function absoluteSimMinute(day: number, minuteOfDay: number): number {
+  return day * 1440 + Math.max(0, Math.min(1439, Math.floor(minuteOfDay)));
+}
+
+function isFountainWishOnCooldown(world: WorldState): boolean {
+  const last = world.sideFlags?.lastFountainWishAbsMin;
+  if (typeof last !== 'number' || !Number.isFinite(last)) return false;
+  const now = absoluteSimMinute(world.day, world.minuteOfDay);
+  return now - last < WISH_COOLDOWN_SIM_MINUTES;
+}
+
+function isPondSkipOnCooldown(world: WorldState): boolean {
+  const last = world.sideFlags?.lastPondSkipAbsMin;
+  if (typeof last !== 'number' || !Number.isFinite(last)) return false;
+  const now = absoluteSimMinute(world.day, world.minuteOfDay);
+  return now - last < WISH_COOLDOWN_SIM_MINUTES;
+}
 
 export function performFountainWishAction(world: WorldState): {
   nextWorld: WorldState;
   toast: string;
   memoryUnlockedTitle?: string;
 } {
-  // Overhaul G-12: session-level spam cooldown — every wish used to increment
-  // counters and write a unique-id witness memory until the daily prune.
-  if (Date.now() - lastFountainWishAt < WISH_COOLDOWN_MS) {
+  // Overhaul G-12 (revised): sim-time spam cooldown — persisted in sideFlags,
+  // deterministic, survives save/reload. See WISH_COOLDOWN_SIM_MINUTES above.
+  if (isFountainWishOnCooldown(world)) {
     return {
       nextWorld: world,
       toast: 'The water is still settling. Give it a moment.',
     };
   }
-  lastFountainWishAt = Date.now();
+  const nowAbs = absoluteSimMinute(world.day, world.minuteOfDay);
   const prevCount = Number(world.sideFlags?.fountainWishesCount ?? 0);
   const nextCount = prevCount + 1;
   const memId = 'mem_fountain_wish';
@@ -2239,6 +2281,7 @@ export function performFountainWishAction(world: WorldState): {
       sideFlags: {
         ...(world.sideFlags ?? {}),
         fountainWishesCount: nextCount,
+        lastFountainWishAbsMin: nowAbs,
       },
       memories: nextMemories,
       npcMemories: nextNpcMemories,
@@ -2257,15 +2300,15 @@ export function performPondStoneSkipAction(world: WorldState): {
   memoryUnlockedTitle?: string;
   skipsThisThrow: number;
 } {
-  // Overhaul G-12: same session-level spam cooldown as fountain wishes.
-  if (Date.now() - lastStoneSkipAt < WISH_COOLDOWN_MS) {
+  // Overhaul G-12 (revised): same sim-time spam cooldown as fountain wishes.
+  if (isPondSkipOnCooldown(world)) {
     return {
       nextWorld: world,
       toast: 'The pond is still rippling. Wait for a calm stretch.',
       skipsThisThrow: 0,
     };
   }
-  lastStoneSkipAt = Date.now();
+  const nowAbs = absoluteSimMinute(world.day, world.minuteOfDay);
   const prevCount = Number(world.sideFlags?.pondPebblesSkipped ?? 0);
   const nextCount = prevCount + 1;
   const skipsThisThrow = world.season === 'winter' ? 1 : 2 + ((world.day + nextCount) % 4);
@@ -2321,6 +2364,7 @@ export function performPondStoneSkipAction(world: WorldState): {
       sideFlags: {
         ...(world.sideFlags ?? {}),
         pondPebblesSkipped: nextCount,
+        lastPondSkipAbsMin: nowAbs,
       },
       memories: nextMemories,
       npcMemories: nextNpcMemories,

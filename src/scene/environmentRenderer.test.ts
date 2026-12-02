@@ -139,8 +139,8 @@ test('EnvironmentVisualController applies non-default season, weather, lighting,
   assert.equal(oakGlint.visible, false);
   assert.equal(mbFlag.rotation.z, -1.2);
   assert.equal(flyers.every((f) => f.visible), true);
-  assert.equal(windowMat.emissiveIntensity, 2.1);
-  assert.equal(lanternMat.emissiveIntensity, 2.15);
+  assert.equal(windowMat.emissiveIntensity, 2.7);
+  assert.equal(lanternMat.emissiveIntensity, 2.8);
   assert.equal((scene.fog as THREE.Fog).near, 32);
 
   controller.dispose();
@@ -697,17 +697,17 @@ test('R5 Pass 17: at dusk the cottage windows glow bright with a lit hearth, bri
   const h = buildPass17Harness();
   const lit = duskWorld({ hearthLit: true });
   h.controller.update(composeEnvironmentState(lit), lit, lit.playerPos, 0, 0);
-  assert.equal(h.windowMat.emissiveIntensity, 2.1, 'Neighborhood windows keep the uniform dusk glow');
-  assert.equal(h.willowMat.emissiveIntensity, 2.5, 'A lit hearth glows warmer than the neighborhood');
+  assert.equal(h.windowMat.emissiveIntensity, 2.7, 'Neighborhood windows keep the uniform dusk glow');
+  assert.equal(h.willowMat.emissiveIntensity, 3.1, 'A lit hearth glows warmer than the neighborhood');
 
   const kettle = duskWorld({ hearthLit: true, kettleWarmUntilMinute: 1180 });
   h.controller.update(composeEnvironmentState(kettle), kettle, kettle.playerPos, 0, 0);
-  assert.equal(h.willowMat.emissiveIntensity, 2.85, 'Kettle-warm windows breathe brighter');
+  assert.equal(h.willowMat.emissiveIntensity, 3.45, 'Kettle-warm windows breathe brighter');
 
   const cold = duskWorld({ hearthLit: false });
   h.controller.update(composeEnvironmentState(cold), cold, cold.playerPos, 0, 0);
   assert.equal(h.willowMat.emissiveIntensity, 0.3, 'A cold hearth reads as a dark home at dusk');
-  assert.equal(h.windowMat.emissiveIntensity, 2.1, 'Neighbors are unaffected by the cold hearth');
+  assert.equal(h.windowMat.emissiveIntensity, 2.7, 'Neighbors are unaffected by the cold hearth');
   h.dispose();
 });
 

@@ -694,11 +694,12 @@ test('Milestone 3 Build 7: claras_kitchen discovery tracks the bakery ritual lif
   const kneadedBk = kneadedView.landmarks.find((l) => l.id === 'claras_kitchen')!;
   assert.equal(kneadedBk.statusLabel, 'Kneaded with Clara');
 
-  // Rest day checked (day 4) reads as the resting-oven label
+  // Rest day checked (day 8 — the true oven-rest day; day 4 is now the
+  // seasonal bake day per C-04) reads as the resting-oven label
   const restWorld: WorldState = {
     ...base,
-    day: 4,
-    bakeryState: { ...base.bakeryState, bakeCheckedDay: 4 },
+    day: 8,
+    bakeryState: { ...base.bakeryState, bakeCheckedDay: 8 },
   };
   const restView = buildPocketJournalView(restWorld);
   const restBk = restView.landmarks.find((l) => l.id === 'claras_kitchen')!;
