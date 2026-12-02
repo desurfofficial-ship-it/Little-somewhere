@@ -925,7 +925,7 @@ export function advanceToNextDay(state: WorldState): WorldState {
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
     npcMemories: nextNpcMemories,
-    npcRuntime: createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled),
+    npcRuntime: createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled, state.season),
     activeEncounters: [],
     mailboxUnread: true,
     cottageState: {

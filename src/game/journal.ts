@@ -909,7 +909,7 @@ function buildPeopleList(
     const prog = world.residents[id];
     const runtime = world.npcRuntime?.[id];
     const rel = world.playerRelations?.[id];
-    const slot = getResidentScheduleSlot(id, phase, env.reconciledTogether);
+    const slot = getResidentScheduleSlot(id, phase, env.reconciledTogether, world.season);
 
     if (!prog.met) {
       const starterCue = id === 'pip' && !world.flags.heardBellMystery ? 'story' : 'none';

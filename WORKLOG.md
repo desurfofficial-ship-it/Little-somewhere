@@ -2129,3 +2129,48 @@ conciliation for Phase C finalization)
     - 2 encounters formed naturally: Clara & Nora (summary: "Catching up over neighborhood news on the cobbles"), Arthur/Pip/Toby (same topic).
     - Player at (-8.5, 9.5) — 9.3m and 15.8m from encounter midpoints. Whisper bubble correctly NOT shown (outside 5.5m earshot). This is the designed behavior.
     - Encounter data verified: non-empty `summary` with "Actors: Topic" format, valid `spots` arrays of finite Vec2 positions.
+
+---
+
+## Entry 092 — Seasonal Schedule Variation for NPC Residents (Agent B P1 / STEP 3 C-04) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent B P1 finding: "Seasons do not influence NPC schedules — `ScheduleSlot` has no season field. Rowan tends the bee skep in winter identically to spring." Also closes the roadmap admission: "residents.ts still has zero season conditions." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: The 40-day year cycle had visual changes (snow, blossoms, knit kits) and gameplay changes (seasonal fishing, baking, foraging, festivals) but **zero behavioral impact on NPC schedules**. Rowan tended the bee skep in winter as if bees were active. Mina dropped off lavender sprigs at the bakery patio in winter as if the outdoor gardens were productive. Sora tuned her violin at the fountain plaza in summer as if the heat didn't matter. The neighborhood felt seasonally blind.
+- **Solution**: Added an optional `seasonalSchedule` field to `ResidentDefinition` and wired it through `getResidentScheduleSlot`, `createInitialNpcRuntime`, and all callers. When the current season has an override for the current phase, it takes precedence over the default schedule. Absence = all seasons (backward compatible).
+
+- **Design decisions**:
+  - **Optional `seasonalSchedule` field** (`Partial<Record<SeasonType, Partial<Record<TimePhase, ScheduleSlot>>>>`): purely additive — residents without seasonal overrides are unaffected. The field is a separate override map, not a change to the existing `schedule` structure.
+  - **Priority order in `getResidentScheduleSlot`**: (1) Reconciled Clara/Arthur gazebo override (existing), (2) Seasonal override (new), (3) Default schedule (existing fallback). The reconciliation override wins because it's a story-driven beat that should always take priority.
+  - **Reuse existing walkable positions**: All seasonal override targets are positions already used by other residents in their default schedules (validated by the `all seasonal override targets are walkable` test). This guarantees pathability without needing new walkability tests.
+  - **3 most season-sensitive residents**: Rowan (beekeeper, winter), Mina (gardener, winter), Sora (musician, summer). These are the residents whose real-world analogues would most obviously change behavior with seasons.
+
+- **Seasonal overrides authored**:
+  - **Rowan — winter (all 4 phases)**: Bees are dormant. Morning moves from Orchard South Rows → Sunbeam Greenhouse Door ("Cataloging hive notes by the warm greenhouse glass"). Afternoon moves from Bee Skep Corner → Linden Book Nook Porch ("Reading old blossom journals on the covered porch"). Golden moves from Orchard Bench Overlook → Bakery Patio ("Warming hands by the bakery oven flare"). Dusk moves from Keeper's Corner → Linden Book Nook ("Closing hive journals by lamplight as frost settles").
+  - **Mina — winter (afternoon + golden)**: Outdoor garden beds are dormant. Afternoon moves from Bakery Patio → Sunbeam Greenhouse ("Coaxing winter seedlings beneath the warm glass"). Golden moves from Fountain Plaza → Greenhouse Door ("Checking terracotta moisture in the last warm glare"). Morning and dusk are already greenhouse-focused, so no override needed.
+  - **Sora — summer (afternoon + dusk)**: Summer afternoons are too hot for plaza performances. Afternoon moves from Fountain Plaza → Mirror Pond Bridge ("Practicing arpeggios where the pond catches the breeze"). Dusk moves from Plaza Lanterns → West Brook Bank ("Playing soft notes as the water holds the last lantern light").
+
+- **Callers updated** (all pass `world.season` to `getResidentScheduleSlot` / `createInitialNpcRuntime`):
+  - `simulation.ts:437` — activity scorer anchor selection
+  - `simulation.ts:791` — `createInitialNpcRuntime` (new optional `season` parameter)
+  - `journal.ts:912` — journal resident schedule display
+  - `storage.ts:928` — `advanceToNextDay` (passes `state.season`)
+  - `migrations.ts:280` — `createDefaultWorldState` (passes `getSeasonForDay(day).season`)
+  - `migrations.ts:474` — `sanitizeNpcRuntime` (new optional `season` parameter, passed from `sanitizeWorldState` which computes `getSeasonForDay(day).season`)
+  - `migrations.ts:2257` — v1→v2 migration (passes `season` already computed from `getSeasonForDay`)
+
+- **Tests (+7 new in `resident-registry.test.ts`)**:
+  1. Rowan has a winter override for all 4 phases (activities and targets differ from default)
+  2. Mina has a winter override for afternoon + golden (stays in greenhouse)
+  3. Sora has a summer override for afternoon + dusk (moves to pond)
+  4. `getResidentScheduleSlot` returns winter override when season is winter (Rowan at greenhouse, not orchard)
+  5. `getResidentScheduleSlot` falls back to default when no seasonal override (spring + no-season backward compatible)
+  6. Reconciled Clara/Arthur gazebo override takes priority over seasonal
+  7. All seasonal override targets are walkable (reuse existing walkable positions from other residents' schedules)
+
+- **Verification**:
+  - `npm test`: **1421/1421 passed** (was 1414, +7 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact (94 game, 98 scene, 17 component files, acyclic).
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
+
+- **No schema changes**: `WorldState` remains **v13**. The `seasonalSchedule` field is on `ResidentDefinition` (a static data structure in `residents.ts`), not on `WorldState`. No persistence impact, no migration needed.

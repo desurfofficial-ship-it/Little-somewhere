@@ -403,6 +403,13 @@ export interface ResidentDefinition {
   traits: ResidentTraits;
   appearance: ResidentAppearance;
   schedule: Record<TimePhase, ScheduleSlot>;
+  /**
+   * Seasonal schedule overrides (Agent B P1 / STEP 3 C-04). Optional map of
+   * season → phase → alternate ScheduleSlot. When the current season has an
+   * override for the current phase, it takes precedence over the default
+   * schedule. Absence = all seasons (backward compatible).
+   */
+  seasonalSchedule?: Partial<Record<SeasonType, Partial<Record<TimePhase, ScheduleSlot>>>>;
   /** Default animation pose per phase when no activity candidate is selected. Falls back to 'idle'. */
   defaultPoseByPhase?: Partial<Record<TimePhase, NpcAnimationState>>;
   /** Starting emotion for this resident. Falls back to 'relaxed'. */

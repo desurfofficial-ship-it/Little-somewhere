@@ -434,7 +434,7 @@ function selectActivityForResident(
   const flags = world.flags;
   const weather = world.weather;
   const minuteOfDay = world.minuteOfDay;
-  const anchor = getResidentScheduleSlot(id, phase, flags.claraArthurReconciled);
+  const anchor = getResidentScheduleSlot(id, phase, flags.claraArthurReconciled, world.season);
 
   // Special Golden Hour reconciliation beats hold top priority
   if (flags.claraArthurReconciled && phase === 'golden' && (id === 'clara' || id === 'arthur')) {
@@ -783,11 +783,12 @@ function updateResidentEmotionInPlace(
 export function createInitialNpcRuntime(
   minuteOfDay: number,
   reconciled: boolean,
+  season?: import('./types').SeasonType,
 ): Record<ResidentId, NpcRuntimeState> {
   const phase = getTimePhase(minuteOfDay);
   const out = {} as Record<ResidentId, NpcRuntimeState>;
   for (const id of RESIDENT_ORDER) {
-    const slot = getResidentScheduleSlot(id, phase, reconciled);
+    const slot = getResidentScheduleSlot(id, phase, reconciled, season);
     const baseEmotion = getInitialEmotionForResident(id, reconciled);
     const needs: NpcNeeds = {
       energy: id === 'pip' || id === 'jun' ? 88 : 82,
