@@ -35,7 +35,7 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Warm',
-            text: 'Hah — you’re back. Saw’s clean, plank’s marked. Hold the offcut end steady and we’ll plane this board true before the sun moves much further.',
+            text: 'Hah, you’re back. Saw’s clean, plank’s marked. Hold the offcut end steady and we’ll plane this board true before the sun moves much further.',
             choices: [
               {
                 id: 'lr_barnaby_complete_repair',
@@ -46,15 +46,15 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_barnaby_look_first',
-                label: 'Give me a moment — let me check the yard first.',
+                label: 'Give me a moment, let me check the yard first.',
                 tone: 'gentle',
                 nextNodeId: 'wait_end',
               },
             ],
           },
           repair_done: {
-            moodLabel: 'Gruff-warm',
-            text: `Mortised. Won't creak for another three winters. You've got a steady hand, kid — don't be a stranger to the sawhorse. Door's open when the chimney's puffing.`,
+            moodLabel: 'Warm',
+            text: `Mortised. Won't creak for another three winters. You've got a steady hand, kid. Don't be a stranger to the sawhorse; door's open when the chimney's puffing.`,
           },
           wait_end: {
             moodLabel: 'Easygoing',
@@ -88,14 +88,14 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lr_barnaby_pending_accept',
-                label: 'I’m here — let’s share the repair.',
+                label: 'I’m here. Let’s share the repair.',
                 tone: 'warm',
                 nextNodeId: 'accepted_end',
                 acceptInvitation: true,
               },
               {
                 id: 'lr_barnaby_pending_decline',
-                label: 'Another morning — I have errands on the lane.',
+                label: 'Another morning; I have errands on the lane.',
                 tone: 'gentle',
                 nextNodeId: 'declined_end',
                 declineInvitation: true,
@@ -103,12 +103,12 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
             ],
           },
           accepted_end: {
-            moodLabel: 'Gruff-warm',
+            moodLabel: 'Warm',
             text: 'Good. Stand here by the sawhorse and we’ll get to it.',
           },
           declined_end: {
             moodLabel: 'Unbothered',
-            text: 'Hah — no harm. Cedar’s not going anywhere, and neither am I. Bring your boots by tomorrow morning.',
+            text: 'Hah, no harm. Cedar’s not going anywhere, and neither am I. Bring your boots by tomorrow morning.',
           },
         },
       };
@@ -134,11 +134,11 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Warm',
-            text: 'Noticed a creak in your porch step this morning — third board from the rail. Hold this plank steady and we’ll plane it out before the sun moves. Got a spare hour?',
+            text: 'Noticed a creak in your porch step this morning, third board from the rail. Hold this plank steady and we’ll plane it out before the sun moves. Got a spare hour?',
             choices: [
               {
                 id: 'lr_barnaby_offer_yes',
-                label: 'I’d like that — let’s share the repair.',
+                label: 'I’d like that. Let’s share the repair.',
                 tone: 'warm',
                 nextNodeId: 'offer_accepted',
                 offerInvitation: { hostId: 'barnaby', activityId: 'share_quiet_repair' },
@@ -146,7 +146,7 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_barnaby_offer_no',
-                label: 'Another morning, Barnaby — thank you for noticing.',
+                label: 'Another morning, Barnaby, thank you for noticing.',
                 tone: 'gentle',
                 nextNodeId: 'offer_declined',
                 offerInvitation: { hostId: 'barnaby', activityId: 'share_quiet_repair' },
@@ -155,12 +155,12 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
             ],
           },
           offer_accepted: {
-            moodLabel: 'Gruff-warm',
-            text: `Hah. Stand here by the sawhorse — I'll set the kerf wide for a second pair of hands.`,
+            moodLabel: 'Warm',
+            text: `Hah. Stand here by the sawhorse, and I'll set the kerf wide for a second pair of hands.`,
           },
           offer_declined: {
             moodLabel: 'Easygoing',
-            text: `No harm. Cedar and porches both keep — bring your boots by when the morning's slow.`,
+            text: `No harm. Cedar and porches both keep, so bring your boots by when the morning's slow.`,
           },
         },
       };
@@ -190,7 +190,7 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lr_barnaby_reminder_ok',
-                label: `I'm ready — let's do it.`,
+                label: `I'm ready, let's do it.`,
                 tone: 'warm',
                 nextNodeId: 'reminder_end',
               },

@@ -39,7 +39,7 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Warm',
-            text: `You found the corner! I set today’s ${bake.label.toLowerCase()} on the café table and saved you the chair across from me — split it while the oven’s still humming?`,
+            text: `You found the corner! I set today’s ${bake.label.toLowerCase()} on the café table and saved you the chair across from me. Split it while the oven’s still humming?`,
             choices: [
               {
                 id: 'lr_clara_complete_pastry',
@@ -50,7 +50,7 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_clara_look_first',
-                label: 'Give me a moment — let me look around the bakery first.',
+                label: 'Give me a moment, let me look around the bakery first.',
                 tone: 'gentle',
                 nextNodeId: 'wait_end',
               },
@@ -58,11 +58,11 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           pastry_done: {
             moodLabel: 'Delighted',
-            text: `A pastry always cracks louder when someone else hears it too. Thank you for keeping the slow morning with me — come back any day the dome is talking.`,
+            text: `A pastry always cracks louder when someone else hears it too. Thank you for keeping the slow morning with me. Come back any day the dome is talking.`,
           },
           wait_end: {
             moodLabel: 'Peaceful',
-            text: `Take your time — your seat’s not going anywhere, and neither is the warm tray.`,
+            text: `Take your time. Your seat’s not going anywhere, and neither is the warm tray.`,
           },
         },
       };
@@ -89,18 +89,18 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
         nodes: {
           root: {
             moodLabel: 'Hopeful',
-            text: `So — still up for splitting the ${bake.label.toLowerCase()} at the café corner before the oven rests?`,
+            text: `So, still up for splitting the ${bake.label.toLowerCase()} at the café corner before the oven rests?`,
             choices: [
               {
                 id: 'lr_clara_pending_accept',
-                label: 'Yes — save my seat at the café corner.',
+                label: 'Yes, save my seat at the café corner.',
                 tone: 'warm',
                 nextNodeId: 'accepted_end',
                 acceptInvitation: true,
               },
               {
                 id: 'lr_clara_pending_decline',
-                label: 'Maybe another morning — I have errands along the lane.',
+                label: 'Maybe another morning; I have errands along the lane.',
                 tone: 'gentle',
                 nextNodeId: 'declined_end',
                 declineInvitation: true,
@@ -109,11 +109,11 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           accepted_end: {
             moodLabel: 'Delighted',
-            text: `Wonderful! Step through the bakery door whenever you’re ready — I’ll keep the corner warm.`,
+            text: `Wonderful! Step through the bakery door whenever you’re ready, and I’ll keep the corner warm.`,
           },
           declined_end: {
             moodLabel: 'Understanding',
-            text: `No trouble at all — the dome bakes again a few mornings on, and the corner seat keeps.`,
+            text: `No trouble at all. The dome bakes again a few mornings on, and the corner seat keeps.`,
           },
         },
       };
@@ -143,7 +143,7 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
             choices: [
               {
                 id: 'lr_clara_offer_yes',
-                label: 'I’d love that — save me the seat across from you.',
+                label: 'I’d love that. Save me the seat across from you.',
                 tone: 'warm',
                 nextNodeId: 'offer_accepted',
                 offerInvitation: { hostId: 'clara', activityId: 'share_morning_pastry' },
@@ -151,7 +151,7 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
               },
               {
                 id: 'lr_clara_offer_no',
-                label: 'Another morning, perhaps — thank you for asking, Clara.',
+                label: 'Another morning, perhaps. Thank you for asking, Clara.',
                 tone: 'gentle',
                 nextNodeId: 'offer_declined',
                 offerInvitation: { hostId: 'clara', activityId: 'share_morning_pastry' },
@@ -165,7 +165,7 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           offer_declined: {
             moodLabel: 'Gentle',
-            text: `Of course — the extra loaf finds someone else, and the corner keeps for another day.`,
+            text: `Of course. The extra loaf finds someone else, and the corner keeps for another day.`,
           },
         },
       };
@@ -204,7 +204,7 @@ export const CLARA_INVITATION_TOPICS: readonly DialogueTopic[] = [
           },
           reminder_end: {
             moodLabel: 'Bright',
-            text: `See you at the café corner — I’ll keep your seat warm!`,
+            text: `See you at the café corner. I’ll keep your seat warm!`,
           },
         },
       };

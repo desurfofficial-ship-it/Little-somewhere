@@ -1914,3 +1914,21 @@ conciliation for Phase C finalization)
   - `npx --yes tsx scripts/check_layer_boundaries.ts` (`85` game, `93` scene, `15` component files, acyclic) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (`F_deterministic_replay` & `B_twin_continuity` byte-identical).
   - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): Desktop (`1440×900`) & Mobile (`390×844`, `scrollWidth === innerWidth`) verified with `hasCanvas: true`, `errorBoundary: false`, and **0 console errors / 0 warnings**.
 
+---
+
+## Entry 087 — Phase 2–4 Integration, Zero-Hyphen Dialogue Craft, NPC Daily Needs & Trunk Reconciliation (2026-12-01)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (reconciles `94a432d`, `764a880`, `1cca1fb`, `4112351`, `cff14d3`, `fb3c14d` with `5f82126` after an incomplete container push reverted modified tracked files while leaving newly created modules behind; `WorldState` remains **v13** with zero schema impact)
+- **Integrated Features & Fixes Restored Together**:
+  - **Contextual Goals & Collections (`src/game/journal.ts`, `src/components/JournalDrawer.tsx`, `src/App.tsx`, `src/game/dialogue/everyday/accomplishmentEcho.ts`)**: `deriveNextHint` (invitations → active storylines → unmet daily needs, no-FOMO), `deriveCollections` (6 derive-only `found/total` rows in Discoveries tab), HUD hint line, and `ACCOMPLISHMENT_ECHO_TOPICS` (`everyday_accomplishment_herb_loaf_clara`, `everyday_accomplishment_zine_pip`), pinned by `nextHint.test.ts`, `collections.test.ts`, and `accomplishmentEcho.test.ts`.
+  - **Mastery Echo & Storyline Photo Subjects (`src/game/actions.ts`, `src/game/dialogue/everyday/masteryEcho.ts`, `src/game/photography.ts`)**: Milestone `sideFlags` (`greenhouseHarvestMilestone`, `readingMilestone`, `bakingMilestone`) + `MASTERY_ECHO_TOPICS` (`C-03 lite`), and storyline-gated photo subjects `herb_crate_window` / `pond_music_stand` (`13 → 15` subjects), pinned by `masteryEcho.test.ts` and `phase4Photo.test.ts`.
+  - **Zero-Hyphen Dialogue Craft & Skill (`AGENTS.md`, `skills/cozy-character-dialogue/SKILL.md`, `skills/README.md`, `src/game/dialogue/**`, `src/game/dialogueRegistry.test.ts`)**: Enforces zero `-`, `—`, or `–` in player-facing spoken dialogue, choice labels, greetings, wake lines, and interpolated resident/prop strings; documents per-resident voice fingerprints and swap tests.
+  - **NPC-Initiated Daily Needs (`src/game/residentNeeds.ts`, `src/game/dialogue/everyday/residentNeedsEcho.ts`, `src/game/dialogueEngine.ts`, `src/game/actions.ts`, `src/game/journal.ts`)**: Deterministic `(simSeed, day)` daily needs across all `10` residents (`3–4` neighbors/day, optional bonus trust on `giveInventoryItemAction`, `Today's Needs` Stories card, silent expiration without FOMO), pinned by `residentNeeds.test.ts`.
+  - **Regression Preservations (`src/game/gardens.test.ts`, `package.json`, `scripts/dialogue-topics-golden.json`, `scripts/dialogue-topics-golden-justification.md`)**: Preserved `GARDEN_SEED_DISCOVERY` tests (`pond_iris_bed` / `bakery_herb_bed`), `ENCOUNTER_ECHO_TOPICS` firsthand-provenance & exact-retirement assertions, restored `src/game/spatial/*.test.ts` + `packageManager` in `package.json` for CI parity, and reconciled golden snapshot (`134` topics across `32` modules).
+- **Verification**:
+  - `npx --yes tsx scripts/generate_dialogue_golden.ts` & `npm test`: **1336/1336 passed** (`0` failures across all 5 suites, incl. `src/game/spatial/*.test.ts`).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts` (`89` game, `93` scene, `15` component files, acyclic) & `npx --yes tsx scripts/longrun_stress.ts --quick`: exit **0** (`F_deterministic_replay` & `B_twin_continuity` byte-identical).
+  - Headless Chromium (`playwright-cli` on `http://localhost:3000/?autostart=1`): Desktop (`1440×900`) & Mobile (`390×844`, `scrollWidth === innerWidth`) verified with HUD hint live, Pocket Journal `Today's Needs` + `Collections` cards rendered, and **0 console errors / 0 warnings**.
+
+

@@ -40,7 +40,7 @@ export const ORCHARD_EPILOGUE_TOPICS: readonly DialogueTopic[] = [
         const outcome = world.storylines?.side_orchard_gathering?.outcome ?? 'spiced_tart_table';
         if (mem && mem.provenance === 'firsthand') {
           return outcome === 'blossom_honey_picnic'
-            ? `Drinking wild-honey chamomile beneath those glowing orchard lanterns makes every afternoon feel twice as long.`
+            ? `Drinking wild honey chamomile beneath those glowing orchard lanterns makes every afternoon feel twice as long.`
             : `Nothing beats watching marigold lanterns warm up over spiced crabapple tarts in Fern Hollow Orchard.`;
         }
         const fromName = mem?.fromResidentId ? RESIDENTS[mem.fromResidentId]?.name : undefined;
@@ -48,12 +48,12 @@ export const ORCHARD_EPILOGUE_TOPICS: readonly DialogueTopic[] = [
           ? `${fromName} told me Rowan, Clara, and Mina strung lanterns above a tasting table in Fern Hollow Orchard`
           : `Folks up the north lane keep talking about Rowan’s new orchard tasting table`;
         if (mem?.distortionFlavor === 'exaggerated') {
-          return `${lead}—the way it’s told, half of Willow Step Lane smelled honey tarts clear from the square!`;
+          return `${lead}. The way it’s told, half of Willow Step Lane smelled honey tarts clear from the square!`;
         }
         if (mem?.distortionFlavor === 'uncertain') {
           return `${lead}, though I haven’t wandered past the stone gate yet to see whether they’re pouring tea or baking tarts.`;
         }
-        return `${lead}—I ought to stroll past the bee skep this afternoon for a taste.`;
+        return `${lead}. I ought to stroll past the bee skep this afternoon for a taste.`;
       },
       choices: [
         {

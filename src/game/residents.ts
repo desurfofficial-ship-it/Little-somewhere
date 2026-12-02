@@ -146,7 +146,7 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
     homeName: 'Sunbeam Greenhouse',
     homePos: { x: 9.6, z: 2.4 },
     personality: 'Optimistic, patient, reads moods through blooming petals.',
-    favoriteThing: 'Moon-petal seedlings and rain-soaked terracotta',
+    favoriteThing: 'Moon petal seedlings and damp terracotta',
     likedItems: ['water_pail', 'rosemary_basket', 'tea_tray'],
     traits: {
       sociability: 0.68,
@@ -331,7 +331,7 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
     homeName: 'South Lantern Caravan',
     homePos: { x: -5.4, z: -1.6 },
     personality: 'Dreamy listener who hears the missing note in the square.',
-    favoriteThing: 'Chamomile-pear tea and soft dusk arpeggios',
+    favoriteThing: 'Chamomile pear tea and soft dusk arpeggios',
     likedItems: ['tea_tray', 'rosemary_basket'],
     traits: {
       sociability: 0.62,
@@ -581,7 +581,7 @@ export const RESIDENTS: Record<ResidentId, ResidentDefinition> = {
     homeName: 'Fern Hollow Orchard',
     homePos: { x: -7.8, z: -20.0 },
     personality: 'Patient, generous keeper who knows every crabapple tree by its first blossom.',
-    favoriteThing: 'Blossom-count journals, crabapple honey, and the skep’s evening hum',
+    favoriteThing: 'Blossom count journals, crabapple honey, and the skep’s evening hum',
     likedItems: ['water_pail', 'rosemary_basket'],
     traits: {
       sociability: 0.6,

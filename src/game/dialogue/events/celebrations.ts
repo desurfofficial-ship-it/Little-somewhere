@@ -49,12 +49,12 @@ export const EVENT_CELEBRATION_TOPICS: readonly DialogueTopic[] = [
             ? `${fromName} was just telling me how the restored brass bell chimed over the square`
             : `Word around the cobbles is the restored brass bell echoed past the cedar eaves`;
           if (mem.distortionFlavor === 'exaggerated') {
-            return `${lead}—the way it’s told, you could practically hear it clear down to Mirror Pond! Even the sparrows settled down to listen.`;
+            return `${lead}, and the way it’s told, you could practically hear it clear down to Mirror Pond! Even the sparrows settled down to listen.`;
           }
           if (mem.distortionFlavor === 'uncertain') {
             return `${lead}, though I wasn’t standing close enough to catch who pulled the rope, ${listenerTag}.`;
           }
-          return `${lead}, ${listenerTag}—made the whole lane pause for a heartbeat.`;
+          return `${lead}, ${listenerTag}. It made the whole lane pause for a heartbeat.`;
         }
         if (mem?.detail?.acousticOnly || mem?.tag === 'bell_chime') {
           return `I heard that clear brass bell chime roll right over the rooftops from where I was working, ${listenerTag}! Even the sparrows settled down to listen.`;
@@ -75,7 +75,7 @@ export const EVENT_CELEBRATION_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_bell_end: {
           moodLabel: 'At Peace',
-          text: `That’s what good bells are for—reminding folks they aren’t walking alone.`,
+          text: `That’s what good bells are for, reminding folks they aren’t walking alone.`,
         },
       },
     },
@@ -108,14 +108,14 @@ export const EVENT_CELEBRATION_TOPICS: readonly DialogueTopic[] = [
             ? `${fromName} told me the old plaza fountain is pouring clear spring water again`
             : `I heard word that the plaza fountain is pouring cleanly again`;
           if (mem.distortionFlavor === 'exaggerated') {
-            return `${prefix}—supposedly spraying bright enough to cool half the lane!`;
+            return `${prefix}, supposedly spraying bright enough to cool half the lane!`;
           }
           if (mem.distortionFlavor === 'uncertain') {
             return `${prefix}, though I haven’t wandered over to see the basin myself yet.`;
           }
-          return `${prefix}—I can’t wait to pass the square and hear it!`;
+          return `${prefix}. I can’t wait to pass the square and hear it!`;
         }
-        return `Listen to the plaza fountain pouring cleanly again—cool mist makes the entire square feel alive!`;
+        return `Listen to the plaza fountain pouring cleanly again. Cool mist makes the entire square feel alive!`;
       },
       choices: [
         {
@@ -173,15 +173,15 @@ export const EVENT_CELEBRATION_TOPICS: readonly DialogueTopic[] = [
           (mem?.detail?.itemId ? mem.detail.itemId.replace(/_/g, ' ') : 'thoughtful bundle');
 
         if (mem && mem.tag === 'player_gift' && mem.provenance === 'firsthand') {
-          return `Still thinking about that ${itemText} you carried right over to me—${RESIDENTS[id].traits.temperament === 'whimsical' ? 'you’re a real lane sprite!' : 'that kind of thoughtfulness sticks with a neighbor.'}`;
+          return `Still thinking about that ${itemText} you carried right over to me. ${RESIDENTS[id].traits.temperament === 'whimsical' ? 'You’re a real lane sprite!' : 'That kind of thoughtfulness sticks with a neighbor.'}`;
         }
         if (mem && mem.provenance === 'firsthand') {
-          return `I saw you carrying that ${itemText} across the square${recipientName ? ` for ${recipientName}` : ''} earlier—neighbors notice steady kindness like that.`;
+          return `I saw you carrying that ${itemText} across the square${recipientName ? ` for ${recipientName}` : ''} earlier. Neighbors notice steady kindness like that.`;
         }
         const fromName = mem?.fromResidentId ? RESIDENTS[mem.fromResidentId]?.name : undefined;
         const sourceLead = fromName ? `${fromName} mentioned` : 'Folks mentioned';
         if (mem?.distortionFlavor === 'exaggerated') {
-          return `${sourceLead} you’ve been hauling armfuls of favors clear up and down Willow Step Lane${recipientName ? `—especially for ${recipientName}` : ''}!`;
+          return `${sourceLead} you’ve been hauling armfuls of favors clear up and down Willow Step Lane${recipientName ? `, especially for ${recipientName}` : ''}!`;
         }
         if (mem?.distortionFlavor === 'uncertain') {
           return `${sourceLead} you’d dropped something thoughtful by ${recipientName ? `${recipientName}’s porch` : 'the lane'}, though the details got tumbled on the way.`;

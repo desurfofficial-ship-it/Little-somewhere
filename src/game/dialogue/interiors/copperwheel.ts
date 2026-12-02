@@ -34,10 +34,10 @@ export const COPPERWHEEL_TOPICS: readonly DialogueTopic[] = [
           root: {
             moodLabel: 'Careful',
             text: winter
-              ? `Winter is honest work for a clockmaker — cold brass either fits or it doesn’t. You know, folks walk past my door and only ever hear the tick. Would you like to come inside Copperwheel sometime? The bench gets a visitor’s chair these days.`
+              ? `Winter is honest work for a clockmaker; cold brass either fits or it doesn’t. You know, folks walk past my door and only ever hear the tick. Would you like to come inside Copperwheel sometime? The bench gets a visitor’s chair these days.`
               : bellRestored
-              ? `Since the bell came back to the gazebo, I’ve kept the bench clear for visitors — there’s tea in the copper kettle and one small mend waiting on the felt. Come inside Copperwheel sometime and watch the escapements breathe.`
-              : `Most neighbors only know my windows by the lamplight. But there’s a bench inside Copperwheel with one small mend waiting on the felt, and the kettle’s usually warm. Come by sometime — mind the loupe, it’s older than both of us.`,
+              ? `Since the bell came back to the gazebo, I’ve kept the bench clear for visitors. There’s tea in the copper kettle and one small mend waiting on the felt. Come inside Copperwheel sometime and watch the escapements breathe.`
+              : `Most neighbors only know my windows by the lamplight. But there’s a bench inside Copperwheel with one small mend waiting on the felt, and the kettle’s usually warm. Come by sometime, and mind the loupe; it’s older than both of us.`,
             choices: [
               {
                 id: 'arthur_workshop_visit_yes',
@@ -92,7 +92,7 @@ export const COPPERWHEEL_TOPICS: readonly DialogueTopic[] = [
           },
           arthur_workshop_secret_end: {
             moodLabel: 'Bright',
-            text: `Patience, mostly — an escapement only wants one breath of oil and a steady hand. Come peek at the bench and I’ll show you what “steady” sounds like; my mending ledger lives on the shelf, gear sketches and all.`,
+            text: `Patience, mostly. An escapement only wants one breath of oil and a steady hand. Come peek at the bench and I’ll show you what “steady” sounds like; my mending ledger lives on the shelf, gear sketches and all.`,
           },
         },
       };
@@ -112,14 +112,14 @@ export const COPPERWHEEL_TOPICS: readonly DialogueTopic[] = [
       const helpedToday = cw ? cw.helpedDay === world.day : false;
       const project = getProjectForDay(world.day);
       const rootText = helpedToday
-        ? `Your hands held steadier than you let on — the ${project.label.toLowerCase()} is back to singing because of it. Come sit in the armchair whenever.`
+        ? `Your hands held steadier than you let on. The ${project.label.toLowerCase()} is back to singing because of it. Come sit in the armchair whenever.`
         : checkedToday
         ? project.id === 'bench_rest'
-        ? `You caught the bench on its rest day. Even escapements take a slow morning — the kettle doesn’t, though. Help yourself.`
+        ? `You caught the bench on its rest day. Even escapements take a slow morning. The kettle doesn’t, though, so help yourself.`
         : `Did the ${project.label.toLowerCase()} treat you well? The comb teeth hum differently to everyone who listens. Tomorrow the felt wants something new.`
         : teaToday
-        ? `The kettle knows a kind hand — thank you. The bench keeps one project on the felt a day, patient as pendulums.`
-        : `Today the bench is humming about ${project.id === 'bench_rest' ? 'nothing at all — it’s resting' : `the ${project.label.toLowerCase()}`}. It comes around every few days, steady as anything.`;
+        ? `The kettle knows a kind hand, thank you. The bench keeps one project on the felt a day, patient as pendulums.`
+        : `Today the bench is humming about ${project.id === 'bench_rest' ? 'nothing at all, since it’s resting' : `the ${project.label.toLowerCase()}`}. It comes around every few days, steady as anything.`;
       return {
         nodes: {
           root: {

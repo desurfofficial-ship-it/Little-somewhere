@@ -1,5 +1,5 @@
 {
- "count": 128,
+ "count": 134,
  "topics": [
   {
    "index": 0,
@@ -1968,50 +1968,6 @@
   },
   {
    "index": 119,
-   "id": "everyday_perception_friction_echo",
-   "residentId": "any",
-   "category": "emotion_reaction",
-   "priority": 10,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcMemoriesAny": [
-     "encounter_friction"
-    ],
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 120,
-   "id": "everyday_perception_clara_warming_toward_arthur",
-   "residentId": "clara",
-   "category": "relationship_tier",
-   "priority": 8,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcPerception": {
-     "targetId": "arthur",
-     "minAffinityDelta": 5
-    },
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 121,
-   "id": "everyday_perception_toby_guarded_toward_sora",
-   "residentId": "toby",
-   "category": "relationship_tier",
-   "priority": 8,
-   "historyScope": null,
-   "condition": {
-    "requiresNpcPerception": {
-     "targetId": "sora",
-     "maxAffinityDelta": -3
-    },
-    "notSeenToday": true
-   }
-  },
-  {
-   "index": 122,
    "id": "daily_rowan_blossom_ledger",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2020,7 +1976,7 @@
    "condition": {}
   },
   {
-   "index": 123,
+   "index": 120,
    "id": "daily_rowan_crabapple_boughs",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2029,7 +1985,7 @@
    "condition": {}
   },
   {
-   "index": 124,
+   "index": 121,
    "id": "season_spring_buds",
    "residentId": "any",
    "category": "daily_slice",
@@ -2044,7 +2000,7 @@
    }
   },
   {
-   "index": 125,
+   "index": 122,
    "id": "season_summer_shade",
    "residentId": "any",
    "category": "daily_slice",
@@ -2059,7 +2015,7 @@
    }
   },
   {
-   "index": 126,
+   "index": 123,
    "id": "season_autumn_harvest",
    "residentId": "any",
    "category": "daily_slice",
@@ -2074,7 +2030,7 @@
    }
   },
   {
-   "index": 127,
+   "index": 124,
    "id": "season_winter_hearths",
    "residentId": "any",
    "category": "daily_slice",
@@ -2085,6 +2041,133 @@
      "winter"
     ],
     "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 125,
+   "id": "everyday_accomplishment_herb_loaf_clara",
+   "residentId": "clara",
+   "category": "relationship_tier",
+   "priority": 6,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "recipeFirstCooked_recipe_herb_loaf"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 126,
+   "id": "everyday_accomplishment_zine_pip",
+   "residentId": "pip",
+   "category": "relationship_tier",
+   "priority": 6,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "pipZinePrinted"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 127,
+   "id": "everyday_mastery_greenhouse_mina",
+   "residentId": "mina",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "greenhouseHarvestMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 128,
+   "id": "everyday_mastery_reading_nora",
+   "residentId": "nora",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "readingMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 129,
+   "id": "everyday_mastery_baking_clara",
+   "residentId": "clara",
+   "category": "relationship_tier",
+   "priority": 7,
+   "historyScope": null,
+   "condition": {
+    "sideFlagsTrue": [
+     "bakingMilestone"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 130,
+   "id": "everyday_resident_need",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 0,
+   "historyScope": null,
+   "condition": {
+    "requiresResidentNeed": true,
+    "requiresMet": true,
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 131,
+   "id": "everyday_perception_friction_echo",
+   "residentId": "any",
+   "category": "emotion_reaction",
+   "priority": 10,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemoriesAny": [
+     "encounter_friction"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 132,
+   "id": "everyday_perception_clara_warming_toward_arthur",
+   "residentId": "clara",
+   "category": "relationship_tier",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcPerception": {
+     "targetId": "arthur",
+     "minAffinityDelta": 5
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 133,
+   "id": "everyday_perception_toby_guarded_toward_sora",
+   "residentId": "toby",
+   "category": "relationship_tier",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcPerception": {
+     "targetId": "sora",
+     "maxAffinityDelta": -3
+    },
     "notSeenToday": true
    }
   }

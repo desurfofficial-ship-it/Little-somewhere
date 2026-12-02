@@ -42,24 +42,24 @@ export const STORYLINE_EPILOGUE_TOPICS: readonly DialogueTopic[] = [
         const outcome = world.storylines?.conflict_plaza_lanterns?.outcome ?? 'bridge_compromise';
         if (mem && mem.provenance === 'firsthand') {
           if (outcome === 'public_harmony' || mem.tag === 'lanterns_resolved_harmony') {
-            return `Still smiling over that evening candle walk beside Mirror Pond—nobody keeps score when violin notes drift across the water.`;
+            return `Still smiling over that evening candle walk beside Mirror Pond. Nobody keeps score when violin notes drift across the water.`;
           }
           if (outcome === 'gentle_space' || mem.tag === 'lanterns_resolved_space') {
             return `Anchoring the lamps back at the bridgehead kept both our footing steady and the fireflies right over the reeds.`;
           }
-          return `Those downward brass hoods along the pier turned out cleaner than I’d hoped—warm path underfoot, quiet water beside it.`;
+          return `Those downward brass hoods along the pier turned out cleaner than I’d hoped, warm path underfoot and quiet water beside it.`;
         }
         const fromName = mem?.fromResidentId ? RESIDENTS[mem.fromResidentId]?.name : undefined;
         const lead = fromName
           ? `${fromName} told me you helped settle the Mirror Pond lantern argument`
           : `Word along the cobbles is Mirror Pond’s lantern dispute ended warmly`;
         if (mem?.distortionFlavor === 'exaggerated') {
-          return `${lead}—the way it’s told, half the neighborhood marched down with brass lanterns!`;
+          return `${lead}. The way it’s told, half the neighborhood marched down with brass lanterns!`;
         }
         if (mem?.distortionFlavor === 'uncertain') {
           return `${lead}, though I wasn’t near the pier to see whether the lamps stayed hooded or moved.`;
         }
-        return `${lead}—nice knowing the pond stays gentle at dusk.`;
+        return `${lead}. Nice knowing the pond stays gentle at dusk.`;
       },
       choices: [
         {
@@ -107,7 +107,7 @@ export const STORYLINE_EPILOGUE_TOPICS: readonly DialogueTopic[] = [
         const outcome = world.storylines?.side_pip_zine?.outcome;
         if (mem && mem.provenance === 'firsthand') {
           return outcome === 'art_edition'
-            ? `Every time I flip past Toby’s koi spread in Issue #1, I grin—Pip hasn’t stopped smiling all week!`
+            ? `Every time I flip past Toby’s koi spread in Issue #1, I grin. Pip hasn’t stopped smiling all week!`
             : outcome === 'kitchen_edition'
             ? `Issue #1 still smells faintly of Clara’s bakery parchment! Best pocket zine on Willow Step Lane.`
             : `Seeing Issue #1 stitched right there on the Linden counter makes the whole square feel storied.`;
@@ -117,9 +117,9 @@ export const STORYLINE_EPILOGUE_TOPICS: readonly DialogueTopic[] = [
           ? `${fromName} mentioned Pip and Nora finally bound Issue #1 of the Willow Lane Zine`
           : `I heard folks talking about Pip and Nora’s new pocket zine down at Linden Book Nook`;
         if (mem?.distortionFlavor === 'exaggerated') {
-          return `${lead}—supposedly folk queued around the fountain for a look!`;
+          return `${lead}, and supposedly folk queued around the fountain for a look!`;
         }
-        return `${lead}—I’ll have to borrow a copy next time I pass Nora’s desk.`;
+        return `${lead}. I’ll have to borrow a copy next time I pass Nora’s desk.`;
       },
       choices: [
         {

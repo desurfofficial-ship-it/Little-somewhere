@@ -106,10 +106,10 @@ export const PHOTO_ECHO_TOPICS: readonly DialogueTopic[] = [
           // Defensive: condition gated, so this branch only fires if the
           // memory raced to "mentioned" between select and build — stay
           // graceful and let the player move on.
-          return `Something about the way you've been carrying that camera — the lane feels more noticed lately.`;
+          return `Something about the way you've been carrying that camera makes the lane feel more noticed lately.`;
         }
         const place = mem.detail?.placeName ?? 'the lane';
-        return `I saw you frame a photograph of ${place} earlier — it's nice, the way you've been noticing the small things that make this neighborhood itself.`;
+        return `I saw you frame a photograph of ${place} earlier. It's nice, the way you've been noticing the small things that make this neighborhood itself.`;
       },
       choices: [
         {
@@ -125,7 +125,7 @@ export const PHOTO_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_photo_witness_end: {
           moodLabel: 'Warm',
-          text: `Keep at it — those small frames add up. The lane notices back.`,
+          text: `Keep at it. Those small frames add up, and the lane notices back.`,
         },
       },
     },
@@ -160,7 +160,7 @@ export const PHOTO_ECHO_TOPICS: readonly DialogueTopic[] = [
         // the witness memory is mentioned, so the specific moment is no
         // longer retrievable). Speak to the pattern instead — the player's
         // growing habit of noticing.
-        return `You've been carrying that camera around the lane a lot lately — it's nice, having a neighbor who keeps an eye on the small views the rest of us walk right past.`;
+        return `You've been carrying that camera around the lane a lot lately. It's nice, having a neighbor who keeps an eye on the small views the rest of us walk right past.`;
       },
       choices: [
         {
@@ -179,7 +179,7 @@ export const PHOTO_ECHO_TOPICS: readonly DialogueTopic[] = [
       endings: {
         ev_photo_noticer_end: {
           moodLabel: 'Warm',
-          text: `Keep noticing — those frames become the lane's memory, one quiet click at a time.`,
+          text: `Keep noticing. Those frames become the lane's memory, one quiet click at a time.`,
         },
       },
     },

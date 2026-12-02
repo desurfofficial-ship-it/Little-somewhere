@@ -34,6 +34,7 @@ import { isStorylineOnCooldown } from './storylines';
 import { getTimePhase } from './time';
 import { getSeatById } from './worldMap';
 import { canOfferInvitation, isInvitationLive } from './invitations';
+import { getResidentNeedText } from './residentNeeds';
 
 export const CATEGORY_PRIORITY: Record<DialogueCategory, number> = {
   quest_milestone: 100,
@@ -567,6 +568,11 @@ export function evaluateDialogueCondition(
       if (!known.includes(k)) return false;
     }
   }
+  if (cond.requiresResidentNeed) {
+    // Gameplay Evolution: check if the speaker has an active, unfulfilled need.
+    const needText = getResidentNeedText(world, residentId);
+    if (!needText) return false;
+  }
   if (cond.requiresNpcPerception) {
     const spec = cond.requiresNpcPerception;
     // Omniscience-safe: the speaker can only reference their OWN perception
@@ -615,16 +621,16 @@ export function phaseGreet(
   }
 
   if (tier === 'kindred') {
-    if (phase === 'morning') return 'Good morning, dear friend—I saved a warm spot by the lane for you.';
+    if (phase === 'morning') return 'Good morning, dear friend, I saved a warm spot by the lane for you.';
     if (phase === 'afternoon') return 'Always brightens my afternoon whenever you stroll up.';
     if (phase === 'golden') return 'Golden hour wouldn’t feel half as rich without your company here.';
-    return 'There’s my favorite person—right on cue for lantern hour.';
+    return 'There’s my favorite person, right on cue for lantern hour.';
   }
   if (tier === 'close') {
     if (phase === 'morning') return 'Morning, friend! Always easier starting the day with you around.';
     if (phase === 'afternoon') return 'Good to see you! Come catch a breather with me for a minute.';
     if (phase === 'golden') return 'This golden light always feels warmer when we share it.';
-    return 'Lantern dusk suits the square—glad you stopped by.';
+    return 'Lantern dusk suits the square, glad you stopped by.';
   }
   if (tier === 'friendly') {
     if (phase === 'morning') return 'Morning, neighbor! Looks like a promising day along the cobbles.';
@@ -633,9 +639,9 @@ export function phaseGreet(
     return 'Evening, neighbor! Nothing beats lantern dusk after a busy day.';
   }
   if (tier === 'acquaintance') {
-    if (phase === 'morning') return 'Good morning—nice seeing a familiar face out early.';
+    if (phase === 'morning') return 'Good morning, nice seeing a familiar face out early.';
     if (phase === 'afternoon') return 'Afternoon! The cobbles are warm and steady today.';
-    if (phase === 'golden') return 'Good timing—this golden light always slows the lane down.';
+    if (phase === 'golden') return 'Good timing, this golden light always slows the lane down.';
     return 'Evening! Lantern dusk is a peaceful hour to wander.';
   }
 
@@ -783,7 +789,7 @@ function resolveGreetingPrefix(
 
   if (isResidentGuarded(rel, emotion)) {
     return rel && rel.reliability < 20
-      ? `Let’s keep things brief for now, neighbor—I’m still sorting out earlier.`
+      ? `Let’s keep things brief for now, neighbor, as I’m still sorting out earlier.`
       : `Look, I’ve got plenty on my mind right now.`;
   }
 
@@ -803,12 +809,12 @@ function resolveGreetingPrefix(
   if (tier === 'kindred') {
     const favoriteSnippet = def.favoriteThing.split(',')[0].toLowerCase();
     return phase === 'dusk'
-      ? `There’s my kindred friend—just in time for lantern hour and ${favoriteSnippet}.`
+      ? `There’s my kindred friend, just in time for lantern hour and ${favoriteSnippet}.`
       : `Always good to see you! Honestly, ${def.homeName} feels twice as welcoming whenever you come by.`;
   }
   if (tier === 'close') {
     return phase === 'dusk'
-      ? `There’s my favorite company—just in time for lantern hour.`
+      ? `There’s my favorite company, just in time for lantern hour.`
       : `Good to see you, neighbor! The lane always feels steadier when you’re around.`;
   }
   if (tier === 'friendly') {
@@ -820,7 +826,7 @@ function resolveGreetingPrefix(
   }
   if (tier === 'acquaintance') {
     return phase === 'morning'
-      ? `Good morning—nice seeing a familiar face by ${def.homeName}.`
+      ? `Good morning, nice seeing a familiar face by ${def.homeName}.`
       : `Hello again! Settling into the rhythm of Willow Step Lane?`;
   }
 
@@ -849,7 +855,7 @@ function resolveContextFlavorRemark(id: ResidentId, world: WorldState): string {
   );
   const partnerId = recentSocial?.actors.find((a) => a !== id);
   if (partnerId && RESIDENTS[partnerId]) {
-    return ` (I stopped to chat with ${RESIDENTS[partnerId].name} earlier—made the hour fly by.)`;
+    return ` (I stopped to chat with ${RESIDENTS[partnerId].name} earlier, and it made the hour fly by.)`;
   }
   return '';
 }
@@ -872,7 +878,7 @@ function buildDynamicGiftChoice(
     speakerRole: def.role,
     moodLabel: likesIt ? 'Delighted' : 'Thankful',
     text: likesIt
-      ? `Wait—is that ${prop.label}? You brought it all the way over for me! That genuinely made my entire day.`
+      ? `Wait, is that ${prop.label}? You brought it all the way over for me! That genuinely made my entire day.`
       : `Oh, thank you for carrying ${prop.label} over! I’ll make sure it finds a tidy spot on the porch.`,
     choices: [],
     isEnd: true,
@@ -992,7 +998,7 @@ export function selectDialogueSession(
           speakerName: def.name,
           speakerRole: def.role,
           moodLabel: 'Warm',
-          text: `Glad you stopped by—the cobbles feel kinder with neighbors saying hello.`,
+          text: `Glad you stopped by. The cobbles feel kinder with neighbors saying hello.`,
           choices: [],
           isEnd: true,
         },
@@ -1046,13 +1052,13 @@ export function selectDialogueSession(
       speakerName: def.name,
       speakerRole: def.role,
       moodLabel: 'Softened',
-      text: `Thank you for saying that honestly. Neighbors don’t always get the first word right—what matters is showing up gently afterwards.`,
+      text: `Thank you for saying that honestly. Neighbors don’t always get the first word right. What matters is showing up gently afterwards.`,
       choices: [],
       isEnd: true,
     };
     rootChoices.push({
       id: amendsId,
-      label: `I was too blunt earlier—I’m sorry, ${def.name}.`,
+      label: `I was too blunt earlier, and I’m sorry, ${def.name}.`,
       tone: 'gentle',
       nextNodeId: 'amends_end',
       trustDelta: 0,
@@ -1070,7 +1076,7 @@ export function selectDialogueSession(
     chosenEntry.topic.category !== 'quest_milestone' &&
     !rootText.includes(heldProp.label)
   ) {
-    rootText = `Oh—is that ${heldProp.label} you’re carrying? ${rootText}`;
+    rootText = `Oh, is that ${heldProp.label} you’re carrying? ${rootText}`;
   }
 
   // Surface actor-local sitting or recent social context on casual daily_slice conversations
@@ -1088,7 +1094,7 @@ export function selectDialogueSession(
     chosenEntry.topic.category !== 'conflict_reconciliation' &&
     chosenEntry.topic.category !== 'emotion_reaction'
   ) {
-    rootText = `I’m keeping a bit of distance after earlier, though go ahead—${rootText.charAt(0).toLowerCase()}${rootText.slice(1)}`;
+    rootText = `I’m keeping a bit of distance after earlier, though go ahead: ${rootText.charAt(0).toLowerCase()}${rootText.slice(1)}`;
   }
 
   nodes['root'] = {

@@ -152,7 +152,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     endNode: {
       id: 'barnaby_lend',
       moodLabel: 'Pleased',
-      text: 'Hah! I was hoping someone would ask. Let’s haul it up right now—there, the ivy is tucked along the posts and the brass bell frame is clear in the sun again.',
+      text: 'Hah! I was hoping someone would ask. Let’s haul it up right now. There, the ivy is tucked along the posts and the brass bell frame is clear in the sun again.',
     },
   },
   {
@@ -177,7 +177,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     endNode: {
       id: 'barnaby_valve',
       moodLabel: 'Helpful',
-      text: 'Just an autumn leaf caught in the brass intake! Let me tap it loose for you—listen, water’s already bubbling back into the plaza basin.',
+      text: 'Just an autumn leaf caught in the brass intake! Let me tap it loose for you. Listen, water’s already bubbling back into the plaza basin.',
     },
   },
   {
@@ -185,7 +185,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     when: (f) => !f.plantedMoonPetals,
     choice: {
       id: 'mina_plant',
-      label: 'Let’s plant moon-petals in the plaza window boxes!',
+      label: 'Let’s plant moon petals in the plaza window boxes!',
       tone: 'warm',
       nextNodeId: 'mina_planted',
       requiresFalseFlag: 'plantedMoonPetals',
@@ -202,7 +202,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     endNode: {
       id: 'mina_planted',
       moodLabel: 'Joyful',
-      text: 'Done! Watch the cottage planters around the square—warm apricot and lavender blossoms are already waking up.',
+      text: 'Done! Watch the cottage planters around the square, because warm apricot and lavender blossoms are already waking up.',
     },
   },
   {
@@ -210,7 +210,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     when: (f) => !f.brewedChamomileTea,
     choice: {
       id: 'sora_tea',
-      label: 'Could you steep two cups of chamomile-pear tea for Arthur and Clara?',
+      label: 'Could you steep two cups of chamomile pear tea for Arthur and Clara?',
       tone: 'warm',
       nextNodeId: 'sora_brewed',
       requiresFalseFlag: 'brewedChamomileTea',
@@ -227,7 +227,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     endNode: {
       id: 'sora_brewed',
       moodLabel: 'Warm',
-      text: 'Of course. Honey, roasted pear, and Mina’s chamomile. Take a flask to Arthur—sometimes warm tea speaks faster than an apology.',
+      text: 'Of course. Honey, roasted pear, and Mina’s chamomile. Take a flask to Arthur, since warm tea sometimes speaks faster than an apology.',
     },
   },
   {
@@ -253,7 +253,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     endNode: {
       id: 'toby_found',
       moodLabel: 'Proud',
-      text: 'Got it! Still polished and warm! Only Arthur knows the pin-lock to fit it back inside the gazebo bell—he won’t be mad if you bring it gently.',
+      text: 'Got it! Still polished and warm! Only Arthur knows the brass catch to fit it back inside the gazebo bell, and he won’t be mad if you bring it gently.',
     },
   },
   {
@@ -288,7 +288,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
       f.foundBrassClapper,
     choice: {
       id: 'clara_bridge_truth',
-      label: 'Tell her Arthur never threw away the bell—he kept the clapper safe.',
+      label: 'Tell her Arthur never threw away the bell, and kept the clapper safe.',
       tone: 'gentle',
       nextNodeId: 'clara_truth',
       requiresFlag: 'foundBrassClapper',
@@ -313,7 +313,7 @@ const CONCURRENT_QUEST_MILESTONES: readonly ConcurrentMilestoneDef[] = [
     when: (f) => !f.bellRestored && f.foundBrassClapper && f.clearedGazeboIvy,
     choice: {
       id: 'arthur_restore_bell',
-      label: 'The ivy is cleared and we found the brass clapper—let’s hang it!',
+      label: 'The ivy is cleared and we found the brass clapper, so let’s hang it!',
       tone: 'practical',
       nextNodeId: 'arthur_restores',
       trustDelta: 2,
@@ -425,7 +425,7 @@ export function buildMorningWakeLine(weather: WeatherType, season: SeasonType): 
       case 'misty_morning':
         return 'Pale mist wraps the lane while the cottage slowly brightens.';
       case 'breezy':
-        return 'A soft breeze stirs the linen curtains — the lane hums with moving leaves.';
+        return 'A soft breeze stirs the linen curtains, and the lane hums with moving leaves.';
       case 'sunlit':
         return 'Clean morning sun spills warm across the quilt.';
     }

@@ -23,7 +23,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Steady',
       buildText: (id, w, p) =>
-        `${resolveRelationshipGreeting(id, w, p)} I keep a pocket ledger of when the south-row crabapples first crack bud—every tree keeps its own slow promise.`,
+        `${resolveRelationshipGreeting(id, w, p)} I keep a pocket ledger of when the south row crabapples first crack bud. Every tree keeps its own slow promise.`,
       choices: [
         {
           id: 'rowan_ledger_curious',
@@ -52,7 +52,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
     {
       moodLabel: 'Gentle',
       buildText: () =>
-        `Prune lightly before noon, leave the bees an open flight path by the skep, and never rush an orchard branch—that’s half the job right there.`,
+        `Prune lightly before noon, leave the bees an open flight path by the skep, and never rush an orchard branch. That’s half the job right there.`,
       choices: [
         {
           id: 'rowan_boughs_warm',
@@ -83,7 +83,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
       historyScope: 'global',
       moodLabel: 'Fresh',
       buildText: () =>
-        `Fresh green tips are pushing between the plaza cobbles this spring—even the cedar benches smell sun-warmed before noon.`,
+        `Fresh green tips are pushing between the plaza cobbles this spring. Even the cedar benches smell warm from the sun before noon.`,
       choices: [
         {
           id: 'season_spring_reply',
@@ -97,7 +97,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
       endings: {
         season_spring_end: {
           moodLabel: 'Bright',
-          text: `First shoots, open shutters, and long mornings—spring suits Willow Square.`,
+          text: `First shoots, open shutters, and long mornings. Spring suits Willow Square.`,
         },
       },
     },
@@ -113,7 +113,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
       historyScope: 'global',
       moodLabel: 'Unrushed',
       buildText: () =>
-        `Summer afternoons stretch clear across Mirror Pond—the Hollow Oak throws cool shade right down to the cedar bridge planks.`,
+        `Summer afternoons stretch clear across Mirror Pond, and the Hollow Oak throws cool shade right down to the cedar bridge planks.`,
       choices: [
         {
           id: 'season_summer_reply',
@@ -127,7 +127,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
       endings: {
         season_summer_end: {
           moodLabel: 'Serene',
-          text: `No hurry at all—sunlight stays late enough for one more slow walk around the green.`,
+          text: `No hurry at all. Sunlight stays late enough for one more slow walk around the green.`,
         },
       },
     },
@@ -143,7 +143,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
       historyScope: 'global',
       moodLabel: 'Mellow',
       buildText: () =>
-        `Autumn settles over the roofs like cider smoke—amber leaves keep drifting past the bakery steps toward the orchard gate.`,
+        `Autumn settles over the roofs like cider smoke. Amber leaves keep drifting past the bakery steps toward the orchard gate.`,
       choices: [
         {
           id: 'season_autumn_reply',
@@ -187,7 +187,7 @@ export const SEASONAL_SLICE_TOPICS: readonly DialogueTopic[] = [
       endings: {
         season_winter_end: {
           moodLabel: 'Snug',
-          text: `Step inside whenever your boots chill—every hearth on Willow Step stays glad for company.`,
+          text: `Step inside whenever your boots chill. Every hearth on Willow Step stays glad for company.`,
         },
       },
     },

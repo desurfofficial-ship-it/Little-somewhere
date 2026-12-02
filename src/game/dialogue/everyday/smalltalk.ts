@@ -55,11 +55,11 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
   // Mina
   makeSimpleTopic('daily_mina_soil', 'mina', 'daily_slice', 2, {}, {
     moodLabel: 'Gentle',
-    buildText: (id, w, p) => `${resolveRelationshipGreeting(id, w, p)} Rain-soaked terracotta and morning sun—plants never rush, yet they always arrive right on season.`,
+    buildText: (id, w, p) => `${resolveRelationshipGreeting(id, w, p)} Terracotta soaked by morning rain and sun warms slowly. Plants never rush, yet they always arrive right on season.`,
     choices: [
       { id: 'mina_d1', label: 'Which blooms love the fountain mist best?', tone: 'curious', nextNodeId: 'm1_e', trustDelta: 1, setEmotion: 'curious' },
     ],
-    endings: { m1_e: { moodLabel: 'Bright', text: `Sweet ferns and pale bluebell sprigs—they practically lean toward the splash.` } },
+    endings: { m1_e: { moodLabel: 'Bright', text: `Sweet ferns and pale bluebell sprigs. They practically lean toward the splash.` } },
   }),
   makeSimpleTopic('daily_mina_chamomile', 'mina', 'daily_slice', 2, {}, {
     moodLabel: 'Warm',
@@ -67,7 +67,7 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
     choices: [
       { id: 'mina_tea', label: 'Do you grow herbs for anyone else along the lane?', tone: 'curious', nextNodeId: 'm2_e', trustDelta: 1, setEmotion: 'happy' },
     ],
-    endings: { m2_e: { moodLabel: 'Warm', text: `Rosemary for Clara, pressed lavender for Nora’s bookmarks—a little leaf for everyone!` } },
+    endings: { m2_e: { moodLabel: 'Warm', text: `Rosemary for Clara, pressed lavender for Nora’s bookmarks, a little leaf for everyone!` } },
   }),
 
   // Jun
@@ -85,7 +85,7 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
   }),
   makeSimpleTopic('daily_jun_stamps', 'jun', 'daily_slice', 2, {}, {
     moodLabel: 'Upbeat',
-    buildText: () => `My favorite stamp in the ledger has two tiny swallows over a copper weathervane—folks always smile when that envelope shows up.`,
+    buildText: () => `My favorite stamp in the ledger has two tiny swallows over a copper weathervane. Folks always smile when that envelope shows up.`,
     choices: [
       { id: 'jun_d2', label: 'Sounds like carrying good news never gets old.', tone: 'warm', nextNodeId: 'j3_e', trustDelta: 1, setEmotion: 'happy' },
     ],
@@ -103,13 +103,13 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
   }),
   makeSimpleTopic('daily_barnaby_benches', 'barnaby', 'daily_slice', 2, {}, {
     moodLabel: 'Relaxed',
-    buildText: () => `Planed four cedar plaza benches three springs ago—sit down on any of them whenever your boots start aching!`,
+    buildText: () => `Planed four cedar plaza benches three springs ago. Sit down on any of them whenever your boots start aching!`,
     choices: [
       { id: 'barnaby_d2', label: 'Your joinery holds up through every season cleanly.', tone: 'warm', nextNodeId: 'b2_e', trustDelta: 1, setEmotion: 'relaxed' },
       // Preserved across both Barnaby daily topics so anti-repeat rotation never drops barnaby_craft (DUP-02).
       { id: 'barnaby_craft', label: 'Tell me about building the cottage porches here.', tone: 'warm', nextNodeId: 'b2_e', trustDelta: 1, setEmotion: 'happy' },
     ],
-    endings: { b2_e: { moodLabel: 'Proud', text: `Hah! Heartwood cedar and oak pegs—built to outlast three generations of storytellers.` } },
+    endings: { b2_e: { moodLabel: 'Proud', text: `Hah! Heartwood cedar and oak pegs, built to outlast three generations of storytellers.` } },
   }),
 
   // Sora
@@ -127,7 +127,7 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
     choices: [
       { id: 'sora_d2', label: 'Which bench catches the sweetest evening echo?', tone: 'curious', nextNodeId: 's2_e', trustDelta: 1, setEmotion: 'curious' },
     ],
-    endings: { s2_e: { moodLabel: 'Serene', text: `The South Mirror Pond bench—notes skim right across the lilypads cleanly.` } },
+    endings: { s2_e: { moodLabel: 'Serene', text: `The South Mirror Pond bench, where notes skim right across the lilypads cleanly.` } },
   }),
 
   // Toby
@@ -137,7 +137,7 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
     choices: [
       { id: 'toby_sketch', label: 'Can I peek at what you’re sketching?', tone: 'curious', nextNodeId: 't1_e', trustDelta: 1, setEmotion: 'happy' },
     ],
-    endings: { t1_e: { moodLabel: 'Shy-Warm', text: `Mostly the stray marmalade cat and ripples under the wooden bridge. Sit beside me anytime.` } },
+    endings: { t1_e: { moodLabel: 'Warm', text: `Mostly the stray marmalade cat and ripples under the wooden bridge. Sit beside me anytime.` } },
   }),
   makeSimpleTopic('daily_toby_charcoal', 'toby', 'daily_slice', 2, {}, {
     moodLabel: 'Curious',
@@ -145,7 +145,7 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
     choices: [
       { id: 'toby_d2', label: 'If I spot stray pastel chalks I’ll drop them by!', tone: 'warm', nextNodeId: 't2_e', trustDelta: 1, setEmotion: 'excited' },
     ],
-    endings: { t2_e: { moodLabel: 'Grateful', text: `Whoa—really?! Pale amber chalk would make lantern halos glow off the page!` } },
+    endings: { t2_e: { moodLabel: 'Grateful', text: `Whoa, really?! Pale amber chalk would make lantern halos glow off the page!` } },
   }),
 
   // Nora
@@ -161,11 +161,11 @@ export const DAILY_SLICE_TOPICS: readonly DialogueTopic[] = [
   }),
   makeSimpleTopic('daily_nora_margins', 'nora', 'daily_slice', 2, {}, {
     moodLabel: 'Wry',
-    buildText: () => `Folks donate old paperbacks with bus tickets and pressed clovers tucked inside—like reading two stories at once.`,
+    buildText: () => `Folks donate old paperbacks with bus tickets and pressed clovers tucked inside. It feels like reading two stories at once.`,
     choices: [
       { id: 'nora_d2', label: 'Which shelf should a newcomer browse first?', tone: 'curious', nextNodeId: 'n2_e', trustDelta: 1, setEmotion: 'happy' },
     ],
-    endings: { n2_e: { moodLabel: 'Fond', text: `Bottom oak shelf by the window—nothing but cozy maps and autumn recipes.` } },
+    endings: { n2_e: { moodLabel: 'Fond', text: `Bottom oak shelf by the window. Nothing there except cozy maps and autumn recipes.` } },
   }),
 
   // Pip

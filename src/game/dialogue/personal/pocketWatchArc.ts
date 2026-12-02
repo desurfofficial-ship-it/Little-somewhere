@@ -30,13 +30,13 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
       buildText: (_id, world) => {
         const bluntMem = findSpeakerMemory('jun', world, { tags: ['player_blunt'] });
         return bluntMem
-          ? `Look—I’ve been triple-checking every mail strap since earlier. Truth is, my old brass pocket watch loses four minutes in the morning mist, which makes me rush the whole route.`
-          : `Ever since my route expanded past Mirror Pond, my old brass pocket watch loses four minutes every misty morning—makes me rush the mailbox loop.`;
+          ? `Look, I’ve been triple checking every mail strap since earlier. Truth is, my old brass pocket watch loses four minutes in the morning mist, which makes me rush the whole route.`
+          : `Ever since my route expanded past Mirror Pond, my old brass pocket watch loses four minutes every misty morning, and it makes me rush the mailbox loop.`;
       },
       choices: [
         {
           id: 'jun_watch_arthur',
-          label: 'Arthur could balance that escapement in two minutes—want me to ask?',
+          label: 'Arthur could balance that escapement in two minutes. Want me to ask?',
           tone: 'warm',
           nextNodeId: 'end_w1',
           trustDelta: 1,
@@ -92,7 +92,7 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
       choices: [
         {
           id: 'nora_trim_ledger_stops',
-          label: 'Drop redundant bookshop check-in slips so his morning loop stays brisk.',
+          label: 'Drop redundant bookshop check in slips so his morning loop stays brisk.',
           tone: 'practical',
           nextNodeId: 'nora_ledger_end',
           trustDelta: 1,
@@ -125,7 +125,7 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
         },
         {
           id: 'nora_teach_gentle_pace',
-          label: 'Remind him neighbors welcome a tea-break pace—ask Arthur to teach him gentle winding.',
+          label: 'Remind him neighbors welcome a tea break pace, and ask Arthur to teach him gentle winding.',
           tone: 'gentle',
           nextNodeId: 'nora_pace_end',
           trustDelta: 1,
@@ -160,11 +160,11 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
       endings: {
         nora_ledger_end: {
           moodLabel: 'Crisp',
-          text: `Sorted—fewer slips means Jun can focus on real letters. Let Arthur balance the mainspring next.`,
+          text: `Sorted! Fewer slips means Jun can focus on real letters. Let Arthur balance the mainspring next.`,
         },
         nora_pace_end: {
           moodLabel: 'Fond',
-          text: `Tell Arthur to pour two tea cups while he opens the watch case—Jun listens twice as well unhurried.`,
+          text: `Tell Arthur to pour two tea cups while he opens the watch case. Jun listens twice as well unhurried.`,
         },
       },
     },
@@ -185,8 +185,8 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
         prog?.outcome === 'patient_repair' ? 'patient_repair' : 'steady_route';
       const rootText =
         prog?.stage === 2 && outcome === 'patient_repair'
-          ? `Jun’s mail watch? Aye, Nora sent word—morning mist stiffens the mainspring oil, and the lad’s been over-winding out of worry. Let’s pour tea and balance it properly.`
-          : `Jun’s mail watch? Aye, morning mist stiffens the mainspring oil. Hand it over—a drop of watchmaker’s oil and half a turn on the balance screw will keep him right to the chime.`;
+          ? `Jun’s mail watch? Aye, Nora sent word. Morning mist stiffens the mainspring oil, and the lad’s been overwinding out of worry. Let’s pour tea and balance it properly.`
+          : `Jun’s mail watch? Aye, morning mist stiffens the mainspring oil. Hand it over: a drop of watchmaker’s oil and half a turn on the balance screw will keep him right to the chime.`;
 
       const choices: DialogueChoice[] = [
         {
@@ -194,7 +194,7 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
           label:
             prog?.stage === 2 && outcome === 'patient_repair'
               ? 'Show Jun how gently a balanced escapement ticks over warm tea.'
-              : 'Listen how clean that tick sounds already—thank you, Arthur.',
+              : 'Listen how clean that tick sounds already. Thank you, Arthur.',
           tone: 'warm',
           nextNodeId: 'end_w2',
           trustDelta: 1,
@@ -251,7 +251,7 @@ export const POCKET_WATCH_ARC_TOPICS: readonly DialogueTopic[] = [
       if ((prog?.stage ?? 1) < 2) {
         choices.push({
           id: 'arthur_tea_and_wind',
-          label: 'Remind Jun he can wind slowly over tea—no neighbor minds two minutes.',
+          label: 'Remind Jun he can wind slowly over tea; no neighbor minds two minutes.',
           tone: 'gentle',
           nextNodeId: 'end_w2_tea',
           trustDelta: 1,

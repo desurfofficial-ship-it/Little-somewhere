@@ -17,7 +17,11 @@ import {
   getTimePhase,
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
-import { getSharedActivityDef } from './activities';
+import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
+import { PHOTO_SUBJECTS } from './photography';
+import { FISH_SPECIES_IDS } from './fishing';
+import { EXPLORATION_DISCOVERIES } from './exploration';
+import { KNOWN_KNOWLEDGE_IDS, getSharedActivityDef } from './activities';
 import {
   EmergentStoryKind,
   deriveEmergentStorySeeds,
@@ -25,7 +29,6 @@ import {
   deriveResidentChapter,
 } from './emergentStories';
 import { isInvitationLive } from './invitations';
-import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP } from './inventory';
 import { describePlacedFlower } from './cottage';
 import { createInitialGreenhouseState, summarizeGreenhousePlots } from './greenhouse';
 import { createInitialBakeryState, getBakeForDay } from './bakery';
@@ -44,6 +47,7 @@ import {
   formatTouchedTodayLine,
 } from './everyday';
 import { getCommunityProjectsView } from './community';
+import { deriveResidentNeeds } from './residentNeeds';
 import {
   EnvironmentalState,
   JournalMemory,
@@ -256,6 +260,42 @@ export interface JournalEmergentThread {
   isNew: boolean;
 }
 
+export interface JournalNextHint {
+  kind: 'invitation' | 'storyline' | 'need';
+  label: string;
+  detail?: string;
+  tab: JournalTabId;
+}
+
+export interface JournalCollectionRow {
+  label: string;
+  found: number;
+  total: number;
+}
+
+/**
+ * Gameplay Evolution extension: a "Today's Needs" card for the Journal Stories tab.
+ * Shows which residents need what today, derived from the residentNeeds module.
+ * Reflective — helps the player remember who asked for what, not an obligation tracker.
+ */
+export interface JournalNeedLine {
+  residentId: ResidentId;
+  residentName: string;
+  itemId: string;
+  itemLabel: string;
+  reason: string;
+  fulfilled: boolean;
+}
+
+export interface JournalNeedsCard {
+  lines: JournalNeedLine[];
+  headline: string;
+}
+
+export interface JournalCollections {
+  rows: JournalCollectionRow[];
+}
+
 export interface PocketJournalView {
   day: number;
   phase: TimePhase;
@@ -279,6 +319,9 @@ export interface PocketJournalView {
   /** Everyday Gameplay GA-3 — derive-only participation & discovery summary card. */
   dailyPractices: JournalPracticeCard;
   communityProjects: JournalCommunityCard;
+  collections: JournalCollections;
+  /** Gameplay Evolution: today's resident needs (derive-only). */
+  needs: JournalNeedsCard;
   noticeboardFlyerCount: number;
   greenhouseStage: number;
   plantersBloomed: number;
@@ -1399,6 +1442,25 @@ export function buildPocketJournalView(
     homeSummary,
     dailyPractices,
     communityProjects,
+    collections: deriveCollections(world),
+    needs: (() => {
+      const derivedNeeds = deriveResidentNeeds(world);
+      const lines = derivedNeeds.map((n) => ({
+        residentId: n.residentId,
+        residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
+        itemId: n.itemId,
+        itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
+        reason: n.reason,
+        fulfilled: n.fulfilled,
+      }));
+      const unmetCount = lines.filter((l) => !l.fulfilled).length;
+      return {
+        lines,
+        headline: unmetCount > 0
+          ? `${unmetCount} neighbor${unmetCount === 1 ? '' : 's'} could use your help today`
+          : 'The lane is content today',
+      };
+    })(),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
     greenhouseStage: composed.npcTouches.minaGreenhouseStage,
     plantersBloomed: composed.playerChanges.plantersBloomed,
@@ -1415,6 +1477,110 @@ export function buildPocketJournalView(
       discoveries: discoveriesKeys,
     },
   };
+}
+
+/**
+ * Derive-only collection completion counts across Photographs, Fish Species,
+ * Wild Hollows, Recipes, Knowledge, and Keepsakes. Zero world mutation.
+ */
+export function deriveCollections(world: WorldState): JournalCollections {
+  const memIds = new Set(world.memories.map((m) => m.id));
+  const sf = world.sideFlags ?? {};
+  const knownSet = new Set(world.teaching?.known ?? []);
+  const shelfItems = PERSONAL_ITEMS.filter((item) => item.homeDisplayable === 'shelf');
+  const displayedSet = new Set(world.cottageState?.displayedKeepsakeIds ?? []);
+  const ownedKeepsakeIds = new Set(getOwnedKeepsakeItems(world.inventory).map((item) => item.id));
+
+  const rows: JournalCollectionRow[] = [
+    {
+      label: 'Photographs',
+      found: PHOTO_SUBJECTS.filter((sub) => memIds.has(`mem_photo_first_${sub.id}`)).length,
+      total: PHOTO_SUBJECTS.length,
+    },
+    {
+      label: 'Fish Species',
+      found: FISH_SPECIES_IDS.filter((id) => memIds.has(`mem_fish_first_${id}`)).length,
+      total: FISH_SPECIES_IDS.length,
+    },
+    {
+      label: 'Wild Hollows',
+      found: EXPLORATION_DISCOVERIES.filter((d) => Boolean(sf[d.sideFlag])).length,
+      total: EXPLORATION_DISCOVERIES.length,
+    },
+    {
+      label: 'Recipes',
+      found: HEARTH_RECIPES.filter((r) => Boolean(sf[recipeFirstCookedKey(r.id)])).length,
+      total: HEARTH_RECIPES.length,
+    },
+    {
+      label: 'Knowledge',
+      found: KNOWN_KNOWLEDGE_IDS.filter((id) => knownSet.has(id)).length,
+      total: KNOWN_KNOWLEDGE_IDS.length,
+    },
+    {
+      label: 'Keepsakes',
+      found: shelfItems.filter(
+        (item) => ownedKeepsakeIds.has(item.id) || displayedSet.has(item.id),
+      ).length,
+      total: shelfItems.length,
+    },
+  ];
+
+  return { rows };
+}
+
+/**
+ * Derive-only HUD "what next" affordance: highlights a live invitation first,
+ * then an active non-cooldown storyline, and returns null when nothing is
+ * immediately current (zero FOMO fallback).
+ */
+export function deriveNextHint(world: WorldState): JournalNextHint | null {
+  const activeInv = world.invitations?.active;
+  if (activeInv && isInvitationLive(activeInv, world.day, world.minuteOfDay)) {
+    const hostName = RESIDENTS[activeInv.hostId]?.name ?? activeInv.hostId;
+    const def = getSharedActivityDef(activeInv.activityId);
+    const title = def?.ledgerTitle ?? def?.title ?? 'Shared Gathering';
+    const windowText = `${formatClock(activeInv.windowStartMinute)} to ${formatClock(activeInv.windowEndMinute)}`;
+    return {
+      kind: 'invitation',
+      label:
+        activeInv.status === 'accepted'
+          ? `Meet ${hostName}: ${title}`
+          : `Invitation from ${hostName}: ${title}`,
+      detail: windowText,
+      tab: 'stories',
+    };
+  }
+
+  for (const def of STORYLINES) {
+    const progress = getStorylineProgress(world, def.id);
+    if (progress.status !== 'active') continue;
+    if (isStorylineOnCooldown(progress, world.day)) continue;
+    const projection = projectStorylineForJournal(def, progress);
+    return {
+      kind: 'storyline',
+      label: projection.title,
+      detail: projection.stageTitle,
+      tab: 'stories',
+    };
+  }
+
+  // Priority 3: unmet resident need — surface the first unfulfilled need
+  // so the player knows someone on the lane could use their help today.
+  const needs = deriveResidentNeeds(world);
+  const unmetNeed = needs.find((n) => !n.fulfilled);
+  if (unmetNeed) {
+    const residentName = RESIDENTS[unmetNeed.residentId]?.name ?? unmetNeed.residentId;
+    const itemLabel = PERSONAL_ITEM_MAP[unmetNeed.itemId]?.label ?? unmetNeed.itemId;
+    return {
+      kind: 'need',
+      label: `${residentName} needs ${itemLabel}`,
+      detail: unmetNeed.reason,
+      tab: 'stories',
+    };
+  }
+
+  return null;
 }
 
 /**
