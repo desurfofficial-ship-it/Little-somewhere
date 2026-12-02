@@ -260,7 +260,14 @@ export type PersonalItemId =
   | 'sage_grilled_perch'
   | 'sage_honey_tea'
   | 'marigold_infusion'
-  | 'foxglove_salad';
+  | 'foxglove_salad'
+  // Keepsake Expansion — 5 new neighbor keepsakes for Sora, Clara, Jun, Rowan, Nora
+  // (closes the asymmetric reward loop where 5/10 residents had keepsakes and 5/10 didn't).
+  | 'chamomile_pear_recipe_card'
+  | 'sourdough_starter_jar'
+  | 'brass_mail_clip'
+  | 'pressed_blossom_bookmark'
+  | 'linden_leaf_bookmark';
 
 export type GiftReactionTier = 'loved' | 'liked' | 'neutral';
 

@@ -2174,3 +2174,41 @@ conciliation for Phase C finalization)
   - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
 
 - **No schema changes**: `WorldState` remains **v13**. The `seasonalSchedule` field is on `ResidentDefinition` (a static data structure in `residents.ts`), not on `WorldState`. No persistence impact, no migration needed.
+
+---
+
+## Entry 093 — Keepsake Expansion: All 10 Residents Now Have Keepsakes (Agent A P1) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent A P1 finding: "5 of 10 residents have NO keepsake reward. Sora, Clara, Jun, Rowan, Nora can be raised to Kindred Spirit affinity and never produce a permanent memento — an asymmetric reward loop." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `NEIGHBOR_KEEPSAKE_REWARDS` covered only 5 residents (Pip, Toby, Arthur, Mina, Barnaby). The other 5 (Sora, Clara, Jun, Rowan, Nora) could be raised to Kindred Spirit affinity (100) and never produce a permanent memento. The keepsake shelf stayed asymmetric — a player who befriended all 10 residents would have 5 keepsakes, not 10. The grant path (`actions.ts:4759`) was generic and host-agnostic, so the fix was purely content authoring.
+- **Solution**: Added 5 new keepsake items to `PERSONAL_ITEMS` and 5 new entries to `NEIGHBOR_KEEPSAKE_REWARDS`. Each keepsake reflects the resident's craft and personality, following the same pattern as the original 5 (non-giftable, shelf-displayable, granted once when affinity crosses the threshold).
+
+- **The 5 new keepsakes**:
+  | Resident | Keepsake | Threshold | Note |
+  |----------|----------|-----------|------|
+  | Sora (Violinist & Tea Brewer) | Chamomile Pear Recipe Card | 40 | Sora inked you a carefully lettered recipe card for her golden hour chamomile pear tea. |
+  | Clara (Baker) | Sourdough Starter Jar | 45 | Clara passed a corked jar of her own sourdough starter across the bakery counter, warm and bubbling. |
+  | Jun (Letter Carrier) | Brass Route Clip | 40 | Jun unclipped the polished brass satchel clip from his route and pressed it into your hand. |
+  | Rowan (Beekeeper) | Pressed Blossom Bookmark | 40 | Rowan slipped a pressed crabapple blossom bookmark from his orchard journal into your satchel. |
+  | Nora (Almanac Keeper) | Linden Leaf Bookmark | 45 | Nora tucked a gently pressed linden leaf bookmark from her almanac into your keeping. |
+
+- **Design decisions**:
+  - **Thresholds 40-45**: Match the existing range (Pip=35, Toby=40, Arthur=45, Mina=40, Barnaby=45). Clara and Nora at 45 (they're more reserved); Sora, Jun, Rowan at 40 (more approachable).
+  - **Craft-appropriate items**: Each keepsake reflects the resident's craft — Sora's tea recipe, Clara's sourdough starter, Jun's mail clip, Rowan's pressed blossom, Nora's linden leaf bookmark. This makes the memento feel personal, not generic.
+  - **Reused scene painters**: The 5 new items reuse existing `ItemSubjectSpec` painters (zine for recipe card, honey_jar for starter jar, bell for brass clip, sprig for blossom bookmark, fern for leaf bookmark) with colors matching each resident's palette. No new scene art needed.
+  - **Zero-hyphen compliance**: All keepsake notes and descriptions authored per the `cozy-character-dialogue` skill's zero-hyphen rule. The test suite enforces this.
+
+- **Files changed**:
+  - `src/game/types.ts`: +5 PersonalItemId entries
+  - `src/game/inventory.ts`: +5 PERSONAL_ITEMS definitions + 5 NEIGHBOR_KEEPSAKE_REWARDS entries
+  - `src/game/dialogue/assets.ts`: +5 ITEM_SUBJECT_SPECS entries
+  - `src/game/inventory.test.ts`: +5 new tests (all 10 residents have keepsakes, shelf-displayable + non-giftable, subject scene mapping, zero-hyphen notes, zero-hyphen descriptions). Updated 2 count assertions (46→51 items, 5→10 keepsake rewards).
+  - `src/scene/itemSubjectMapping.test.ts`: Updated count assertion (46→51 items)
+
+- **Verification**:
+  - `npm test`: **1426/1426 passed** (was 1421, +5 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, deterministic replay byte-identical.
+
+- **No schema changes**: `WorldState` remains **v13**. The new items are static data in `PERSONAL_ITEMS`; the keepsake grant path was already generic. No migration needed.
