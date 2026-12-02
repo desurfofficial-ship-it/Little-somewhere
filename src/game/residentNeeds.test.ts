@@ -165,7 +165,7 @@ test('resident needs: deriveNextHint surfaces unmet need when no invitation/stor
   // On a fresh world with no invitation/storyline, the hint should be a need
   assert.ok(hint, 'hint is non-null on fresh world (needs exist)');
   assert.equal(hint.kind, 'need', 'hint kind is need when no invitation/storyline');
-  assert.ok(hint.label.includes('could use'), 'label mentions "could use"');
+  assert.ok(hint.label.includes('needs'), 'label mentions "needs"');
 });
 
 test('resident needs: deriveNextHint returns null when all needs fulfilled', () => {

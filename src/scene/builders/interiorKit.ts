@@ -59,7 +59,7 @@ export function buildCopperKettle(
 ): CopperKettleRig {
   const group = new THREE.Group();
   const bodyMat = opts.bodyMat ?? palette.standard('#C56B45', 0.28, 0.78);
-  const trimMat = opts.trimMat ?? palette.standard('#D7A041', 0.25, 0.86, { envMapIntensity: 1.0 });
+  const trimMat = opts.trimMat ?? palette.standard('#D7A041', 0.25, 0.86, { envMapIntensity: 1.2 });
 
   let body: THREE.Mesh;
   let bodyTopY: number;

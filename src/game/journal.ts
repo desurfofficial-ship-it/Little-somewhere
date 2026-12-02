@@ -17,6 +17,7 @@ import {
   getTimePhase,
 } from './residents';
 import { getResidentAvailableQuestCue } from './narrative';
+import { deriveResidentNeeds } from './residentNeeds';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
@@ -47,7 +48,6 @@ import {
   formatTouchedTodayLine,
 } from './everyday';
 import { getCommunityProjectsView } from './community';
-import { deriveResidentNeeds } from './residentNeeds';
 import {
   EnvironmentalState,
   JournalMemory,
@@ -260,6 +260,20 @@ export interface JournalEmergentThread {
   isNew: boolean;
 }
 
+export interface JournalNeedsLine {
+  residentId: ResidentId;
+  residentName: string;
+  itemId: string;
+  itemLabel: string;
+  reason: string;
+  fulfilled: boolean;
+}
+
+export interface JournalNeedsCard {
+  headline: string;
+  lines: JournalNeedsLine[];
+}
+
 export interface JournalNextHint {
   kind: 'invitation' | 'storyline' | 'need';
   label: string;
@@ -271,25 +285,6 @@ export interface JournalCollectionRow {
   label: string;
   found: number;
   total: number;
-}
-
-/**
- * Gameplay Evolution extension: a "Today's Needs" card for the Journal Stories tab.
- * Shows which residents need what today, derived from the residentNeeds module.
- * Reflective — helps the player remember who asked for what, not an obligation tracker.
- */
-export interface JournalNeedLine {
-  residentId: ResidentId;
-  residentName: string;
-  itemId: string;
-  itemLabel: string;
-  reason: string;
-  fulfilled: boolean;
-}
-
-export interface JournalNeedsCard {
-  lines: JournalNeedLine[];
-  headline: string;
 }
 
 export interface JournalCollections {
@@ -319,9 +314,8 @@ export interface PocketJournalView {
   /** Everyday Gameplay GA-3 — derive-only participation & discovery summary card. */
   dailyPractices: JournalPracticeCard;
   communityProjects: JournalCommunityCard;
-  collections: JournalCollections;
-  /** Gameplay Evolution: today's resident needs (derive-only). */
   needs: JournalNeedsCard;
+  collections: JournalCollections;
   noticeboardFlyerCount: number;
   greenhouseStage: number;
   plantersBloomed: number;
@@ -1420,6 +1414,25 @@ export function buildPocketJournalView(
         })()
       : null;
 
+  // Daily resident needs (derive-only — no new persisted state)
+  const rawNeeds = deriveResidentNeeds(world);
+  const needsLines: JournalNeedsLine[] = rawNeeds.map((n) => ({
+    residentId: n.residentId,
+    residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
+    itemId: n.itemId,
+    itemLabel: PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId,
+    reason: n.reason,
+    fulfilled: n.fulfilled,
+  }));
+  const openNeedCount = needsLines.filter((l) => !l.fulfilled).length;
+  const needs: JournalNeedsCard = {
+    headline:
+      openNeedCount > 0
+        ? `${openNeedCount} ${openNeedCount === 1 ? 'neighbor has' : 'neighbors have'} a quiet request today`
+        : 'All neighbor requests are looked after today',
+    lines: needsLines,
+  };
+
   return {
     day: world.day,
     phase,
@@ -1442,31 +1455,8 @@ export function buildPocketJournalView(
     homeSummary,
     dailyPractices,
     communityProjects,
+    needs,
     collections: deriveCollections(world),
-    needs: (() => {
-      // P0 fix: hide specific item/reason for unmet needs — only reveal through dialogue.
-      const derivedNeeds = deriveResidentNeeds(world);
-      const lines = derivedNeeds.map((n) => ({
-        residentId: n.residentId,
-        residentName: RESIDENTS[n.residentId]?.name ?? n.residentId,
-        itemId: n.fulfilled ? n.itemId : '???',
-        itemLabel: n.fulfilled
-          ? (PERSONAL_ITEM_MAP[n.itemId]?.label ?? n.itemId)
-          : 'something',
-        reason: n.fulfilled ? n.reason : 'Talk to them to learn what they need',
-        fulfilled: n.fulfilled,
-      }));
-      const unmetCount = lines.filter((l) => !l.fulfilled).length;
-      const fulfilledCount = lines.length - unmetCount;
-      return {
-        lines,
-        headline: unmetCount > 0
-          ? `${unmetCount} neighbor${unmetCount === 1 ? '' : 's'} could use your help today`
-          : fulfilledCount > 0
-            ? 'You helped everyone who needed something today'
-            : 'The lane is content today',
-      };
-    })(),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
     greenhouseStage: composed.npcTouches.minaGreenhouseStage,
     plantersBloomed: composed.playerChanges.plantersBloomed,
@@ -1571,16 +1561,14 @@ export function deriveNextHint(world: WorldState): JournalNextHint | null {
     };
   }
 
-  // Priority 3: unmet resident need — surface the first unfulfilled need
-  // so the player knows someone on the lane could use their help today.
-  const needs = deriveResidentNeeds(world);
-  const unmetNeed = needs.find((n) => !n.fulfilled);
+  const unmetNeed = deriveResidentNeeds(world).find((n) => !n.fulfilled);
   if (unmetNeed) {
     const residentName = RESIDENTS[unmetNeed.residentId]?.name ?? unmetNeed.residentId;
+    const itemLabel = PERSONAL_ITEM_MAP[unmetNeed.itemId]?.label ?? unmetNeed.itemId;
     return {
       kind: 'need',
-      label: `${residentName} could use your help`,
-      detail: 'Talk to them to learn what they need',
+      label: `${residentName} needs ${itemLabel}`,
+      detail: unmetNeed.reason,
       tab: 'stories',
     };
   }

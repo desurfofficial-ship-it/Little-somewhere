@@ -9,6 +9,7 @@ import {
   buildOrchardMicroLife,
   type OrchardMicroLifeRig,
 } from './builders/orchardMicroLife';
+import { buildPlazaLampsBatched, PLAZA_LAMP_POSITIONS } from './builders/plazaLamps';
 import { ORCHARD_GATE, ORCHARD_TREES } from './builders/orchard';
 
 const INACTIVE = { butterfliesActive: false, beesActive: false, windStrength: 0 } as const;
@@ -210,3 +211,79 @@ test('Milestone 3 Build 2: orchard ambient extras mount 3 songbirds at anchors a
 
   softRig.dispose();
 });
+
+test('animate-procedural-birds: orchard songbirds mount articulated rigs and transition between perch and wing-open flutter', () => {
+  const rig = buildOrchardAmbientExtras({ isSoftwareGl: false });
+  const songbirds = rig.songbirds!;
+  assert.equal(songbirds.length, ORCHARD_SONGBIRD_ANCHORS.length);
+  for (let i = 0; i < songbirds.length; i++) {
+    const bird = songbirds[i];
+    assert.equal(bird.eyes.length, 2, 'each articulated songbird has two eyes');
+    const anchorGroup = rig.group.getObjectByName(`orchard_songbird_${ORCHARD_SONGBIRD_ANCHORS[i].id}`);
+    assert.ok(anchorGroup, 'bird mounted inside named anchor wrapper');
+  }
+
+  // Test explicit flightWeight pose contrast (folded 0 vs open flight 1)
+  const sampleBird = songbirds[0];
+  const measureWingOpenSpan = () => {
+    let minAbsZRot = Infinity;
+    let maxAbsZRot = 0;
+    sampleBird.root.traverse((obj) => {
+      if (obj instanceof THREE.Group && obj !== sampleBird.root && Math.abs(obj.position.x) > 0.02) {
+        minAbsZRot = Math.min(minAbsZRot, Math.abs(obj.rotation.z));
+        maxAbsZRot = Math.max(maxAbsZRot, Math.abs(obj.rotation.z));
+      }
+    });
+    return maxAbsZRot;
+  };
+
+  sampleBird.pose(0, 0);
+  const foldedZ = measureWingOpenSpan();
+  sampleBird.pose(1.0, 1.0);
+  const openZ = measureWingOpenSpan();
+  assert.ok(openZ > foldedZ + 0.35, `wing tracts must open noticeably (folded=${foldedZ}, open=${openZ})`);
+
+  // Cycle state machine: at elapsed = 1.0 bird 0 is mid-flutter (cyclePos = 1.0 < 2.0)
+  // while bird 1 (cycleOffset = 4.7) stays perched on its anchor height.
+  rig.update(1.0, { songbirdsActive: true, driftActive: false, season: 'spring', windStrength: 0.3 });
+  const a0 = rig.group.getObjectByName(`orchard_songbird_${ORCHARD_SONGBIRD_ANCHORS[0].id}`)!;
+  const a1 = rig.group.getObjectByName(`orchard_songbird_${ORCHARD_SONGBIRD_ANCHORS[1].id}`)!;
+  assert.ok(a0.position.y > ORCHARD_SONGBIRD_ANCHORS[0].y + 0.08, 'bird 0 lifts smoothly during flutter window');
+  assert.equal(a1.position.y, ORCHARD_SONGBIRD_ANCHORS[1].y, 'bird 1 remains perched outside its flutter window');
+
+  rig.dispose();
+});
+
+test('threejs-resources: plaza lamp posts pack 20 meshes into 3 BatchedMesh draw calls', () => {
+  const dummyTex = new THREE.Texture();
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#A89E8E' });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#3E3C3E' });
+  const lanternMat = new THREE.MeshStandardMaterial({ color: '#FFE6A3' });
+
+  const rig = buildPlazaLampsBatched(dummyTex, stoneMat, ironMat, lanternMat);
+  assert.equal(rig.drawCallCount, 3, '3 materials pack into 3 BatchedMesh draw calls');
+
+  const batches: THREE.BatchedMesh[] = [];
+  rig.group.traverse((obj) => {
+    if ((obj as THREE.BatchedMesh).isBatchedMesh) batches.push(obj as THREE.BatchedMesh);
+  });
+  assert.equal(batches.length, 3, 'expected 3 BatchedMesh containers (stone, iron, bulb)');
+
+  const instanceCounts = batches.map((b) => b.instanceCount).sort((a, b) => a - b);
+  assert.deepEqual(
+    instanceCounts,
+    [PLAZA_LAMP_POSITIONS.length, PLAZA_LAMP_POSITIONS.length, PLAZA_LAMP_POSITIONS.length * 3],
+    'stone (4), bulb (4), and mixed-geometry iron posts+collars+caps (12) batched accurately',
+  );
+  for (const batch of batches) {
+    assert.ok(batch.boundingBox && !batch.boundingBox.isEmpty(), 'boundingBox computed');
+    assert.ok(batch.boundingSphere && batch.boundingSphere.radius > 0, 'boundingSphere computed');
+  }
+
+  rig.dispose();
+  dummyTex.dispose();
+  stoneMat.dispose();
+  ironMat.dispose();
+  lanternMat.dispose();
+});
+

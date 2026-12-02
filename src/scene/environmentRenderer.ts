@@ -159,12 +159,6 @@ export interface EnvironmentRendererDeps {
   meadowDressing?: MeadowDressingRig;
   /** Botanical Diversity Expansion: curated neighborhood flora seasonal tinting. */
   neighborhoodFloraRig?: NeighborhoodFloraRig;
-  /**
-   * Phase-10 Alt-3 (threejs-resources skill): the shared material palette.
-   * When provided, the controller calls `applyDuskEnvDimming(duskFactor)` each
-   * update so brass/ceramic/glass reflections dim at dusk without PMREM cost.
-   */
-  materialPalette?: { applyDuskEnvDimming(duskFactor: number): void };
 }
 
 export class EnvironmentVisualController {
@@ -545,13 +539,6 @@ export class EnvironmentVisualController {
     hemiLight.groundColor.copy(_hemiGroundSeasonWork).lerp(_hemiGroundDusk, duskFactor);
     hemiLight.intensity = THREE.MathUtils.lerp(0.54, 0.22, duskFactor);
     scene.environmentIntensity = THREE.MathUtils.lerp(0.68, 0.15, duskFactor);
-
-    // Phase-10 Alt-3 (threejs-resources skill): dim reflective materials'
-    // envMapIntensity at dusk so brass/ceramic/glass specular catches darken
-    // proportionally — without the cost of PMREM regeneration.
-    if (this.deps.materialPalette) {
-      this.deps.materialPalette.applyDuskEnvDimming(duskFactor);
-    }
 
     // Dusk rim curve (Doc 06 §3.3): intensity eases 0.45 → 0.18 and the color
     // shifts #C8DCF2 → #9FA8D8 so twilight sculpts silhouettes instead of

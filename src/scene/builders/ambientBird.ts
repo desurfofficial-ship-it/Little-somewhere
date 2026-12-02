@@ -182,9 +182,10 @@ export function createProceduralSongbird(opts: ProceduralBirdOptions = {}): Proc
       wingLRoot.rotation.x = fw * 0.25;
       wingRRoot.rotation.x = fw * 0.25;
 
-      // Soft shadow scales a little with hop
-      shadow.scale.setScalar(1 - hop * 4);
-      (shadow.material as THREE.MeshBasicMaterial).opacity = 0.22 - hop * 1.2;
+      // Soft shadow scales a little with hop and flutter lift
+      const lift = hop + fw * 0.08;
+      shadow.scale.setScalar(Math.max(0.45, 1 - lift * 3.5));
+      shadowMat.opacity = Math.max(0.05, 0.22 - lift * 1.2);
     },
     dispose() {
       for (const g of ownedGeos) g.dispose();

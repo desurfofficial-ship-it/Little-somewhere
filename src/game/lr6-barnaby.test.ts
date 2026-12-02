@@ -205,9 +205,13 @@ test('LR6-14: golden snapshot count + tail', () => {
     golden.topics.some((t: { id: string }) => t.id === 'teaching_barnaby_quiet_repair'),
     'LR-6 teaching topic registered in golden',
   );
+  assert.ok(
+    golden.topics.some((t: { id: string }) => t.id === 'everyday_perception_toby_guarded_toward_sora'),
+    'perception echo registered in golden',
+  );
   assert.equal(
     golden.topics.at(-1)?.id,
-    'everyday_perception_toby_guarded_toward_sora',
+    'everyday_resident_need',
     'golden tail follows append-only registry order',
   );
 });

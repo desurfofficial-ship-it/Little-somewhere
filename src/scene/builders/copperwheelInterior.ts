@@ -1211,7 +1211,7 @@ export function buildCopperwheelPorchDressing(
   // workshop's own voice (clockwork care, evergreen + frost, herb sills).
   const porchLife = createPorchSeasonLife('copperwheel');
   {
-    const terracottaMat = palette.standard(STORYBOOK_PALETTE.terracottaPot, 0.44, 0.04, { envMapIntensity: 0.6 });
+    const terracottaMat = palette.standard(STORYBOOK_PALETTE.terracottaPot, 0.44, 0.04, { envMapIntensity: 0.85 });
     const leafMat = palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
     const evergreenMat = palette.standard(STORYBOOK_PALETTE.foliageDeep, 0.86, 0.0);
     const frostMat = palette.standard('#DCE9EE', 0.84, 0.0);

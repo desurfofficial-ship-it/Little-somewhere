@@ -175,16 +175,16 @@ export function buildWillowCottageInterior(
   const floorOakMat = palette.standard('#9C724E', 0.74, 0.03, { mapSet: 'timber-light' });
   const floorPlankDarkMat = palette.standard('#855F3E', 0.78, 0.03, { mapSet: 'timber-dark' });
   const terracottaMat = palette.standard(STORYBOOK_PALETTE.terracottaPot, 0.62, 0.03, {
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.85,
   });
   const sageMat = palette.standard(STORYBOOK_PALETTE.sageShutter, 0.74, 0.02, {
     mapSet: 'timber-dark',
   });
   const ceramicMat = palette.standard(STORYBOOK_PALETTE.ceramicCream, 0.4, 0.04, {
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.85,
   });
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.25, 0.86, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
   const ironMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.45, 0.65, {
     envMapIntensity: 0.5,

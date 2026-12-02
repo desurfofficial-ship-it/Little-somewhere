@@ -294,14 +294,14 @@ function buildStorybookCottageCore(
     mapSet: 'timber-dark',
   });
   const potMat = palette.standard(STORYBOOK_PALETTE.terracottaPot, 0.44, 0.04, {
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.85,
   });
   const doorMat = palette.standard(STORYBOOK_PALETTE.doorCedar, 0.7, 0.05, {
     mapSet: 'timber-dark',
     groundGradient: 1.6,
   });
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.86, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
   const ironMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72, {
     envMapIntensity: 0.5,

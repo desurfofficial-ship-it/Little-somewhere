@@ -1680,7 +1680,7 @@ export function buildUpgradedPorchHerbDisplay(
   const camCoreMat = palette.standard('#E8AC38', 0.56, 0.04);
   const mintBudMat = palette.standard('#BFA8DB', 0.65, 0.02);
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.25, 0.85, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
 
   const group = new THREE.Group();
@@ -1752,7 +1752,7 @@ export function buildUpgradedGreenhousePlanters(
     mapSet: 'timber-light',
   });
   const terraMat = palette.standard(STORYBOOK_PALETTE.terracottaPot, 0.44, 0.04, {
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.85,
   });
   const soilMat = palette.standard('#4E3A2C', 0.94, 0.0);
   const thymeMat = palette.standard('#588055', 0.84, 0.0, { mapSet: 'foliage' });

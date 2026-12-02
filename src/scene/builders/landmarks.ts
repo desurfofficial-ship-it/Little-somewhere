@@ -50,7 +50,7 @@ export function buildStorybookGazebo(
     mapSet: 'timber-light',
   });
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.86, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
   const ropeMat = palette.standard('#D7C5A0', 0.9, 0.0);
 
@@ -421,7 +421,7 @@ export function buildStorybookFountain(
   const stoneMossMat = palette.standard(STORYBOOK_PALETTE.moss, 0.92, 0.0);
   const bronzeMat = palette.standard('#8E7043', 0.28, 0.82, { envMapIntensity: 0.85 });
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.86, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
   const basinBedMat = palette.standard('#8E8475', 0.93, 0.0);
   const leafDryMat = palette.standard('#B86D3B', 0.86, 0.0);
@@ -922,10 +922,10 @@ export function buildStorybookTeaCart(
     groundGradient: 1.3,
   });
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.85, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
   const ceramicMat = palette.standard(STORYBOOK_PALETTE.ceramicCream, 0.36, 0.05, {
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.85,
   });
   const canopyPlum = palette.standard('#8A67AF', 0.8, 0.02, { mapSet: 'fabric' });
   const canopyCream = palette.standard('#F4EAD6', 0.82, 0.02, { mapSet: 'fabric' });
@@ -1184,7 +1184,7 @@ export function buildStorybookBench(
     groundGradient: 0.7,
   });
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.85, {
-    envMapIntensity: 1.0,
+    envMapIntensity: 1.2,
   });
   const mintPadMat = palette.standard(STORYBOOK_PALETTE.upholsteryMint, 0.88, 0.0, { mapSet: 'fabric' });
   const sagePadMat = palette.standard(STORYBOOK_PALETTE.upholsterySage, 0.88, 0.0, { mapSet: 'fabric' });

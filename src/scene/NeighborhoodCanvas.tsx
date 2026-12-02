@@ -128,6 +128,7 @@ import {
 } from './botanicalCatalog';
 import { buildWildHollows } from './builders/wilds';
 import { buildPlazaGarlandRig } from './builders/plazaGarland';
+import { buildPlazaLampsBatched } from './builders/plazaLamps';
 import { buildOrchardLanternsRig } from './builders/orchardLanterns';
 import { buildPondMosaicRig } from './builders/pondMosaic';
 import { disposeAmbientMotion } from './ambientSway';
@@ -846,30 +847,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     const lampStoneMat = palette.standard(STORYBOOK_PALETTE.limestone, 0.88, 0.02);
     const lampIronMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72);
     const festoonGroup = new THREE.Group();
-    const lampPosts: Array<[number, number]> = [
-      [-6.2, -5.2],
-      [6.2, -5.2],
-      [-6.2, 6.2],
-      [6.2, 6.2],
-    ];
-    for (const [lx, lz] of lampPosts) {
-      const lamp = new THREE.Group();
-      lamp.position.set(lx, 0, lz);
-      addContactShadow(lamp, shadowTex, 0.95, 0.95, 0.42, 0.018);
-      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 0.28, 8), lampStoneMat);
-      plinth.position.y = 0.14;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 2.58, 8), lampIronMat);
-      post.position.y = 1.56;
-      post.castShadow = true;
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 0.09, 6), lampIronMat);
-      collar.position.y = 2.86;
-      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.24, 6), lanternMat);
-      bulb.position.y = 3.01;
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 6), lampIronMat);
-      cap.position.y = 3.2;
-      lamp.add(plinth, post, collar, bulb, cap);
-      exteriorRoot.add(lamp);
-    }
+    const plazaLampsRig = buildPlazaLampsBatched(shadowTex, lampStoneMat, lampIronMat, lanternMat);
+    exteriorRoot.add(plazaLampsRig.group);
 
     // Festoon lantern bulbs + overhead swag wire strung across plaza
     const wireMat = palette.standard('#3E3B39', 0.65, 0.4);
@@ -971,7 +950,6 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       garlandRig,
       orchardRig2: orchardLanternRig,
       pondMosaicRig,
-      materialPalette: palette,
     });
 
     // Willow Step Cottage Interior Cutaway Diorama (toggles cleanly via interiorRoot)
@@ -2371,17 +2349,6 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       let nearbyBubble: HudBubbleSnapshot | null = null;
       let nearestBubbleDist = 4.6;
 
-      // Phase-10 (threejs-resources skill): compute normalized sun direction
-      // for catchlight sun-tracking. The catchlight mesh on each eye shifts
-      // toward the sun so faces read as "alive" from any camera angle.
-      const _sunPos = sunLight.position;
-      const _sunLen = Math.sqrt(_sunPos.x * _sunPos.x + _sunPos.y * _sunPos.y + _sunPos.z * _sunPos.z) || 1;
-      _npcAnimOpts.sunDir = {
-        x: _sunPos.x / _sunLen,
-        y: _sunPos.y / _sunLen,
-        z: _sunPos.z / _sunLen,
-      };
-
       for (let i = 0; i < RESIDENT_ORDER.length; i++) {
         const id = RESIDENT_ORDER[i];
         const rig = residentRigs[id];
@@ -2538,7 +2505,6 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           _npcAnimOpts.accelLean = 0;
           _npcAnimOpts.squash = 0;
           _npcAnimOpts.brakeDecel = 0;
-          _npcAnimOpts.sunDir = undefined;
           _npcAnimOpts.carrying = false;
           _npcAnimOpts.isMoving = false;
           // BUILD 04 fix carried: reset the intensity too — the scratch options
@@ -3107,7 +3073,6 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       _playerAnimOpts.squash =
         impactSquashEnv + playerMotion.skidAmount * 0.05 - playerMotion.accelAmount * 0.022;
       _playerAnimOpts.brakeDecel = playerMotion.skidAmount * 0.06;
-      _playerAnimOpts.sunDir = _npcAnimOpts.sunDir;
       // Character-quality program (Workstream B/D): continuous gait speed and
       // seated ankle pitch reach the rig — the sitting seat resolves through the
       // same any-seat lookup the sim uses (indoor stools + outdoor benches).
@@ -3256,6 +3221,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       orchardRig.dispose();
       orchardMicroLifeRig.dispose();
       orchardAmbientExtrasRig.dispose();
+      plazaLampsRig.dispose();
       // Gardening Expansion — dispose garden bed rigs.
       for (const { rig } of gardenBedRigs) rig.dispose();
       groundMat.dispose();
