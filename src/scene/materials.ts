@@ -264,6 +264,36 @@ export class MaterialPalette {
     this.ownedTextures.push(tex);
   }
 
+  /**
+   * Phase-10 Alt-3 (threejs-resources skill): adjust all cached materials'
+   * `envMapIntensity` by a dusk factor. The PMREM environment map is a fixed
+   * neutral studio RoomEnvironment (set once at NeighborhoodCanvas.tsx:459).
+   * Without this, brass/ceramic reflections stay "studio-white" at dusk while
+   * everything else has gone warm-indigo. This method dims the env-map response
+   * per material proportionally, so reflective surfaces (brass, ceramic, glass)
+   * darken their specular catch at dusk without requiring PMREM regeneration.
+   *
+   * Called from environmentRenderer.ts alongside the existing
+   * `scene.environmentIntensity` lerp. Zero allocations; iterates the cache
+   * once per phase-edge tick (not per frame — the caller gates on duskFactor
+   * change).
+   *
+   * @param duskFactor 0 = full daylight, 1 = full dusk
+   */
+  applyDuskEnvDimming(duskFactor: number): void {
+    const dim = 1 - duskFactor * 0.55; // at full dusk, envMapIntensity drops to 45% of authored
+    for (const mat of this.cache.values()) {
+      if (mat.envMapIntensity > 0) {
+        // Scale relative to the material's authored base (stored in userData)
+        const base = (mat.userData._envBase as number) ?? mat.envMapIntensity;
+        if (mat.userData._envBase === undefined) {
+          mat.userData._envBase = mat.envMapIntensity;
+        }
+        mat.envMapIntensity = base * dim;
+      }
+    }
+  }
+
   disposeAll(): void {
     for (const mat of this.cache.values()) {
       mat.dispose();

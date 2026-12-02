@@ -120,6 +120,13 @@ export interface CharacterAnimationOptions {
    */
   brakeDecel?: number;
   /**
+   * Phase-10 (threejs-resources skill): normalized sun direction (x, y, z) for
+   * catchlight sun-tracking. When provided, each eye's catchlight mesh shifts
+   * toward the sun direction so faces read as "alive" from any camera angle.
+   * The shift is tiny (~0.004 units) and composes with the existing gaze offset.
+   */
+  sunDir?: { x: number; y: number; z: number };
+  /**
    * Seat height while seated — drives the ankle-fake boot pitch so feet rest on
    * the seat edge instead of hovering. Absent while seated = a gentle default pitch.
    */
@@ -2025,10 +2032,18 @@ export function animateCharacterRig(
     for (const binding of rig.eyeBindings) {
       binding.eye.position.set(binding.baseX + gx, binding.baseY + gy, binding.baseZ);
       if (binding.catchlight) {
+        // Phase-10 (threejs-resources skill): shift the catchlight toward the
+        // sun direction so the specular highlight tracks the actual light
+        // source. The shift is tiny (~0.004 units on each axis) and composes
+        // with the gaze offset. When sunDir is absent, the catchlight stays at
+        // its authored base position (backward compatible).
+        const sd = opts?.sunDir;
+        const sx = sd ? sd.x * 0.004 : 0;
+        const sy = sd ? sd.y * 0.004 : 0;
         binding.catchlight.position.set(
-          (binding.catchlightBaseX ?? 0) + gx,
-          (binding.catchlightBaseY ?? 0) + gy,
-          binding.catchlightBaseZ ?? 0,
+          (binding.catchlightBaseX ?? 0) + gx + sx,
+          (binding.catchlightBaseY ?? 0) + gy + sy,
+          (binding.catchlightBaseZ ?? 0),
         );
       }
     }

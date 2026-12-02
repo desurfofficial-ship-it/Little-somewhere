@@ -971,6 +971,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       garlandRig,
       orchardRig2: orchardLanternRig,
       pondMosaicRig,
+      materialPalette: palette,
     });
 
     // Willow Step Cottage Interior Cutaway Diorama (toggles cleanly via interiorRoot)
@@ -2370,6 +2371,17 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       let nearbyBubble: HudBubbleSnapshot | null = null;
       let nearestBubbleDist = 4.6;
 
+      // Phase-10 (threejs-resources skill): compute normalized sun direction
+      // for catchlight sun-tracking. The catchlight mesh on each eye shifts
+      // toward the sun so faces read as "alive" from any camera angle.
+      const _sunPos = sunLight.position;
+      const _sunLen = Math.sqrt(_sunPos.x * _sunPos.x + _sunPos.y * _sunPos.y + _sunPos.z * _sunPos.z) || 1;
+      _npcAnimOpts.sunDir = {
+        x: _sunPos.x / _sunLen,
+        y: _sunPos.y / _sunLen,
+        z: _sunPos.z / _sunLen,
+      };
+
       for (let i = 0; i < RESIDENT_ORDER.length; i++) {
         const id = RESIDENT_ORDER[i];
         const rig = residentRigs[id];
@@ -2526,6 +2538,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           _npcAnimOpts.accelLean = 0;
           _npcAnimOpts.squash = 0;
           _npcAnimOpts.brakeDecel = 0;
+          _npcAnimOpts.sunDir = undefined;
           _npcAnimOpts.carrying = false;
           _npcAnimOpts.isMoving = false;
           // BUILD 04 fix carried: reset the intensity too — the scratch options
@@ -3094,6 +3107,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       _playerAnimOpts.squash =
         impactSquashEnv + playerMotion.skidAmount * 0.05 - playerMotion.accelAmount * 0.022;
       _playerAnimOpts.brakeDecel = playerMotion.skidAmount * 0.06;
+      _playerAnimOpts.sunDir = _npcAnimOpts.sunDir;
       // Character-quality program (Workstream B/D): continuous gait speed and
       // seated ankle pitch reach the rig — the sitting seat resolves through the
       // same any-seat lookup the sim uses (indoor stools + outdoor benches).

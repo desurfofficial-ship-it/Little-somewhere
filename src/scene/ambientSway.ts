@@ -86,8 +86,19 @@ export function applyAmbientSway(
             swayPhase = dot(instanceMatrix[3].xz, vec2(0.83, 0.71));
           #endif
           float swayAmp = ${amp} * uWind * swayH * (1.0 - uWinter * 0.45);
-          transformed.x += (sin(uTime * ${freq} + swayPhase) * 0.72 + sin(uTime * ${freq} * 2.17 + swayPhase * 1.31) * 0.28) * swayAmp;
-          transformed.z += (cos(uTime * ${freq} * 0.87 + swayPhase * 1.73) * 0.66 + sin(uTime * ${freq} * 1.93 + swayPhase) * 0.34) * swayAmp;
+          // Phase-10 (threejs-resources skill): add a third, higher-frequency
+          // octave at lower amplitude for organic turbulence. The existing two
+          // frequencies (1.0x and 2.17x) provide the main sway + first harmonic;
+          // this third (3.81x) adds subtle leaf-level flutter that reads as
+          // more natural without changing the overall motion character.
+          float swayX = (sin(uTime * ${freq} + swayPhase) * 0.72
+                      +  sin(uTime * ${freq} * 2.17 + swayPhase * 1.31) * 0.28
+                      +  sin(uTime * ${freq} * 3.81 + swayPhase * 2.07) * 0.08) * swayAmp;
+          float swayZ = (cos(uTime * ${freq} * 0.87 + swayPhase * 1.73) * 0.66
+                      +  sin(uTime * ${freq} * 1.93 + swayPhase) * 0.34
+                      +  cos(uTime * ${freq} * 4.13 + swayPhase * 1.91) * 0.08) * swayAmp;
+          transformed.x += swayX;
+          transformed.z += swayZ;
         }`,
       );
   };
