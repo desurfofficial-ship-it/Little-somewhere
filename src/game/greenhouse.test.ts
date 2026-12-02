@@ -268,7 +268,9 @@ test('harvesting a ready pot yields the crop plus a returned seed and resets the
 
   const res = harvestPlotAction(world, 2);
   assert.equal(res.ok, true);
-  assert.equal(getItemCount(res.nextWorld.inventory, 'lavender_sprig'), 2);
+  // Seasonal Rotation (C-04): lavender is in-season in spring (fresh world day 1),
+  // so harvest yields base 2 + seasonal bonus 1 = 3.
+  assert.equal(getItemCount(res.nextWorld.inventory, 'lavender_sprig'), 3);
   assert.equal(getItemCount(res.nextWorld.inventory, 'lavender_seeds'), 1);
   assert.equal(res.nextWorld.greenhouseState.totalHarvests, 1);
   assert.equal(res.nextWorld.greenhouseState.plots[2].cropId, null);
@@ -319,7 +321,9 @@ test('the greenhouse growth loop completes end-to-end across in-game days via ad
   const harvest = harvestPlotAction(world, 0);
   assert.equal(harvest.ok, true);
   world = harvest.nextWorld;
-  assert.equal(getItemCount(world.inventory, 'chamomile_blossom'), 3, 'Starter blossom + 2 harvested');
+  // Seasonal Rotation (C-04): chamomile is in-season in spring (day 1),
+  // so harvest yields base 2 + seasonal bonus 1 = 3. Starter 1 + 3 = 4.
+  assert.equal(getItemCount(world.inventory, 'chamomile_blossom'), 4, 'Starter blossom + 3 harvested (spring seasonal bonus)');
   assert.equal(getItemCount(world.inventory, 'chamomile_seeds'), 2, '1 remaining after sowing + 1 seed fold returned');
   assert.equal(world.greenhouseState.plots[0].cropId, null);
 

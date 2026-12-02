@@ -35,6 +35,7 @@ import { composeEnvironmentState } from './environment';
 // Game Feel Feedback System
 import { emitFeedback } from '../scene/feedback';
 import { PERSONAL_ITEM_MAP, applyItemGrants, markIngredientDiscovered } from './inventory';
+import { getSeasonalFeaturedFish, SEASONAL_FISH_BONUS } from './seasonalRotation';
 import {
   LOCAL_WITNESS_RADIUS,
   cloneNpcMemories,
@@ -340,7 +341,16 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
   } else if (roll < SIGNATURE_ROLL) {
     foundId = FISH_ITEM_IDS.signature;
   } else {
-    foundId = pickSeasonalCatch(season, weatherEffective, phase);
+    // Seasonal Rotation (C-04): the seasonal featured fish gets a bonus
+    // probability boost. If the seasonal fish would normally be the catch,
+    // it's already guaranteed. If it wouldn't, there's a bonus chance.
+    const baseCatch = pickSeasonalCatch(season, weatherEffective, phase);
+    const featured = getSeasonalFeaturedFish(season as any);
+    if (baseCatch !== featured && rand() < SEASONAL_FISH_BONUS) {
+      foundId = featured;
+    } else {
+      foundId = baseCatch;
+    }
   }
 
   const foundDef = PERSONAL_ITEM_MAP[foundId];

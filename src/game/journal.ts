@@ -50,6 +50,13 @@ import { getCommunityProjectsView } from './community';
 import { deriveResidentNeeds } from './residentNeeds';
 import { getDecorSummary } from './decorating';
 import {
+  VILLAGE_STAMPS,
+  countCollectedStamps,
+  countSentPostcards,
+  derivePostalDeskView,
+} from './mail';
+import { deriveSeasonalJournalInfo } from './seasonalRotation';
+import {
   EnvironmentalState,
   JournalMemory,
   NpcMemoryEntry,
@@ -326,6 +333,8 @@ export interface PocketJournalView {
   collections: JournalCollections;
   /** Gameplay Evolution: today's resident needs (derive-only). */
   needs: JournalNeedsCard;
+  /** Seasonal Rotation (C-04): seasonal gameplay info for the Discoveries tab. */
+  seasonalInfo: import('./seasonalRotation').SeasonalJournalInfo;
   noticeboardFlyerCount: number;
   greenhouseStage: number;
   plantersBloomed: number;
@@ -1469,6 +1478,7 @@ export function buildPocketJournalView(
           : 'The lane is content today',
       };
     })(),
+    seasonalInfo: deriveSeasonalJournalInfo(world.season, world.day, world.sideFlags ?? {}),
     noticeboardFlyerCount: composed.npcTouches.noticeboardFlyerCount,
     greenhouseStage: composed.npcTouches.minaGreenhouseStage,
     plantersBloomed: composed.playerChanges.plantersBloomed,

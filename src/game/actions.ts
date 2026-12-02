@@ -189,6 +189,7 @@ import {
   getSharedActivityDef,
 } from './activities';
 import { findMatchingNeed, needFulfillmentKey } from './residentNeeds';
+import { isCropInSeason, getSeasonalForage, getTodayFestival, getSeasonalFestival, SEASONAL_FESTIVALS } from './seasonalRotation';
 
 export interface GainedItemChip {
   itemId: PersonalItemId;
@@ -2780,7 +2781,9 @@ export function harvestPlotAction(
   // least LUSH_WATER_STREAK_MIN nights in a row (deterministic, no RNG, no grind:
   // missing a day simply waits instead of punishing).
   const lush = isLushStreak(plot.waterStreak ?? 0);
-  const yieldCount = crop.harvestCount + (lush ? 1 : 0);
+  // Seasonal Rotation (C-04): in-season crops get +1 bonus yield
+  const seasonalBonus = isCropInSeason(crop.id, world.season) ? 1 : 0;
+  const yieldCount = crop.harvestCount + (lush ? 1 : 0) + seasonalBonus;
 
   const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
     { itemId: crop.cropItemId, amount: yieldCount },
@@ -3271,7 +3274,9 @@ export function harvestFromGardenAction(
     return { ok: false, nextWorld: world, toast: 'That plot holds an unfamiliar seedling.' };
   }
   const lush = isLushStreak(plot.waterStreak ?? 0);
-  const yieldCount = crop.harvestCount + (lush ? 1 : 0);
+  // Seasonal Rotation (C-04): in-season crops get +1 bonus yield
+  const gardenSeasonalBonus = isCropInSeason(crop.id, world.season) ? 1 : 0;
+  const yieldCount = crop.harvestCount + (lush ? 1 : 0) + gardenSeasonalBonus;
   const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
     { itemId: crop.cropItemId, amount: yieldCount },
     { itemId: crop.seedItemId, amount: 1 },
@@ -4907,5 +4912,61 @@ export function giveInventoryItemAction(
     reactionTier,
     keepsakeAwardedId,
     toast: giftToast,
+  };
+}
+
+/**
+ * Seasonal Rotation (C-04): Attend the seasonal festival.
+ * Available only on the first day of a new season. Awards a memory,
+ * a small trust bump with all met residents, and marks the festival
+ * as attended via sideFlags. No FOMO: if the player misses it, the
+ * festival simply was not attended; next season brings a new one.
+ */
+export function attendFestivalAction(world: WorldState): {
+  ok: boolean;
+  nextWorld: WorldState;
+  toast: string;
+  memoryUnlockedTitle?: string;
+} {
+  const fest = getTodayFestival(world.day);
+  if (!fest) {
+    return { ok: false, nextWorld: world, toast: 'There is no festival today.' };
+  }
+  const sf = world.sideFlags ?? {};
+  if (Boolean(sf[fest.flagKey])) {
+    return { ok: false, nextWorld: world, toast: 'You have already attended today.' };
+  }
+
+  const nextSideFlags = { ...sf, [fest.flagKey]: true };
+  const phase = getTimePhase(world.minuteOfDay);
+
+  // Award a journal memory
+  const memId = `mem_festival_${fest.id}`;
+  const hasMem = world.memories.some((m) => m.id === memId);
+  const nextMemories = hasMem
+    ? world.memories
+    : [
+        { id: memId, day: world.day, phase, title: fest.memoryTitle, summary: fest.memorySummary },
+        ...world.memories,
+      ];
+
+  // Small trust bump (+1) for all met residents
+  const nextResidents = { ...world.residents };
+  for (const id of Object.keys(nextResidents) as ResidentId[]) {
+    if (nextResidents[id]?.met) {
+      nextResidents[id] = { ...nextResidents[id], trust: Math.min(5, (nextResidents[id].trust ?? 0) + 1) };
+    }
+  }
+
+  return {
+    ok: true,
+    nextWorld: {
+      ...world,
+      sideFlags: nextSideFlags,
+      memories: nextMemories,
+      residents: nextResidents,
+    },
+    toast: `${fest.name}! ${fest.description}`,
+    memoryUnlockedTitle: hasMem ? undefined : fest.memoryTitle,
   };
 }
