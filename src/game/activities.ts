@@ -411,7 +411,7 @@ export function completeSharedActivity(
   // so reaching this guard means a hand-edited or corrupt save. Refuse with
   // the existing host_unavailable reason, granting nothing and leaving state
   // untouched for the window-end expiry (or a manual exit) to clean up.
-  if (def.requiresShareableBake && !getBakeForDay(world.day).shareItemId) {
+  if (def.requiresShareableBake && !getBakeForDay(world.day, world.season).shareItemId) {
     return { ok: false, world, reason: 'host_unavailable' };
   }
 

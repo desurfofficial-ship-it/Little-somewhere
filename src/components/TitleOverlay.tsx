@@ -95,14 +95,15 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
 
       {/* Calm bottom control guide with generous breathing room */}
       <div className="bg-linen/94 border border-stone-line/85 rounded-xl px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-medium text-[#3E3128] shadow-sm flex flex-wrap items-center gap-x-4 gap-y-2 leading-relaxed pointer-events-auto max-w-full">
-        <span className="inline-flex items-center gap-1.5">
+        {/* Desktop controls (WASD / E / Esc) */}
+        <span className="hidden sm:inline-flex items-center gap-1.5">
           <kbd className="font-mono-nums font-semibold text-espresso bg-[#F2E9DA] border border-stone-line rounded px-1.5 py-0.5 text-[11px] sm:text-xs">
             WASD
           </kbd>
           <span>or Tap Ground to Walk</span>
         </span>
         <span className="hidden sm:inline text-[#B8A590]" aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="hidden sm:inline-flex items-center gap-1.5">
           <span>Tap Neighbor or</span>
           <kbd className="font-mono-nums font-semibold text-espresso bg-[#F2E9DA] border border-stone-line rounded px-1.5 py-0.5 text-[11px] sm:text-xs">
             E
@@ -110,11 +111,23 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({
           <span>to Talk</span>
         </span>
         <span className="hidden sm:inline text-[#B8A590]" aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="hidden sm:inline-flex items-center gap-1.5">
           <kbd className="font-mono-nums font-semibold text-espresso bg-[#F2E9DA] border border-stone-line rounded px-1.5 py-0.5 text-[11px] sm:text-xs">
             Esc
           </kbd>
           <span>Pause</span>
+        </span>
+        {/* Mobile controls (thumbstick / tap / drag / pinch) */}
+        <span className="sm:hidden inline-flex items-center gap-1.5">
+          <span>Thumbstick to Walk</span>
+        </span>
+        <span className="sm:hidden text-[#B8A590]" aria-hidden="true">·</span>
+        <span className="sm:hidden inline-flex items-center gap-1.5">
+          <span>Tap to Talk</span>
+        </span>
+        <span className="sm:hidden text-[#B8A590]" aria-hidden="true">·</span>
+        <span className="sm:hidden inline-flex items-center gap-1.5">
+          <span>Drag to Look · Pinch to Zoom</span>
         </span>
       </div>
     </div>

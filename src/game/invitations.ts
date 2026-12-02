@@ -215,7 +215,7 @@ export function canOfferInvitation(
   // capability rows all read the same roster. Field absence (Nora) leaves
   // eligibility byte-identical. Checked after the D10 phase gate so the
   // normative gate order (tier → phase → roster → availability) holds.
-  if (activity.requiresShareableBake && !getBakeForDay(world.day).shareItemId) {
+  if (activity.requiresShareableBake && !getBakeForDay(world.day, world.season).shareItemId) {
     return { eligible: false, reason: 'host_unavailable' };
   }
 
@@ -535,7 +535,7 @@ export function reconcileInvitedInteriorEntry(
       // Same disposition family as the host-drift branch below.
       const rosterClear =
         !activityDef.requiresShareableBake ||
-        !!getBakeForDay(working.day).shareItemId;
+        !!getBakeForDay(working.day, working.season).shareItemId;
       if (rosterClear && isHostAvailableForActivity(working, activeInv.hostId)) {
         working = setOccupant(working, {
           residentId: activeInv.hostId,

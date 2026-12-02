@@ -298,3 +298,46 @@ test('Village Post desk wiring: MailboxModal mounted, postal_panel dispatched, K
   assert.ok(/onSendGreeting: \(residentId: ResidentId, motifId: PostcardMotifId\) => void/.test(mailboxSrc),
     'MailboxModal declares onSendGreeting');
 });
+
+test('App-shell: NPC-NPC encounter whisper-bubble is wired in NeighborhoodCanvas (Agent B P0)', () => {
+  // The encounter system (simulation.ts) authors a `summary` field for every
+  // active encounter, but the player could never see it. The render tick must
+  // surface the summary as an ambient whisper bubble when the player approaches
+  // within earshot of the encounter midpoint. This test guards the wiring.
+  const canvasSrc = readFileSync(
+    join(PROJECT_ROOT, 'src', 'scene', 'NeighborhoodCanvas.tsx'),
+    'utf8',
+  );
+
+  // The tick must iterate over world.activeEncounters
+  assert.ok(
+    /world\.activeEncounters\b/.test(canvasSrc),
+    'NeighborhoodCanvas tick must read world.activeEncounters',
+  );
+  // The encounter-bubble check must compute the midpoint of enc.spots
+  assert.ok(
+    /enc\.spots/.test(canvasSrc),
+    'NeighborhoodCanvas must compute the encounter midpoint from enc.spots',
+  );
+  // The bubble must be set from the encounter summary
+  assert.ok(
+    /enc\.summary/.test(canvasSrc),
+    'NeighborhoodCanvas must surface enc.summary as the whisper bubble text',
+  );
+  // The earshot radius must be defined (5.5m)
+  assert.ok(
+    /eDist < 5\.5/.test(canvasSrc),
+    'NeighborhoodCanvas must gate encounter whispers on a 5.5m earshot radius',
+  );
+  // The display name must be constructed from participants
+  assert.ok(
+    /enc\.participants\.map/.test(canvasSrc),
+    'NeighborhoodCanvas must build the display name from enc.participants',
+  );
+  // The encounter bubble must respect the shared nearestBubbleDist (no HUD clutter —
+  // only the nearest bubble source wins)
+  assert.ok(
+    /eDist < nearestBubbleDist/.test(canvasSrc),
+    'NeighborhoodCanvas must only show the encounter bubble if it is closer than any greeting bubble',
+  );
+});

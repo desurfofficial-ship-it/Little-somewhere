@@ -1483,7 +1483,7 @@
    "historyScope": null,
    "condition": {
     "requiresMet": true,
-    "sideFlagsTrue": [
+    "flagsTrue": [
      "borrowedBarnabyLadder"
     ],
     "requiresInvitationEligible": {

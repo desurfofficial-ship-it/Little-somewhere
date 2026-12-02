@@ -272,9 +272,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         </div>
         {/* Mobile touch reference — sibling (not child) so sm:hidden actually applies */}
         <div className="sm:hidden mt-3 rounded-xl bg-linen-deep border border-parchment px-3.5 py-2.5">
-          <p className="text-xs text-umber leading-snug">
-            Touch: thumbstick to walk, tap anything to interact.
-          </p>
+          <p className="text-xs font-semibold text-espresso mb-1.5">Touch Controls</p>
+          <ul className="text-xs text-umber leading-relaxed space-y-0.5">
+            <li>Thumbstick (bottom-left): walk</li>
+            <li>Tap neighbor or prop: interact</li>
+            <li>Drag with one finger: rotate the view</li>
+            <li>Pinch with two fingers: zoom in and out</li>
+            <li>Camera button (top-right): open the viewfinder</li>
+          </ul>
         </div>
 
         <div className="mt-5 flex flex-col gap-2.5">

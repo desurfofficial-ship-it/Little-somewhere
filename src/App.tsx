@@ -1759,7 +1759,7 @@ export default function App() {
                     setJournalInitialTab(nextHint.tab);
                     setJournalOpen(true);
                   }}
-                  className="mt-1 flex items-center gap-1 text-[10px] sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[28px] min-w-0 max-w-full"
+                  className="mt-1 flex items-center gap-1 text-xs sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[44px] min-w-0 max-w-full"
                   aria-label={`Open Journal — ${nextHint.label}${nextHint.detail ? `, ${nextHint.detail}` : ''}`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0" aria-hidden="true" />
@@ -1861,7 +1861,7 @@ export default function App() {
                 }}
                 aria-label="Open Camera"
                 title="Camera [F]"
-                className="hidden sm:flex min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="flex min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-4 h-4 text-terracotta shrink-0" />
                 <span className="hidden sm:inline">Camera</span>
@@ -1999,7 +1999,7 @@ export default function App() {
                   >
                     <span>Walk or tap neighbors to talk</span>
                     <span className="hidden sm:inline"> · Shift sprints · Journal [J] · Satchel [I]</span>
-                    <span className="sm:hidden"> · Your Journal & Satchel are up top</span>
+                    <span className="sm:hidden"> · Drag to look · Pinch to zoom · Journal & Satchel up top</span>
                   </button>
                 )}
 

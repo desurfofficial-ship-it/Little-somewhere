@@ -62,8 +62,10 @@ test('bakery reactive layer: ember glow answers bake vs rest day, steam only whe
   rig.update(checked, 'morning', 1.0);
   assert.equal(rig.bakeSteamGroup.children.some((p) => p.visible === true), true);
 
-  // Rest day (day 4): embers banked, steam off, counter loaf row hidden
-  const restDay = { ...base, day: 4, bakeryState: { ...base.bakeryState, bakeCheckedDay: 4 } };
+  // Rest day (day 8): embers banked, steam off, counter loaf row hidden.
+  // Day 4 is now the seasonal bake day (Spring Honey Cake) per C-04;
+  // day 8 is the true oven-rest day.
+  const restDay = { ...base, day: 8, bakeryState: { ...base.bakeryState, bakeCheckedDay: 8 } };
   rig.update(restDay, 'morning', 1.0);
   assert.equal(rig.bakeSteamGroup.children.every((p) => p.visible === false), true);
   assert.equal(rig.counterLoafGroup.visible, false);
@@ -92,11 +94,13 @@ test('bakery roster drives the reactive layer deterministically (roster ↔ rig 
   const rig = buildHearthCrumbInterior(palette, new THREE.Texture(), {});
   const base = createFreshWorldState();
 
-  // Every non-rest day shows loaves; the rest day hides them
+  // Every non-rest day shows loaves; the rest day hides them.
+  // Note: day 4 in spring is the seasonal bake day (Spring Honey Cake),
+  // which IS a bake day (not oven-rest), so the loaf row shows.
   for (let day = 1; day <= 8; day++) {
     const world = { ...base, day, bakeryState: { ...base.bakeryState, bakeCheckedDay: day } };
     rig.update(world, 'morning', day * 0.1);
-    const bake = getBakeForDay(day);
+    const bake = getBakeForDay(day, world.season);
     assert.equal(rig.counterLoafGroup.visible, bake.id !== 'oven_rest', `day ${day} loaf row`);
   }
 
