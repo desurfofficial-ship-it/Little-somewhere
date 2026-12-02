@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Flame, Flower2, Frame, Home, Lock, Sparkles, X } from 'lucide-react';
 import {
   DECOR_CATEGORIES,
@@ -50,14 +50,14 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
 
   // Sync default tab only when opening cleanly from outside/inside context switches
   const prevOpenRef = useRef<boolean>(false);
-  if (open && !prevOpenRef.current) {
-    const preferred: DecorCategoryId =
-      initialCategory ?? (playerLocation === 'exterior' ? 'exterior_porch' : 'floor_cozy');
-    if (activeCategory !== preferred) {
+  useEffect(() => {
+    if (open && !prevOpenRef.current) {
+      const preferred: DecorCategoryId =
+        initialCategory ?? (playerLocation === 'exterior' ? 'exterior_porch' : 'floor_cozy');
       setActiveCategory(preferred);
     }
-  }
-  prevOpenRef.current = open;
+    prevOpenRef.current = open;
+  }, [open, initialCategory, playerLocation]);
 
   const summary = useMemo(() => getDecorSummary(world), [world]);
   const slots = useMemo(() => getSlotsForDecorCategory(activeCategory), [activeCategory]);
@@ -112,7 +112,7 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
         <div
           role="tablist"
           aria-label="Decorating spaces"
-          className="px-3 py-2 border-b border-[#EFE5D6] flex items-center gap-1.5 overflow-x-auto shrink-0"
+          className="px-3 py-2 border-b border-[#EFE5D6] grid grid-cols-4 gap-1.5 shrink-0"
         >
           {DECOR_CATEGORIES.map((cat) => {
             const active = activeCategory === cat.id;
@@ -122,15 +122,16 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-label={cat.label}
+                title={cat.label}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[44px] px-2 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap text-center ${
                   active
                     ? 'bg-terracotta-deep text-linen'
                     : 'bg-linen-deep text-[#4E4036] hover:bg-[#E7DAC5]'
                 }`}
               >
-                <span className="sm:hidden">{cat.shortLabel}</span>
-                <span className="hidden sm:inline">{cat.label}</span>
+                {cat.shortLabel}
               </button>
             );
           })}

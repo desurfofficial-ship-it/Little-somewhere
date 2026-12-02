@@ -255,6 +255,7 @@ export default function App() {
     worldSnapshot.memories.length > 1 ||
     worldSnapshot.dailyLettersRead.length > 0 ||
     worldSnapshot.bellRungCount > 0 ||
+    Boolean(worldSnapshot.sideFlags?.decor_customized_once) ||
     Object.values(worldSnapshot.residents).some((r) => r.met) ||
     Object.entries(worldSnapshot.flags).some(([k, v]) =>
       k === 'mediationStyle' ? v !== 'none' : v === true,
@@ -443,6 +444,8 @@ export default function App() {
     setJournalOpen(false);
     setInventoryOpen(false);
     setCottageStationMode(null);
+    setDecorateOpen(false);
+    setDecorateCategory(undefined);
     setGreenhousePanelMode(null);
     setGardenPanelGardenId(null);
     setCommunityProjectsOpen(false);

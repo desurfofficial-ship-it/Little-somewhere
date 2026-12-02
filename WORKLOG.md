@@ -2029,3 +2029,33 @@ conciliation for Phase C finalization)
 - **Open follow-ups (not in scope)**:
   - `SEASONAL_GREETINGS` are exported from `seasonalRotation.ts` but still unused outside tests. A future pass could wire them as occasional ambient resident remarks (would require dialogue topic registration — deferred to keep this PR focused on the festival UI gap).
   - The four festival sideFlags (`festivalSpringBlossom`, etc.) are not yet declared in the `StoryFlags` interface (they ride the loose `sideFlags: Record<string, ...>` map). STEP 6 X-03 "typed sideFlags" would promote these to typed keys.
+
+---
+
+## Entry 090 — Home & Porch Decor System Verification, Spatial Routing & Geometry Polish (2026-12-02)
+- **Date**: 2026-12-02
+- **Status**: Verified in integrated build
+- **Key Deliverables**:
+  - **Indoor Tap-to-Walk Corner Obstacle Integration (`src/game/spatial/query.ts`, `src/game/walkability.ts`, `src/scene/NeighborhoodCanvas.tsx`)**:
+    - Threaded optional `extraBox` / `extraInteriorBox` (`SpatialBox | null`) into `segmentClear()`, `computeZoneWaypoints()`, `isLocationPointWalkable()`, `computeLocationWaypoints()`, and `findNearestIndoorWalkablePoint()`.
+    - Passed `getActiveDecorCornerObstacle(world)` when in `cottage_interior` so both prop and ground tap-to-walk queries block and detour cleanly around placed NW reading-corner furniture (`window_tea_bench`, `book_crate_nook`, `wicker_armchair`).
+  - **3D Cottage & Porch Geometry Clearance (`src/scene/builders/cottageDecorations.ts`)**:
+    - Adjusted `tableTeaMats` woven reed coasters (`[-0.31, 0.17]`, `[0.32, 0.18]`, `y = 0.762`, `height = 0.004`) so the west placemat frames cleanly beneath the oak table teacup without vertical/XZ clipping against `cupSaucer`, `teaCaddy`, or `tableBreadBoard`.
+    - Repositioned the north candlestick in `tableFestivalRunner` to `(-0.08, -0.4)` clear of `tableBreadBoard`.
+    - Moved `seatHerbPorch` herb rack to `z = -1.0` and placed the copper watering can + added copper handle cleanly on the north porch deck (`(porchStartX + 0.86, deckY + 0.08, -1.14)`) clear of the doorway step corridor (`|z| < 0.78`).
+  - **Studio Drawer & Shell Polish (`src/components/DecoratePanel.tsx`, `src/components/CottageStationModal.tsx`, `src/App.tsx`, `src/scene/cameraController.ts`)**:
+    - Switched the `DecoratePanel` 4-tab bar to `grid grid-cols-4 gap-1.5` with concise `shortLabel` text (`Floor`, `Nooks`, `Walls`, `Porch`) and moved `activeCategory` synchronization on `open` transitions into `useEffect`, eliminating tab clipping inside the `410px` desktop drawer.
+    - Added `'Willow Step Home Studio'` heading label for `mode === 'decorate'` in `CottageStationModal.tsx`.
+    - Included `sideFlags?.decor_customized_once` in `hasSavedProgress` and reset `decorateOpen` / `decorateCategory` on `handleResetAndStart` in `App.tsx`.
+    - Fixed `CameraController.updateGameplay` to call `camera.lookAt(this._look)` after updating `camera.position` so yaw rotation (`Comma`/`Period` or drag) keeps rooms centered without 1-frame look lag.
+  - **Test Coverage (`src/game/decorating.test.ts`, `src/scene/decoratingScene.test.ts`)**:
+    - Added tests verifying `isLocationPointWalkable`, `findNearestIndoorWalkablePoint`, and `computeLocationWaypoints` block and detour around active NW corner decor.
+    - Added scene tests verifying `seatHerbPorch` meshes stay clear of the porch doorway corridor and all 36 `DECOR_CATALOG` entries map to defaults or 3D variant groups.
+- **Verification**:
+  - `npm test`: **1393/1393 passed** (`0` failures).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK (`93` game, `98` scene, `17` component files, acyclic).
+  - **Live Headless Chromium (Playwright, desktop `1440×900` & mobile `390×844`)**:
+    - Verified `DecoratePanel` tab layout without horizontal overflow or clipping on both desktop and mobile.
+    - Verified placing interior decor variants (`Cream & Sage Loom Rug`, `Chamomile Linen Duvet`, `Cedar Window Bench`, `Sage Cloth & Brass Taper`, `Amber Glass Hurricane Lamp`, `Hand-Loomed Wall Tapestry`, `Sage Garden Drapes`) and porch variants (`Sage Garden Bench & Honeycomb Mat`, `Storybook Linen Bunting`), rotated indoor cutaway framing (`Period`/`Comma`), and 0 console errors.
+

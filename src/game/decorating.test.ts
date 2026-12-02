@@ -209,3 +209,48 @@ test('runtime reading_corner obstacle clears all cottage furniture/seats/door an
   };
   assert.equal(getActiveDecorSelections(corrupted).rug_style, 'braided_hearth');
 });
+
+test('indoor tap-walk helpers respect runtime reading_corner obstacle when placed', async () => {
+  const {
+    computeLocationWaypoints,
+    findNearestIndoorWalkablePoint,
+    isLocationPointWalkable,
+  } = await import('./walkability');
+
+  const fresh = createFreshWorldState();
+  const withBench = placeDecorItem(fresh, 'reading_corner', 'window_tea_bench').nextWorld;
+  const cornerBox = getActiveDecorCornerObstacle(withBench);
+  assert.ok(cornerBox);
+
+  const cornerSampleX = -2.7;
+  const cornerSampleZ = -1.22;
+
+  // Open corner allows walking directly to the sample spot
+  assert.equal(isLocationPointWalkable('cottage_interior', cornerSampleX, cornerSampleZ, 0.42, null), true);
+  // Placed corner furniture blocks direct walkability and pushes tap destination clear
+  assert.equal(
+    isLocationPointWalkable('cottage_interior', cornerSampleX, cornerSampleZ, 0.42, cornerBox),
+    false,
+  );
+  const adjustedDest = findNearestIndoorWalkablePoint(
+    cornerSampleX,
+    cornerSampleZ,
+    'cottage_interior',
+    cornerBox,
+  );
+  assert.ok(adjustedDest, 'Expected a nearby walkable floor spot outside the placed corner piece');
+  assert.equal(
+    isLocationPointWalkable('cottage_interior', adjustedDest.x, adjustedDest.z, 0.42, cornerBox),
+    true,
+  );
+
+  // Waypoint routing around a segment crossing the corner obstacle
+  const waypoints = computeLocationWaypoints(
+    'cottage_interior',
+    { x: -2.9, z: -2.0 },
+    { x: -2.5, z: -0.2 },
+    0.42,
+    cornerBox,
+  );
+  assert.ok(waypoints.length >= 1);
+});

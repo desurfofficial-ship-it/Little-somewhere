@@ -132,6 +132,68 @@ test('willow exterior porch decor rig toggles seating and overhead trim cleanly 
   const box = new THREE.Box3().setFromObject(cottage.group);
   assert.ok(box.max.y <= 7.5 && box.min.y >= -0.35);
 
+  // Herb Terrace & Copper Watering Can must never obstruct the porch doorway opening (|z| < 0.78 on step/deck approach)
+  const herbWorld = placeDecorItem(
+    { ...fresh, dailyActivities: { ...fresh.dailyActivities!, cottagePlanterTendedToday: true } },
+    'porch_seating',
+    'herb_planter_porch',
+  ).nextWorld;
+  updateWillowPrototypeMotion(cottage, courtyard, 1.4, 1, 'spring', herbWorld, 'morning');
+  cottage.porchDecorRig.seatingVariants.herb_planter_porch.updateMatrixWorld(true);
+  const herbMeshBox = new THREE.Box3();
+  cottage.porchDecorRig.seatingVariants.herb_planter_porch.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      herbMeshBox.setFromObject(obj);
+      const inDoorwayPath =
+        herbMeshBox.max.x > 2.4 && herbMeshBox.max.z > -0.75 && herbMeshBox.min.z < 0.75;
+      assert.equal(
+        inDoorwayPath,
+        false,
+        `Porch herb mesh overlaps doorway step corridor: x=${herbMeshBox.min.x.toFixed(2)}..${herbMeshBox.max.x.toFixed(2)}, z=${herbMeshBox.min.z.toFixed(2)}..${herbMeshBox.max.z.toFixed(2)}`,
+      );
+    }
+  });
+
+  cottage.porchDecorRig.dispose();
+  palette.disposeAll();
+});
+
+test('every non-default catalog item has a matching 3D variant group in interior or porch decor rig', async () => {
+  const { DECOR_CATALOG, DECOR_SLOT_MAP } = await import('../game/decorating');
+  const palette = new MaterialPalette();
+  const rig = buildWillowCottageInterior(palette, new THREE.Texture());
+  const ctx = {
+    palette,
+    shadowTex: new THREE.Texture(),
+    terracottaRoofTex: new THREE.Texture(),
+    windowMaterials: [] as THREE.MeshStandardMaterial[],
+    lanternMaterials: [] as THREE.MeshStandardMaterial[],
+    flowerGroups: [] as THREE.Group[],
+  };
+  const cottage = buildWillowStepCottage(ctx);
+
+  const interiorMapBySlot: Record<string, Record<string, THREE.Group>> = {
+    rug_style: rig.decorRig.rugVariants,
+    bedding_style: rig.decorRig.beddingVariants,
+    reading_corner: rig.decorRig.cornerVariants,
+    table_dressing: rig.decorRig.tableVariants,
+    ambient_lamp: rig.decorRig.lampVariants,
+    north_wall_art: rig.decorRig.northArtVariants,
+    west_wall_curtains: rig.decorRig.curtainVariants,
+  };
+  const porchMapBySlot: Record<string, Record<string, THREE.Group>> = {
+    porch_seating: cottage.porchDecorRig.seatingVariants,
+    porch_trim: cottage.porchDecorRig.trimVariants,
+  };
+
+  for (const item of DECOR_CATALOG) {
+    const slot = DECOR_SLOT_MAP[item.slotId];
+    if (item.id === slot.defaultItemId) continue;
+    const map = item.zone === 'interior' ? interiorMapBySlot[item.slotId] : porchMapBySlot[item.slotId];
+    assert.ok(map?.[item.id], `Missing 3D variant group for catalog item ${item.slotId}:${item.id}`);
+  }
+
+  rig.dispose();
   cottage.porchDecorRig.dispose();
   palette.disposeAll();
 });

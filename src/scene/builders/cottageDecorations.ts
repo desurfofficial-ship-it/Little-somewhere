@@ -345,16 +345,16 @@ export function buildCottageInteriorDecorRig(
   tableTeaMats.position.copy(tableOrigin);
   {
     for (const [mx, mz] of [
-      [-0.38, 0.04],
-      [0.38, -0.04],
+      [-0.31, 0.17],
+      [0.32, 0.18],
     ]) {
-      const mat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.165, 0.014, 14)), honeyMat);
-      mat.position.set(mx, 0.767, mz);
-      const inner = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.11, 0.11, 0.018, 14)), linenMat);
-      inner.position.set(mx, 0.769, mz);
+      const mat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.145, 0.15, 0.004, 14)), honeyMat);
+      mat.position.set(mx, 0.762, mz);
+      const inner = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.1, 0.1, 0.004, 14)), linenMat);
+      inner.position.set(mx, 0.7625, mz);
       tableTeaMats.add(mat, inner);
     }
-    const runner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.014, 0.96)), linenMat);
+    const runner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.012, 0.94)), linenMat);
     runner.position.y = 0.765;
     tableTeaMats.add(runner);
   }
@@ -364,13 +364,13 @@ export function buildCottageInteriorDecorRig(
   const tableFestivalRunner = new THREE.Group();
   tableFestivalRunner.position.copy(tableOrigin);
   {
-    const runner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.4, 0.016, 1.2)), terracottaMat);
-    runner.position.y = 0.767;
-    const goldBorder = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.019, 1.12)), honeyMat);
-    goldBorder.position.y = 0.768;
+    const runner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.38, 0.014, 1.14)), terracottaMat);
+    runner.position.y = 0.766;
+    const goldBorder = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.017, 1.06)), honeyMat);
+    goldBorder.position.y = 0.767;
     for (const [cx, cz] of [
       [-0.14, 0.36],
-      [0.16, -0.36],
+      [-0.08, -0.4],
     ]) {
       const holder = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.036, 0.048, 0.05, 10)), brassMat);
       holder.position.set(cx, 0.795, cz);
@@ -787,7 +787,7 @@ export function buildWillowPorchDecorRig(
   const seatHerbPorch = new THREE.Group();
   {
     const rack = new THREE.Group();
-    rack.position.set(porchStartX + 0.48, deckY, -0.82);
+    rack.position.set(porchStartX + 0.48, deckY, -1.0);
     const stand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.48), cedarWarmMat);
     stand.position.y = 0.11;
     rack.add(stand);
@@ -801,14 +801,16 @@ export function buildWillowPorchDecorRig(
       greens.position.set(0, 0.41, pz);
       rack.add(pot, greens);
     }
-    // Small copper watering can on south porch step corner
+    // Small copper watering can resting on the north deck beside the herb rack (clear of doorway)
     const can = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 10), copperMat);
-    can.position.set(0.38, 0.08, 1.54);
+    can.position.set(porchStartX + 0.86, deckY + 0.08, -1.14);
     const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.024, 0.16, 6), copperMat);
-    spout.position.set(0.48, 0.13, 1.54);
+    spout.position.set(porchStartX + 0.96, deckY + 0.13, -1.14);
     spout.rotation.z = -0.7;
-    rack.add(can, spout);
-    seatHerbPorch.add(rack);
+    const canHandle = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.01, 5, 10, Math.PI), copperMat);
+    canHandle.position.set(porchStartX + 0.78, deckY + 0.1, -1.14);
+    canHandle.rotation.z = Math.PI * 0.5;
+    seatHerbPorch.add(rack, can, spout, canHandle);
   }
   seatHerbPorch.visible = false;
   group.add(seatHerbPorch);

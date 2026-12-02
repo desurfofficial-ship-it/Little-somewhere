@@ -104,6 +104,8 @@ export const CottageStationModal: React.FC<CottageStationModalProps> = ({
       ? 'Copper Kettle & Stone Hearth'
       : mode === 'vase'
       ? 'Oak Table & Stoneware Vase'
+      : mode === 'decorate'
+      ? 'Willow Step Home Studio'
       : 'Oak Keepsake Display Shelf';
 
   return (

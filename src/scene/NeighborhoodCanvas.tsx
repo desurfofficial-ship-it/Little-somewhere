@@ -1765,10 +1765,13 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         }
         const dest = walkDest ?? { ...tPos };
         if (isIndoors) {
-          const walkableDest = isLocationPointWalkable(worldRef.current.playerLocation, dest.x, dest.z, 0.42)
-          ? dest
-          : findNearestIndoorWalkablePoint(dest.x, dest.z, worldRef.current.playerLocation) ?? dest;
-          const waypoints = computeLocationWaypoints(worldRef.current.playerLocation, pPos, walkableDest, 0.42);
+          const loc = worldRef.current.playerLocation;
+          const extraIndoorBox =
+            loc === 'cottage_interior' ? getActiveDecorCornerObstacle(worldRef.current) : null;
+          const walkableDest = isLocationPointWalkable(loc, dest.x, dest.z, 0.42, extraIndoorBox)
+            ? dest
+            : findNearestIndoorWalkablePoint(dest.x, dest.z, loc, extraIndoorBox) ?? dest;
+          const waypoints = computeLocationWaypoints(loc, pPos, walkableDest, 0.42, extraIndoorBox);
           return { kind: 'walk', dest: walkableDest, waypoints, pending: targetObj };
         }
         const walkableDest = isPointWalkable(dest.x, dest.z, 0.48)
@@ -1785,13 +1788,23 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       // Ground tap-to-walk
       if (_raycaster.ray.intersectPlane(_groundPlane, _vec3A)) {
         if (isIndoors) {
+          const loc = worldRef.current.playerLocation ?? 'exterior';
+          const extraIndoorBox =
+            loc === 'cottage_interior' ? getActiveDecorCornerObstacle(worldRef.current) : null;
           const walkableDest = findNearestIndoorWalkablePoint(
             _vec3A.x,
             _vec3A.z,
-            worldRef.current.playerLocation ?? 'exterior',
+            loc,
+            extraIndoorBox,
           );
           if (!walkableDest) return null;
-          const waypoints = computeLocationWaypoints(worldRef.current.playerLocation, worldRef.current.playerPos, walkableDest, 0.42);
+          const waypoints = computeLocationWaypoints(
+            loc,
+            worldRef.current.playerPos,
+            walkableDest,
+            0.42,
+            extraIndoorBox,
+          );
           return { kind: 'walk', dest: walkableDest, waypoints, pending: null };
         }
         const walkableDest = findNearestWalkablePoint(_vec3A.x, _vec3A.z, worldRef.current.playerPos);
