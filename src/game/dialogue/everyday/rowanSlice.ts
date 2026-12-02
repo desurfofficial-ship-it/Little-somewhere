@@ -35,13 +35,13 @@ import { makeSimpleTopic, resolveRelationshipGreeting } from '../../dialogueEngi
 function blossomTallyText(world: WorldState): string {
   switch (world.season) {
     case 'summer':
-      return 'Counted the green clusters setting into little crabapples this morning — same rows as the spring tally, but every cluster has its own spot in the journal now.';
+      return 'Counted the green clusters setting into little crabapples this morning, same rows as the spring tally, but every cluster has its own spot in the journal now.';
     case 'autumn':
       return 'Harvest tally day! Baskets in, jars lined up, and every crabapple gets crossed off the same page it was promised on as a blossom.';
     case 'winter':
-      return 'Counting bud scales along the pruning rows today. Each tight little node is next spring’s tally, waiting — a keeper learns to read the orchard’s rough drafts.';
+      return 'Counting bud scales along the pruning rows today. Each tight little node is next spring’s tally, waiting its turn; a keeper learns to read the orchard’s rough drafts.';
     default:
-      return 'Fresh blossom clusters all down the south rows this morning — the journal’s open on the bench, and I mark each cluster so none of them goes unnoticed.';
+      return 'Fresh blossom clusters all down the south rows this morning. The journal’s open on the bench, and I mark each cluster so none of them goes unnoticed.';
   }
 }
 
@@ -49,13 +49,13 @@ function blossomTallyText(world: WorldState): string {
 function skepHumText(world: WorldState): string {
   switch (world.season) {
     case 'summer':
-      return 'Topped up the skep’s water dish twice today — foragers cool off there between clover runs. Put your ear near the straw and you can hear the whole colony working.';
+      return 'Topped up the skep’s water dish twice today so the foragers cool off between clover runs. Put your ear near the straw and you can hear the whole colony working.';
     case 'autumn':
-      return 'The skep’s hum sits lower this time of year. The bees are sealing little drafts and banking the last warm days — I just keep the water fresh and stay out of the doorway.';
+      return 'The skep’s hum sits lower this time of year. The bees are sealing little drafts and banking the last warm days, and I just keep the water fresh and stay out of the doorway.';
     case 'winter':
-      return 'The skep rests quiet now. I’ve snugged the straw against the north wind and I listen more than I look — a good colony hums itself warm till blossom season calls.';
+      return 'The skep rests quiet now. I’ve snugged the straw against the north wind and I listen more than I look. A good colony hums itself warm till blossom season calls.';
     default:
-      return 'Spring is the skep’s busiest season — the evening hum drifts clear across the rows. I top the water dish each afternoon so the foragers never have to fly far for a drink.';
+      return 'Spring is the skep’s busiest season, and the evening hum drifts clear across the rows. I top the water dish each afternoon so the foragers never have to fly far for a drink.';
   }
 }
 
@@ -65,11 +65,11 @@ function benchJournalText(world: WorldState): string {
     case 'summer':
       return 'Sat at the orchard bench through the long golden light, journaling the day’s count. Summer evenings stretch so far the entries practically write themselves.';
     case 'autumn':
-      return 'Journaled today’s tally from the orchard bench — amber light, one leaf pressed between the pages as a bookmark. The ledger smells faintly of woodsmoke now.';
+      return 'Journaled today’s tally from the orchard bench, amber light and one leaf pressed between the pages as a bookmark. The ledger smells faintly of woodsmoke now.';
     case 'winter':
-      return 'Short days mean the bench lanterns come out early, so my journaling happens in lantern-warm shade with cold fingers and a hot flask balanced on the slats.';
+      return 'Short days mean the bench lanterns come out early, so my journaling happens in lantern warm shade with cold fingers and a hot flask balanced on the slats.';
     default:
-      return 'Journaling from the orchard bench while the light goes warm — petals drift onto the open page, and I let the good ones stay as free bookmarks.';
+      return 'Journaling from the orchard bench while the light goes warm, petals drifting onto the open page, and I let the good ones stay as free bookmarks.';
   }
 }
 
@@ -91,7 +91,7 @@ export const ROWAN_SLICE_TOPICS: readonly DialogueTopic[] = [
     endings: {
       rowan_tally_end: {
         moodLabel: 'Warm',
-        text: 'It says the orchard is exactly on time. It always is — I just like writing it down so the trees know somebody noticed.',
+        text: 'It says the orchard is exactly on time. It always is. I just like writing it down so the trees know somebody noticed.',
       },
     },
   }),
@@ -112,7 +112,7 @@ export const ROWAN_SLICE_TOPICS: readonly DialogueTopic[] = [
     endings: {
       rowan_skep_end: {
         moodLabel: 'Peaceful',
-        text: 'Steady as a kettle on a low flame. Give them quiet and fresh water and they repay the whole lane in fruit — that’s a better trade than most.',
+        text: 'Steady as a kettle on a low flame. Give them quiet and fresh water and they repay the whole lane in fruit, and that’s a better trade than most.',
       },
     },
   }),
@@ -133,7 +133,7 @@ export const ROWAN_SLICE_TOPICS: readonly DialogueTopic[] = [
     endings: {
       rowan_bench_end: {
         moodLabel: 'Fond',
-        text: 'It has, and it keeps them better than I do. Any neighbor is welcome to the other end of that bench — a tally shared is twice as pleasant.',
+        text: 'It has, and it keeps them better than I do. Any neighbor is welcome to the other end of that bench, because a tally shared is twice as pleasant.',
       },
     },
   }),

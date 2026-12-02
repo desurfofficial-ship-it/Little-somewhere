@@ -36,7 +36,10 @@ import { CLARA_INVITATION_TOPICS } from './dialogue/invitations/clara';
 import type { WorldState } from './types';
 
 const BAKE_DAY = 1; // (1-1) % 4 = 0 → sunflower sourdough (shareItemId herb_loaf)
-const REST_DAY = 4; // (4-1) % 4 = 3 → oven_rest (shareItemId null)
+// REST_DAY = 8: the SECOND oven-rest day of spring (day-of-season 8), which
+// remains a true oven-rest day. Day 4 (the first oven-rest day) is now the
+// seasonal bake day (Spring Honey Cake) per C-04 seasonalRotation wiring.
+const REST_DAY = 8; // (8-1) % 4 = 3 → oven_rest (shareItemId null), day-of-season 8 ≠ 4
 
 /** Clara staged friendly with the as-built eligibility floor (affinity 40+). */
 function stageClaraWorld(day: number, minuteOfDay = 495, affinity = 60): WorldState {
@@ -61,7 +64,7 @@ function stageClaraWorld(day: number, minuteOfDay = 495, affinity = 60): WorldSt
   };
 }
 
-test('REST-01 roster facts: day 1 bakes a shareable loaf, day 4 is the oven rest', () => {
+test('REST-01 roster facts: day 1 bakes a shareable loaf, day 8 is the oven rest', () => {
   assert.equal(getBakeForDay(BAKE_DAY).shareItemId, 'herb_loaf');
   assert.equal(getBakeForDay(REST_DAY).id, 'oven_rest');
   assert.equal(getBakeForDay(REST_DAY).shareItemId, null);

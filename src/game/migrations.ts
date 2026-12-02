@@ -277,7 +277,7 @@ export function createDefaultWorldState(): WorldState {
     playerHeldItem: null,
     worldProps: createInitialWorldProps(),
     residents,
-    npcRuntime: createInitialNpcRuntime(minuteOfDay, flags.claraArthurReconciled),
+    npcRuntime: createInitialNpcRuntime(minuteOfDay, flags.claraArthurReconciled, getSeasonForDay(day).season),
     playerRelations: createInitialPlayerRelations(residents),
     npcRelations: createInitialNpcRelations(flags.claraArthurReconciled),
     activeEncounters: [],
@@ -470,8 +470,9 @@ function sanitizeNpcRuntime(
   minuteOfDay: number,
   reconciled: boolean,
   warnings: string[],
+  season?: import('./types').SeasonType,
 ): Record<ResidentId, NpcRuntimeState> {
-  const defaults = createInitialNpcRuntime(minuteOfDay, reconciled);
+  const defaults = createInitialNpcRuntime(minuteOfDay, reconciled, season);
   if (!isRecord(rawRuntime)) {
     return defaults;
   }
@@ -1367,11 +1368,13 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
 
   const flags = sanitizeFlags(candidate.flags, warnings);
   const residents = sanitizeResidents(candidate.residents, warnings);
+  const sanitizedSeason = getSeasonForDay(day).season;
   const npcRuntime = sanitizeNpcRuntime(
     candidate.npcRuntime,
     minuteOfDay,
     flags.claraArthurReconciled,
     warnings,
+    sanitizedSeason,
   );
   const playerRelations = sanitizePlayerRelations(candidate.playerRelations, residents);
   const npcRelations = sanitizeNpcRelations(candidate.npcRelations, flags.claraArthurReconciled, warnings);
@@ -2251,7 +2254,7 @@ export function migrateV1ToV2(v1Raw: Record<string, unknown>, warnings: string[]
   const flags = sanitizeFlags(v1Raw.flags, warnings);
   const residents = sanitizeResidents(v1Raw.residents, warnings);
   const season = getSeasonForDay(day).season;
-  const npcRuntime = createInitialNpcRuntime(minuteOfDay, flags.claraArthurReconciled);
+  const npcRuntime = createInitialNpcRuntime(minuteOfDay, flags.claraArthurReconciled, season);
   const playerRelations = createInitialPlayerRelations(residents);
   const npcRelations = createInitialNpcRelations(flags.claraArthurReconciled);
 

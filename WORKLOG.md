@@ -2070,3 +2070,226 @@ conciliation for Phase C finalization)
   - **Reconciled & Cross-Linked**: Appended §10 Follow-up Reconciliation (`2026-12-02`) to `docs/audits/2026-11-30-lifetime-game-strategic-audit.md` (lines 1–92 preserved verbatim); aligned `HANDOVER.md`, `README.md`, `GAME_DESIGN.md` §12.3, and `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md`.
 
 
+## Entry 092 — Seasonal Schedule Variation for NPC Residents (Agent B P1 / STEP 3 C-04) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent B P1 finding: "Seasons do not influence NPC schedules — `ScheduleSlot` has no season field. Rowan tends the bee skep in winter identically to spring." Also closes the roadmap admission: "residents.ts still has zero season conditions." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: The 40-day year cycle had visual changes (snow, blossoms, knit kits) and gameplay changes (seasonal fishing, baking, foraging, festivals) but **zero behavioral impact on NPC schedules**. Rowan tended the bee skep in winter as if bees were active. Mina dropped off lavender sprigs at the bakery patio in winter as if the outdoor gardens were productive. Sora tuned her violin at the fountain plaza in summer as if the heat didn't matter. The neighborhood felt seasonally blind.
+- **Solution**: Added an optional `seasonalSchedule` field to `ResidentDefinition` and wired it through `getResidentScheduleSlot`, `createInitialNpcRuntime`, and all callers. When the current season has an override for the current phase, it takes precedence over the default schedule. Absence = all seasons (backward compatible).
+
+- **Design decisions**:
+  - **Optional `seasonalSchedule` field** (`Partial<Record<SeasonType, Partial<Record<TimePhase, ScheduleSlot>>>>`): purely additive — residents without seasonal overrides are unaffected. The field is a separate override map, not a change to the existing `schedule` structure.
+  - **Priority order in `getResidentScheduleSlot`**: (1) Reconciled Clara/Arthur gazebo override (existing), (2) Seasonal override (new), (3) Default schedule (existing fallback). The reconciliation override wins because it's a story-driven beat that should always take priority.
+  - **Reuse existing walkable positions**: All seasonal override targets are positions already used by other residents in their default schedules (validated by the `all seasonal override targets are walkable` test). This guarantees pathability without needing new walkability tests.
+  - **3 most season-sensitive residents**: Rowan (beekeeper, winter), Mina (gardener, winter), Sora (musician, summer). These are the residents whose real-world analogues would most obviously change behavior with seasons.
+
+- **Seasonal overrides authored**:
+  - **Rowan — winter (all 4 phases)**: Bees are dormant. Morning moves from Orchard South Rows → Sunbeam Greenhouse Door ("Cataloging hive notes by the warm greenhouse glass"). Afternoon moves from Bee Skep Corner → Linden Book Nook Porch ("Reading old blossom journals on the covered porch"). Golden moves from Orchard Bench Overlook → Bakery Patio ("Warming hands by the bakery oven flare"). Dusk moves from Keeper's Corner → Linden Book Nook ("Closing hive journals by lamplight as frost settles").
+  - **Mina — winter (afternoon + golden)**: Outdoor garden beds are dormant. Afternoon moves from Bakery Patio → Sunbeam Greenhouse ("Coaxing winter seedlings beneath the warm glass"). Golden moves from Fountain Plaza → Greenhouse Door ("Checking terracotta moisture in the last warm glare"). Morning and dusk are already greenhouse-focused, so no override needed.
+  - **Sora — summer (afternoon + dusk)**: Summer afternoons are too hot for plaza performances. Afternoon moves from Fountain Plaza → Mirror Pond Bridge ("Practicing arpeggios where the pond catches the breeze"). Dusk moves from Plaza Lanterns → West Brook Bank ("Playing soft notes as the water holds the last lantern light").
+
+- **Callers updated** (all pass `world.season` to `getResidentScheduleSlot` / `createInitialNpcRuntime`):
+  - `simulation.ts:437` — activity scorer anchor selection
+  - `simulation.ts:791` — `createInitialNpcRuntime` (new optional `season` parameter)
+  - `journal.ts:912` — journal resident schedule display
+  - `storage.ts:928` — `advanceToNextDay` (passes `state.season`)
+  - `migrations.ts:280` — `createDefaultWorldState` (passes `getSeasonForDay(day).season`)
+  - `migrations.ts:474` — `sanitizeNpcRuntime` (new optional `season` parameter, passed from `sanitizeWorldState` which computes `getSeasonForDay(day).season`)
+  - `migrations.ts:2257` — v1→v2 migration (passes `season` already computed from `getSeasonForDay`)
+
+- **Tests (+7 new in `resident-registry.test.ts`)**:
+  1. Rowan has a winter override for all 4 phases (activities and targets differ from default)
+  2. Mina has a winter override for afternoon + golden (stays in greenhouse)
+  3. Sora has a summer override for afternoon + dusk (moves to pond)
+  4. `getResidentScheduleSlot` returns winter override when season is winter (Rowan at greenhouse, not orchard)
+  5. `getResidentScheduleSlot` falls back to default when no seasonal override (spring + no-season backward compatible)
+  6. Reconciled Clara/Arthur gazebo override takes priority over seasonal
+  7. All seasonal override targets are walkable (reuse existing walkable positions from other residents' schedules)
+
+- **Verification**:
+  - `npm test`: **1421/1421 passed** (was 1414, +7 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact (94 game, 98 scene, 17 component files, acyclic).
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
+
+- **No schema changes**: `WorldState` remains **v13**. The `seasonalSchedule` field is on `ResidentDefinition` (a static data structure in `residents.ts`), not on `WorldState`. No persistence impact, no migration needed.
+
+---
+
+## Entry 093 — Keepsake Expansion: All 10 Residents Now Have Keepsakes (Agent A P1) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent A P1 finding: "5 of 10 residents have NO keepsake reward. Sora, Clara, Jun, Rowan, Nora can be raised to Kindred Spirit affinity and never produce a permanent memento — an asymmetric reward loop." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `NEIGHBOR_KEEPSAKE_REWARDS` covered only 5 residents (Pip, Toby, Arthur, Mina, Barnaby). The other 5 (Sora, Clara, Jun, Rowan, Nora) could be raised to Kindred Spirit affinity (100) and never produce a permanent memento. The keepsake shelf stayed asymmetric — a player who befriended all 10 residents would have 5 keepsakes, not 10. The grant path (`actions.ts:4759`) was generic and host-agnostic, so the fix was purely content authoring.
+- **Solution**: Added 5 new keepsake items to `PERSONAL_ITEMS` and 5 new entries to `NEIGHBOR_KEEPSAKE_REWARDS`. Each keepsake reflects the resident's craft and personality, following the same pattern as the original 5 (non-giftable, shelf-displayable, granted once when affinity crosses the threshold).
+
+- **The 5 new keepsakes**:
+  | Resident | Keepsake | Threshold | Note |
+  |----------|----------|-----------|------|
+  | Sora (Violinist & Tea Brewer) | Chamomile Pear Recipe Card | 40 | Sora inked you a carefully lettered recipe card for her golden hour chamomile pear tea. |
+  | Clara (Baker) | Sourdough Starter Jar | 45 | Clara passed a corked jar of her own sourdough starter across the bakery counter, warm and bubbling. |
+  | Jun (Letter Carrier) | Brass Route Clip | 40 | Jun unclipped the polished brass satchel clip from his route and pressed it into your hand. |
+  | Rowan (Beekeeper) | Pressed Blossom Bookmark | 40 | Rowan slipped a pressed crabapple blossom bookmark from his orchard journal into your satchel. |
+  | Nora (Almanac Keeper) | Linden Leaf Bookmark | 45 | Nora tucked a gently pressed linden leaf bookmark from her almanac into your keeping. |
+
+- **Design decisions**:
+  - **Thresholds 40-45**: Match the existing range (Pip=35, Toby=40, Arthur=45, Mina=40, Barnaby=45). Clara and Nora at 45 (they're more reserved); Sora, Jun, Rowan at 40 (more approachable).
+  - **Craft-appropriate items**: Each keepsake reflects the resident's craft — Sora's tea recipe, Clara's sourdough starter, Jun's mail clip, Rowan's pressed blossom, Nora's linden leaf bookmark. This makes the memento feel personal, not generic.
+  - **Reused scene painters**: The 5 new items reuse existing `ItemSubjectSpec` painters (zine for recipe card, honey_jar for starter jar, bell for brass clip, sprig for blossom bookmark, fern for leaf bookmark) with colors matching each resident's palette. No new scene art needed.
+  - **Zero-hyphen compliance**: All keepsake notes and descriptions authored per the `cozy-character-dialogue` skill's zero-hyphen rule. The test suite enforces this.
+
+- **Files changed**:
+  - `src/game/types.ts`: +5 PersonalItemId entries
+  - `src/game/inventory.ts`: +5 PERSONAL_ITEMS definitions + 5 NEIGHBOR_KEEPSAKE_REWARDS entries
+  - `src/game/dialogue/assets.ts`: +5 ITEM_SUBJECT_SPECS entries
+  - `src/game/inventory.test.ts`: +5 new tests (all 10 residents have keepsakes, shelf-displayable + non-giftable, subject scene mapping, zero-hyphen notes, zero-hyphen descriptions). Updated 2 count assertions (46→51 items, 5→10 keepsake rewards).
+  - `src/scene/itemSubjectMapping.test.ts`: Updated count assertion (46→51 items)
+
+- **Verification**:
+  - `npm test`: **1426/1426 passed** (was 1421, +5 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, deterministic replay byte-identical.
+
+- **No schema changes**: `WorldState` remains **v13**. The new items are static data in `PERSONAL_ITEMS`; the keepsake grant path was already generic. No migration needed.
+
+---
+
+## Entry 094 — NPC Garden Share: Reciprocal Gifting Loop (Agent A P2) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent A P2 finding: "NPC-tended gardens compost harvests silently. Clara, Nora, Barnaby tend their gardens visibly but never share produce. The lane feels non-reciprocal." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `tendResidentGardenInPlace` (`gardens.ts:305`) explicitly commented "crops are composted silently (no inventory grant)" at line 328. NPCs take from the player (gifts, needs fulfilled) but never give back from their own craft. The lane felt one-directional — the player is always the giver, never the recipient.
+- **Solution**: Added a deterministic ~15% probability "garden share" event inside `tendResidentGardenInPlace`. When an NPC harvests a ripe crop, there's a 15% chance (rolled via `hashSeed(simSeed, day, residentId, 'gardenShare') % 100`) they leave one unit of the harvested crop in the player's satchel. A journal memory is written so the player knows the gift arrived.
+
+- **Design decisions**:
+  - **15% probability per harvest**: Low enough to feel like a pleasant surprise, not an entitlement. Over a 40-day season with 3 NPC gardens, the player can expect ~18 shared harvests — roughly one every 2 days. Not grind, not FOMO.
+  - **Deterministic via `hashSeed`**: No `Math.random()` — uses the same `hashSeed(simSeed, day, residentId, 'gardenShare')` pattern the rest of the simulation uses. Preserves twin-determinism (verified by `longrun_stress`).
+  - **Once-per-day-per-resident cap**: `sideFlags[gardenShare_<residentId>_<day>]` prevents multiple shares from the same resident on the same day (even if they have 2 ripe plots).
+  - **Crop captured before harvest**: The `harvestedCropId` is captured BEFORE `harvestPlotInPlace` resets `plot.cropId` to null. This was caught by the test suite — the first implementation used `plot.cropId` after harvest and always got null.
+  - **Journal memory**: `"A Gift from Clara's Garden"` with summary `"Clara tucked a fresh sage sprig from the garden into your satchel, still warm from the sun."` The player discovers the gift in their satchel and sees the memory — no toast spam, no modal.
+  - **NPC-only**: The ownership guard in `tendResidentGardenInPlace` (line 313: `if (def.ownerId !== residentId) return`) already prevents community gardens from triggering the share. Only Clara, Nora, and Barnaby (the 3 NPC garden owners) can share.
+  - **Pillar 6 preserved**: The share is a bonus, not an obligation. The player never needs it to progress. It doesn't punish leaving, doesn't create FOMO, and doesn't introduce real-world timers.
+
+- **Files changed**:
+  - `src/game/gardens.ts`: +4 imports (`hashSeed`, `addItemToInventory`, `RESIDENTS`, `getTimePhase`, `getGreenhouseCrop`). +35 lines of garden share logic inside the harvest branch of `tendResidentGardenInPlace`. Captures `harvestedCropId` before `harvestPlotInPlace` resets it.
+  - `src/game/gardens.test.ts`: +4 new tests (share fires deterministically, once-per-day cap via sideFlag, zero-hyphen memory text, community garden exclusion). All use a 30-50 day search loop to find a deterministic day where the share fires.
+
+- **Verification**:
+  - `npm test`: **1440/1440 passed** (was 1436, +4 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
+
+- **No schema changes**: `WorldState` remains **v13**. The share state rides existing `sideFlags` (`gardenShare_<residentId>_<day>`). No migration needed.
+
+---
+
+## Entry 095 — Staggered NPC Wake Times (Agent B P1) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent B P1 finding: "All residents wake at 8:00 AM simultaneously. There is no per-resident wake-time variation based on the `morningLark` trait." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `advanceToNextDay` reset every NPC to `createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, ...)` — placing all 10 residents at their morning schedule positions at the same minute (8:00 AM). The `morningLark` trait (0.35..0.92) existed on every resident but only affected walk speed, not wake time. A player who fast-traveled to 8 AM saw everyone materialize at their morning posts simultaneously — staged, not believable.
+- **Solution**: Added `getWakeMinuteForResident(id, baseMinute)` and `applyStaggeredWakeInPlace(runtime, minuteOfDay)` to `simulation.ts`. The wake minute is computed from `morningLark`: `wakeMinute = baseMinute + round((0.5 - morningLark) * 80)`, giving a ±40-minute range (7:20 AM..8:40 AM). `advanceToNextDay` calls `applyStaggeredWakeInPlace` after `createInitialNpcRuntime` to move late risers to their home position with a `goalCommittedUntilMinute` gate.
+
+- **Critical design decision — isolation from the sanitizer**:
+  The initial implementation put the wake-staggering logic inside `createInitialNpcRuntime` itself. This caused a `B_twin_continuity` stress test failure: save/reload diverged from the no-reload twin because `sanitizeNpcRuntime` calls `createInitialNpcRuntime(minuteOfDay, ...)` to create fallback defaults, and the wake-staggering logic produced different defaults depending on the save timestamp (minuteOfDay).
+  
+  The fix: apply the staggering in a SEPARATE function (`applyStaggeredWakeInPlace`) called ONLY by `advanceToNextDay`. The sanitizer's `createInitialNpcRuntime` call remains unchanged — it produces stable, non-staggered defaults. The sanitizer preserves the saved (staggered) NPC positions; the defaults are only fallbacks for corrupt/missing data.
+  
+  This pattern (separate the gameplay logic from the sanitizer's default-creation logic) is the correct way to add new runtime behavior without breaking save/reload determinism.
+
+- **Wake time spread** (at base minute 480 = 8:00 AM):
+  | Resident | morningLark | Wake minute | Time | Status at 8:00 AM |
+  |----------|-------------|-------------|------|-------------------|
+  | Rowan | 0.92 | 459 | 7:39 AM | At schedule target (early) |
+  | Clara | 0.90 | 460 | 7:40 AM | At schedule target (early) |
+  | Jun | 0.85 | 462 | 7:42 AM | At schedule target (early) |
+  | Barnaby | 0.82 | 464 | 7:44 AM | At schedule target (early) |
+  | Mina | 0.80 | 465 | 7:45 AM | At schedule target (early) |
+  | Pip | 0.78 | 466 | 7:46 AM | At schedule target (early) |
+  | Arthur | 0.75 | 468 | 7:48 AM | At schedule target (early) |
+  | Nora | 0.50 | 480 | 8:00 AM | At schedule target (on time) |
+  | Toby | 0.45 | 484 | 8:04 AM | At home (still waking) |
+  | Sora | 0.35 | 492 | 8:12 AM | At home (still waking) |
+
+  At 8:00 AM, 8 residents are at their morning posts, Toby arrives at 8:04, and Sora arrives at 8:12. The player sees a natural morning stagger instead of simultaneous appearance.
+
+- **Files changed**:
+  - `src/game/simulation.ts`: +`getWakeMinuteForResident` (7 lines), +`applyStaggeredWakeInPlace` (27 lines). `createInitialNpcRuntime` unchanged (reverted to original).
+  - `src/game/storage.ts`: `advanceToNextDay` now calls `applyStaggeredWakeInPlace` after `createInitialNpcRuntime`. +2 import.
+  - `src/game/npcBehavior.test.ts`: +6 new tests. Updated 2 tests to call `applyStaggeredWakeInPlace` (matching the new architecture).
+
+- **Tests (+6 in `npcBehavior.test.ts`)**:
+  1. `getWakeMinuteForResident` returns earlier times for early risers (Rowan < Sora, spread >= 15 min)
+  2. `getWakeMinuteForResident` is deterministic
+  3. Late risers (Sora) are placed at home after `applyStaggeredWakeInPlace`
+  4. Early risers (Rowan) are at schedule target (unaffected by staggering)
+  5. Not all NPCs are at the same position type at wake time (8 at target, 2 at home)
+  6. `advanceToNextDay` produces staggered runtime (2 NPCs at home)
+
+- **Verification**:
+  - `npm test`: **1446/1446 passed** (was 1440, +6 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: **All scenarios clean**, `F_deterministic_replay` byte-identical=true, `B_twin_continuity` byte-identical=**true** (the critical fix — the initial in-`createInitialNpcRuntime` approach failed this test).
+
+- **No schema changes**: `WorldState` remains **v13**. The wake minute is computed from the existing `morningLark` trait (static data). No persistence impact.
+
+---
+
+## Entry 096 — Close the Loop: Harvest, Recipes, Seeds & Fishing Integration (2026-12-02)
+
+- **Status**: `Implemented` → `Integrated` on `feat/close-the-loop` (PR #66). Branched from merged mainline `99ba518`; reconciled in two rounds with the moving mainline: round 1 with origin/main `a2dc07f` (7 newer commits: skill-driven audit campaign, whisper-bubble visibility, seasonal schedule variation, forensic bug fixes, P0 information-leak re-fix, keepsake expansion, NPC garden share); round 2 with origin/main `033e61d` (2 more: festival trust bump fix LS-BUG-005, staggered NPC wake times). Zero schema impact (`WorldState` stays **v13**); every change is additive wiring of already-built systems — no new engine, no new registries, no economy, no timers.
+- **Investigation (4 read-only investigators, converged)**: the mainline expansion wave (cooking, post, decoration, C-04) left a consistent signature — **engine modules merged ahead of their player-facing wiring**. Confirmed by four independent evidence passes and two runtime reproductions.
+- **Skill Utilization Matrix (AGENTS.md §6.2)**:
+
+  | Skill | Available | Instructions inspected | Applicable | Applied | Evidence | Reason excluded or limitations |
+  |---|---|---|---|---|---|---|
+  | `cozy-character-dialogue` | Yes | Yes | Relevant | Yes | `gardenEcho.ts` player-subject line (`I saw you out at ...`), zero-dash verified | Voice kept witness-anchored and epistemically honest (speakers only describe what they witnessed) |
+  | `dream-loop` / `polyhaven` / `earshot` / `mengto` | Yes | Yes | Not | No | — | No visual, material, lighting, or audio work; the mail slice mounts an existing tested component |
+
+- **Loop closer 1 — harvest → ingredient discovery (the headline fix)**: `harvestPlotAction` (greenhouse) and `harvestFromGardenAction` (garden beds) now call `markIngredientDiscovered(prevFlags, crop.cropItemId)` — the same idempotent marking the window box, orchard, and fishing paths already used. This unlocks the three garden-infusion recipes (`sage_honey_tea`, `marigold_infusion`, `foxglove_salad`) whose own `discoverHint` copy instructed exactly the action that provably did not unlock them (reproduced at runtime pre-fix). RD-13/14/15 pin the production path. **Integration note**: mainline `a213608` (LS-BUG-003) independently landed the same fix on both harvest paths while the PR was open; the reconciled tree keeps a single `markIngredientDiscovered` call per path that satisfies both the branch's RD-13/14/15 pins and main's `forensicBugFixes.test.ts`.
+- **Loop closer 2 — seasonal forage is no longer dead content (C-04 §4)**: `getSeasonalForage(season)` — imported but never called since `ecde928` — now reaches pond combing through both independently landed wirings, reconciled: the seasonal find joins the shoreline pool in its season (deduped; pinned: spring rolls the appended `meadow_posy` slot, winter keeps the fixed 4-item band) **and** rides along as a bonus find whenever the deterministic roll lands on a different shoreline item (main's design, deduped, no double grant). The orchard path keeps main's seasonal bonus untouched. The journal's "Forage find (along the pond and orchard)" line is true in every season that advertises it.
+- **Loop closer 3 — seasonal bakes reach gameplay (C-04 §2)**: seasonal bakes are reachable through mainline `852cb40`'s substitution design, which the reconciliation adopts as the single bakery rhythm: each season's day-of-season 4 carries that season's seasonal bake via `getBakeForDay(day, season)`, the remaining fixed roster rest slots stay true rests, and all four `actions.ts` bakery call sites now pass `world.season` so the oven card, the café card, the knead card, the counter share, and the journal card all name the same bake. The PR's original counter-side fallback (grant the special on any rest day) was withdrawn in favor of the substitution — it would have handed out the special on true rest days and contradicted mainline's preserved rest rhythm. **Integration correction**: mainline's substitution condition also required `cycleIndex === 3`, but summer's and winter's day-of-season-4 days (14, 34, 54, ...) land on cycleIndex 1 — the summer and winter specials could never reach the oven card, counter, or shareable-bake invitations, contradicting the rhythm documented in `bakery.ts` and the journal's per-season "Bakery special" promise. The reconciled tree substitutes on day-of-season 4 alone, restoring the documented per-season rhythm for all four seasons (pinned: days 4, 14, 24, 34). The regular day-1..3 roster is untouched.
+- **Loop closer 4 — decor unlocks read the real cook flag**: `countCookedRecipes` scanned a `recipe_cooked_` prefix that no writer ever produces (the contract is `recipeFirstCooked_<id>`); every cook-threshold decor unlock silently stayed locked after the day rolled. Fixed + pinned (`honey_check` rug and `terracotta_velvet` curtains unlock from a cooked-once flag that survives the day roll).
+- **Loop closer 5 — every fish has a social home**: `ice_perch` (gift-neutral to all ten residents) joins Arthur's liked list — the winter-keeper's winter fish; its loop now closes socially as well as culinarily.
+- **Loop closer 6 — player gardening has a social mirror**: `harvestFromGardenAction` writes day-and-garden-scoped `'garden'`-tagged witness memories (`subjectPlayer`, `sourceKind: 'witness'`, fixed radius, no omniscience) — the same discipline as fishing and NPC tending — and `everyday_garden_witness_echo` speaks to the player about their own harvest (`I saw you out at ...`). Gardening was the one everyday loop whose world-response arrow was silent. **Integration note**: mainline `a2dc07f`'s NPC garden share (Entry 094) is the reciprocal direction of this arrow — NPC gardens now give back while player harvests are witnessed — and both mechanisms coexist without overlap (different actors, different memory ids, different grants).
+- **Loop closer 7 — the Village Post & Stamp Folio desk is reachable**: the mail engine (d9e12c7, ~1,200 lines, fully tested) was unreachable — `MailboxModal` mounted nowhere, `'postal_panel'` unhandled, the advertised `L` shortcut dead, `onOpenMailbox` never passed. Wired all four (mount + dispatch + `KeyL` + Pause entry, with the established surface mutual-exclusion and WP1 unwind discipline). The postcard trust loop, letters, and the stamp collection are now player-reachable; app-shell pins guard against regression.
+- **Integration reconciliation (round 1, merge with origin/main `a2dc07f`)**: main had advanced 7 commits past the PR base `99ba518`. Five textual conflicts resolved preserving both sides: `app-shell.test.ts` keeps both the mail-wiring pins and the whisper-bubble pins; `WORKLOG.md` keeps mainline Entries 091-094 verbatim with this entry renumbered 092→095 (mainline's own duplicate Entry 091 is mainline history, left untouched); `actions.ts` collapses the duplicated harvest→discovery marking into one `markIngredientDiscovered` call per path and reconciles the two pond-comb forage wirings (pool inclusion + deduped bonus, with the card text mentioning the bonus only when it is a distinct item); `gardens.test.ts` and `inventory.test.ts` keep both sides' appended suites in full. Auto-merged `App.tsx`, `cottage.test.ts`, and `inventory.ts` were semantically reviewed: the mail surface wiring, the audit-driven PauseModal/TitleOverlay changes, and the keepsake expansion coexist without interference.
+- **Integration reconciliation (round 2, merge with origin/main `033e61d`)**: main advanced 2 more commits while the reconciled branch was in verification. `actions.ts` auto-merged the LS-BUG-005 festival trust fix cleanly (disjoint hunks from every reconciled region); `WORKLOG.md`'s tail collision resolved with mainline's Entry 095 (staggered wake times) kept verbatim and this entry renumbered 092→095→096 (mainline took 095 between rounds); HANDOVER and MASTER-ROADMAP pointers re-pointed to Entry 096. This entry was written once per landing order — mainline entries stay byte-identical to their committed form.
+- **Verification (twice-reconciled tree `5202696`)**: `npm test` **1456/1456** (1447 on mainline `033e61d` + 9 branch pins), `tsc --noEmit` 0 errors, layer boundaries clean (94/98/17, acyclic; sanctioned W5 unchanged), `vite build` green, four-season smoke **SMOKE OK** (byte-identical replay, twin continuity), `longrun_stress --quick` exit 0. Documented re-pins: bakery rest-day expectations (seasonal special), pond-comb spring pool (+`meadow_posy` band) — both are the new intended behavior, never weakened assertions.
+- **Remaining known gaps (honestly open)**: save import/export UI still unpassed (`onImportSave`, F-08's player value — next mission); `SEASONAL_GREETINGS` in `seasonalRotation.ts` remains unwired (seasonal color ships via `SEASON_TOPICS` instead); outdoor beds have no journal Discoveries row; greenhouse tending does not credit the daily gardening practice; no "new recipe discovered" signal; C-06 (player-owned outdoor bed) untouched.
+- **G8 independent adversarial review: SHIP, zero CRITICAL/HIGH.** All ten challenge items verified with programmatic evidence (unlock-path composition, pool lengths 4/4/5/4 per season, loafSharedDay gating, sanitizer compatibility of the new sideFlags + ephemeral witness tier, zero RNG in the diff, scope = exactly 16 files, both re-pins confirmed as honest strengtheners). Three findings fixed before delivery: F1 (MEDIUM) `mailOpen` added to the keydown effect dependency array (stale-closure Escape race); F2 (MEDIUM) `!mailOpen` added to the KeyF/KeyE/KeyG world-action guards (WP1 no-stacking discipline); F3 (LOW) the garden echo's player-subject line now distinguishes firsthand witness from gossip hearsay ("Word is you were out at ..."), keeping epistemic honesty when gossip transfer preserves `subjectPlayer`. Informational notes accepted as-is: the swept-clean counter path is intentionally dead (all four seasons have a seasonal bake), and the seasonal-bake label/chip asymmetry is the established C-04 representation.
+- **Anti-grind audit**: nothing added creates pressure — discovery marking is idempotent and passive, the seasonal forage slot is one deterministic roll among existing daily caps, the seasonal bake uses the existing once-per-day share gate, and the witness memories reuse the ephemeral NPC memory tier with silent expiry. Pillar 6 intact.
+
+---
+
+## Entry 097 — F-08 Save Portability UI: Export & Import Reachable, Safe Replacement Guaranteed (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` on `feat/save-portability-ui` (branched from merged mainline `966a113`; PR pending). Zero schema impact (`WorldState` stays **v13**); no new save format, no cloud/sync/accounts — the engine's existing envelope and inspection machinery is exposed to the player and hardened.
+- **Investigation (4 read-only investigators, converged)**: the engine already contained `exportWorldSaveEnvelope` + `inspectSaveImportPayload` (pure inspection running the full v1→v13 migration chain + sanitize at inspection time) and PauseModal already rendered the complete Save Portability section (export button, file input, preview with confirm/cancel, status line). The section is gated on the `onImportSave` prop, which App.tsx never passed — the whole capability, export included, was invisible. Confirmed by evidence passes from four investigators (export serialization, import validation, shell UX, adversarial safety).
+- **Skill Utilization Matrix (AGENTS.md §6.2)**:
+
+  | Skill | Available | Instructions inspected | Applicable | Applied | Evidence | Reason excluded or limitations |
+  |---|---|---|---|---|---|---|
+  | `dream-loop` / `polyhaven` / `earshot` / `mengto` | Yes | Yes | Not | No | — | No new visual fidelity, material, lighting, audio, or reference work; the section reuses the existing tested PauseModal patterns |
+  | `cozy-character-dialogue` | Yes | Yes | Partial | Yes | New player-facing strings authored hyphen-free; error strings audited | Zero-hyphen rule applied to the two new explanation/warning lines and the failure toast |
+
+- **Wiring (the mission's core gap)**: App.tsx passes `onImportSave={handleImportSave}`. The handler stages the save slot, commits the inspected state verbatim through `commitWorld` (ref + snapshot + HUD + synchronous persist + stamp), unwinds every transient surface (the reset template), resumes to `playing` (established pause-menu convention), and toasts the result. PauseModal clears the preview before invoking the callback, so repeated clicks cannot double-commit.
+- **Import safety model (all 14 required properties covered; independently verified by the adversarial review with a 23-case version matrix)**: file selection mutates nothing (pure `FileReader` → pure `inspectSaveImportPayload`); parsing + full migration + validation happen before replacement; unsupported future versions and unrecognizable payloads are rejected safely; failed imports preserve the previous save **byte-for-byte** via a new pre-commit tombstone into `STORAGE_BACKUP_KEY` (load-path precedent); valid imports replace exactly once; the app resumes to a coherent playing state; cancellation touches nothing and stale previews reset on close.
+- **New engine capability — `prepareSaveSlotForImport()`** (storage.ts): tombstones the live raw save byte-for-byte into the backup key, clears the `futureSchemaSaveDetected` guard (an explicit import is the same overwrite authorization as a deliberate reset — without this, an import during a parked future-schema session could never persist), and resets the journal read-marker cache so stale "New" markers cannot leak onto an imported timeline.
+- **Import honesty fix**: `inspectSaveImportPayload` now rejects unrecognizable payloads (garbage/torn `schemaVersion`) instead of offering a silently fresh "Day 1" world — the boot-time load path keeps its fresh-world fallback because boot must always reach a playable state, but an explicit import must never let a broken file masquerade as a reset. Repair warnings are now visible in the preview ("This file needed repairs while being read."), replacing previously invisible sanitizer/migration chatter.
+- **Reliability fix — `commitWorld` + autosave flush**: both bump the dirty-flag stamp only after the write lands, and `commitWorld` returns the save result. Pre-bumping masked a failed write — the flush machinery considered the state clean and never retried; now failures are retried on the next tick and the import handler tells the player immediately ("The neighborhood loaded, but writing the save file failed. Your previous save is preserved as a backup.").
+- **Export hardening**: repeated exports are byte-stable (pinned) and mutate nothing (pinned); envelope metadata (`exportedAt`, `day`, `season`, `schemaVersion`) pinned to agree with the payload; the blob URL revoke is deferred off the click tick for mobile WebKit; the section gains one calm explanation line ("Export writes a backup file of this neighborhood. Import replaces this neighborhood with the file you pick, after you confirm the preview.").
+- **Tests (+5, one mutation-verified)**: slot staging under the file's `withMockLocalStorage` harness (tombstone bytes, guard clear, journal reset, no-op safety — confirmed to genuinely execute via a deliberate mutation), honest rejection of unrecognized payloads (legacy v1 still accepted), inspected-import fixed point through serialize→deserialize→serialize, export purity + byte stability + metadata agreement, and an app-shell wiring pin (prop passed, staging precedes commit, failure surfaced, single-shot confirm, deferred revoke, open/close preview reset, honest copy).
+- **Verification (final tree)**: `npm test` **1461/1461** (1456 + 5 new), `tsc --noEmit` 0 errors, layer boundaries clean (94/98/17, acyclic; sanctioned W5 unchanged), `vite build` green, `longrun_stress --quick` exit 0 (byte-identical replay, twin continuity).
+- **Anti-grind / boundary audit**: nothing added creates pressure, timers, or economies; no cloud, accounts, sync, or sharing; no new save format or schema; UI reuses the existing modal, min-h-[44px] touch discipline, `role="status"` feedback, and hyphen-free copy. Pillar 6 intact.
+- **Remaining known limitations (honestly open)**: cross-tab imports are last-writer-wins (no `storage` event listener exists anywhere — pre-existing); `exportedAt` is embedded real-world metadata (import ignores it); envelope-level metadata fields are not cross-checked against the payload (only `world` is validated); journal read-state does not travel inside the file, and the live session's drawer read cache refreshes on its next mount rather than instantly (the same caveat the reset path already has); the export filename stays day-scoped (`little-somewhere-day-N.json`), relying on browser dedup for repeat exports; tombstone-write failure with a successful commit leaves the previous save unrecoverable (accepted, mirrors the load path, both writes failing together is the common quota case).
+
+---
+
+## Entry 098 — Integration Repair: Reject the Accidental `d5da3e0` Workspace Rollback (2026-12-02)
+
+- **What happened**: while the F-08 branch was in verification, mainline landed `d5da3e0` ("refactor: remove seasonal smoke test and cleanup documentation"). Despite the message, the commit is a wholesale older-workspace import: **67 files, +756/−2758**, silently deleting the Seasons That Live seasonal routines (`residents.ts` −212, `simulation.ts` −86), the Close the Loop wiring (`actions.ts` −261, `bakery.ts` −44), the keepsake expansion + `ice_perch` gift home (`inventory.ts` −90), the NPC garden share (`gardens.ts` −45), the whisper-bubble HUD (`NeighborhoodCanvas.tsx` −48), staggered NPC wake tests, verified app-shell pins (mail + whisper), the 11 golden dialogue topics (145 → 134 while the code still registered 145), the 0.14.0 CHANGELOG entry, the four-season CI smoke step, and the golden ledger — while also replacing `package.json` with a foreign variant (unused `@google/genai`/`express`/`dotenv`/`motion` deps with no `package-lock.json` sync, which breaks `npm ci`). It rewound governance docs to stale counts ("1,393/1,393", Entries 084–090). No CI run ever executed on it (0 workflow runs recorded).
+- **What was genuinely new and is preserved**: the Unified 5-Stage Lifelong World Plan (`docs/MASTER-ROADMAP.md` §8 table), `docs/design/LIFELONG-WORLD-DESIGN.md` (+394), the strategic-audit addendum, the refreshed GAME_DESIGN/README strategy paragraphs, and `.env.example` additions. HANDOVER now carries the Stage 1/Stage 2 target next to the truthful phase line.
+- **Integration repair (this merge)**: all `src/` restored to the verified `966a113` tree plus exactly the five F-08 files (`App.tsx`, `PauseModal.tsx`, `storage.ts`, `storage.test.ts`, `app-shell.test.ts`); the golden snapshot and ledger restored to the CI-green 145-entry state (the authoritative generator reproduces them byte-identically, proving registry↔golden agreement); `package.json` restored to the lockfile-synced version; the four-season CI smoke step and the 0.14.0 CHANGELOG entry restored; app-shell pins (mail wiring, whisper bubble, F-08 wiring) all present; governance docs carry accurate counts (1461/1461, 145 topics) alongside the new Stage plan.
+- **Rationale**: AGENTS.md §7 rules 2/5/6 and the campaign's non-negotiables — never silently discard functionality from either branch, never weaken tests, preserve user work, never merge an unverified tree. A commit whose message claims a smoke-test removal must not delete two merged PRs' gameplay systems. The rejection is fully reversible: every rolled-back delta remains reachable at `d5da3e0` if any part was intentional.
+- **Verification on the reconciled tree**: full suite 1461/1461, `tsc` clean, boundaries clean, build green, longrun quick clean (byte-identical replay, twin continuity), golden regenerated byte-identical to the CI-green 145-entry snapshot.
+

@@ -123,7 +123,7 @@ export const BARNABY_INVITATION_TOPICS: readonly DialogueTopic[] = [
     8,
     {
       requiresMet: true,
-      sideFlagsTrue: ['borrowedBarnabyLadder'],
+      flagsTrue: ['borrowedBarnabyLadder'],
       requiresInvitationEligible: {
         hostId: 'barnaby',
         activityId: 'share_quiet_repair',

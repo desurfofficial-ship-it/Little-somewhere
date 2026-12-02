@@ -12,7 +12,7 @@ import {
   cloneNpcMemories,
   pruneExpiredNpcMemoriesInPlace,
 } from './memories';
-import { createInitialNpcRuntime } from './simulation';
+import { createInitialNpcRuntime, applyStaggeredWakeInPlace } from './simulation';
 import { npcCommunityDayTick } from './community';
 import {
   COTTAGE_WAKE_FACING,
@@ -211,6 +211,20 @@ export function inspectSaveImportPayload(rawJson: string): SaveImportResult {
   }
 
   const migrated = migrateWorldState(candidate);
+
+  // F-08 import honesty: an unrecognized payload (garbage schemaVersion, torn
+  // file, wrong game entirely) falls back to a fresh default world inside
+  // migrateWorldState. Offering that as "Load Day 1" would let a broken file
+  // silently replace a real neighborhood, so the import inspection rejects it
+  // instead. The boot-time load path keeps its fresh-world fallback because
+  // boot must always reach a playable state.
+  if (migrated.migratedFromVersion === null) {
+    return {
+      ok: false,
+      error: 'This file could not be read as a Little Somewhere neighborhood save.',
+    };
+  }
+
   const metCount = Object.values(migrated.state.residents).filter((r) => r.met).length;
 
   return {
@@ -781,6 +795,52 @@ export function resetWorldState(): WorldState {
   return fresh;
 }
 
+/**
+ * F-08 Save Portability: stage the live save slot before an import commit.
+ *
+ * 1. Tombstones the current raw save byte-for-byte into STORAGE_BACKUP_KEY
+ *    (the load path's own precedent, storage.ts loadWorldState) so a failed
+ *    or regretted import can be recovered from the exact bytes that existed
+ *    before the player chose to replace their neighborhood.
+ * 2. Clears the future-schema guard: an explicit import is the player
+ *    choosing to overwrite whatever is parked under the main key — the same
+ *    authorization a deliberate reset gets in resetWorldState. Without this,
+ *    saveWorldState would refuse the imported world and it would never persist.
+ * 3. Clears the persisted journal read-marker key (reset precedent): the
+ *    imported world carries its own memories, so stale "New" markers from the
+ *    previous world must not leak onto them across sessions. (The live
+ *    session's drawer keeps its in-memory cache until its next mount — the
+ *    same caveat the reset path already has.)
+ *
+ * Pure storage-slot staging — the caller still commits the world through the
+ * established path (App commitWorld) and surfaces any write failure.
+ */
+export function prepareSaveSlotForImport(): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw !== null) {
+      window.localStorage.setItem(STORAGE_BACKUP_KEY, raw);
+    }
+  } catch {
+    // Quota/privacy failures must not block the import itself; the commit
+    // write result is surfaced to the player by the caller instead. Known
+    // asymmetry (mirrors the load path): if the tombstone write fails but the
+    // commit succeeds, the previous save is not recoverable — accepted because
+    // both writes failing together is the common quota case, in which the
+    // previous bytes survive under the main key.
+  }
+  futureSchemaSaveDetected = false;
+  try {
+    window.localStorage.removeItem(JOURNAL_READ_STORAGE_KEY);
+  } catch {
+    // Journal markers are derived UI state; a stale marker set is cosmetic
+    // and must never block a save replacement.
+  }
+}
+
 export function advanceToNextDay(state: WorldState): WorldState {
   const nextResidents = { ...state.residents };
   for (const key of Object.keys(nextResidents) as Array<keyof typeof nextResidents>) {
@@ -925,7 +985,15 @@ export function advanceToNextDay(state: WorldState): WorldState {
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
     npcMemories: nextNpcMemories,
-    npcRuntime: createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled),
+    npcRuntime: (() => {
+      // Agent B P1: staggered wake — apply per-resident wake-minute offsets
+      // AFTER createInitialNpcRuntime so late risers start at home instead of
+      // at their schedule target. The staggering is applied here (not in
+      // createInitialNpcRuntime) to keep the sanitizer's defaults stable.
+      const rt = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled, state.season);
+      applyStaggeredWakeInPlace(rt, NEXT_DAY_WAKE_MINUTE);
+      return rt;
+    })(),
     activeEncounters: [],
     mailboxUnread: true,
     cottageState: {
