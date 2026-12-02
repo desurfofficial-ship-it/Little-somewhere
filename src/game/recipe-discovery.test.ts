@@ -217,6 +217,17 @@ test('RD-12: isRecipeDiscovered returns correct booleans for all recipes', () =>
   sf = markIngredientDiscovered(sf, 'lavender_sprig');
   sf = markIngredientDiscovered(sf, 'crabapple');
   sf = markIngredientDiscovered(sf, 'wild_honey');
+  // Cooking Expansion: discover fish + garden crop ingredients.
+  sf = markIngredientDiscovered(sf, 'silver_dace');
+  sf = markIngredientDiscovered(sf, 'sun_perch');
+  sf = markIngredientDiscovered(sf, 'rain_trout');
+  sf = markIngredientDiscovered(sf, 'mirror_carp');
+  sf = markIngredientDiscovered(sf, 'ice_perch');
+  sf = markIngredientDiscovered(sf, 'sage_sprig');
+  sf = markIngredientDiscovered(sf, 'marigold_bloom');
+  sf = markIngredientDiscovered(sf, 'foxglove_bloom');
+  sf = markIngredientDiscovered(sf, 'meadow_posy');
+  sf = markIngredientDiscovered(sf, 'lemon_thyme');
   for (const recipe of HEARTH_RECIPES) {
     assert.equal(
       isRecipeDiscovered(sf, recipe),
