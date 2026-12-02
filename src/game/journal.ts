@@ -1542,6 +1542,11 @@ export function deriveCollections(world: WorldState): JournalCollections {
       ).length,
       total: shelfItems.length,
     },
+    {
+      label: 'Postage Stamps',
+      found: VILLAGE_STAMPS.filter((s) => Boolean(sf[`mail_stamp_${s.id}`])).length,
+      total: VILLAGE_STAMPS.length,
+    },
   ];
 
   return { rows };
