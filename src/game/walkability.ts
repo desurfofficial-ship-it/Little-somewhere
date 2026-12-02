@@ -6,7 +6,7 @@ import { NOOK_OCCUPANT_APPROACH_POS } from './occupancy';
 import { isPointWalkable, resolveMovement } from './worldMap';
 import { interiorZoneFor } from './spatial/zones';
 import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
-import { INTERIOR_RADIUS } from './spatial/schema';
+import { INTERIOR_RADIUS, type SpatialBox } from './spatial/schema';
 
 /**
  * Location-aware walkability dispatch.
@@ -51,10 +51,11 @@ export function resolveLocationMovement(
   current: Vec2,
   desired: Vec2,
   actorRadius: number,
+  extraInteriorBox?: SpatialBox | null,
 ): Vec2 {
   const zone = interiorZoneFor(location);
   if (zone) {
-    return resolveZoneMovement(zone, current, desired, actorRadius);
+    return resolveZoneMovement(zone, current, desired, actorRadius, extraInteriorBox);
   }
   return resolveMovement(current, desired, actorRadius);
 }

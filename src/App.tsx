@@ -3,6 +3,7 @@ import {
   BookOpen,
   Camera,
   Clock,
+  Home,
   MessageCircle,
   Pause,
   ShoppingBag,
@@ -89,7 +90,9 @@ import {
   waterGardenAction,
   harvestFromGardenAction,
   gardenIdForProp,
+  placeDecorAction,
 } from './game/actions';
+import type { DecorCategoryId, DecorSlotId } from './game/decorating';
 import {
   COMMUNITY_REASON_LABELS,
   contributeToCommunityProject,
@@ -123,13 +126,7 @@ import { GreenhousePanel, GreenhousePanelMode } from './components/GreenhousePan
 import { GardenPanel } from './components/GardenPanel';
 import { CommunityProjectsPanel } from './components/CommunityProjectsPanel';
 import { PhotoPanel, PhotoPanelMode } from './components/PhotoPanel';
-import { MailboxModal, type MailboxTabId } from './components/MailboxModal';
-import {
-  markLetterReadAction,
-  replyToLetterAction,
-  sendGreetingPostcardAction,
-  type PostcardMotifId,
-} from './game/mail';
+import { DecoratePanel } from './components/DecoratePanel';
 import { performPhotoAction } from './game/photography';
 import { PauseModal } from './components/PauseModal';
 
@@ -229,8 +226,8 @@ export default function App() {
   // Stage 3 Continuation — Photography (Workstream B): the camera panel mode
   // (null = closed; 'viewfinder' = subject list; 'album' = kept photographs).
   const [photoMode, setPhotoMode] = useState<PhotoPanelMode>(null);
-  const [mailboxOpen, setMailboxOpen] = useState<boolean>(false);
-  const [mailboxInitialTab, setMailboxInitialTab] = useState<MailboxTabId>('inbox');
+  const [decorateOpen, setDecorateOpen] = useState<boolean>(false);
+  const [decorateCategory, setDecorateCategory] = useState<DecorCategoryId | undefined>(undefined);
   const [muted, setMuted] = useState<boolean>(false);
   const [bellRingCounter, setBellRingCounter] = useState<number>(0);
   const [fountainWishCounter, setFountainWishCounter] = useState<number>(0);
@@ -907,6 +904,46 @@ export default function App() {
     [commitWorld, showToast, triggerPlayerPulse],
   );
 
+  const handlePlaceDecor = useCallback(
+    (slotId: DecorSlotId, itemId: string) => {
+      const res = placeDecorAction(worldRef.current, slotId, itemId);
+      if (res.ok && res.nextWorld !== worldRef.current) {
+        commitWorld(res.nextWorld);
+        if (
+          worldRef.current.playerLocation === 'cottage_interior' ||
+          worldRef.current.playerLocation === 'exterior'
+        ) {
+          triggerPlayerPulse('interact');
+        }
+        if (res.unlockedMemory) {
+          cozyAudio.playMemoryChime();
+          showToast(`${res.toast} · Memory saved: ${res.unlockedMemory.title}`);
+          return;
+        }
+        cozyAudio.playArrangePop();
+      } else if (!res.ok) {
+        cozyAudio.playUiTap(0.9);
+      }
+      if (res.toast) {
+        showToast(res.toast);
+      }
+    },
+    [commitWorld, showToast, triggerPlayerPulse],
+  );
+
+  const openCottageStationOrDecorate = useCallback((mode: CottageStationMode) => {
+    if (mode === 'decorate') {
+      setCottageStationMode(null);
+      setDecorateCategory(
+        worldRef.current.playerLocation === 'exterior' ? 'exterior_porch' : 'floor_cozy',
+      );
+      setDecorateOpen(true);
+    } else {
+      setDecorateOpen(false);
+      setCottageStationMode(mode);
+    }
+  }, []);
+
   // M3 Build 6 — Sunbeam Greenhouse shared growing-corner handlers
   const handlePlantSeed = useCallback(
     (
@@ -991,77 +1028,6 @@ export default function App() {
     [commitWorld, showToast, triggerPlayerPulse],
   );
 
-  const handleMarkLetterRead = useCallback(
-    (letterId: string) => {
-      const next = markLetterReadAction(worldRef.current, letterId);
-      if (next !== worldRef.current) {
-        commitWorld(next);
-      }
-    },
-    [commitWorld],
-  );
-
-  const handleReplyToLetter = useCallback(
-    (letterId: string, replyId: string) => {
-      const res = replyToLetterAction(worldRef.current, letterId, replyId);
-      if (!res.ok) {
-        cozyAudio.playUiTap(0.95);
-        showToast(res.toast);
-        return;
-      }
-      commitWorld(res.nextWorld);
-      triggerPlayerPulse('interact');
-      cozyAudio.playPostcardSend();
-      if (res.memoryUnlockedTitle) {
-        cozyAudio.playMemoryChime();
-      }
-      showToast(res.toast);
-    },
-    [commitWorld, showToast, triggerPlayerPulse],
-  );
-
-  const handleSendGreetingPostcard = useCallback(
-    (residentId: ResidentId, motifId: PostcardMotifId) => {
-      const res = sendGreetingPostcardAction(worldRef.current, residentId, motifId);
-      if (!res.ok) {
-        cozyAudio.playUiTap(0.95);
-        showToast(res.toast);
-        return;
-      }
-      commitWorld(res.nextWorld);
-      triggerPlayerPulse('interact');
-      cozyAudio.playPostcardSend();
-      if (res.memoryUnlockedTitle) {
-        cozyAudio.playMemoryChime();
-      }
-      showToast(res.toast);
-    },
-    [commitWorld, showToast, triggerPlayerPulse],
-  );
-
-  const handleImportWorldSave = useCallback(
-    (nextState: WorldState, summaryText: string) => {
-      commitWorld(nextState);
-      lastSavedStampRef.current = getSaveStamp(nextState);
-      saveWorldState(nextState);
-      setDialogueSession(null);
-      setActivePropId(null);
-      setPropCard(null);
-      setJournalOpen(false);
-      setInventoryOpen(false);
-      setCottageStationMode(null);
-      setGreenhousePanelMode(null);
-      setGardenPanelGardenId(null);
-      setCommunityProjectsOpen(false);
-      setPhotoMode(null);
-      setMailboxOpen(false);
-      setScreenState('playing');
-      cozyAudio.playMemoryChime();
-      showToast(summaryText);
-    },
-    [commitWorld, showToast],
-  );
-
   const handlePropAction = useCallback(
     (actionType: NonNullable<PropInteractionResult['actionType']>) => {
       if (actionType === 'rest_next_day') {
@@ -1110,6 +1076,10 @@ export default function App() {
         setActivePropId(null);
         setPropCard(null);
         setCottageStationMode('shelf');
+      } else if (actionType === 'decorate_panel') {
+        setActivePropId(null);
+        setPropCard(null);
+        openCottageStationOrDecorate('decorate');
       } else if (actionType === 'enter_greenhouse') {
         playSceneVeil(() => {
           const entered = enterGreenhouseAction(worldRef.current);
@@ -1199,11 +1169,6 @@ export default function App() {
         setActivePropId(null);
         setPropCard(null);
         setCommunityProjectsOpen(true);
-      } else if (actionType === 'postal_panel') {
-        setActivePropId(null);
-        setPropCard(null);
-        setMailboxInitialTab('inbox');
-        setMailboxOpen(true);
       } else if (actionType === 'ring_bell') {
         const res = performRingBellAction(worldRef.current);
         commitWorld(res.nextWorld);
@@ -1273,7 +1238,7 @@ export default function App() {
         }
       }
     },
-    [commitWorld, showToast, triggerPlayerPulse, playSceneVeil],
+    [commitWorld, openCottageStationOrDecorate, showToast, triggerPlayerPulse, playSceneVeil],
   );
 
   const handleAdvanceTwoHours = useCallback(() => {
@@ -1320,6 +1285,10 @@ export default function App() {
         // WP1 (UI/UX program): unwind the visually top-most surface first.
         // Journal/satchel/station panels render above the dialogue sheet
         // (z-40 > z-30), so they close before a conversation underneath them.
+        if (decorateOpen) {
+          setDecorateOpen(false);
+          return;
+        }
         if (cottageStationMode) {
           setCottageStationMode(null);
           return;
@@ -1334,10 +1303,6 @@ export default function App() {
         }
         if (communityProjectsOpen) {
           setCommunityProjectsOpen(false);
-          return;
-        }
-        if (mailboxOpen) {
-          setMailboxOpen(false);
           return;
         }
         if (photoMode) {
@@ -1371,10 +1336,10 @@ export default function App() {
         e.preventDefault();
         setInventoryOpen(false);
         setCottageStationMode(null);
+        setDecorateOpen(false);
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
-        setMailboxOpen(false);
         setPhotoMode(null);
         setJournalOpen((o) => !o);
         return;
@@ -1384,18 +1349,27 @@ export default function App() {
         e.preventDefault();
         setJournalOpen(false);
         setCottageStationMode(null);
+        setDecorateOpen(false);
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
-        setMailboxOpen(false);
         setPhotoMode(null);
         setInventoryOpen((o) => !o);
         return;
       }
 
-      if (e.code === 'KeyL' && !dialogueSession && !propCard) {
+      if (e.code === 'KeyH' && !dialogueSession && !propCard) {
         e.preventDefault();
-        cozyAudio.playUiTap(1.04);
+        const loc = worldRef.current.playerLocation ?? 'exterior';
+        const pos = worldRef.current.playerPos;
+        const nearCottage =
+          loc === 'cottage_interior' ||
+          (loc === 'exterior' && Math.hypot(pos.x - -11.2, pos.z - 10.0) <= 6.2);
+        if (!nearCottage) {
+          cozyAudio.playUiTap(0.92);
+          showToast('Walk over to Willow Step Cottage or step inside to arrange home decor.');
+          return;
+        }
         setJournalOpen(false);
         setInventoryOpen(false);
         setCottageStationMode(null);
@@ -1403,8 +1377,8 @@ export default function App() {
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
         setPhotoMode(null);
-        setMailboxInitialTab('inbox');
-        setMailboxOpen((o) => !o);
+        setDecorateCategory(loc === 'exterior' ? 'exterior_porch' : 'floor_cozy');
+        setDecorateOpen((o) => !o);
         return;
       }
 
@@ -1417,11 +1391,11 @@ export default function App() {
         !propCard &&
         !journalOpen &&
         !inventoryOpen &&
+        !decorateOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
-        !communityProjectsOpen &&
-        !mailboxOpen
+        !communityProjectsOpen
       ) {
         e.preventDefault();
         if (worldRef.current.playerLocation !== 'exterior') {
@@ -1440,11 +1414,11 @@ export default function App() {
         !propCard &&
         !journalOpen &&
         !inventoryOpen &&
+        !decorateOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
         !communityProjectsOpen &&
-        !mailboxOpen &&
         !photoMode
       ) {
         e.preventDefault();
@@ -1459,11 +1433,11 @@ export default function App() {
         !propCard &&
         !journalOpen &&
         !inventoryOpen &&
+        !decorateOpen &&
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
         !communityProjectsOpen &&
-        !mailboxOpen &&
         !photoMode
       ) {
         e.preventDefault();
@@ -1476,6 +1450,7 @@ export default function App() {
   }, [
     communityProjectsOpen,
     cottageStationMode,
+    decorateOpen,
     dialogueSession,
     gardenPanelGardenId,
     greenhousePanelMode,
@@ -1484,7 +1459,6 @@ export default function App() {
     handleToggleMute,
     inventoryOpen,
     journalOpen,
-    mailboxOpen,
     nearestTarget,
     openTargetInteraction,
     photoMode,
@@ -1592,16 +1566,19 @@ export default function App() {
       : playerLocation === 'copperwheel_interior'
       ? 'Copperwheel Cottage'
       : landmark.name;
+  const isAtWillowHomeOrPorch =
+    playerLocation === 'cottage_interior' ||
+    (playerLocation === 'exterior' && Math.hypot(playerPos.x - -11.2, playerPos.z - 10.0) <= 6.2);
   const isSheetOpen = Boolean(dialogueSession || propCard);
   const anyModalOpen =
     isSheetOpen ||
     journalOpen ||
     inventoryOpen ||
+    decorateOpen ||
     Boolean(cottageStationMode) ||
     Boolean(greenhousePanelMode) ||
     Boolean(gardenPanelGardenId) ||
     communityProjectsOpen ||
-    mailboxOpen ||
     photoMode !== null;
 
   return (
@@ -1642,7 +1619,7 @@ export default function App() {
         <div className="fixed inset-0 z-10 pointer-events-none touch-none flex flex-col justify-between safe-area-pad">
           {/* Top Bar: Left Location & Clock | Right Compact Utility Buttons */}
           <div className="flex items-start justify-between gap-2 sm:gap-3">
-            <div className="bg-linen/95 border border-stone-line rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 shadow-elevation-card pointer-events-auto min-w-0 max-w-[172px] sm:max-w-md">
+            <div className="bg-linen/95 border border-stone-line rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5 shadow-elevation-card pointer-events-auto min-w-0 max-w-[120px] sm:max-w-md">
               <div className="font-display text-sm sm:text-lg font-semibold text-espresso truncate">
                 {locationLabel}
               </div>
@@ -1697,16 +1674,47 @@ export default function App() {
                 <span className="hidden sm:inline">+2h</span>
               </button>
 
+              {isAtWillowHomeOrPorch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cozyAudio.playUiTap(1.06);
+                    setJournalOpen(false);
+                    setInventoryOpen(false);
+                    setCottageStationMode(null);
+                    setGreenhousePanelMode(null);
+                    setGardenPanelGardenId(null);
+                    setCommunityProjectsOpen(false);
+                    setPhotoMode(null);
+                    setDecorateCategory(
+                      playerLocation === 'exterior' ? 'exterior_porch' : 'floor_cozy',
+                    );
+                    setDecorateOpen((prev) => !prev);
+                  }}
+                  aria-label="Open Home Studio"
+                  title="Decorate Home & Porch [H]"
+                  data-testid="hud-decorate-btn"
+                  className={`min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    decorateOpen
+                      ? 'bg-terracotta-deep border-terracotta-deep text-linen'
+                      : 'bg-linen/95 hover:bg-linen-deep border-stone-line text-espresso'
+                  }`}
+                >
+                  <Home className={`w-4 h-4 shrink-0 ${decorateOpen ? 'text-linen' : 'text-terracotta'}`} />
+                  <span className="hidden sm:inline">Decorate</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   cozyAudio.playUiTap(1.05);
                   setJournalOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
-                  setMailboxOpen(false);
                   setPhotoMode(null);
                   setInventoryOpen(true);
                 }}
@@ -1733,6 +1741,7 @@ export default function App() {
                   setJournalOpen(false);
                   setInventoryOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
@@ -1752,10 +1761,10 @@ export default function App() {
                   cozyAudio.playUiTap(1.05);
                   setInventoryOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
-                  setMailboxOpen(false);
                   setPhotoMode(null);
                   setJournalInitialTab('stories');
                   setJournalOpen(true);
@@ -1816,10 +1825,10 @@ export default function App() {
                   setJournalOpen(false);
                   setInventoryOpen(false);
                   setCottageStationMode(null);
+                  setDecorateOpen(false);
                   setGreenhousePanelMode(null);
                   setGardenPanelGardenId(null);
                   setCommunityProjectsOpen(false);
-                  setMailboxOpen(false);
                   setPhotoMode(null);
                   setScreenState('paused');
                 }}
@@ -1979,18 +1988,29 @@ export default function App() {
         world={worldSnapshot}
         playerLocation={playerLocation}
         onClose={() => setInventoryOpen(false)}
-        onOpenCottageStation={(mode) => setCottageStationMode(mode)}
+        onOpenCottageStation={openCottageStationOrDecorate}
       />
 
       {/* Willow Step Cottage Home Stations (Hearth, Table Vase, Keepsake Shelf) */}
       <CottageStationModal
         mode={cottageStationMode}
         world={worldSnapshot}
-        onChangeMode={(mode) => setCottageStationMode(mode)}
+        onChangeMode={openCottageStationOrDecorate}
         onClose={() => setCottageStationMode(null)}
         onCookRecipe={handleCookRecipe}
         onPlaceFlower={handlePlaceFlower}
         onToggleKeepsake={handleToggleKeepsake}
+      />
+
+      {/* Willow Step Home & Porch Studio (Floor, Nooks, Walls, Porch) */}
+      <DecoratePanel
+        open={decorateOpen}
+        world={worldSnapshot}
+        playerLocation={playerLocation}
+        initialCategory={decorateCategory}
+        onPlaceItem={handlePlaceDecor}
+        onClose={() => setDecorateOpen(false)}
+        onOpenCottageStation={openCottageStationOrDecorate}
       />
 
       {/* Sunbeam Greenhouse Station Panels (M3 Build 6) */}
@@ -2048,17 +2068,6 @@ export default function App() {
         onContribute={handleContribute}
       />
 
-      {/* Village Post & Commemorative Stamp Folio */}
-      <MailboxModal
-        open={mailboxOpen}
-        world={worldSnapshot}
-        initialTab={mailboxInitialTab}
-        onClose={() => setMailboxOpen(false)}
-        onMarkLetterRead={handleMarkLetterRead}
-        onReplyToLetter={handleReplyToLetter}
-        onSendGreeting={handleSendGreetingPostcard}
-      />
-
       {/* Camera Viewfinder & Album — opened from the HUD Camera button or [F]
           (Stage 3 Continuation, Workstream B Photography everyday activity). */}
       <PhotoPanel
@@ -2076,11 +2085,6 @@ export default function App() {
         world={worldSnapshot}
         onClose={() => setJournalOpen(false)}
         onAdvanceTime={handleAdvanceTwoHours}
-        onOpenMailbox={() => {
-          cozyAudio.playUiTap(1.04);
-          setMailboxInitialTab('stamps');
-          setMailboxOpen(true);
-        }}
         initialTab={journalInitialTab}
       />
 
@@ -2106,13 +2110,6 @@ export default function App() {
           handleAdvanceTwoHours();
           setScreenState('playing');
         }}
-        onOpenMailbox={() => {
-          cozyAudio.playUiTap(1.04);
-          setScreenState('playing');
-          setMailboxInitialTab('inbox');
-          setMailboxOpen(true);
-        }}
-        onImportSave={handleImportWorldSave}
         onOpenCamera={() => {
           setScreenState('playing');
           if (worldRef.current.playerLocation !== 'exterior') {
@@ -2130,10 +2127,10 @@ export default function App() {
           setJournalOpen(false);
           setInventoryOpen(false);
           setCottageStationMode(null);
+          setDecorateOpen(false);
           setGreenhousePanelMode(null);
           setGardenPanelGardenId(null);
           setCommunityProjectsOpen(false);
-          setMailboxOpen(false);
           setPhotoMode(null);
           setScreenState('title');
         }}

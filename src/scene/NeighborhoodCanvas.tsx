@@ -64,6 +64,7 @@ import {
   computeChimneySmokeStrength,
   resolveAnySeatById,
 } from '../game/cottage';
+import { getActiveDecorCornerObstacle } from '../game/decorating';
 import { GREENHOUSE_INTERACTABLES } from '../game/greenhouse';
 import { BAKERY_INTERACTABLES } from '../game/bakery';
 import { NOOK_INTERACTABLES } from '../game/bookNook';
@@ -2165,6 +2166,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           elapsed,
           computeChimneySmokeStrength(world),
           world.season,
+          world,
+          composed.timeOfDay.phase,
         );
         // Pass 26: the bakery & book nook porches keep the seasons like the
         // cottage porch does (R5 Pass 18) — four scalar visibility writes each,
@@ -2911,6 +2914,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           posture: world.playerPosture ?? 'standing',
           seatId: world.playerSeatId ?? null,
           location: curLocation,
+          extraInteriorBox:
+            curLocation === 'cottage_interior' ? getActiveDecorCornerObstacle(world) : null,
           dt: moveStep,
         });
 
@@ -3215,6 +3220,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       progressionRigs.dispose();
       staticContactShadows.dispose();
       cottageInteriorRig.dispose();
+      willowCottage.porchDecorRig.dispose();
       greenhouseInteriorRig.dispose();
       bakeryInteriorRig.dispose();
       nookInteriorRig.dispose();

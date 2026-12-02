@@ -20,19 +20,21 @@
  */
 
 import type { Vec2 } from '../types';
-import type { SpatialZone } from './schema';
+import type { SpatialBox, SpatialZone } from './schema';
 
 /**
  * Radius-inflated point test against one zone: inside bounds, not inside any
  * box (strict inequalities, authored array order), not inside any circle.
  * Identical arithmetic to the historic `isPointWalkable` and the five
- * interior `is*Walkable` functions.
+ * interior `is*Walkable` functions. Supports an optional runtime-mutable
+ * extra obstacle box (e.g. player-placed corner furniture).
  */
 export function walkablePoint(
   zone: SpatialZone,
   x: number,
   z: number,
   actorRadius: number,
+  extraBox?: SpatialBox | null,
 ): boolean {
   const b = zone.bounds;
   if (
@@ -53,6 +55,16 @@ export function walkablePoint(
     ) {
       return false;
     }
+  }
+
+  if (
+    extraBox &&
+    x > extraBox.minX - actorRadius &&
+    x < extraBox.maxX + actorRadius &&
+    z > extraBox.minZ - actorRadius &&
+    z < extraBox.maxZ + actorRadius
+  ) {
+    return false;
   }
 
   const circles = zone.circles;
@@ -81,14 +93,15 @@ export function resolveZoneMovement(
   current: Vec2,
   desired: Vec2,
   actorRadius: number,
+  extraBox?: SpatialBox | null,
 ): Vec2 {
-  if (walkablePoint(zone, desired.x, desired.z, actorRadius)) {
+  if (walkablePoint(zone, desired.x, desired.z, actorRadius, extraBox)) {
     return desired;
   }
-  if (walkablePoint(zone, desired.x, current.z, actorRadius)) {
+  if (walkablePoint(zone, desired.x, current.z, actorRadius, extraBox)) {
     return { x: desired.x, z: current.z };
   }
-  if (walkablePoint(zone, current.x, desired.z, actorRadius)) {
+  if (walkablePoint(zone, current.x, desired.z, actorRadius, extraBox)) {
     return { x: current.x, z: desired.z };
   }
   return current;

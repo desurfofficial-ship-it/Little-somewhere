@@ -45,6 +45,11 @@ import {
   resolveAnySeatById,
 } from './cottage';
 import { resolveSeatStandPos, seatLocation } from './walkability';
+import {
+  DecorPlacementResult,
+  DecorSlotId,
+  placeDecorItem,
+} from './decorating';
 import { performFishingAction } from './fishing';
 import {
   GREENHOUSE_CROPS,
@@ -205,6 +210,7 @@ export interface PropInteractionResult {
     | 'hearth_panel'
     | 'vase_panel'
     | 'shelf_panel'
+    | 'decorate_panel'
     | 'enter_greenhouse'
     | 'exit_greenhouse'
     | 'enter_bakery'
@@ -4552,6 +4558,14 @@ export function toggleDisplayedKeepsakeAction(
     },
     toast: `Set ${def.label} onto your sunlit oak keepsake shelf.`,
   };
+}
+
+export function placeDecorAction(
+  world: WorldState,
+  slotId: DecorSlotId,
+  itemId: string,
+): DecorPlacementResult {
+  return placeDecorItem(world, slotId, itemId);
 }
 
 function buildGiftReactionLine(

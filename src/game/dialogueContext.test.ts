@@ -283,8 +283,7 @@ test('SF4-07: the echo topic is registered at the tail and golden-pinned (anti-f
   // append must similarly migrate this assertion, never reorder.
   assert.ok(golden.topics.some((g) => g.id === 'everyday_photo_noticer'));
   assert.ok(golden.topics.some((g) => g.id === 'teaching_nora_featured_reading'));
-  assert.ok(golden.topics.some((g) => g.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_resident_need');
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_perception_toby_guarded_toward_sora');
 });
 
 // ---------------------------------------------------------------------------

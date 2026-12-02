@@ -512,13 +512,7 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
     `registry count matches golden: registry=${DIALOGUE_TOPICS.length} golden=${golden.count}`,
   );
   assert.equal(golden.count, golden.topics.length, 'golden internally consistent');
-  const tailResidentNeeds = DIALOGUE_TOPICS.slice(-1).map((t) => t.id);
-  assert.deepEqual(
-    tailResidentNeeds,
-    ['everyday_resident_need'],
-    'resident needs echo occupies the append-only tail',
-  );
-  const tailPerception = DIALOGUE_TOPICS.slice(-4, -1).map((t) => t.id);
+  const tailPerception = DIALOGUE_TOPICS.slice(-3).map((t) => t.id);
   assert.deepEqual(
     tailPerception,
     [
@@ -526,7 +520,13 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_perception_clara_warming_toward_arthur',
       'everyday_perception_toby_guarded_toward_sora',
     ],
-    'perception echo topics remain contiguous before resident needs echo',
+    'perception echo topics occupy the append-only tail',
+  );
+  const tailResidentNeeds = DIALOGUE_TOPICS.slice(-4, -3).map((t) => t.id);
+  assert.deepEqual(
+    tailResidentNeeds,
+    ['everyday_resident_need'],
+    'resident needs topic sits before perception echoes',
   );
   const tailMastery = DIALOGUE_TOPICS.slice(-7, -4).map((t) => t.id);
   assert.deepEqual(
@@ -536,7 +536,7 @@ test('S3-G §3.3: dialogue registry count matches the golden snapshot', () => {
       'everyday_mastery_reading_nora',
       'everyday_mastery_baking_clara',
     ],
-    'mastery echo topics remain contiguous before perception echoes',
+    'mastery echo topics remain contiguous before resident needs',
   );
   const tailAccomplishment = DIALOGUE_TOPICS.slice(-9, -7).map((t) => t.id);
   assert.deepEqual(

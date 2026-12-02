@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ResidentAppearance, SeasonType } from '../../game/types';
+import { ResidentAppearance, SeasonType, TimePhase, WorldState } from '../../game/types';
 import { CharacterRig } from '../models';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import { buildStorybookCharacter } from '../builders/characters';
 import { addStaticContactShadow } from '../contactShadows';
 import { makeOrganicFoliageLobe } from '../builders/vegetation';
+import { buildWillowPorchDecorRig, WillowPorchDecorRig } from '../builders/cottageDecorations';
 
 export interface WillowCottageRig {
   group: THREE.Group;
@@ -37,6 +38,8 @@ export interface WillowCottageRig {
     boxWinterOverlays: THREE.Group[];
     marigoldBloom: THREE.Group;
   };
+  /** Exterior porch decorating rig (seating, welcome mats, herb terrace, bunting, windchime, eave lights). */
+  porchDecorRig: WillowPorchDecorRig;
 }
 
 export interface WillowMailboxRig {
@@ -886,6 +889,15 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
     group.add(tuft);
   }
 
+  const porchDecorRig = buildWillowPorchDecorRig(palette, {
+    defaultBenchGroup: benchGroup,
+    porchStartX,
+    porchEndX,
+    postX,
+    deckY,
+  });
+  group.add(porchDecorRig.group);
+
   return {
     group,
     smokePuffs,
@@ -905,6 +917,7 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
       boxWinterOverlays,
       marigoldBloom: porchBloom,
     },
+    porchDecorRig,
   };
 }
 
@@ -1563,6 +1576,8 @@ export function updateWillowPrototypeMotion(
   elapsed: number,
   smokeStrength = 1,
   season: SeasonType = 'spring',
+  world?: WorldState,
+  phase: TimePhase = 'morning',
 ): void {
   const smoking = smokeStrength > 0;
   const sizeBoost = Math.min(1.35, 0.72 + 0.28 * smokeStrength);
@@ -1614,4 +1629,6 @@ export function updateWillowPrototypeMotion(
     winter: 0xd9b36a,
   };
   life.wreathAccentMat.color.setHex(wreathAccents[season]);
+
+  cottage.porchDecorRig.update(world, elapsed, phase);
 }

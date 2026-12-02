@@ -147,18 +147,22 @@ complete going forward.
 - Entries `0..118` remain content-identical and position-identical.
 - `lr4-teaching.test.ts`, `lr6-barnaby.test.ts`, `lr5-arthur.test.ts`, `dialogueContext.test.ts`, `community-dialogue.test.ts`, and `stage3-baseline.test.ts` all pin the migrated tail `everyday_perception_toby_guarded_toward_sora` while keeping existence checks for their respective milestone topics.
 
-## 2026-12-02 — Daily Resident Needs Echo (`133 → 134` topics)
+---
+
+## 2026-12-01 — NPC-Initiated Daily Needs (133 → 134 topics)
 
 - **Generator**: `npx --yes tsx scripts/generate_dialogue_golden.ts`.
-- **Scope**: Appends `RESIDENT_NEEDS_TOPICS` (`everyday_resident_need`) at the registry tail (index `133`), keeping indices `0..132` content-identical and position-identical.
+- **Scope**: Gameplay Evolution — NPC-initiated daily needs (`src/game/residentNeeds.ts`, `src/game/dialogue/everyday/residentNeedsEcho.ts`) giving finite daily satchel items competing opportunity cost without FOMO.
 
 ### What changed
 
-1. **`RESIDENT_NEEDS_TOPICS`** (`src/game/dialogue/everyday/residentNeedsEcho.ts`, index `133`, 1 topic):
-   - `everyday_resident_need` (`any`, `daily_slice`, priority `0`, gated on `requiresResidentNeed: true`, `requiresMet: true`, `notSeenToday: true`) — resident expresses a deterministic daily item request.
+1. **One new topic inserted immediately before `PERCEPTION_ECHO_TOPICS`** (`src/game/dialogue/everyday/residentNeedsEcho.ts`, registry index `130`):
+   - `everyday_resident_need` (`any`, `daily_slice`, priority `0`, `requiresResidentNeed: true`, `requiresMet: true`, `notSeenToday: true`) — resident expresses today's deterministic need (`getResidentNeedText`).
+2. **`PERCEPTION_ECHO_TOPICS`** (`131..133`) remains at the tail ending with `everyday_perception_toby_guarded_toward_sora`.
 
 ### Integrity statement
 
-- Entries `0..132` remain content-identical and position-identical.
-- Registry tail pins in `stage3-baseline.test.ts`, `community-dialogue.test.ts`, `lr5-arthur.test.ts`, `lr4-teaching.test.ts`, `lr6-barnaby.test.ts`, and `dialogueContext.test.ts` migrate cleanly to `everyday_resident_need` while retaining existence checks for `everyday_perception_toby_guarded_toward_sora`.
+- Entries `0..129` remain content-identical and position-identical.
+- `stage3-baseline.test.ts` pins `tailResidentNeeds = slice(-4, -3)` and `tailPerception = slice(-3)` (`134` total topics matching `scripts/dialogue-topics-golden.json`).
+
 
