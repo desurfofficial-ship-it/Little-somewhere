@@ -262,6 +262,43 @@ test('App-shell: C-04 seasonal festival UI is wired end-to-end (JournalDrawer + 
   );
 });
 
+// ── Close-the-loop: Village Post & Stamp Folio desk is reachable ──
+// The mail engine (mail.ts, d9e12c7) shipped complete and tested, but no
+// mount, no 'postal_panel' dispatch, and no KeyL handler existed — the
+// journal advertised "Unread mail" and a 0/10 stamp collection that could
+// never fill. This pins the wiring the same way the festival wiring is pinned.
+
+test('Village Post desk wiring: MailboxModal mounted, postal_panel dispatched, KeyL + pause entry live', () => {
+  const appSrc = readApp();
+  const mailboxSrc = readFileSync(join(PROJECT_ROOT, 'src', 'components', 'MailboxModal.tsx'), 'utf8');
+
+  // MailboxModal is imported and actually mounted with the three callbacks
+  assert.ok(/import \{ MailboxModal \}/.test(appSrc), 'App.tsx must import MailboxModal');
+  assert.ok(/<MailboxModal/.test(appSrc), 'App.tsx must render MailboxModal');
+  assert.ok(/onMarkLetterRead=\{handleMarkLetterRead\}/.test(appSrc), 'MailboxModal mount passes onMarkLetterRead');
+  assert.ok(/onReplyToLetter=\{handleReplyToLetter\}/.test(appSrc), 'MailboxModal mount passes onReplyToLetter');
+  assert.ok(/onSendGreeting=\{handleSendGreetingPostcard\}/.test(appSrc), 'MailboxModal mount passes onSendGreeting');
+
+  // The mailbox prop card's actionType finally dispatches to the desk
+  assert.ok(/actionType === 'postal_panel'/.test(appSrc), "App.tsx must handle the 'postal_panel' actionType");
+  assert.ok(/actionLabel: 'Open Postal Desk'/.test(readFileSync(join(PROJECT_ROOT, 'src', 'game', 'actions.ts'), 'utf8')),
+    "mailbox prop card keeps its 'Open Postal Desk' label");
+
+  // The advertised L shortcut and pause-menu entry are real
+  assert.ok(/e\.code === 'KeyL'/.test(appSrc), 'App.tsx must handle the advertised KeyL shortcut');
+  assert.ok(/onOpenMailbox=\{\(\) =>/.test(appSrc), 'PauseModal must receive onOpenMailbox');
+
+  // App commits the mail engine's pure reducers
+  assert.ok(/markLetterReadAction\(worldRef\.current/.test(appSrc), 'App must commit markLetterReadAction');
+  assert.ok(/replyToLetterAction\(worldRef\.current/.test(appSrc), 'App must commit replyToLetterAction');
+  assert.ok(/sendGreetingPostcardAction\(worldRef\.current/.test(appSrc), 'App must commit sendGreetingPostcardAction');
+
+  // The modal declares the callback contract it is mounted with
+  assert.ok(/onMarkLetterRead: \(letterId: string\) => void/.test(mailboxSrc), 'MailboxModal declares onMarkLetterRead');
+  assert.ok(/onSendGreeting: \(residentId: ResidentId, motifId: PostcardMotifId\) => void/.test(mailboxSrc),
+    'MailboxModal declares onSendGreeting');
+});
+
 test('App-shell: NPC-NPC encounter whisper-bubble is wired in NeighborhoodCanvas (Agent B P0)', () => {
   // The encounter system (simulation.ts) authors a `summary` field for every
   // active encounter, but the player could never see it. The render tick must

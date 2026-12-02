@@ -13,6 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState } from './storage';
+import { interactWithProp } from './actions';
 import {
   SEASONAL_FEATURED_FISH,
   SEASONAL_FISH_BONUS,
@@ -208,4 +209,24 @@ test('C-04: deriveSeasonalJournalInfo reflects festival attendance', () => {
   world.sideFlags = { festivalSpringBlossom: true };
   const info = deriveSeasonalJournalInfo(world.season, world.day, world.sideFlags);
   assert.equal(info.festivalAttended, true, 'festival is marked as attended');
+});
+
+
+// ── Close-the-loop: C-04 §4 wiring — the journal's "Forage find" line is true ──
+
+test('C-04 §4 wiring: the seasonal forage find joins the shoreline pool in its season', () => {
+  // Spring day 1, minute 180 -> (day + floor(minute/60)) % 5 = (1 + 3) % 5 = 4,
+  // the appended meadow_posy slot: a season-blind pool of 4 could never roll it.
+  const springWorld = createFreshWorldState();
+  springWorld.minuteOfDay = 180;
+  const spring = interactWithProp(springWorld, 'pond_driftwood');
+  assert.equal(spring.gainedItems?.[0]?.itemId, 'meadow_posy', 'spring comb can surface the seasonal forage find');
+
+  // Winter (day 31) has no seasonal forage: the pool stays the 4 shoreline
+  // treasures, so the roll stays on the fixed band ((31 + 3) % 4 = 2).
+  const winterWorld = { ...createFreshWorldState(), day: 31, season: 'winter' as const, minuteOfDay: 180 };
+  const winter = interactWithProp(winterWorld, 'pond_driftwood');
+  assert.equal(winter.gainedItems?.length, 1);
+  assert.equal(winter.gainedItems?.[0]?.itemId, 'pressed_fern');
+  assert.notEqual(winter.gainedItems?.[0]?.itemId, 'meadow_posy');
 });

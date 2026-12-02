@@ -259,3 +259,8 @@ test('Keepsake Expansion: the 5 new keepsake item descriptions have zero hyphens
     );
   }
 });
+
+test('Close-the-loop: every fish species has at least one gift home (ice_perch liked by arthur)', () => {
+  assert.equal(getGiftReactionTier('arthur', 'ice_perch'), 'liked',
+    'the winter-keeper values the winter fish — ice_perch no longer gifts neutral to everyone');
+});

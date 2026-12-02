@@ -256,11 +256,16 @@ test('outdoor gathering props grant daily items cleanly and respect once-per-day
   const pond = interactWithProp(world, 'pond_driftwood');
   world = pond.nextWorld;
   assert.equal(world.dailyActivities.pondCombedToday, true);
-  assert.ok(
-    getItemCount(world.inventory, 'smooth_river_glass') +
-      getItemCount(world.inventory, 'heron_feather') +
-      getItemCount(world.inventory, 'pressed_fern') +
-      getItemCount(world.inventory, 'cedar_shaving_rose') === 1,
+  // Close-the-loop (C-04 §4 wiring, reconciled): spring joins the seasonal
+  // forage find (meadow_posy) to the shoreline pool AND grants it as a bonus
+  // when the roll lands on a different shoreline item. On this deterministic
+  // comb (entry minute 530 → pool index 4) the roll surfaces meadow_posy
+  // itself, so the comb's chips are exactly one shoreline-or-forage item.
+  // Chips are counted instead of cumulative inventory because the orchard
+  // above already carries main's seasonal bonus meadow_posy.
+  assert.deepEqual(
+    pond.gainedItems?.map((c) => c.itemId),
+    ['meadow_posy'],
   );
 });
 

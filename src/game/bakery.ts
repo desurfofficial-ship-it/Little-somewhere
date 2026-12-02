@@ -189,19 +189,27 @@ export const BAKERY_BAKES: readonly BakeryBakeDef[] = [
 /**
  * Deterministic roster: days cycle bake → bake → bake → rest. Pure & unit-testable.
  *
- * Seasonal Rotation (C-04): when a seasonal bake is in-season, it replaces the
- * FIRST oven-rest day of each season (day 4 of the 10-day season cycle). The
- * second oven-rest day (day 8) remains a true rest day, preserving the
- * existing REST-gate test invariants and the "oven needs a rest" rhythm.
- * This means each season has exactly one seasonal-bake day and one true
- * oven-rest day, plus 8 days of the fixed roster.
+ * Seasonal Rotation (C-04): when a seasonal bake is in-season, it takes over
+ * day 4 of the 10-day season cycle (that season's seasonal-bake day), whatever
+ * fixed roster slot the day lands on. The fixed roster's remaining oven-rest
+ * slots stay true rest days, preserving the existing REST-gate test invariants
+ * and the "oven needs a rest" rhythm. This means every season has exactly one
+ * seasonal-bake day, plus the fixed roster with its rest slots.
+ *
+ * Integration correction (PR #66 reconciliation): the previous condition also
+ * required `cycleIndex === 3`. Day-of-season 4 falls on cycleIndex 3 only in
+ * spring and autumn (days 4, 24, 44, ...); summer and winter day-of-season-4
+ * days (14, 34, 54, ...) land on cycleIndex 1, so the summer and winter
+ * specials could never reach the oven card, the counter, or the shareable-bake
+ * invitations — contradicting the per-season rhythm documented above and the
+ * journal's "Bakery special" promise. Substituting on day-of-season 4 alone
+ * restores that rhythm for all four seasons.
  */
 export function getBakeForDay(day: number, season?: import('./types').SeasonType): BakeryBakeDef {
   const cycleIndex = ((Math.max(1, Math.floor(day)) - 1) % 4 + 4) % 4;
-  // On oven-rest days (cycleIndex === 3), check if this is the FIRST oven-rest
-  // day of the season (day-of-season === 4, i.e. (day-1) % 10 === 3). If so,
-  // substitute the seasonal bake.
-  if (cycleIndex === 3 && season) {
+  // On each season's seasonal-bake day (day-of-season === 4, i.e.
+  // (day-1) % 10 === 3), substitute that season's seasonal bake.
+  if (season) {
     const dayOfSeason = ((Math.max(1, Math.floor(day)) - 1) % 10) + 1;
     if (dayOfSeason === 4) {
       const seasonalBake = getSeasonalBake(season);

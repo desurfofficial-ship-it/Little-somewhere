@@ -159,12 +159,44 @@ test('shareMorningLoafAction is once-per-day, grants the bake-matched item, and 
   assert.equal(res2.nextWorld, res.nextWorld);
   assert.equal(getItemCount(res2.nextWorld.inventory, 'crabapple_tart'), 1);
 
-  // Day 4 = oven rest: nothing shared, no clock advance
+  // Day 4 = spring's first oven-rest day (day-of-season 4): C-04 §2
+  // substitution (reconciled with mainline's getBakeForDay rhythm) makes it
+  // the Spring Honey Cake day, granting its established shareItemId mapping
+  // (lavender_shortbread) through the normal share path.
   const rest = shareMorningLoafAction(freshInsideBakery(4, 600));
-  assert.ok(rest.body.includes('rest'));
-  assert.equal(rest.nextWorld.minuteOfDay, 600);
-  assert.equal(rest.nextWorld.bakeryState?.loavesShared, 0);
-  assert.equal(getItemCount(rest.nextWorld.inventory, 'herb_loaf'), 0);
+  assert.ok(rest.body.includes('lavender biscuits'), `share copy, got: ${rest.body}`);
+  assert.equal(getItemCount(rest.nextWorld.inventory, 'lavender_shortbread'), 1);
+  assert.equal(rest.nextWorld.bakeryState?.loafSharedDay, 4);
+  assert.equal(rest.nextWorld.bakeryState?.loavesShared, 1);
+  assert.equal(rest.nextWorld.minuteOfDay, 600 + BAKERY_SHARE_MINUTES);
+  assert.ok(rest.gainedItems?.some((chip) => chip.itemId === 'lavender_shortbread' && chip.count === 1));
+
+  // The oven card names the seasonal bake itself, so the card, the counter,
+  // and the journal all agree on what today's bake is.
+  const ovenCard = checkMorningBakeAction(freshInsideBakery(4, 600));
+  assert.ok(ovenCard.body.includes('Spring Honey Cake'), `oven card, got: ${ovenCard.body}`);
+
+  // Day 8 = the true oven-rest day (mainline's preserved rhythm): the counter
+  // is silent, nothing is granted, and no clock advances.
+  const trueRest = shareMorningLoafAction(freshInsideBakery(8, 600));
+  assert.ok(trueRest.body.includes('swept clean'), `rest copy, got: ${trueRest.body}`);
+  assert.equal(trueRest.nextWorld.minuteOfDay, 600);
+  assert.equal(trueRest.nextWorld.bakeryState?.loavesShared, 0);
+  assert.equal(getItemCount(trueRest.nextWorld.inventory, 'herb_loaf'), 0);
+
+  // Day 34 = winter's seasonal-bake day (day-of-season 4 in winter): Winter
+  // Ember Bun takes the slot and maps onto lavender_shortbread (the
+  // established C-04 representation).
+  const restWinter = shareMorningLoafAction({ ...freshInsideBakery(34, 600), season: 'winter' });
+  assert.ok(restWinter.body.includes('lavender biscuits'), `winter share copy, got: ${restWinter.body}`);
+  assert.equal(getItemCount(restWinter.nextWorld.inventory, 'lavender_shortbread'), 1);
+
+  // Day 14 = summer's seasonal-bake day: Summer Berry Tart maps onto
+  // crabapple_tart — the substitution must reach all four seasons, not only
+  // the ones whose day-of-season-4 lands on a fixed rest slot.
+  const restSummer = shareMorningLoafAction({ ...freshInsideBakery(14, 600), season: 'summer' });
+  assert.ok(restSummer.body.includes('crabapple tart'), `summer share copy, got: ${restSummer.body}`);
+  assert.equal(getItemCount(restSummer.nextWorld.inventory, 'crabapple_tart'), 1);
 });
 
 test('readBakeryNotesAction grants a one-time starter loaf, then becomes seasonal rereads', () => {
