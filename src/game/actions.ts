@@ -4999,11 +4999,23 @@ export function attendFestivalAction(world: WorldState): {
         ...world.memories,
       ];
 
-  // Small trust bump (+1) for all met residents
+  // Small trust bump (+1) for all met residents, and a visible affinity bump
+  // so the player sees heart movement in the dialogue UI. LS-BUG-005 fix:
+  // previously only bumped residents[id].trust (invisible — the UI reads
+  // playerRelations[id].affinity via getHeartLevel).
   const nextResidents = { ...world.residents };
+  const nextPlayerRelations = { ...(world.playerRelations ?? {}) };
   for (const id of Object.keys(nextResidents) as ResidentId[]) {
     if (nextResidents[id]?.met) {
       nextResidents[id] = { ...nextResidents[id], trust: Math.min(5, (nextResidents[id].trust ?? 0) + 1) };
+      // Also bump affinity so the heart UI reflects the festival warmth
+      const rel = nextPlayerRelations[id];
+      if (rel) {
+        nextPlayerRelations[id] = {
+          ...rel,
+          affinity: Math.min(100, rel.affinity + 5), // +0.25 hearts — small, visible
+        };
+      }
     }
   }
 
@@ -5014,6 +5026,7 @@ export function attendFestivalAction(world: WorldState): {
       sideFlags: nextSideFlags,
       memories: nextMemories,
       residents: nextResidents,
+      playerRelations: nextPlayerRelations,
     },
     toast: `${fest.name}! ${fest.description}`,
     memoryUnlockedTitle: hasMem ? undefined : fest.memoryTitle,

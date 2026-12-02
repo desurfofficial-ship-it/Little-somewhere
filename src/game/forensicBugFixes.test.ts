@@ -9,13 +9,14 @@ import assert from 'node:assert/strict';
 import { createFreshWorldState } from './storage';
 import { evaluateDialogueCondition } from './dialogueEngine';
 import { DIALOGUE_TOPICS } from './dialogue';
-import { giveInventoryItemAction } from './actions';
+import { giveInventoryItemAction, attendFestivalAction } from './actions';
 import { buildResidentDialogue } from './narrative';
 import { contributeToCommunityProject, COMMUNITY_SHELF_PROJECTS } from './community';
 import { markIngredientDiscovered, isRecipeDiscovered, HEARTH_RECIPES } from './inventory';
 import { deriveResidentNeeds, findMatchingNeed, needFulfillmentKey } from './residentNeeds';
 import { applyItemGrants, consumeItemFromInventory, getItemCount } from './inventory';
 import { advanceStorylineInPlace } from './storylines';
+import { getTodayFestival } from './seasonalRotation';
 import type { WorldState, PersonalItemId, ResidentId } from './types';
 
 // ── LS-BUG-001: Barnaby invitation gate uses flagsTrue not sideFlagsTrue ────
@@ -194,5 +195,38 @@ test('LS-BUG-004: completing a community project preserves communityLastDay', ()
     res.world.sideFlags?.communityGarlandComplete,
     true,
     'completion worldFlag set',
+  );
+});
+
+// ── LS-BUG-005: Festival trust bump visible in player relations ──────────────
+
+test('LS-BUG-005: festival attendance bumps playerRelations affinity (visible in UI)', () => {
+  const world = createFreshWorldState();
+  // Meet Clara so she's eligible for the festival bump
+  world.residents.clara.met = true;
+  world.playerRelations = {
+    ...world.playerRelations,
+    clara: {
+      ...world.playerRelations.clara,
+      affinity: 20,
+    },
+  };
+
+  // Find a festival day — festivals are on day 1 of each season (day 1, 11, 21, 31)
+  let festDay = 1;
+  for (let d = 1; d <= 40; d++) {
+    const fest = getTodayFestival(d);
+    if (fest) { festDay = d; break; }
+  }
+  world.day = festDay;
+
+  const res = attendFestivalAction(world);
+  assert.equal(res.ok, true, 'festival attendance succeeds');
+
+  // Verify affinity was bumped (was only bumping trust, not affinity)
+  const claraAffinity = res.nextWorld.playerRelations?.clara?.affinity;
+  assert.ok(
+    claraAffinity > 20,
+    `Clara's affinity increased after festival (was 20, now ${claraAffinity})`,
   );
 });
