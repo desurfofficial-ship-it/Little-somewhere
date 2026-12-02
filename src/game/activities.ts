@@ -278,6 +278,14 @@ export const SHARED_ACTIVITIES: Readonly<Record<string, SharedActivityDef>> = {
   // slot (-3.2, 3.4) and golden tea cart slot (-5.0, -1.8) both sit inside the
   // invitation home radius (6.0) of her caravan homePos, so the generic
   // availability gate stays honest in both offered phases.
+  // Seasonal-drift contract (adversarial review M2): host AVAILABILITY reads
+  // the static schedule slots (chassis contract, invitations.ts), while
+  // COMPLETION binds to Sora's live npcRuntime position (activities.ts). In
+  // summer her seasonal anchors move her to the pond/brook band, so the offer
+  // copy names the activity's home venue while the shared moment happens
+  // wherever she actually is; the arrival line is deliberately venue-agnostic
+  // for that reason. No lockout either way (reviewer-verified: completion
+  // near the drifted host succeeds; >2.4 m refusals grant nothing).
   share_teacart_pause: {
     id: 'share_teacart_pause',
     hostId: 'sora',
@@ -299,7 +307,7 @@ export const SHARED_ACTIVITIES: Readonly<Record<string, SharedActivityDef>> = {
     activityNoun: 'tea cart pause',
     offerPhases: ['afternoon', 'golden'],
     arrivalLine: (hostName) =>
-      `${hostName} sets a second cup on the tea cart and lifts the kettle; the chamomile has been keeping warm for exactly this kind of company.`,
+      `${hostName} sets a second cup on her tray and lifts the kettle; the chamomile has been keeping warm for exactly this kind of company.`,
     summaryCompose: (world) => {
       const subject = world.day % 3;
       const summaries = [

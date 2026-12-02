@@ -242,7 +242,7 @@ complete going forward.
 
 - **Date**: 2026-12-02 (Stage 1 — Seasonal Rhythm & World Integrity campaign, branch `feat/stage1-seasonal-rhythm`)
 - **Regeneration**: `145 → 157` topics (`scripts/dialogue-topics-golden.json`, generator `scripts/generate_dialogue_golden.ts`).
-- **Verification basis**: full battery green on the branch (1,476 tests), `tsc --noEmit` clean, build green, four-season smoke OK.
+- **Verification basis**: full battery green on the branch (1,516 tests), `tsc --noEmit` clean, build green, four-season smoke OK.
 
 ### What changed and why it is behaviorally justified
 

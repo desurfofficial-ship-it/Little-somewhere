@@ -202,6 +202,11 @@ export function hasAttendedFestival(sideFlags: Record<string, boolean | number |
  * time.ts (keeps this module dependency-light).
  */
 export function getFestivalYear(day: number): number {
+  // Defense-in-depth parity with time.ts: non-finite input reads as Year 1
+  // instead of propagating NaN into attendance keys. Production saves cannot
+  // carry a non-finite day (the sanitizer coerces it), and getTodayFestival
+  // already refuses NaN days before any key write.
+  if (!Number.isFinite(day)) return 1;
   return Math.floor((Math.max(1, Math.floor(day)) - 1) / 40) + 1;
 }
 

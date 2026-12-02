@@ -165,10 +165,13 @@ test('seasonal matrix M3b: seasonal activities are never selected outside their 
       .map(({ candidate }) => candidate.id);
     for (const id of RESIDENT_ORDER) {
       for (const entry of traces.get(id)!) {
+        // The trace token is "<activityId>@<placeName>"; the seasonal purity
+        // check must match the ACTIVITY token (the head), not the place tail.
+        const activityId = entry.split('@')[0];
         for (const extra of extras) {
           if (!inSeasonIds.includes(extra.candidate.id)) {
             assert.ok(
-              !entry.endsWith(extra.candidate.id),
+              !activityId.endsWith(extra.candidate.id),
               `${id} must not run out-of-season extra ${extra.candidate.id} in ${season} (observed ${entry})`,
             );
           }
