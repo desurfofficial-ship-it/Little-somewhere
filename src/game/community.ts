@@ -648,7 +648,11 @@ export function contributeToCommunityProject(
     }
     nextWorld = {
       ...nextWorld,
-      sideFlags: { ...(world.sideFlags ?? {}), [def.worldFlag]: true },
+      // LS-BUG-004 fix: spread nextWorld.sideFlags (which contains the
+      // communityLastDay + communityPlayerContributionCount mutations from
+      // the contribution step above), NOT world.sideFlags (which is the
+      // pre-transaction state and would silently discard those mutations).
+      sideFlags: { ...(nextWorld.sideFlags ?? {}), [def.worldFlag]: true },
     };
 
     // SC-B — Keepsake reward: a permanent memento of the finished endeavor,

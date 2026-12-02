@@ -2875,6 +2875,10 @@ export function harvestPlotAction(
         greenhouseHarvested: true,
         // Phase 3: milestone sideFlag for C-03 mastery acknowledgment (honeyDipper tier)
         ...(gh.totalHarvests + 1 >= 3 ? { greenhouseHarvestMilestone: true } : {}),
+        // LS-BUG-003 fix: mark the harvested crop as a discovered ingredient so
+        // recipes that depend on it (sage_honey_tea, marigold_infusion,
+        // foxglove_salad) unlock at the cottage hearth.
+        ...markIngredientDiscovered({ ...(world.sideFlags ?? {}) }, crop.cropItemId),
       },
       memories: nextMemories,
     },
@@ -3338,7 +3342,13 @@ export function harvestFromGardenAction(
       minuteOfDay: harvestSpend.minuteOfDay,
       inventory: invRes.inventory,
       discoveredItemIds: invRes.discoveredItemIds,
-      sideFlags: { ...(world.sideFlags ?? {}), gardenTendedDay: world.day },
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        gardenTendedDay: world.day,
+        // LS-BUG-003 fix: mark the harvested crop as a discovered ingredient so
+        // recipes that depend on it unlock at the cottage hearth.
+        ...markIngredientDiscovered({ ...(world.sideFlags ?? {}) }, crop.cropItemId),
+      },
       gardens: {
         ...world.gardens,
         [gardenId]: {
@@ -4877,37 +4887,32 @@ export function giveInventoryItemAction(
   if (matchingNeed) {
     needFulfilled = true;
     const needKey = needFulfillmentKey(residentId, world.day);
-    // Apply bonus trust (+1 on top of the regular gift trust)
-    const bonusRel = recordPlayerTalkAffinity(
-      nextPlayerRel,
-      nextResidentProg,
-      {
-        day: world.day,
-        phase,
-        minuteOfDay: world.minuteOfDay,
-        requestedTrustDelta: 1,
-        requestedReliabilityDelta: 4,
-        isStoryMilestone: false,
-        isGift: false,
-        nextNodeId: 'gift_reaction',
-        forcedEmotion: 'excited',
-      },
-    );
-    nextWorld = {
-      ...nextWorld,
-      playerRelations: {
-        ...nextWorld.playerRelations!,
-        [residentId]: bonusRel.relation,
-      },
-      residents: {
-        ...nextWorld.residents,
-        [residentId]: bonusRel.progress,
-      },
-      sideFlags: {
-        ...(nextWorld.sideFlags ?? {}),
-        [needKey]: true,
-      },
-    };
+    // LS-BUG-002 fix: apply bonus affinity + reliability directly to the relation
+    // WITHOUT calling recordPlayerTalkAffinity. The previous approach (isGift: false)
+    // was blocked by the small-talk daily cap; the alternative (isGift: true)
+    // incorrectly incremented giftsGiven. Direct application avoids both problems:
+    // the bonus is not a second gift, it's extra warmth from the same gift.
+    const bonusAffinity = 10; // SMALLTALK_FIRST_DAILY_AFFINITY equivalent
+    const bonusReliability = 4;
+    const currentRel = nextWorld.playerRelations?.[residentId];
+    if (currentRel) {
+      nextWorld = {
+        ...nextWorld,
+        playerRelations: {
+          ...nextWorld.playerRelations!,
+          [residentId]: {
+            ...currentRel,
+            affinity: Math.min(100, currentRel.affinity + bonusAffinity),
+            reliability: Math.min(100, (currentRel.reliability ?? 25) + bonusReliability),
+            lastEmotion: 'excited',
+          },
+        },
+        sideFlags: {
+          ...(nextWorld.sideFlags ?? {}),
+          [needKey]: true,
+        },
+      };
+    }
     needToastSuffix = ` — and that's exactly what ${RESIDENTS[residentId].name} needed today!`;
   }
 

@@ -1,0 +1,198 @@
+/**
+ * Forensic bug fix regression tests — LS-BUG-001 through LS-BUG-004.
+ *
+ * Each test verifies the specific defect identified in the forensic audit
+ * and confirms the fix prevents regression.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFreshWorldState } from './storage';
+import { evaluateDialogueCondition } from './dialogueEngine';
+import { DIALOGUE_TOPICS } from './dialogue';
+import { giveInventoryItemAction } from './actions';
+import { buildResidentDialogue } from './narrative';
+import { contributeToCommunityProject, COMMUNITY_SHELF_PROJECTS } from './community';
+import { markIngredientDiscovered, isRecipeDiscovered, HEARTH_RECIPES } from './inventory';
+import { deriveResidentNeeds, findMatchingNeed, needFulfillmentKey } from './residentNeeds';
+import { applyItemGrants, consumeItemFromInventory, getItemCount } from './inventory';
+import { advanceStorylineInPlace } from './storylines';
+import type { WorldState, PersonalItemId, ResidentId } from './types';
+
+// ── LS-BUG-001: Barnaby invitation gate uses flagsTrue not sideFlagsTrue ────
+
+test('LS-BUG-001: Barnaby offer topic fires after borrowing ladder (flagsTrue gate)', () => {
+  const world = createFreshWorldState();
+  // Set the StoryFlag (not sideFlag) as the narrative does
+  world.flags = { ...world.flags, heardBellMystery: true, borrowedBarnabyLadder: true };
+  // Meet Barnaby
+  world.residents.barnaby.met = true;
+  // Elevate relationship to eligible tier
+  world.playerRelations = {
+    ...world.playerRelations,
+    barnaby: {
+      ...world.playerRelations.barnaby,
+      affinity: 50,
+      reliability: 30,
+    },
+  };
+
+  const topic = DIALOGUE_TOPICS.find((t) => t.id === 'inv_barnaby_offer_quiet_repair');
+  assert.ok(topic, 'topic is registered');
+  const eligible = evaluateDialogueCondition(topic!.condition!, 'barnaby', world, 'morning', topic!.id);
+  assert.equal(eligible, true, 'Barnaby offer topic fires after borrowing ladder');
+});
+
+test('LS-BUG-001: Barnaby offer topic does NOT fire before borrowing ladder', () => {
+  const world = createFreshWorldState();
+  world.flags = { ...world.flags, heardBellMystery: true };
+  world.residents.barnaby.met = true;
+  world.playerRelations = {
+    ...world.playerRelations,
+    barnaby: { ...world.playerRelations.barnaby, affinity: 50, reliability: 30 },
+  };
+
+  const topic = DIALOGUE_TOPICS.find((t) => t.id === 'inv_barnaby_offer_quiet_repair');
+  const eligible = evaluateDialogueCondition(topic!.condition!, 'barnaby', world, 'morning', topic!.id);
+  assert.equal(eligible, false, 'Barnaby offer does not fire before borrowing ladder');
+});
+
+// ── LS-BUG-002: Need fulfillment bonus applies regardless of prior small-talk ──
+
+test('LS-BUG-002: need fulfillment bonus applies +10 affinity even after small-talk', () => {
+  const world = createFreshWorldState();
+  // Set up a world where a resident needs an item
+  const needs = deriveResidentNeeds(world);
+  assert.ok(needs.length > 0, 'needs exist');
+  const need = needs[0];
+  const residentId = need.residentId;
+  const itemId = need.itemId;
+
+  // Meet the resident and give them small-talk affinity first
+  world.residents[residentId].met = true;
+  world.playerRelations = {
+    ...world.playerRelations,
+    [residentId]: {
+      ...world.playerRelations[residentId],
+      affinity: 20,
+      dailyAffinityGained: 10, // Simulate prior small-talk
+      lastTalkDay: world.day,
+    },
+  };
+
+  // Grant the needed item to inventory
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [{ itemId, amount: 1 }]);
+  world.inventory = invRes.inventory;
+  world.discoveredItemIds = invRes.discoveredItemIds;
+
+  // Verify the need matches
+  const match = findMatchingNeed(world, residentId, itemId);
+  assert.ok(match, 'need matches');
+
+  // Build a dialogue session and gift the item
+  const session = buildResidentDialogue(residentId, world, 'afternoon');
+  const giftRes = giveInventoryItemAction(world, residentId, itemId, session);
+
+  assert.equal(giftRes.ok, true, 'gift succeeds');
+
+  // Verify bonus affinity was applied (should be +10 on top of gift affinity)
+  const finalAffinity = giftRes.nextWorld.playerRelations[residentId].affinity;
+  assert.ok(
+    finalAffinity > 30, // 20 base + gift affinity + 10 bonus
+    `bonus affinity applied (final: ${finalAffinity}, expected > 30)`,
+  );
+
+  // Verify giftsGiven is NOT double-incremented
+  assert.equal(
+    giftRes.nextWorld.playerRelations[residentId].giftsGiven,
+    1,
+    'giftsGiven is 1 (bonus does not increment it)',
+  );
+});
+
+// ── LS-BUG-003: Harvest marks ingredient discovered ──────────────────────────
+
+test('LS-BUG-003: markIngredientDiscovered unlocks sage recipes', () => {
+  const world = createFreshWorldState();
+  const sf = markIngredientDiscovered({ ...(world.sideFlags ?? {}) }, 'sage_sprig');
+  world.sideFlags = sf;
+
+  const recipe = HEARTH_RECIPES.find((r) => r.id === 'recipe_sage_honey_tea')!;
+  assert.ok(isRecipeDiscovered(world.sideFlags, recipe), 'sage_honey_tea discovered');
+});
+
+test('LS-BUG-003: markIngredientDiscovered unlocks marigold recipes', () => {
+  const world = createFreshWorldState();
+  const sf = markIngredientDiscovered({ ...(world.sideFlags ?? {}) }, 'marigold_bloom');
+  world.sideFlags = sf;
+
+  const recipe = HEARTH_RECIPES.find((r) => r.id === 'recipe_marigold_infusion')!;
+  assert.ok(isRecipeDiscovered(world.sideFlags, recipe), 'marigold_infusion discovered');
+});
+
+test('LS-BUG-003: markIngredientDiscovered unlocks foxglove recipes', () => {
+  const world = createFreshWorldState();
+  const sf = markIngredientDiscovered({ ...(world.sideFlags ?? {}) }, 'foxglove_bloom');
+  world.sideFlags = sf;
+
+  const recipe = HEARTH_RECIPES.find((r) => r.id === 'recipe_foxglove_salad')!;
+  assert.ok(isRecipeDiscovered(world.sideFlags, recipe), 'foxglove_salad discovered');
+});
+
+test('LS-BUG-003: undiscovered ingredients leave recipes locked', () => {
+  const world = createFreshWorldState();
+  const sageRecipe = HEARTH_RECIPES.find((r) => r.id === 'recipe_sage_honey_tea')!;
+  const marigoldRecipe = HEARTH_RECIPES.find((r) => r.id === 'recipe_marigold_infusion')!;
+  const foxgloveRecipe = HEARTH_RECIPES.find((r) => r.id === 'recipe_foxglove_salad')!;
+  assert.equal(isRecipeDiscovered(world.sideFlags, sageRecipe), false, 'sage recipe locked');
+  assert.equal(isRecipeDiscovered(world.sideFlags, marigoldRecipe), false, 'marigold recipe locked');
+  assert.equal(isRecipeDiscovered(world.sideFlags, foxgloveRecipe), false, 'foxglove recipe locked');
+});
+
+// ── LS-BUG-004: Community completion preserves sideFlags ─────────────────────
+
+test('LS-BUG-004: completing a community project preserves communityLastDay', () => {
+  const world = createFreshWorldState();
+  // Stage marigold_garland one contribution short
+  const project = COMMUNITY_SHELF_PROJECTS[0]; // marigold_garland
+  assert.equal(project.id, 'marigold_garland');
+
+  // Pre-fill all accepted items to completion except the one we'll contribute
+  // meadow_posy: goal 3 → pre-fill 2, contribute 1 to complete
+  // chamomile_blossom: goal 3 → pre-fill 3 (already complete)
+  // lavender_sprig: goal 2 → pre-fill 2 (already complete)
+  world.communityProjects = {
+    marigold_garland: {
+      contributed: { meadow_posy: 2, chamomile_blossom: 3, lavender_sprig: 2 },
+      completedDay: 0,
+    },
+  } as any;
+  // Grant the item to contribute
+  world.inventory = applyItemGrants(world.inventory, world.discoveredItemIds, [{ itemId: 'meadow_posy', amount: 1 }]).inventory;
+
+  // Set prior contribution count
+  world.sideFlags = { ...(world.sideFlags ?? {}), communityPlayerContributionCount: 5 };
+
+  // Contribute the completing item
+  const res = contributeToCommunityProject(world, 'marigold_garland', 'meadow_posy' as PersonalItemId, 1);
+
+  // Verify communityLastDay is preserved (was wiped before the fix)
+  assert.equal(
+    res.world.sideFlags?.communityLastDay,
+    world.day,
+    'communityLastDay preserved on completion',
+  );
+
+  // Verify communityPlayerContributionCount was incremented (was reset before the fix)
+  assert.equal(
+    res.world.sideFlags?.communityPlayerContributionCount,
+    6,
+    'communityPlayerContributionCount incremented on completion (was reset before fix)',
+  );
+
+  // Verify the worldFlag was set
+  assert.equal(
+    res.world.sideFlags?.communityGarlandComplete,
+    true,
+    'completion worldFlag set',
+  );
+});
