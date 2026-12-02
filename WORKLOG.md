@@ -2094,3 +2094,38 @@ conciliation for Phase C finalization)
   - `npx tsx scripts/smoke_seasons_that_live.ts`: **SMOKE OK** — 2/2 seasonal routines observed per season, 3 seasonal topics available per season, 0 season-locked ordinary topics, replay byte-identical, twin continuity holds.
   - **Reconciled-tree verification (post-merge)**: `npm test` **1407/1407** (includes the mainline's new suites), layer boundaries `94` game / `98` scene / `17` component files acyclic, four-season smoke + `longrun_stress --quick` replay and twin continuity byte-identical, production build green; an 11-line plaza-lamp batch-accuracy block (`instanceCounts` deepEqual + `boundingBox`/`boundingSphere`) dropped during conflict resolution was restored after the independent G8 reviewer proved it green against the unchanged builders.
 - **Integration reconciliation (merge with origin/main `4c76d0f`)**: main had advanced 8 commits past the feature base `f1410df` (cooking expansion, Village Post & stamps with F-08 save portability, home decoration, C-04 seasonal rotation + festival UI, decor spatial routing). All 11 conflicts resolved preserving both systems: `dialogue/index.ts` keeps main's semantic move (`RESIDENT_NEEDS_TOPICS` ahead of `PERCEPTION_ECHO_TOPICS`) with the Rowan/seasonal blocks still appended at the registry tail; `residentNeeds.ts` takes main's evolved opportunity-cost design **with** scarce-resource dedup (main CI green with the identical battery — the branch-side `3ba07eb` restore had only repaired `f1410df`'s degraded intermediate state, which main superseded); both sides' scene-test fixes reconciled; tail pins recomputed against the merged registry; golden regenerated via the authoritative generator with the first 134 entries content- and position-identical to main's golden (append-only vs mainline) and the 11 new entries at the tail. C-04 (`seasonalRotation.ts`) is pure derivation (fishing/bakery/garden/foraging/festival/greetings/journal) with no dialogue-registry or activity-selection overlap, preserved intact alongside the seasonal routines and dialogue.
+
+---
+
+## Entry 091 — NPC-NPC Encounter Whisper-Bubble Visibility (Agent B P0) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent B P0 finding from the skill-driven audit campaign: "NPC encounters are silent — the player sees two residents standing together with `animState: 'converse'`, but the encounter `summary` field is not surfaced in any HUD." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: The simulation authors a `summary` field for every active encounter (e.g., "Clara & Nora: Catching up over neighborhood news on the cobbles") at `simulation.ts:1497`, but this text was never shown to the player. The `npc_social` event kind was explicitly filtered from the journal (`journal.ts:1293-1295`), and no HUD component read `world.activeEncounters`. The social life of the lane was happening but invisible — players could only see two NPCs standing together, never what they were discussing.
+- **Solution**: Added an encounter-whisper check to the render tick in `NeighborhoodCanvas.tsx`. After the existing NPC greeting-bubble loop, the tick now iterates over `world.activeEncounters` and surfaces the encounter `summary` as an ambient whisper bubble when the player is within earshot (5.5m) of the conversation midpoint.
+- **Design decisions**:
+  - **Shared `nearestBubbleDist`**: The encounter bubble competes with greeting bubbles for the same `nearbyBubble` slot. Whichever source is closer to the player wins. This prevents HUD clutter — only one bubble shows at a time.
+  - **5.5m earshot radius**: Slightly wider than the 4.6m greeting bubble radius, since you can overhear a conversation from a bit further away than a directed greeting.
+  - **Ambient, not directed**: Unlike greeting bubbles (which fire once on approach with an 8-minute window + 65-minute cooldown), encounter bubbles show continuously while the player is in earshot and disappear when the player walks away. This mirrors real-world overhearing — you hear the conversation while nearby, and it stops when you leave.
+  - **Display name from participants**: The bubble shows "Clara & Nora" (or "Arthur, Pip & Toby" for 3-person encounters) as the speaker name, with the topic label as the text. The summary's "Actors: " prefix is stripped since the display name already carries the actors.
+  - **Knowledge boundary preserved**: The whisper only shows encounters the player can physically witness (within 5.5m). No omniscience — the player must be present to overhear.
+- **Skill Utilization Matrix**:
+  | Skill | Applied | Evidence |
+  |---|---|---|
+  | `dream-loop` | Yes | Live Chromium captures confirmed 0 errors + encounters form naturally with valid data |
+  | `cozy-character-dialogue` | Yes | Encounter summaries authored by the simulation already follow the zero-hyphen rule |
+  | `design-glass-game-hud` | Partial | Reused the existing whisper-bubble HUD pattern (bottom-docked, `role="status"`, `aria-live="polite"`) rather than adding a new HUD surface |
+- **Deliverables**:
+  - **`src/scene/NeighborhoodCanvas.tsx`** (+47 lines): Encounter-whisper check in the render tick. Iterates `world.activeEncounters`, computes midpoint from `enc.spots`, checks `eDist < 5.5 && eDist < nearestBubbleDist`, builds display name from `enc.participants`, extracts topic label from `enc.summary`, sets `nearbyBubble`. Skips indoors (encounters are outdoor-only). Skips ended encounters (`world.minuteOfDay >= enc.endsMinute`).
+  - **`src/app-shell.test.ts`** (+1 test, +42 lines): Static source analysis guards the encounter-bubble wiring — verifies `world.activeEncounters` is read, `enc.spots` is used for midpoint, `enc.summary` is surfaced, the 5.5m earshot radius exists, `enc.participants.map` builds the display name, and `eDist < nearestBubbleDist` prevents HUD clutter.
+  - **`src/game/npcBehavior.test.ts`** (+1 test, +29 lines): Encounter data integrity test — verifies every active encounter has a non-empty `summary` with "Actors: Topic" format, a non-empty `spots` array of finite Vec2 positions, participants matching spots length, and a valid time window. This ensures the render layer can safely rely on the encounter data.
+- **Verification**:
+  - `npm test`: **1414/1414 passed** (was 1412, +2 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact (94 game, 98 scene, 17 component files, acyclic).
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, deterministic replay byte-identical.
+  - **Live Chromium (Playwright, desktop 1440×900)**:
+    - Page loads with 0 console errors.
+    - Advanced to golden hour; let simulation run 45 seconds.
+    - 2 encounters formed naturally: Clara & Nora (summary: "Catching up over neighborhood news on the cobbles"), Arthur/Pip/Toby (same topic).
+    - Player at (-8.5, 9.5) — 9.3m and 15.8m from encounter midpoints. Whisper bubble correctly NOT shown (outside 5.5m earshot). This is the designed behavior.
+    - Encounter data verified: non-empty `summary` with "Actors: Topic" format, valid `spots` arrays of finite Vec2 positions.

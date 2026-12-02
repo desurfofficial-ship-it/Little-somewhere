@@ -271,6 +271,35 @@ test('5. persistence: mid-waypoint and mid-encounter states round-trip through s
   }
 });
 
+test('4b. encounter data integrity: every active encounter has a non-empty summary and valid spots for the render-layer whisper bubble', () => {
+  // Agent B P0: the render tick (NeighborhoodCanvas.tsx) reads enc.summary and
+  // enc.spots to surface an ambient whisper bubble when the player approaches.
+  // This test verifies the simulation always produces well-formed encounter
+  // data so the render layer can safely rely on it.
+  let world = createFreshWorldState();
+  world = { ...world, playerPos: { ...PLAYER_SPAWN }, minuteOfDay: 700 };
+  for (let f = 0; f < 600 && world.activeEncounters.length === 0; f++) {
+    world = stepSimulation(world, 0.25, { clockRateMinutesPerSec: 8 });
+  }
+  assert.ok(world.activeEncounters.length > 0, 'at least one encounter formed');
+
+  for (const enc of world.activeEncounters) {
+    // Summary must be a non-empty string containing "Actors: Topic label"
+    assert.ok(typeof enc.summary === 'string' && enc.summary.length > 0, 'summary is non-empty');
+    assert.ok(enc.summary.includes(': '), 'summary contains actor/topic separator');
+    // Spots must be a non-empty array of valid Vec2 positions
+    assert.ok(Array.isArray(enc.spots) && enc.spots.length > 0, 'spots is non-empty array');
+    for (const spot of enc.spots) {
+      assert.ok(typeof spot.x === 'number' && Number.isFinite(spot.x), 'spot.x is finite number');
+      assert.ok(typeof spot.z === 'number' && Number.isFinite(spot.z), 'spot.z is finite number');
+    }
+    // Participants must match spots length
+    assert.equal(enc.participants.length, enc.spots.length, 'participants match spots');
+    // startedMinute must be before endsMinute
+    assert.ok(enc.startedMinute < enc.endsMinute, 'encounter has valid time window');
+  }
+});
+
 test('6. deterministic replay: two independent runs that both cross a day boundary converge to identical state', () => {
   let simA = createFreshWorldState();
   let simB = createFreshWorldState();
