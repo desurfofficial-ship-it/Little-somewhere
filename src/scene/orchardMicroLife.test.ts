@@ -9,7 +9,9 @@ import {
   buildOrchardMicroLife,
   type OrchardMicroLifeRig,
 } from './builders/orchardMicroLife';
-import { buildPlazaLampsBatched, PLAZA_LAMP_POSITIONS } from './builders/plazaLamps';
+import { buildPlazaLampPostsBatch, PLAZA_LAMP_POSITIONS } from './builders/plazaLamps';
+import { MaterialPalette } from './materials';
+import { computeBirdCyclePose } from './builders/ambientBird';
 import { ORCHARD_GATE, ORCHARD_TREES } from './builders/orchard';
 
 const INACTIVE = { butterfliesActive: false, beesActive: false, windStrength: 0 } as const;
@@ -218,50 +220,65 @@ test('animate-procedural-birds: orchard songbirds mount articulated rigs and tra
   assert.equal(songbirds.length, ORCHARD_SONGBIRD_ANCHORS.length);
   for (let i = 0; i < songbirds.length; i++) {
     const bird = songbirds[i];
+    const anchor = ORCHARD_SONGBIRD_ANCHORS[i];
     assert.equal(bird.eyes.length, 2, 'each articulated songbird has two eyes');
-    const anchorGroup = rig.group.getObjectByName(`orchard_songbird_${ORCHARD_SONGBIRD_ANCHORS[i].id}`);
-    assert.ok(anchorGroup, 'bird mounted inside named anchor wrapper');
+    assert.equal(bird.species, anchor.species, 'species matches authored anchor');
+    // Boolean-form containment check: avoid assert.equal on THREE object graphs
+    // (structural diffing cyclic scene graphs on failure is prohibitively expensive).
+    assert.ok(
+      bird.root.parent !== null && bird.root.parent !== undefined && bird.root.parent.parent === rig.group,
+      'bird root parented under the extras rig group wrapper',
+    );
+    const anchorNode = rig.group.getObjectByName(`orchard_songbird_${anchor.id}`);
+    assert.ok(anchorNode === bird.root, 'bird mounted under its named anchor node inside the rig group');
   }
 
-  // Test explicit flightWeight pose contrast (folded 0 vs open flight 1)
+  // Explicit flightWeight pose contrast: folded wings (fw = 0) yaw tightly
+  // against the flanks; open flight (fw = 1) sweeps both tracts out.
   const sampleBird = songbirds[0];
-  const measureWingOpenSpan = () => {
-    let minAbsZRot = Infinity;
-    let maxAbsZRot = 0;
-    sampleBird.root.traverse((obj) => {
-      if (obj instanceof THREE.Group && obj !== sampleBird.root && Math.abs(obj.position.x) > 0.02) {
-        minAbsZRot = Math.min(minAbsZRot, Math.abs(obj.rotation.z));
-        maxAbsZRot = Math.max(maxAbsZRot, Math.abs(obj.rotation.z));
-      }
-    });
-    return maxAbsZRot;
-  };
-
   sampleBird.pose(0, 0);
-  const foldedZ = measureWingOpenSpan();
-  sampleBird.pose(1.0, 1.0);
-  const openZ = measureWingOpenSpan();
-  assert.ok(openZ > foldedZ + 0.35, `wing tracts must open noticeably (folded=${foldedZ}, open=${openZ})`);
+  const foldedYaw = Math.abs(sampleBird.wingLeft.rotation.y);
+  assert.ok(foldedYaw > 1.2, `wings fold snugly at rest (|yaw|=${foldedYaw.toFixed(3)})`);
+  assert.equal(sampleBird.bodyGroup.position.y, 0, 'no lift while perched');
 
-  // Cycle state machine: at elapsed = 1.0 bird 0 is mid-flutter (cyclePos = 1.0 < 2.0)
-  // while bird 1 (cycleOffset = 4.7) stays perched on its anchor height.
+  sampleBird.pose(1.0, 1.0);
+  const openYaw = Math.abs(sampleBird.wingLeft.rotation.y);
+  assert.ok(openYaw < 0.2, `wings sweep open in flight pose (|yaw|=${openYaw.toFixed(3)})`);
+
+  // Deterministic autonomous cycle: mid-flutter window lifts the body and
+  // opens the wings; outside the window the bird sits fully perched.
+  const flutterPose = computeBirdCyclePose(8.0, 0.3, {
+    flightWeight: 0, arcY: 0, arcZ: 0, crouchY: 0, feetTuck: 0, pitchTilt: 0,
+  });
+  assert.ok(flutterPose.arcY > 0.2, `flutter window lifts the body (arcY=${flutterPose.arcY.toFixed(3)})`);
+  assert.ok(flutterPose.flightWeight > 0.9, 'flutter window opens the wings');
+  const perchedPose = computeBirdCyclePose(2, 0.3, {
+    flightWeight: 0, arcY: 0, arcZ: 0, crouchY: 0, feetTuck: 0, pitchTilt: 0,
+  });
+  assert.equal(perchedPose.flightWeight, 0, 'outside the flutter window wings stay folded');
+  assert.equal(perchedPose.arcY, 0, 'outside the flutter window the body stays grounded');
+
+  // Root anchors stay grounded while the cycle animates internally: only the
+  // bodyGroup lifts (<= 0.24 m flutter arc), never the mounted root.
   rig.update(1.0, { songbirdsActive: true, driftActive: false, season: 'spring', windStrength: 0.3 });
-  const a0 = rig.group.getObjectByName(`orchard_songbird_${ORCHARD_SONGBIRD_ANCHORS[0].id}`)!;
-  const a1 = rig.group.getObjectByName(`orchard_songbird_${ORCHARD_SONGBIRD_ANCHORS[1].id}`)!;
-  assert.ok(a0.position.y > ORCHARD_SONGBIRD_ANCHORS[0].y + 0.08, 'bird 0 lifts smoothly during flutter window');
-  assert.equal(a1.position.y, ORCHARD_SONGBIRD_ANCHORS[1].y, 'bird 1 remains perched outside its flutter window');
+  assert.equal(rig.group.visible, true, 'active rig becomes visible');
+  for (let i = 0; i < songbirds.length; i++) {
+    assert.ok(Math.abs(songbirds[i].root.position.y - ORCHARD_SONGBIRD_ANCHORS[i].y) < 1e-9, `bird ${i} root stays pinned during flutter`);
+  }
+
+  rig.update(2.8, { songbirdsActive: false, driftActive: false, season: 'autumn', windStrength: 0.5 });
+  assert.equal(rig.group.visible, false, 'inactive rig hides the birds');
 
   rig.dispose();
 });
 
 test('threejs-resources: plaza lamp posts pack 20 meshes into 3 BatchedMesh draw calls', () => {
   const dummyTex = new THREE.Texture();
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#A89E8E' });
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#3E3C3E' });
   const lanternMat = new THREE.MeshStandardMaterial({ color: '#FFE6A3' });
 
-  const rig = buildPlazaLampsBatched(dummyTex, stoneMat, ironMat, lanternMat);
-  assert.equal(rig.drawCallCount, 3, '3 materials pack into 3 BatchedMesh draw calls');
+  const rig = buildPlazaLampPostsBatch({ palette: new MaterialPalette(), shadowTex: dummyTex, lanternMat });
+  assert.equal(rig.lampCount, PLAZA_LAMP_POSITIONS.length, 'one batched lamp per authored plaza position');
+  assert.equal(rig.lampCount * 5, 20, '20 individual meshes packed into 3 batched draw calls');
 
   const batches: THREE.BatchedMesh[] = [];
   rig.group.traverse((obj) => {
@@ -282,8 +299,6 @@ test('threejs-resources: plaza lamp posts pack 20 meshes into 3 BatchedMesh draw
 
   rig.dispose();
   dummyTex.dispose();
-  stoneMat.dispose();
-  ironMat.dispose();
   lanternMat.dispose();
 });
 

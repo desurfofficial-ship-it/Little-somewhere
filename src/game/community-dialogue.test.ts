@@ -343,8 +343,12 @@ test('SC-A-06: COMMUNITY_ECHO_TOPICS are contiguous, photo echoes follow at the 
   // community echoes, and photo echoes remain pinned below.
   assert.ok(golden.topics.some((t) => t.id === 'teaching_nora_featured_reading'));
   assert.ok(golden.topics.some((t) => t.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_resident_need',
-    'golden tail is the resident needs echo topic (appended at registry tail)');
+  // Seasons That Live (C-02) appended the Rowan slice pool + seasonal voices
+  // at the tail; the needs echo remains pinned contiguously before them.
+  assert.ok(golden.topics.some((t) => t.id === 'everyday_resident_need'),
+    'resident needs echo topic still registered');
+  assert.equal(golden.topics.at(-1)!.id, 'season_winter_early_lanterns',
+    'golden tail is the last seasonal voice topic (appended at registry tail)');
 
   // Field-for-field pin on the three community echo topics (anti-fraud backstop).
   for (const expected of [

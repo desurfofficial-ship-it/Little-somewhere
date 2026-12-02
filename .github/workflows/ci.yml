@@ -50,5 +50,8 @@ jobs:
       - name: Layer-boundary guard
         run: npx tsx scripts/check_layer_boundaries.ts
 
+      - name: Four-season runtime smoke (Seasons That Live)
+        run: npx tsx scripts/smoke_seasons_that_live.ts
+
       - name: Production build
         run: npm run build

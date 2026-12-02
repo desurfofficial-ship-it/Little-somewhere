@@ -162,3 +162,47 @@ complete going forward.
 - Entries `0..132` remain content-identical and position-identical.
 - Registry tail pins in `stage3-baseline.test.ts`, `community-dialogue.test.ts`, `lr5-arthur.test.ts`, `lr4-teaching.test.ts`, `lr6-barnaby.test.ts`, and `dialogueContext.test.ts` migrate cleanly to `everyday_resident_need` while retaining existence checks for `everyday_perception_toby_guarded_toward_sora`.
 
+
+## 2026-12-02 — Seasons That Live: Rowan Slice Pool + Seasonal Voices (134 → 145 topics)
+
+- **Generator**: `npx --yes tsx scripts/generate_dialogue_golden.ts`.
+- **Scope**: STEP 3 C-02 completion ("Seasons That Live"). Registers the orphaned
+  `ROWAN_SLICE_TOPICS` module (authored by the empty `f1410df` push but never
+  imported) and adds `SEASON_TOPICS` at the registry tail, after
+  `RESIDENT_NEEDS_TOPICS` (`0..133` unchanged), per the append-only ordering
+  contract.
+
+### What changed
+
+1. **`ROWAN_SLICE_TOPICS`** (`src/game/dialogue/everyday/rowanSlice.ts`, indices `134..136`, 3 topics):
+   - `daily_rowan_blossom_tally`, `daily_rowan_skep_hum`, `daily_rowan_bench_journal`
+     (`rowan`, `daily_slice`, priority `2`, empty condition — unconditional,
+     fresh-save reachable). Season-aware via `world.season` inside `buildText`
+     (seasonal color, never seasonal exclusivity). Player-facing copy was
+     de-hyphened to satisfy the zero-dash registry rule before registration.
+2. **`SEASON_TOPICS`** (`src/game/dialogue/everyday/seasons.ts`, indices `137..144`, 8 topics):
+   - `season_spring_planters`, `season_spring_postcards`, `season_summer_pond_ripples`,
+     `season_summer_greenhouse_mist`, `season_autumn_crisp_morning`,
+     `season_autumn_pressed_leaves`, `season_winter_pond_ice_rim`,
+     `season_winter_early_lanterns` (`any`, `daily_slice`, priority `1`,
+     `historyScope: 'global'`, gated exactly `seasons: [s]` + `notSeenToday` +
+     `minTier: 'acquaintance'`) — two per season, mirroring the shipped
+     seasonalSlice conventions so registry-order ties keep the earlier
+     seasonalSlice observations ahead and residents' own pools ahead of both.
+
+### Integrity statement
+
+- Entries `0..133` are content-identical and position-identical (zero
+  reordering, zero condition/priority mutation); verified via the golden
+  diff and the registry test.
+- Registry tail pins migrated (never reordered) in `stage3-baseline.test.ts`
+  (all negative-index slices shifted by 11; Rowan slice pool pinned at
+  `slice(-11,-8)`, seasonal voices at `slice(-8)`), `community-dialogue.test.ts`,
+  `dialogueContext.test.ts`, `lr4-teaching.test.ts`, `lr5-arthur.test.ts`, and
+  `lr6-barnaby.test.ts` (tail now `season_winter_early_lanterns`).
+- `seasonalSlice.test.ts` Rowan daily-pool pin re-pinned 3 → 6 (2 seasonalSlice
+  + 1 bee-line check-in + 3 rowanSlice).
+- New behavioral suites: `seasons.test.ts` (T4 fresh-save reachability through
+  the real selection path, T5 seasonal gating, T6 anti-exclusivity sweep) and
+  `seasonalActivities.test.ts` (seasonal activity gate purity, in-season
+  selection, filter-before-draw determinism).

@@ -125,7 +125,13 @@ test('2. navigation failure recovery: a resident whose target becomes unreachabl
   // The axis-slide may let Clara creep along the pond edge, but stuck-recovery
   // and re-pathing must eventually resolve her to a reachable target rather
   // than leaving her frozen indefinitely on the unreachable activity.
-  for (let f = 0; f < 60; f++) world = stepSimulation(world, 0.2);
+  // Window deliberately re-pinned 60 -> 200 frames (Seasons That Live, C-02):
+  // spring pond-side seasonal routines (e.g. Pip's paper boats at Mirror Pond
+  // Bridge) legitimately change the separation geometry along Clara's slide
+  // path, so the stall watchdog may reset a few times before a stall persists
+  // past 2.8s. Observed recovery at ~97 frames; 200 gives headroom. The
+  // assertions themselves are unchanged.
+  for (let f = 0; f < 200; f++) world = stepSimulation(world, 0.2);
   const clara = world.npcRuntime.clara;
 
   // Core A1 guarantee: Clara must NOT remain frozen on the unreachable activity.

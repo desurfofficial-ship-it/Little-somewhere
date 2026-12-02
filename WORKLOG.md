@@ -1972,3 +1972,37 @@ conciliation for Phase C finalization)
 
 
 
+
+---
+
+## Entry 089 — Seasons That Live: Seasonal Resident Routines & Dialogue (STEP 3 C-02, 2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` (`WorldState` remains **v13** with zero schema impact; activities are registry data, seasonal topics are dialogue content, the filter is one pre-scoring line in the existing activity-selection pipeline — no new engine)
+- **Baseline reconciliation (inspect-first governance)**: `origin/main` had advanced 33 commits past the historical `62791b3` baseline to `f1410df`, where CI was **RED** (typecheck failure in `src/scene/orchardMicroLife.test.ts` referencing a speculative API, plus an accidental revert of the intelligent `residentNeeds.ts` generator in `23bdf46` that broke 2 needs-intelligence contract tests, and a speculative songbird-mount test failing at runtime). All three were repaired **before** seasonal work started: test rewritten against the real `buildPlazaLampPostsBatch` API, `OrchardAmbientExtrasRig.songbirds` exposure added mirroring the `NeighborhoodBirdsRig.birds` precedent (plus named anchor roots), and `residentNeeds.ts` restored verbatim from `3ba07eb` (exports verified identical). Baseline after repair: **1347/1347 tests**, `tsc` clean, golden 134.
+- **Discovery**: commit `f1410df` ("C-02 1/2") is an **empty commit** — its described content (`seasons.ts`, `rowanSlice.ts` registration, golden 119→130, new suites) was never pushed; only `rowanSlice.ts` landed via the `c83a14e` "placeholder" commit and was **never imported** (dead module). This mission therefore *completed* C-02 rather than duplicating it.
+- **Skill Utilization Matrix (AGENTS.md §6.2)**:
+
+  | Skill | Available | Instructions inspected | Applicable | Applied | Evidence | Reason excluded or limitations |
+  |---|---|---|---|---|---|---|
+  | `cozy-character-dialogue` | Yes | Yes | Relevant | Yes | `src/game/dialogue/everyday/seasons.ts`, `rowanSlice.ts` de-hyphenation, zero-dash registry test green | Voice fingerprints (Rowan/any-voice anchors), zero-hyphen rule, swap test, epistemic honesty (removed a "clock tower" reference — no such landmark) |
+  | `dream-loop` | Yes | Yes | Not | No | — | No visual, material, lighting, or scene change in this mission |
+  | `polyhaven` | Yes | Yes | Not | No | — | No reference/asset work |
+  | `earshot` | Yes | Yes | Not | No | — | No audio work |
+  | `mengto` | Yes | Yes | Not | No | — | Umbrella index; no 3D/UI technique applies to pure simulation/dialogue work |
+  | `ultra-mode` | Yes | Yes | Relevant | Partial | Transient local instrumented probes (step-by-step RSS/memory probes and a 400-frame recovery trace; run in the workspace, not committed as repo artifacts) + bisected failure isolation before any fix | Systemic verification discipline for the baseline repairs |
+
+- **WS1 — Seasonal resident routines**: `ActivityCandidate.onlySeasons?: readonly SeasonType[]` (optional, mirroring `onlyWeathers`) added to `src/game/residents.ts`; the hard eligibility filter executes in `selectActivityForResident`'s existing pre-scoring chain (`src/game/simulation.ts`, beside `onlyWeathers`) so excluded candidates consume **zero RNG draws** (the per-candidate draw sits inside the scoring expression). Eight new seasonal activities (two per season, eight residents, all reusing existing walkable coordinates and placeNames — zero new nav nodes/geometry):
+  - **Winter**: `nora_winter_almanac_fireside` (Book Nook Porch, first-frost almanac marking), `sora_winter_cafe_duet` (Bakery Café Tables, quiet winter airs).
+  - **Spring**: `jun_spring_garden_route` (South Cobblestones, the long route past blooming gates), `pip_spring_paper_boats` (Mirror Pond Bridge, paper boats on the melt).
+  - **Summer**: `rowan_summer_clover_walk` (The Bee Line, summer forage walk — weight 1.35 after an evidence probe showed 1.1 was structurally invisible: 0 selections/year), `toby_summer_oak_shade` (Hollow Oak, dappled-light sketching).
+  - **Autumn**: `barnaby_autumn_ladder_lend` (Fern Hollow Orchard, harvest ladder), `clara_autumn_preserve_day` (Fern Hollow Orchard, preserve jars).
+- **WS2 — Seasonal dialogue**: `SEASON_TOPICS` (`src/game/dialogue/everyday/seasons.ts`) — two `daily_slice` topics per season (`any` resident, priority 1, `historyScope 'global'`, gated exactly `seasons` + `notSeenToday` + `minTier 'acquaintance'`), the first extended production consumers of the previously dormant `seasons` condition. With the shipped seasonalSlice topics every season now carries a three-topic seasonal pool. Strictly additive: the anti-exclusivity test sweeps the entire season-independent registry for season-invariance.
+- **WS3 — Rowan day-1 pool**: registered the orphaned `ROWAN_SLICE_TOPICS` (3 unconditional `daily_slice` topics sourced from Rowan's authored schedule) at the registry tail; de-hyphened 13 player-facing strings (em-dashes, `lantern-warm`); fresh-save reachability proven through the real selection path (rotation: stage-1 arc topic by design → `daily_rowan_blossom_ledger` → `daily_rowan_crabapple_boughs` → the three slice-pool topics).
+- **WS4 — Determinism & tail-pin migration**: golden regenerated 134 → 145 via the authoritative generator with the ledger entry above; `stage3-baseline.test.ts` negative-index pins shifted by 11 (Rowan slice pool pinned `slice(-11,-8)`, seasonal voices `slice(-8)`); five suites' tail pins migrated to `season_winter_early_lanterns`; `seasonalSlice.test.ts` Rowan pool pin 3 → 6. New suites: `seasonalActivities.test.ts` (registry shape, T1 gate purity across 3 seeded 40-day year-walks, T2 every seasonal activity observed actually winning selection, no-starvation check, T3 same-seed byte-identical replay of trace + final world) and `seasons.test.ts` (T4 reachability, T5 gating matrix, T6 anti-exclusivity + full-cast dialogue liveness in all four seasons). One behavioral re-pin with documented cause: `npcBehavior.test.ts` navigation-recovery window 60 → 200 frames (spring pond-side seasonal routines legitimately change separation geometry along Clara's contrived pond-slide path; observed recovery at ~97 frames; assertions unchanged).
+- **WS5 — Four-season runtime smoke**: `scripts/smoke_seasons_that_live.ts` — real calendar (`advanceToNextDay` season derivation), real activity selection, real dialogue availability, seasonal observability per season, zero season-locked ordinary topics, same-seed year replay byte-identical, save/load twin continuity at the summer→autumn boundary using the `longrun_stress.ts` B_twin_continuity persisted-checkpoint contract. Wired into `.github/workflows/ci.yml` as a dedicated step (no second workflow).
+- **Verification**:
+  - `npm test`: **1361/1361 passed** (1347 baseline + 7 seasonal-activity + 7 seasonal-dialogue suites; 0 failures, 0 skips).
+  - `npm run lint` (`tsc --noEmit`): **0 errors**. `npm run build` (`vite build`): **green** (pre-existing chunk-size advisory only).
+  - `npx tsx scripts/check_layer_boundaries.ts`: clean (91 game / 96 scene / 15 component files, acyclic; known sanctioned `journal.ts` W5 warning unchanged).
+  - `npx tsx scripts/longrun_stress.ts --quick`: exit 0 — `F_deterministic_replay` & `B_twin_continuity` byte-identical, zero hard violations.
+  - `npx tsx scripts/smoke_seasons_that_live.ts`: **SMOKE OK** — 2/2 seasonal routines observed per season, 3 seasonal topics available per season, 0 season-locked ordinary topics, replay byte-identical, twin continuity holds.

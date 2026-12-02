@@ -561,6 +561,12 @@ function selectActivityForResident(
     if (cand.requiresFlag && !flags[cand.requiresFlag]) continue;
     if (cand.requiresSideFlag && !world.sideFlags?.[cand.requiresSideFlag]) continue;
     if (cand.onlyWeathers && !cand.onlyWeathers.includes(weather)) continue;
+    // Seasons That Live (STEP 3 C-02): hard seasonal eligibility, evaluated in
+    // the same pre-scoring filter chain as `onlyWeathers`. Excluded candidates
+    // consume zero RNG draws (the per-candidate draw sits inside the scoring
+    // expression below), so same-seed replay stays byte-identical within a
+    // build, and all-season activities are never filtered.
+    if (cand.onlySeasons && !cand.onlySeasons.includes(world.season)) continue;
     if (cand.seatId && isSeatClaimed(world, cand.seatId, id)) continue;
     // A1: skip activities recently found unreachable via stuck-recovery.
     const candActivityId = `${phase}:${cand.id}`;

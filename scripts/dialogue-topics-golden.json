@@ -1,5 +1,5 @@
 {
- "count": 134,
+ "count": 145,
  "topics": [
   {
    "index": 0,
@@ -2168,6 +2168,153 @@
    "condition": {
     "requiresResidentNeed": true,
     "requiresMet": true,
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 134,
+   "id": "daily_rowan_blossom_tally",
+   "residentId": "rowan",
+   "category": "daily_slice",
+   "priority": 2,
+   "historyScope": null,
+   "condition": {}
+  },
+  {
+   "index": 135,
+   "id": "daily_rowan_skep_hum",
+   "residentId": "rowan",
+   "category": "daily_slice",
+   "priority": 2,
+   "historyScope": null,
+   "condition": {}
+  },
+  {
+   "index": 136,
+   "id": "daily_rowan_bench_journal",
+   "residentId": "rowan",
+   "category": "daily_slice",
+   "priority": 2,
+   "historyScope": null,
+   "condition": {}
+  },
+  {
+   "index": 137,
+   "id": "season_spring_planters",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "spring"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 138,
+   "id": "season_spring_postcards",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "spring"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 139,
+   "id": "season_summer_pond_ripples",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "summer"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 140,
+   "id": "season_summer_greenhouse_mist",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "summer"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 141,
+   "id": "season_autumn_crisp_morning",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "autumn"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 142,
+   "id": "season_autumn_pressed_leaves",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "autumn"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 143,
+   "id": "season_winter_pond_ice_rim",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "winter"
+    ],
+    "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 144,
+   "id": "season_winter_early_lanterns",
+   "residentId": "any",
+   "category": "daily_slice",
+   "priority": 1,
+   "historyScope": "global",
+   "condition": {
+    "seasons": [
+     "winter"
+    ],
+    "minTier": "acquaintance",
     "notSeenToday": true
    }
   }

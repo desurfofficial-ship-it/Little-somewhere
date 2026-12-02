@@ -334,6 +334,8 @@ export interface OrchardAmbientExtrasUpdateOptions {
 export interface OrchardAmbientExtrasRig {
   group: THREE.Group;
   readonly birdCount: number;
+  /** Articulated songbird rigs, mirroring the `NeighborhoodBirdsRig.birds` test/inspection contract. */
+  readonly songbirds: readonly ProceduralBird[];
   readonly driftCount: number;
   update(elapsed: number, opts: OrchardAmbientExtrasUpdateOptions): void;
   dispose(): void;
@@ -376,6 +378,7 @@ export function buildOrchardAmbientExtras(ctx: OrchardMicroLifeContext): Orchard
     });
     bird.root.position.set(a.x, a.y, a.z);
     bird.root.rotation.y = a.yaw;
+    bird.root.name = `orchard_songbird_${a.id}`;
     birdsGroup.add(bird.root);
     birds.push(bird);
   }
@@ -417,6 +420,7 @@ export function buildOrchardAmbientExtras(ctx: OrchardMicroLifeContext): Orchard
   const extrasRig: OrchardAmbientExtrasRig = {
     group,
     birdCount: birds.length,
+    songbirds: birds,
     driftCount,
     update(elapsed: number, opts: OrchardAmbientExtrasUpdateOptions) {
       const wind = Math.min(1, Math.max(0, opts.windStrength));

@@ -550,5 +550,7 @@ test('LR5-14: dawn sleep clears active Copperwheel session cleanly + both LR-3 &
   };
   assert.equal(golden.count, DIALOGUE_TOPICS.length);
   assert.ok(golden.topics.some((t) => t.id === 'everyday_perception_toby_guarded_toward_sora'));
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_resident_need');
+  // Seasons That Live (C-02): tail migrated to the last seasonal voice topic.
+  assert.ok(golden.topics.some((t) => t.id === 'everyday_resident_need'));
+  assert.equal(golden.topics.at(-1)?.id, 'season_winter_early_lanterns');
 });
