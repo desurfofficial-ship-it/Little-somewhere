@@ -30,10 +30,15 @@ import {
   createNpcMemoryEntry,
   recordNpcMemoryInPlace,
 } from './memories';
+import { hashSeed } from './rng';
+import { addItemToInventory } from './inventory';
+import { RESIDENTS } from './residents';
+import { getTimePhase } from './time';
 import {
   GREENHOUSE_CROPS,
   GreenhouseCropDef,
   createInitialGreenhousePlot,
+  getGreenhouseCrop,
   getGreenhouseCropBySeed,
   isLushStreak,
   stageForNights,
@@ -326,9 +331,49 @@ export function tendResidentGardenInPlace(
       didSomething = true;
     } else if (plot.stage >= 3) {
       // NPC harvests — crops are composted silently (no inventory grant).
+      // Capture the cropId BEFORE harvestPlotInPlace resets it to null.
+      const harvestedCropId = plot.cropId;
       harvestPlotInPlace(plot, 2, isLushStreak(plot.waterStreak ?? 0));
       state.totalHarvests += 1;
       didSomething = true;
+      // Garden share (Agent A P2): with a deterministic ~15% probability per
+      // harvest, the NPC leaves one unit of the harvested crop for the player.
+      // This creates an NPC-to-player gifting loop, making the lane feel
+      // reciprocal — NPCs take (gifts, needs) but also give back from their
+      // own craft. Once-per-day-per-resident cap via sideFlag. Deterministic
+      // via hashSeed(simSeed, day, residentId) — no Math.random(), preserves
+      // twin-determinism.
+      const shareFlag = `gardenShare_${residentId}_${world.day}`;
+      if (!world.sideFlags?.[shareFlag]) {
+        const shareRoll = hashSeed(world.simSeed, world.day, residentId, 'gardenShare') % 100;
+        if (shareRoll < 15) {
+          const crop = getGreenhouseCrop(harvestedCropId);
+          if (crop) {
+            const added = addItemToInventory(world.inventory, world.discoveredItemIds, crop.cropItemId, 1);
+            world.inventory = added.inventory;
+            world.discoveredItemIds = added.discoveredItemIds;
+            world.sideFlags = { ...(world.sideFlags ?? {}), [shareFlag]: true };
+            // Write a journal memory so the player knows the gift arrived.
+            const phase = getTimePhase(world.minuteOfDay);
+            const residentName = RESIDENTS[residentId]?.name ?? residentId;
+            const cropLabel = crop.label;
+            const memId = `mem_garden_share_${residentId}_${world.day}`;
+            const hasMem = world.memories.some((m) => m.id === memId);
+            if (!hasMem) {
+              world.memories = [
+                {
+                  id: memId,
+                  day: world.day,
+                  phase,
+                  title: `A Gift from ${residentName}'s Garden`,
+                  summary: `${residentName} tucked a fresh ${cropLabel.toLowerCase()} from the garden into your satchel, still warm from the sun.`,
+                },
+                ...world.memories,
+              ];
+            }
+          }
+        }
+      }
     } else {
       // NPC waters growing plots.
       if (!plot.wateredToday) {

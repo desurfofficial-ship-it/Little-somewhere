@@ -2212,3 +2212,32 @@ conciliation for Phase C finalization)
   - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, deterministic replay byte-identical.
 
 - **No schema changes**: `WorldState` remains **v13**. The new items are static data in `PERSONAL_ITEMS`; the keepsake grant path was already generic. No migration needed.
+
+---
+
+## Entry 094 — NPC Garden Share: Reciprocal Gifting Loop (Agent A P2) (2026-12-02)
+
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent A P2 finding: "NPC-tended gardens compost harvests silently. Clara, Nora, Barnaby tend their gardens visibly but never share produce. The lane feels non-reciprocal." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `tendResidentGardenInPlace` (`gardens.ts:305`) explicitly commented "crops are composted silently (no inventory grant)" at line 328. NPCs take from the player (gifts, needs fulfilled) but never give back from their own craft. The lane felt one-directional — the player is always the giver, never the recipient.
+- **Solution**: Added a deterministic ~15% probability "garden share" event inside `tendResidentGardenInPlace`. When an NPC harvests a ripe crop, there's a 15% chance (rolled via `hashSeed(simSeed, day, residentId, 'gardenShare') % 100`) they leave one unit of the harvested crop in the player's satchel. A journal memory is written so the player knows the gift arrived.
+
+- **Design decisions**:
+  - **15% probability per harvest**: Low enough to feel like a pleasant surprise, not an entitlement. Over a 40-day season with 3 NPC gardens, the player can expect ~18 shared harvests — roughly one every 2 days. Not grind, not FOMO.
+  - **Deterministic via `hashSeed`**: No `Math.random()` — uses the same `hashSeed(simSeed, day, residentId, 'gardenShare')` pattern the rest of the simulation uses. Preserves twin-determinism (verified by `longrun_stress`).
+  - **Once-per-day-per-resident cap**: `sideFlags[gardenShare_<residentId>_<day>]` prevents multiple shares from the same resident on the same day (even if they have 2 ripe plots).
+  - **Crop captured before harvest**: The `harvestedCropId` is captured BEFORE `harvestPlotInPlace` resets `plot.cropId` to null. This was caught by the test suite — the first implementation used `plot.cropId` after harvest and always got null.
+  - **Journal memory**: `"A Gift from Clara's Garden"` with summary `"Clara tucked a fresh sage sprig from the garden into your satchel, still warm from the sun."` The player discovers the gift in their satchel and sees the memory — no toast spam, no modal.
+  - **NPC-only**: The ownership guard in `tendResidentGardenInPlace` (line 313: `if (def.ownerId !== residentId) return`) already prevents community gardens from triggering the share. Only Clara, Nora, and Barnaby (the 3 NPC garden owners) can share.
+  - **Pillar 6 preserved**: The share is a bonus, not an obligation. The player never needs it to progress. It doesn't punish leaving, doesn't create FOMO, and doesn't introduce real-world timers.
+
+- **Files changed**:
+  - `src/game/gardens.ts`: +4 imports (`hashSeed`, `addItemToInventory`, `RESIDENTS`, `getTimePhase`, `getGreenhouseCrop`). +35 lines of garden share logic inside the harvest branch of `tendResidentGardenInPlace`. Captures `harvestedCropId` before `harvestPlotInPlace` resets it.
+  - `src/game/gardens.test.ts`: +4 new tests (share fires deterministically, once-per-day cap via sideFlag, zero-hyphen memory text, community garden exclusion). All use a 30-50 day search loop to find a deterministic day where the share fires.
+
+- **Verification**:
+  - `npm test`: **1440/1440 passed** (was 1436, +4 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: All scenarios clean, `F_deterministic_replay` and `B_twin_continuity` byte-identical.
+
+- **No schema changes**: `WorldState` remains **v13**. The share state rides existing `sideFlags` (`gardenShare_<residentId>_<day>`). No migration needed.
