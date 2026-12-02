@@ -2244,9 +2244,61 @@ conciliation for Phase C finalization)
 
 ---
 
-## Entry 095 — Close the Loop: Harvest, Recipes, Seeds & Fishing Integration (2026-12-02)
+## Entry 095 — Staggered NPC Wake Times (Agent B P1) (2026-12-02)
 
-- **Status**: `Implemented` → `Integrated` on `feat/close-the-loop` (PR #66). Branched from merged mainline `99ba518`; reconciled with origin/main `a2dc07f` (7 newer mainline commits: skill-driven audit campaign, whisper-bubble visibility, seasonal schedule variation, forensic bug fixes, P0 information-leak re-fix, keepsake expansion, NPC garden share). Zero schema impact (`WorldState` stays **v13**); every change is additive wiring of already-built systems — no new engine, no new registries, no economy, no timers.
+- **Status**: `Implemented locally` → `Tested` → `Verified` (closes the Agent B P1 finding: "All residents wake at 8:00 AM simultaneously. There is no per-resident wake-time variation based on the `morningLark` trait." `WorldState` remains **v13** with zero schema changes)
+- **Problem solved**: `advanceToNextDay` reset every NPC to `createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, ...)` — placing all 10 residents at their morning schedule positions at the same minute (8:00 AM). The `morningLark` trait (0.35..0.92) existed on every resident but only affected walk speed, not wake time. A player who fast-traveled to 8 AM saw everyone materialize at their morning posts simultaneously — staged, not believable.
+- **Solution**: Added `getWakeMinuteForResident(id, baseMinute)` and `applyStaggeredWakeInPlace(runtime, minuteOfDay)` to `simulation.ts`. The wake minute is computed from `morningLark`: `wakeMinute = baseMinute + round((0.5 - morningLark) * 80)`, giving a ±40-minute range (7:20 AM..8:40 AM). `advanceToNextDay` calls `applyStaggeredWakeInPlace` after `createInitialNpcRuntime` to move late risers to their home position with a `goalCommittedUntilMinute` gate.
+
+- **Critical design decision — isolation from the sanitizer**:
+  The initial implementation put the wake-staggering logic inside `createInitialNpcRuntime` itself. This caused a `B_twin_continuity` stress test failure: save/reload diverged from the no-reload twin because `sanitizeNpcRuntime` calls `createInitialNpcRuntime(minuteOfDay, ...)` to create fallback defaults, and the wake-staggering logic produced different defaults depending on the save timestamp (minuteOfDay).
+  
+  The fix: apply the staggering in a SEPARATE function (`applyStaggeredWakeInPlace`) called ONLY by `advanceToNextDay`. The sanitizer's `createInitialNpcRuntime` call remains unchanged — it produces stable, non-staggered defaults. The sanitizer preserves the saved (staggered) NPC positions; the defaults are only fallbacks for corrupt/missing data.
+  
+  This pattern (separate the gameplay logic from the sanitizer's default-creation logic) is the correct way to add new runtime behavior without breaking save/reload determinism.
+
+- **Wake time spread** (at base minute 480 = 8:00 AM):
+  | Resident | morningLark | Wake minute | Time | Status at 8:00 AM |
+  |----------|-------------|-------------|------|-------------------|
+  | Rowan | 0.92 | 459 | 7:39 AM | At schedule target (early) |
+  | Clara | 0.90 | 460 | 7:40 AM | At schedule target (early) |
+  | Jun | 0.85 | 462 | 7:42 AM | At schedule target (early) |
+  | Barnaby | 0.82 | 464 | 7:44 AM | At schedule target (early) |
+  | Mina | 0.80 | 465 | 7:45 AM | At schedule target (early) |
+  | Pip | 0.78 | 466 | 7:46 AM | At schedule target (early) |
+  | Arthur | 0.75 | 468 | 7:48 AM | At schedule target (early) |
+  | Nora | 0.50 | 480 | 8:00 AM | At schedule target (on time) |
+  | Toby | 0.45 | 484 | 8:04 AM | At home (still waking) |
+  | Sora | 0.35 | 492 | 8:12 AM | At home (still waking) |
+
+  At 8:00 AM, 8 residents are at their morning posts, Toby arrives at 8:04, and Sora arrives at 8:12. The player sees a natural morning stagger instead of simultaneous appearance.
+
+- **Files changed**:
+  - `src/game/simulation.ts`: +`getWakeMinuteForResident` (7 lines), +`applyStaggeredWakeInPlace` (27 lines). `createInitialNpcRuntime` unchanged (reverted to original).
+  - `src/game/storage.ts`: `advanceToNextDay` now calls `applyStaggeredWakeInPlace` after `createInitialNpcRuntime`. +2 import.
+  - `src/game/npcBehavior.test.ts`: +6 new tests. Updated 2 tests to call `applyStaggeredWakeInPlace` (matching the new architecture).
+
+- **Tests (+6 in `npcBehavior.test.ts`)**:
+  1. `getWakeMinuteForResident` returns earlier times for early risers (Rowan < Sora, spread >= 15 min)
+  2. `getWakeMinuteForResident` is deterministic
+  3. Late risers (Sora) are placed at home after `applyStaggeredWakeInPlace`
+  4. Early risers (Rowan) are at schedule target (unaffected by staggering)
+  5. Not all NPCs are at the same position type at wake time (8 at target, 2 at home)
+  6. `advanceToNextDay` produces staggered runtime (2 NPCs at home)
+
+- **Verification**:
+  - `npm test`: **1446/1446 passed** (was 1440, +6 new tests).
+  - `npm run lint` (`tsc --noEmit`) & `npm run build` (`vite build`): **0 errors**.
+  - `npx --yes tsx scripts/check_layer_boundaries.ts`: OK — three-layer boundary intact.
+  - `npx --yes tsx scripts/longrun_stress.ts --quick`: **All scenarios clean**, `F_deterministic_replay` byte-identical=true, `B_twin_continuity` byte-identical=**true** (the critical fix — the initial in-`createInitialNpcRuntime` approach failed this test).
+
+- **No schema changes**: `WorldState` remains **v13**. The wake minute is computed from the existing `morningLark` trait (static data). No persistence impact.
+
+---
+
+## Entry 096 — Close the Loop: Harvest, Recipes, Seeds & Fishing Integration (2026-12-02)
+
+- **Status**: `Implemented` → `Integrated` on `feat/close-the-loop` (PR #66). Branched from merged mainline `99ba518`; reconciled in two rounds with the moving mainline: round 1 with origin/main `a2dc07f` (7 newer commits: skill-driven audit campaign, whisper-bubble visibility, seasonal schedule variation, forensic bug fixes, P0 information-leak re-fix, keepsake expansion, NPC garden share); round 2 with origin/main `033e61d` (2 more: festival trust bump fix LS-BUG-005, staggered NPC wake times). Zero schema impact (`WorldState` stays **v13**); every change is additive wiring of already-built systems — no new engine, no new registries, no economy, no timers.
 - **Investigation (4 read-only investigators, converged)**: the mainline expansion wave (cooking, post, decoration, C-04) left a consistent signature — **engine modules merged ahead of their player-facing wiring**. Confirmed by four independent evidence passes and two runtime reproductions.
 - **Skill Utilization Matrix (AGENTS.md §6.2)**:
 
@@ -2262,7 +2314,8 @@ conciliation for Phase C finalization)
 - **Loop closer 5 — every fish has a social home**: `ice_perch` (gift-neutral to all ten residents) joins Arthur's liked list — the winter-keeper's winter fish; its loop now closes socially as well as culinarily.
 - **Loop closer 6 — player gardening has a social mirror**: `harvestFromGardenAction` writes day-and-garden-scoped `'garden'`-tagged witness memories (`subjectPlayer`, `sourceKind: 'witness'`, fixed radius, no omniscience) — the same discipline as fishing and NPC tending — and `everyday_garden_witness_echo` speaks to the player about their own harvest (`I saw you out at ...`). Gardening was the one everyday loop whose world-response arrow was silent. **Integration note**: mainline `a2dc07f`'s NPC garden share (Entry 094) is the reciprocal direction of this arrow — NPC gardens now give back while player harvests are witnessed — and both mechanisms coexist without overlap (different actors, different memory ids, different grants).
 - **Loop closer 7 — the Village Post & Stamp Folio desk is reachable**: the mail engine (d9e12c7, ~1,200 lines, fully tested) was unreachable — `MailboxModal` mounted nowhere, `'postal_panel'` unhandled, the advertised `L` shortcut dead, `onOpenMailbox` never passed. Wired all four (mount + dispatch + `KeyL` + Pause entry, with the established surface mutual-exclusion and WP1 unwind discipline). The postcard trust loop, letters, and the stamp collection are now player-reachable; app-shell pins guard against regression.
-- **Integration reconciliation (merge with origin/main `a2dc07f`)**: main had advanced 7 commits past the PR base `99ba518`. Five textual conflicts resolved preserving both sides: `WORKLOG.md` keeps mainline Entries 091-094 verbatim with this entry renumbered 092→095 (mainline's own duplicate Entry 091 is mainline history, left untouched); `app-shell.test.ts` keeps both the mail-wiring pins and the whisper-bubble pins; `actions.ts` collapses the duplicated harvest→discovery marking into one `markIngredientDiscovered` call per path and reconciles the two pond-comb forage wirings (pool inclusion + deduped bonus, with the card text mentioning the bonus only when it is a distinct item); `gardens.test.ts` and `inventory.test.ts` keep both sides' appended suites in full. Auto-merged `App.tsx`, `cottage.test.ts`, and `inventory.ts` were semantically reviewed: the mail surface wiring, the audit-driven PauseModal/TitleOverlay changes, and the keepsake expansion coexist without interference.
+- **Integration reconciliation (round 1, merge with origin/main `a2dc07f`)**: main had advanced 7 commits past the PR base `99ba518`. Five textual conflicts resolved preserving both sides: `app-shell.test.ts` keeps both the mail-wiring pins and the whisper-bubble pins; `app-shell.test.ts` keeps both the mail-wiring pins and the whisper-bubble pins; `actions.ts` collapses the duplicated harvest→discovery marking into one `markIngredientDiscovered` call per path and reconciles the two pond-comb forage wirings (pool inclusion + deduped bonus, with the card text mentioning the bonus only when it is a distinct item); `gardens.test.ts` and `inventory.test.ts` keep both sides' appended suites in full. Auto-merged `App.tsx`, `cottage.test.ts`, and `inventory.ts` were semantically reviewed: the mail surface wiring, the audit-driven PauseModal/TitleOverlay changes, and the keepsake expansion coexist without interference.
+- **Integration reconciliation (round 2, merge with origin/main `033e61d`)**: main advanced 2 more commits while the reconciled branch was in verification. `actions.ts` auto-merged the LS-BUG-005 festival trust fix cleanly (disjoint hunks from every reconciled region); `WORKLOG.md`'s tail collision resolved with mainline's Entry 095 (staggered wake times) kept verbatim and this entry renumbered 092→095→096 (mainline took 095 between rounds); HANDOVER and MASTER-ROADMAP pointers re-pointed to Entry 096. This entry was written once per landing order — mainline entries stay byte-identical to their committed form.
 - **Verification (reconciled tree)**: see the integration verification battery in the PR description; `npm test` **1449/1449** (1440 on main + 9 branch pins), `tsc --noEmit` 0 errors, layer boundaries clean, `vite build` green, four-season smoke **SMOKE OK** (byte-identical replay, twin continuity), `longrun_stress --quick` exit 0. Documented re-pins: bakery rest-day expectations (seasonal special), pond-comb spring pool (+`meadow_posy` band) — both are the new intended behavior, never weakened assertions.
 - **Remaining known gaps (honestly open)**: save import/export UI still unpassed (`onImportSave`, F-08's player value — next mission); `SEASONAL_GREETINGS` in `seasonalRotation.ts` remains unwired (seasonal color ships via `SEASON_TOPICS` instead); outdoor beds have no journal Discoveries row; greenhouse tending does not credit the daily gardening practice; no "new recipe discovered" signal; C-06 (player-owned outdoor bed) untouched.
 - **G8 independent adversarial review: SHIP, zero CRITICAL/HIGH.** All ten challenge items verified with programmatic evidence (unlock-path composition, pool lengths 4/4/5/4 per season, loafSharedDay gating, sanitizer compatibility of the new sideFlags + ephemeral witness tier, zero RNG in the diff, scope = exactly 16 files, both re-pins confirmed as honest strengtheners). Three findings fixed before delivery: F1 (MEDIUM) `mailOpen` added to the keydown effect dependency array (stale-closure Escape race); F2 (MEDIUM) `!mailOpen` added to the KeyF/KeyE/KeyG world-action guards (WP1 no-stacking discipline); F3 (LOW) the garden echo's player-subject line now distinguishes firsthand witness from gossip hearsay ("Word is you were out at ..."), keeping epistemic honesty when gossip transfer preserves `subjectPlayer`. Informational notes accepted as-is: the swept-clean counter path is intentionally dead (all four seasons have a seasonal bake), and the seasonal-bake label/chip asymmetry is the established C-04 representation.

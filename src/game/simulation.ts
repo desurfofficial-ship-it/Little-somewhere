@@ -780,6 +780,60 @@ function updateResidentEmotionInPlace(
   }
 }
 
+/**
+ * Staggered wake times (Agent B P1): maps the `morningLark` trait (0.0..1.0)
+ * to a per-resident wake minute. Early risers (morningLark > 0.5) wake before
+ * the base 8:00 AM; late risers (morningLark < 0.5) wake after. The ±40-minute
+ * range creates a natural morning stagger instead of all 10 NPCs appearing at
+ * their posts simultaneously.
+ *
+ * Formula: wakeMinute = baseMinute + round((0.5 - morningLark) * 80)
+ * - morningLark=1.0 → -40 min (7:20 AM)
+ * - morningLark=0.5 → 0 min (8:00 AM)
+ * - morningLark=0.0 → +40 min (8:40 AM)
+ */
+export function getWakeMinuteForResident(id: ResidentId, baseMinute: number): number {
+  const lark = RESIDENTS[id]?.traits?.morningLark ?? 0.5;
+  const offset = Math.round((0.5 - lark) * 80);
+  return Math.max(360, Math.min(DAY_END_MINUTE, baseMinute + offset)); // clamp to 6:00 AM..day end
+}
+
+/**
+ * Apply staggered wake to an existing npcRuntime: move late risers (who haven't
+ * reached their wake minute yet) from their schedule target to their home
+ * position, and gate their activity selector via goalCommittedUntilMinute.
+ * Called by advanceToNextDay after createInitialNpcRuntime. NOT called by the
+ * sanitizer (which preserves saved fields and doesn't need wake staggering).
+ */
+export function applyStaggeredWakeInPlace(
+  runtime: Record<ResidentId, NpcRuntimeState>,
+  minuteOfDay: number,
+): void {
+  for (const id of RESIDENT_ORDER) {
+    const rt = runtime[id];
+    if (!rt) continue;
+    const wakeMinute = getWakeMinuteForResident(id, minuteOfDay);
+    if (minuteOfDay < wakeMinute) {
+      // Late riser: move to home, gate the activity selector
+      const homePos = RESIDENTS[id].homePos;
+      if (homePos) {
+        rt.position = { x: homePos.x, z: homePos.z };
+        rt.facing = 0;
+        rt.targetPos = { x: homePos.x, z: homePos.z };
+        rt.targetFacing = 0;
+        rt.waypoints = [];
+        rt.animState = 'idle';
+        rt.currentActivityId = `${getTimePhase(minuteOfDay)}:home_wake`;
+        rt.currentPlaceName = RESIDENTS[id].homeName ?? 'Home';
+        rt.currentActivityLabel = 'Waking up at home';
+        rt.activityUntilMinute = Math.min(DAY_END_MINUTE, wakeMinute + 55);
+        rt.emotionUntilMinute = wakeMinute + 25;
+        rt.goalCommittedUntilMinute = wakeMinute;
+      }
+    }
+  }
+}
+
 export function createInitialNpcRuntime(
   minuteOfDay: number,
   reconciled: boolean,
