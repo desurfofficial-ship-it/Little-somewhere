@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Clock, Download, Mail, Upload, Volume2, VolumeX } from 'lucide-react';
 import { RESIDENT_ORDER } from '../game/residents';
 import {
@@ -56,6 +56,15 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   const [resetArmed, setResetArmed] = useState<boolean>(false);
   const [importPreview, setImportPreview] = useState<SaveImportInspection | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  // F-08: a preview or status message left over from a previous pause must
+  // not reappear — cancel semantics leave the current save untouched, and a
+  // stale "Load Day N" offer above a changed world would be dishonest.
+  useEffect(() => {
+    if (!open) {
+      setImportPreview(null);
+      setSaveMessage(null);
+    }
+  }, [open]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // UI/UX program (WP3): shared focus kit for the pause surface.
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -76,7 +85,10 @@ export const PauseModal: React.FC<PauseModalProps> = ({
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
-      URL.revokeObjectURL(url);
+      // F-08 (mobile first): WebKit/Safari can abort an async blob download if
+      // the object URL is revoked in the same tick as click(), so release it
+      // on a later tick instead.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setImportPreview(null);
       setSaveMessage(`Saved Day ${world.day} backup file.`);
     } catch {
@@ -190,6 +202,9 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <div className="text-[11px] font-semibold tracking-wide text-espresso-muted uppercase">
               Neighborhood Save File
             </div>
+            <p className="text-xs text-espresso-muted leading-snug">
+              Export writes a backup file of this neighborhood. Import replaces this neighborhood with the file you pick, after you confirm the preview.
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -227,6 +242,11 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   Load <strong>Day {importPreview.day}</strong> ({getSeasonLabel(importPreview.season)}) ·{' '}
                   {importPreview.metCount} neighbors · {importPreview.memoriesCount} memories?
                 </p>
+                {importPreview.warnings.length > 0 && (
+                  <p className="text-xs text-umber leading-snug">
+                    This file needed repairs while being read. Check the day and neighbors before loading.
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <button
                     type="button"

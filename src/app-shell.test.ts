@@ -341,3 +341,57 @@ test('App-shell: NPC-NPC encounter whisper-bubble is wired in NeighborhoodCanvas
     'NeighborhoodCanvas must only show the encounter bubble if it is closer than any greeting bubble',
   );
 });
+
+test('F-08 Save Portability wiring: onImportSave passed, handler stages the slot, commits through commitWorld, and resumes to playing', () => {
+  const appSrc = readApp();
+
+  // The prop is actually passed to PauseModal — without it the whole
+  // save-portability section (export included) stays hidden.
+  assert.ok(/onImportSave=\{handleImportSave\}/.test(appSrc), 'App.tsx must pass onImportSave to PauseModal');
+  assert.ok(/const handleImportSave = useCallback\(/.test(appSrc), 'App.tsx must define the import handler');
+
+  // Safety model: stage the save slot (byte-for-byte tombstone + future-schema
+  // guard clear + journal marker reset) BEFORE committing the imported world,
+  // and commit exclusively through the established commitWorld path.
+  assert.ok(
+    /prepareSaveSlotForImport\(\);[\s\S]{0,400}commitWorld\(nextState\);/.test(appSrc),
+    'the import handler must stage the save slot before committing through commitWorld',
+  );
+
+  // A failed commit write must be visible: the handler branches on the save
+  // result instead of letting the pre-set stamp mask the failure.
+  assert.ok(/if \(saveRes\.ok\)/.test(appSrc), 'the import handler must surface a failed save write');
+
+  // The imported world resumes gameplay (established pause-menu convention)
+  // and unwinds the transient surfaces.
+  assert.ok(
+    /setScreenState\('playing'\);[\s\S]{0,300}if \(saveRes\.ok\)/.test(appSrc),
+    'the import handler must resume to playing before surfacing the result',
+  );
+
+  // PauseModal side: the confirm handler clears the preview before invoking
+  // the callback (single-shot semantics), the download revoke is deferred for
+  // WebKit, stale previews reset when the modal closes, and the replacement
+  // warning copy is honest.
+  const pauseSrc = readFileSync(join(PROJECT_ROOT, 'src', 'components', 'PauseModal.tsx'), 'utf8');
+  assert.ok(
+    /setImportPreview\(null\);[\s\S]{0,120}onImportSave\(loadedState, summary\);/.test(pauseSrc),
+    'PauseModal must clear the preview before invoking onImportSave (single-shot commit)',
+  );
+  assert.ok(
+    /setTimeout\(\(\) => URL\.revokeObjectURL\(url\)/.test(pauseSrc),
+    'PauseModal must defer the blob URL revoke for mobile WebKit downloads',
+  );
+  assert.ok(
+    /if \(!open\) \{[\s\S]{0,120}setImportPreview\(null\);[\s\S]{0,80}setSaveMessage\(null\);/.test(pauseSrc),
+    'PauseModal must reset stale import previews when closed',
+  );
+  assert.ok(
+    /Import replaces this neighborhood with the file you pick/.test(pauseSrc),
+    'PauseModal must explain that import replaces the neighborhood (honest destructive copy)',
+  );
+  assert.ok(
+    /needed repairs while being read/.test(pauseSrc),
+    'PauseModal must surface repair warnings from the import inspection',
+  );
+});

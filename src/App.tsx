@@ -38,6 +38,7 @@ import {
   computeWorldSaveRevision,
   createFreshWorldState,
   loadWorldState,
+  prepareSaveSlotForImport,
   resetWorldState,
   saveWorldState,
 } from './game/storage';
@@ -390,7 +391,7 @@ export default function App() {
     document.body.dataset.state = screenState;
   }, [screenState]);
 
-  const commitWorld = useCallback((next: WorldState) => {
+  const commitWorld = useCallback((next: WorldState): { ok: boolean; error?: string } => {
     const composed = composeEnvironmentState(next);
     worldRef.current = next;
     setWorldSnapshot(next);
@@ -400,8 +401,16 @@ export default function App() {
     setPlayerPos(next.playerPos);
     setPlayerLocation(next.playerLocation ?? 'exterior');
     setPlayerHeldItem(next.playerHeldItem ?? null);
-    lastSavedStampRef.current = getSaveStamp(next);
-    saveWorldState(next);
+    // F-08: bump the dirty-flag stamp only after the write actually landed.
+    // Pre-bumping masked a failed commit write — the flush machinery (which
+    // compares stamps) would consider the state clean and never retry or
+    // surface the G-13 toast. Returning the result lets explicit replacement
+    // paths (import) tell the player immediately.
+    const saveRes = saveWorldState(next);
+    if (saveRes.ok) {
+      lastSavedStampRef.current = getSaveStamp(next);
+    }
+    return saveRes;
   }, []);
 
   // C-04 Seasonal Rotation: attend today's seasonal festival. Surfaces a
@@ -433,6 +442,49 @@ export default function App() {
     document.body.dataset.state = 'playing';
     setScreenState('playing');
   }, []);
+
+  // F-08 Save Portability: commit an inspected, already-migrated save file.
+  // PauseModal calls this only after inspectSaveImportPayload validated the
+  // payload (full migration chain + sanitize ran at inspection time) and the
+  // player confirmed the replacement preview, so nextState is committed
+  // verbatim through the established path. The current save slot is staged
+  // first: byte-for-byte tombstone into the backup key, future-schema guard
+  // cleared (an explicit import overwrites whatever is parked — the same
+  // authorization a deliberate reset gets), journal read markers reset so
+  // they cannot leak onto the imported timeline.
+  const handleImportSave = useCallback((nextState: WorldState, summaryText: string) => {
+    prepareSaveSlotForImport();
+    const saveRes = commitWorld(nextState);
+    setNearbyBubble(null);
+    setDialogueSession(null);
+    setActivePropId(null);
+    setPropCard(null);
+    setJournalOpen(false);
+    setInventoryOpen(false);
+    setCottageStationMode(null);
+    setDecorateOpen(false);
+    setDecorateCategory(undefined);
+    setGreenhousePanelMode(null);
+    setGardenPanelGardenId(null);
+    setCommunityProjectsOpen(false);
+    setMailOpen(false);
+    setPhotoMode(null);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    document.body.dataset.state = 'playing';
+    setScreenState('playing');
+    if (saveRes.ok) {
+      cozyAudio.playUiTap(1.1);
+      showToast(summaryText);
+    } else {
+      // The world IS loaded in memory; only the disk write was refused. The
+      // pre-import tombstone still holds the previous save, and the dirty
+      // flag machinery will retry the write while playing.
+      cozyAudio.playUiTap(0.9);
+      showToast('The neighborhood loaded, but writing the save file failed. Your previous save is preserved as a backup.');
+    }
+  }, [commitWorld, showToast]);
 
   const handleResetAndStart = useCallback(() => {
     cozyAudio.playUiTap(0.95);
@@ -2228,6 +2280,7 @@ export default function App() {
         muted={muted}
         onResume={() => setScreenState('playing')}
         onResetWorld={handleResetAndStart}
+        onImportSave={handleImportSave}
         onToggleMute={handleToggleMute}
         onAdvanceTwoHours={() => {
           handleAdvanceTwoHours();

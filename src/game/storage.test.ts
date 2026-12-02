@@ -16,6 +16,7 @@ import {
   exportWorldSaveEnvelope,
   inspectSaveImportPayload,
   loadWorldState,
+  prepareSaveSlotForImport,
   SAVE_EXPORT_FORMAT,
   saveWorldState,
   serializeWorldState,
@@ -28,6 +29,7 @@ import { RESIDENT_ORDER } from './residents';
 import { MAX_WORLD_EVENTS } from './relationships';
 import { stepSimulation } from './simulation';
 import { DAY_END_MINUTE, DAY_START_MINUTE, NEXT_DAY_WAKE_MINUTE } from './time';
+import { WorldState } from './types';
 import { PLAYER_SPAWN, isPointWalkable } from './worldMap';
 import { NOOK_PORCH_EXIT_POS } from './bookNook';
 import { offerInvitation, acceptInvitation } from './invitations';
@@ -1285,3 +1287,139 @@ test('F-08 Save Portability: exportWorldSaveEnvelope and inspectSaveImportPayloa
   assert.equal(futureRes.ok, false);
 });
 
+
+// ============================================================================
+// F-08 Save Portability — safety battery (import slot staging, honest
+// rejection of unrecognized payloads, established-path round trip, export
+// purity, envelope metadata accuracy)
+// ============================================================================
+
+test('F-08: prepareSaveSlotForImport tombstones the live save byte-for-byte, clears the future schema guard, and resets journal read markers', () => {
+  if (typeof window === 'undefined') return; // storage-slot staging is browser-localStorage behavior
+  window.localStorage.clear();
+
+  const world = createFreshWorldState();
+  const saveRes = saveWorldState(world);
+  assert.equal(saveRes.ok, true);
+  const rawBefore = window.localStorage.getItem(STORAGE_KEY);
+  assert.ok(rawBefore, 'save exists before staging');
+
+  // A parked future-schema save blocks writes until an explicit import clears it.
+  const futureRaw = JSON.stringify({
+    ...world,
+    schemaVersion: CURRENT_SCHEMA_VERSION + 9,
+  });
+  window.localStorage.setItem(STORAGE_KEY, futureRaw);
+  const reloaded = loadWorldState();
+  assert.equal(reloaded.day, 1, 'future-schema save parks and boots a fresh default');
+  assert.equal(saveWorldState(world).ok, false, 'guard blocks writes while a future save is parked');
+
+  // Stage the slot: tombstone + guard clear + journal marker reset.
+  window.localStorage.setItem('little_somewhere_journal_read_v1', '{"some_topic":1}');
+  prepareSaveSlotForImport();
+
+  assert.equal(
+    window.localStorage.getItem(STORAGE_BACKUP_KEY),
+    futureRaw,
+    'previous save preserved byte-for-byte in the backup key',
+  );
+  assert.equal(saveWorldState(world).ok, true, 'import commit can persist after the guard clears');
+  assert.equal(
+    window.localStorage.getItem('little_somewhere_journal_read_v1'),
+    null,
+    'journal read markers reset with the world',
+  );
+
+  // No-op safety: staging with no live save writes no tombstone.
+  window.localStorage.clear();
+  prepareSaveSlotForImport();
+  assert.equal(window.localStorage.getItem(STORAGE_BACKUP_KEY), null);
+  window.localStorage.clear();
+});
+
+test('F-08: inspectSaveImportPayload rejects unrecognized payloads instead of offering a fresh world', () => {
+  const world = createFreshWorldState();
+  // Envelope whose world claims a garbage schemaVersion: detection returns
+  // null, migrateWorldState falls back to a fresh default, and the import
+  // inspection must refuse rather than offer "Load Day 1" over a real save.
+  const garbageEnvelope = JSON.stringify({
+    format: SAVE_EXPORT_FORMAT,
+    exportedAt: '2026-12-02T10:00:00.000Z',
+    world: { ...world, schemaVersion: 'banana' },
+  });
+  const res = inspectSaveImportPayload(garbageEnvelope);
+  assert.equal(res.ok, false);
+  if (!res.ok) {
+    assert.match(res.error, /could not be read/i);
+    assert.ok(!res.error.includes('-'), 'player-facing error obeys the zero-hyphen rule');
+  }
+
+  // Raw world with a torn schemaVersion field: same honest rejection.
+  const tornRaw = JSON.stringify({ ...world, schemaVersion: null });
+  assert.equal(inspectSaveImportPayload(tornRaw).ok, false);
+
+  // A legitimate legacy v1 file (no schemaVersion, day+residents+flags) is
+  // still accepted through the migration chain — rejection targets only
+  // genuinely unrecognizable payloads.
+  const legacy = JSON.stringify({
+    day: 3,
+    minuteOfDay: 600,
+    residents: world.residents,
+    flags: world.flags,
+  });
+  const legacyRes = inspectSaveImportPayload(legacy);
+  assert.equal(legacyRes.ok, true);
+});
+
+test('F-08: an inspected import round-trips through the established save path byte-stably', () => {
+  let world = createFreshWorldState();
+  world = {
+    ...world,
+    day: 12,
+    season: 'summer',
+    minuteOfDay: 840,
+    residents: { ...world.residents, mina: { ...world.residents.mina, met: true } },
+  };
+  const envelope = exportWorldSaveEnvelope(world, '2026-12-02T10:00:00.000Z');
+  const inspected = inspectSaveImportPayload(envelope);
+  assert.equal(inspected.ok, true);
+  if (!inspected.ok) return;
+
+  // The commit path persists via serializeWorldState; the imported state must
+  // be a byte-stable fixed point of serialize → deserialize → serialize.
+  const first = serializeWorldState(inspected.state);
+  const reloaded = deserializeWorldState(first);
+  assert.equal(reloaded.state.day, inspected.state.day, 'established load path accepts the imported state');
+  const second = serializeWorldState(reloaded.state);
+  assert.equal(second, first, 'imported world is a fixed point of the established save path');
+});
+
+test('F-08: export is pure and byte-stable, and envelope metadata agrees with the payload', () => {
+  let world = createFreshWorldState();
+  world = {
+    ...world,
+    day: 22,
+    season: 'autumn',
+    minuteOfDay: 960,
+    inventory: { ...world.inventory, herb_loaf: 2 },
+  };
+  const before = serializeWorldState(world);
+  const json1 = exportWorldSaveEnvelope(world, '2026-12-02T11:30:00.000Z');
+  const json2 = exportWorldSaveEnvelope(world, '2026-12-02T11:30:00.000Z');
+  assert.equal(json1, json2, 'repeated exports with a fixed timestamp are byte-identical');
+  assert.equal(serializeWorldState(world), before, 'export does not mutate the live world');
+
+  const envelope = JSON.parse(json1) as {
+    format: string;
+    exportedAt: string;
+    schemaVersion: number;
+    day: number;
+    season: string;
+    world: WorldState;
+  };
+  assert.equal(envelope.format, SAVE_EXPORT_FORMAT);
+  assert.equal(envelope.exportedAt, '2026-12-02T11:30:00.000Z');
+  assert.equal(envelope.schemaVersion, CURRENT_SCHEMA_VERSION);
+  assert.equal(envelope.day, envelope.world.day, 'envelope day agrees with the payload');
+  assert.equal(envelope.season, envelope.world.season, 'envelope season agrees with the payload');
+});
