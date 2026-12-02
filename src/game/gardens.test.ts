@@ -37,8 +37,9 @@ import { GREENHOUSE_CROPS, createInitialGreenhousePlot, stageForNights } from '.
 import { applyItemGrants, consumeItemFromInventory, getItemCount } from './inventory';
 import { PERSONAL_ITEM_MAP } from './inventory';
 import { deriveEverydayPracticeProfile } from './everyday';
+import { createNpcMemoryEntry } from './memories';
 import { DIALOGUE_TOPICS } from './dialogue';
-import type { WorldState, GardenState, GreenhousePlotState, PersonalItemId } from './types';
+import type { WorldState, GardenState, GreenhousePlotState, GreenhouseCropId, PersonalItemId } from './types';
 
 // ── Registry ──────────────────────────────────────────────────────────────────
 
@@ -851,4 +852,214 @@ test('Neighborhood Echoes: each echo topic has markMemoryTagsMentioned on its ch
     // The topic should have a build function (makeSimpleTopic creates one)
     assert.ok(typeof topic?.build === 'function', `${topicId} has build function`);
   }
+});
+
+
+// ── Close-the-loop: player gardening has a social mirror ──
+
+test('Close-the-loop: harvestFromGardenAction writes a player-subject garden witness memory', () => {
+  const base = createFreshWorldState();
+  const def = GARDENS.find((g) => g.id === 'pond_iris_border')!;
+  const stagedPlot: GreenhousePlotState = {
+    cropId: 'marigold' as GreenhouseCropId,
+    plantedDay: 1,
+    nightsGrown: 3,
+    stage: 3,
+    wateredToday: false,
+    waterStreak: 0,
+  };
+  const restPlots: GreenhousePlotState[] = [];
+  for (let i = 1; i < def.plotCount; i++) restPlots.push(createInitialGreenhousePlot());
+  const gardens: WorldState['gardens'] = {
+    ...base.gardens,
+    pond_iris_border: { plots: [stagedPlot, ...restPlots], totalHarvests: 0, totalPlanted: 1, lastTendedDay: 0 },
+  };
+  const world: WorldState = { ...base, playerLocation: 'exterior', gardens, minuteOfDay: 700 };
+  // Witnesses are collected around the player's position (no omniscience) —
+  // put Mina right beside the player so she sees the harvest.
+  world.npcRuntime.mina.position = { x: world.playerPos.x + 0.4, z: world.playerPos.z };
+  world.npcRuntime.mina.posture = 'standing';
+
+  const res = harvestFromGardenAction(world, 'pond_iris_border', 0);
+  assert.equal(res.ok, true);
+  const mem = res.nextWorld.npcMemories?.mina?.find((m) => m.id === 'garden_player_pond_iris_border_d1');
+  assert.ok(mem, 'witness holds the day-scoped player garden memory');
+  assert.equal(mem!.subjectPlayer, true, 'memory subject is the player');
+  assert.equal(mem!.tag, 'garden');
+  assert.equal(mem!.sourceKind, 'witness');
+
+  // Re-harvest is impossible (plot reset), and the event id is day-scoped, so
+  // a second harvest same day cannot duplicate the memory entry.
+  const again = harvestFromGardenAction(res.nextWorld, 'pond_iris_border', 0);
+  assert.equal(again.ok, false, 'plot was reset — premature harvest refuses');
+});
+
+test('Close-the-loop: garden witness echo speaks to the player about their own harvest', () => {
+  const base = createFreshWorldState();
+  const witnessEntry = createNpcMemoryEntry({
+    id: 'garden_player_pond_iris_border_d1',
+    eventId: 'garden_player_pond_iris_border_d1',
+    tag: 'garden',
+    category: 'event',
+    subjectPlayer: true,
+    subjectResidents: [],
+    provenance: 'firsthand',
+    sourceKind: 'witness',
+    createdDay: 1,
+    createdMinute: 700,
+    importance: 2,
+    retention: 'ephemeral',
+    valence: 'warm',
+    emotionalWeight: 34,
+    detail: { placeName: 'Mirror Pond Iris Border' },
+  });
+  const world: WorldState = {
+    ...base,
+    playerLocation: 'exterior',
+    npcMemories: { ...base.npcMemories, mina: [witnessEntry] },
+  };
+  const topic = DIALOGUE_TOPICS.find((t) => t.id === 'everyday_garden_witness_echo')!;
+  const built = topic.build('mina', world, 'morning');
+  const rootText = built.nodes.root.text;
+  assert.ok(rootText.includes('I saw you out at'), `player-subject phrasing expected, got: ${rootText}`);
+});
+
+// ============================================================================
+// Garden Share — NPC-to-player gifting loop (Agent A P2)
+// ============================================================================
+
+test('garden share: NPC harvest sometimes grants a crop to the player (deterministic)', () => {
+  // Set up a world where Clara's garden has a ripe crop ready to harvest.
+  // We need to advance days so the crop reaches stage 3.
+  let world = createFreshWorldState();
+  // Force-plant Clara's garden and grow to harvest
+  const state = getOrCreateGardenState(world, 'clara_herb_garden');
+  assert.ok(state, 'Clara garden state exists');
+  // Manually set a plot to stage 3 (ripe) with sage
+  if (state.plots[0]) {
+    sowPlotInPlace(state.plots[0], 'sage', world.day);
+    state.plots[0].stage = 3;
+    state.plots[0].nightsGrown = 3;
+  }
+
+  // Count sage_sprig before
+  const sageBefore = getItemCount(world.inventory, 'sage_sprig');
+
+  // Try tending across multiple days to find a day where the share fires
+  // (deterministic 15% probability per day per resident)
+  let shareFired = false;
+  for (let day = 1; day <= 30; day++) {
+    world.day = day;
+    // Reset the plot to ripe each day (simulating continuous growth)
+    const s = getOrCreateGardenState(world, 'clara_herb_garden')!;
+    if (s.plots[0]) {
+      sowPlotInPlace(s.plots[0], 'sage', day);
+      s.plots[0].stage = 3;
+      s.plots[0].nightsGrown = 3;
+      s.lastTendedDay = 0; // reset the daily gate
+    }
+    const sageCountBefore = getItemCount(world.inventory, 'sage_sprig');
+    tendResidentGardenInPlace(world, 'clara_herb_garden', 'clara');
+    const sageCountAfter = getItemCount(world.inventory, 'sage_sprig');
+    if (sageCountAfter > sageCountBefore) {
+      shareFired = true;
+      // Verify a journal memory was written
+      const mem = world.memories.find((m) => m.id === `mem_garden_share_clara_${day}`);
+      assert.ok(mem, `garden share memory written for day ${day}`);
+      assert.ok(mem!.title.includes('Clara'), 'memory title mentions Clara');
+      assert.ok(
+        !mem!.summary.includes('-'),
+        'memory summary has zero hyphens',
+      );
+      break;
+    }
+  }
+  assert.ok(shareFired, 'garden share fired at least once in 30 deterministic days');
+});
+
+test('garden share: once-per-day-per-resident cap via sideFlag', () => {
+  // The share is capped at once per day per resident via sideFlag
+  // gardenShare_<residentId>_<day>. A second harvest on the same day should
+  // not produce a second grant.
+  let world = createFreshWorldState();
+  const state = getOrCreateGardenState(world, 'clara_herb_garden')!;
+  if (state.plots[0]) {
+    sowPlotInPlace(state.plots[0], 'sage', world.day);
+    state.plots[0].stage = 3;
+    state.plots[0].nightsGrown = 3;
+  }
+  if (state.plots[1]) {
+    sowPlotInPlace(state.plots[1], 'sage', world.day);
+    state.plots[1].stage = 3;
+    state.plots[1].nightsGrown = 3;
+  }
+
+  // Find a day where the share fires
+  for (let day = 1; day <= 30; day++) {
+    world.day = day;
+    const s = getOrCreateGardenState(world, 'clara_herb_garden')!;
+    for (const plot of s.plots) {
+      sowPlotInPlace(plot, 'sage', day);
+      plot.stage = 3;
+      plot.nightsGrown = 3;
+    }
+    s.lastTendedDay = 0;
+
+    const before = getItemCount(world.inventory, 'sage_sprig');
+    tendResidentGardenInPlace(world, 'clara_herb_garden', 'clara');
+    const after = getItemCount(world.inventory, 'sage_sprig');
+
+    if (after > before) {
+      // Share fired — verify the sideFlag is set
+      const flag = `gardenShare_clara_${day}`;
+      assert.ok(
+        world.sideFlags?.[flag],
+        `sideFlag ${flag} is set after share fires`,
+      );
+      // The grant should be exactly 1 (one unit per share event, not per plot)
+      assert.equal(after - before, 1, 'exactly 1 unit granted per share event');
+      break;
+    }
+  }
+});
+
+test('garden share: memory summary has zero hyphens (cozy-character-dialogue skill)', () => {
+  // Find a day where the share fires and verify the memory text is zero-hyphen.
+  let world = createFreshWorldState();
+  for (let day = 1; day <= 50; day++) {
+    world.day = day;
+    const s = getOrCreateGardenState(world, 'barnaby_compost_garden')!;
+    for (const plot of s.plots) {
+      sowPlotInPlace(plot, 'marigold', day);
+      plot.stage = 3;
+      plot.nightsGrown = 3;
+    }
+    s.lastTendedDay = 0;
+
+    tendResidentGardenInPlace(world, 'barnaby_compost_garden', 'barnaby');
+    const mem = world.memories.find((m) => m.id === `mem_garden_share_barnaby_${day}`);
+    if (mem) {
+      assert.ok(!mem.title.includes('-'), 'memory title has zero hyphens');
+      assert.ok(!mem.summary.includes('-'), 'memory summary has zero hyphens');
+      assert.ok(!mem.summary.includes('—'), 'memory summary has zero em dashes');
+      return;
+    }
+  }
+  // If no share fired in 50 days, something is wrong with the probability
+  assert.fail('garden share did not fire in 50 days for Barnaby');
+});
+
+test('garden share: does not fire for community gardens (no owner)', () => {
+  // Community gardens (ownerId === 'community') should never trigger the share
+  // because tendResidentGardenInPlace has an ownership guard that rejects
+  // non-resident owners. The share is NPC-only.
+  let world = createFreshWorldState();
+  world.day = 5;
+  const state = getOrCreateGardenState(world, 'pond_iris_border');
+  assert.equal(getGardenDef('pond_iris_border')?.ownerId, 'community');
+  // Tend with 'clara' should be rejected by the ownership guard
+  const invBefore = JSON.stringify(world.inventory);
+  tendResidentGardenInPlace(world, 'pond_iris_border', 'clara');
+  const invAfter = JSON.stringify(world.inventory);
+  assert.equal(invAfter, invBefore, 'community garden tending by wrong owner does not mutate inventory');
 });

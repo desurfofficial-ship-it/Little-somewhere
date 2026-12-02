@@ -128,6 +128,13 @@ import { GardenPanel } from './components/GardenPanel';
 import { CommunityProjectsPanel } from './components/CommunityProjectsPanel';
 import { PhotoPanel, PhotoPanelMode } from './components/PhotoPanel';
 import { DecoratePanel } from './components/DecoratePanel';
+import { MailboxModal } from './components/MailboxModal';
+import {
+  markLetterReadAction,
+  replyToLetterAction,
+  sendGreetingPostcardAction,
+  type PostcardMotifId,
+} from './game/mail';
 import { performPhotoAction } from './game/photography';
 import { PauseModal } from './components/PauseModal';
 
@@ -224,6 +231,10 @@ export default function App() {
   const [gardenPanelGardenId, setGardenPanelGardenId] = useState<string | null>(null);
   // Everyday Gameplay GA-5 — plaza noticeboard community contribution shelf.
   const [communityProjectsOpen, setCommunityProjectsOpen] = useState<boolean>(false);
+  // Close-the-loop: the Village Post & Stamp Folio desk. The mail engine
+  // (d9e12c7) was complete and tested but unreachable — no mount, no
+  // 'postal_panel' dispatch, no KeyL handler. This wires all three.
+  const [mailOpen, setMailOpen] = useState<boolean>(false);
   // Stage 3 Continuation — Photography (Workstream B): the camera panel mode
   // (null = closed; 'viewfinder' = subject list; 'album' = kept photographs).
   const [photoMode, setPhotoMode] = useState<PhotoPanelMode>(null);
@@ -449,6 +460,7 @@ export default function App() {
     setGreenhousePanelMode(null);
     setGardenPanelGardenId(null);
     setCommunityProjectsOpen(false);
+    setMailOpen(false);
     setPhotoMode(null);
     setIntroTipDismissed(false);
     if (document.activeElement instanceof HTMLElement) {
@@ -863,6 +875,47 @@ export default function App() {
     [commitWorld, showToast, triggerPlayerPulse],
   );
 
+  // Close-the-loop: Village Post desk handlers — the mail engine's pure
+  // reducers (markLetterReadAction / replyToLetterAction /
+  // sendGreetingPostcardAction) were complete and tested; these finally
+  // commit their worlds and surface their toasts.
+  const handleMarkLetterRead = useCallback(
+    (letterId: string) => {
+      commitWorld(markLetterReadAction(worldRef.current, letterId));
+    },
+    [commitWorld],
+  );
+  const handleReplyToLetter = useCallback(
+    (letterId: string, replyId: string) => {
+      const res = replyToLetterAction(worldRef.current, letterId, replyId);
+      if (res.ok) {
+        commitWorld(res.nextWorld);
+        if (res.memoryUnlockedTitle) {
+          cozyAudio.playMemoryChime();
+        } else {
+          cozyAudio.playUiTap(1.08);
+        }
+      }
+      if (res.toast) {
+        showToast(res.toast);
+      }
+    },
+    [commitWorld, showToast],
+  );
+  const handleSendGreetingPostcard = useCallback(
+    (residentId: ResidentId, motifId: PostcardMotifId) => {
+      const res = sendGreetingPostcardAction(worldRef.current, residentId, motifId);
+      if (res.ok) {
+        commitWorld(res.nextWorld);
+        cozyAudio.playUiTap(1.1);
+      }
+      if (res.toast) {
+        showToast(res.toast);
+      }
+    },
+    [commitWorld, showToast],
+  );
+
   // Stage 3 Continuation — Photography (Workstream B): the camera capture
   // handler. Mirrors handleCookRecipe's shape — performPhotoAction is the pure
   // reducer; App owns the world commit, pulse, chime, and toast. On refusal
@@ -1093,6 +1146,12 @@ export default function App() {
         setActivePropId(null);
         setPropCard(null);
         setCottageStationMode('hearth');
+      } else if (actionType === 'postal_panel') {
+        // Close-the-loop: the mailbox prop card's "Open Postal Desk" button
+        // finally opens the Village Post desk.
+        setActivePropId(null);
+        setPropCard(null);
+        setMailOpen(true);
       } else if (actionType === 'vase_panel') {
         setActivePropId(null);
         setPropCard(null);
@@ -1330,6 +1389,10 @@ export default function App() {
           setCommunityProjectsOpen(false);
           return;
         }
+        if (mailOpen) {
+          setMailOpen(false);
+          return;
+        }
         if (photoMode) {
           setPhotoMode(null);
           return;
@@ -1365,6 +1428,7 @@ export default function App() {
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
+        setMailOpen(false);
         setPhotoMode(null);
         setJournalOpen((o) => !o);
         return;
@@ -1378,8 +1442,26 @@ export default function App() {
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
+        setMailOpen(false);
         setPhotoMode(null);
         setInventoryOpen((o) => !o);
+        return;
+      }
+
+      // Close-the-loop: the PauseModal shortcut list has advertised
+      // "L — Village Post & Stamps" since d9e12c7; this is the handler it
+      // promised. Same protected-surface gating as the journal/satchel.
+      if (e.code === 'KeyL' && !dialogueSession && !propCard) {
+        e.preventDefault();
+        setJournalOpen(false);
+        setInventoryOpen(false);
+        setCottageStationMode(null);
+        setDecorateOpen(false);
+        setGreenhousePanelMode(null);
+        setGardenPanelGardenId(null);
+        setCommunityProjectsOpen(false);
+        setPhotoMode(null);
+        setMailOpen((o) => !o);
         return;
       }
 
@@ -1401,6 +1483,7 @@ export default function App() {
         setGreenhousePanelMode(null);
         setGardenPanelGardenId(null);
         setCommunityProjectsOpen(false);
+        setMailOpen(false);
         setPhotoMode(null);
         setDecorateCategory(loc === 'exterior' ? 'exterior_porch' : 'floor_cozy');
         setDecorateOpen((o) => !o);
@@ -1420,7 +1503,8 @@ export default function App() {
         !cottageStationMode &&
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
-        !communityProjectsOpen
+        !communityProjectsOpen &&
+        !mailOpen
       ) {
         e.preventDefault();
         if (worldRef.current.playerLocation !== 'exterior') {
@@ -1444,6 +1528,7 @@ export default function App() {
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
         !communityProjectsOpen &&
+        !mailOpen &&
         !photoMode
       ) {
         e.preventDefault();
@@ -1463,6 +1548,7 @@ export default function App() {
         !greenhousePanelMode &&
         !gardenPanelGardenId &&
         !communityProjectsOpen &&
+        !mailOpen &&
         !photoMode
       ) {
         e.preventDefault();
@@ -1484,6 +1570,7 @@ export default function App() {
     handleToggleMute,
     inventoryOpen,
     journalOpen,
+    mailOpen,
     nearestTarget,
     openTargetInteraction,
     photoMode,
@@ -1672,7 +1759,7 @@ export default function App() {
                     setJournalInitialTab(nextHint.tab);
                     setJournalOpen(true);
                   }}
-                  className="mt-1 flex items-center gap-1 text-[10px] sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[28px] min-w-0 max-w-full"
+                  className="mt-1 flex items-center gap-1 text-xs sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[44px] min-w-0 max-w-full"
                   aria-label={`Open Journal — ${nextHint.label}${nextHint.detail ? `, ${nextHint.detail}` : ''}`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0" aria-hidden="true" />
@@ -1774,7 +1861,7 @@ export default function App() {
                 }}
                 aria-label="Open Camera"
                 title="Camera [F]"
-                className="hidden sm:flex min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="flex min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-4 h-4 text-terracotta shrink-0" />
                 <span className="hidden sm:inline">Camera</span>
@@ -1912,7 +1999,7 @@ export default function App() {
                   >
                     <span>Walk or tap neighbors to talk</span>
                     <span className="hidden sm:inline"> · Shift sprints · Journal [J] · Satchel [I]</span>
-                    <span className="sm:hidden"> · Your Journal & Satchel are up top</span>
+                    <span className="sm:hidden"> · Drag to look · Pinch to zoom · Journal & Satchel up top</span>
                   </button>
                 )}
 
@@ -2025,6 +2112,16 @@ export default function App() {
         onCookRecipe={handleCookRecipe}
         onPlaceFlower={handlePlaceFlower}
         onToggleKeepsake={handleToggleKeepsake}
+      />
+
+      {/* Close-the-loop: Village Post & Stamp Folio desk (engine d9e12c7). */}
+      <MailboxModal
+        open={mailOpen}
+        world={worldSnapshot}
+        onClose={() => setMailOpen(false)}
+        onMarkLetterRead={handleMarkLetterRead}
+        onReplyToLetter={handleReplyToLetter}
+        onSendGreeting={handleSendGreetingPostcard}
       />
 
       {/* Willow Step Home & Porch Studio (Floor, Nooks, Walls, Porch) */}
@@ -2146,6 +2243,10 @@ export default function App() {
           cozyAudio.playUiTap(1.05);
           setPhotoMode('viewfinder');
         }}
+        onOpenMailbox={() => {
+          setScreenState('playing');
+          setMailOpen(true);
+        }}
         onReturnToTitle={() => {
           setDialogueSession(null);
           setActivePropId(null);
@@ -2157,6 +2258,7 @@ export default function App() {
           setGreenhousePanelMode(null);
           setGardenPanelGardenId(null);
           setCommunityProjectsOpen(false);
+          setMailOpen(false);
           setPhotoMode(null);
           setScreenState('title');
         }}

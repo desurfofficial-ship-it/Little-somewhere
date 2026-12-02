@@ -25,7 +25,7 @@ test('deriveNextHint: returns a need hint on a fresh world (no invitation, no ac
   // The hint should surface the first unmet need.
   assert.ok(hint, 'fresh world has a need hint (no invitation/storyline)');
   assert.equal(hint!.kind, 'need', 'hint kind is need');
-  assert.ok(hint!.label.includes('needs'), 'label mentions "needs"');
+  assert.ok(hint!.label.includes('could use'), 'label mentions "needs"');
 });
 
 test('deriveNextHint: returns invitation hint when a live invitation exists', () => {

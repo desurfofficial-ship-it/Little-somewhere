@@ -12,7 +12,7 @@ import {
   cloneNpcMemories,
   pruneExpiredNpcMemoriesInPlace,
 } from './memories';
-import { createInitialNpcRuntime } from './simulation';
+import { createInitialNpcRuntime, applyStaggeredWakeInPlace } from './simulation';
 import { npcCommunityDayTick } from './community';
 import {
   COTTAGE_WAKE_FACING,
@@ -925,7 +925,15 @@ export function advanceToNextDay(state: WorldState): WorldState {
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
     npcMemories: nextNpcMemories,
-    npcRuntime: createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled),
+    npcRuntime: (() => {
+      // Agent B P1: staggered wake — apply per-resident wake-minute offsets
+      // AFTER createInitialNpcRuntime so late risers start at home instead of
+      // at their schedule target. The staggering is applied here (not in
+      // createInitialNpcRuntime) to keep the sanitizer's defaults stable.
+      const rt = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled, state.season);
+      applyStaggeredWakeInPlace(rt, NEXT_DAY_WAKE_MINUTE);
+      return rt;
+    })(),
     activeEncounters: [],
     mailboxUnread: true,
     cottageState: {

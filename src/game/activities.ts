@@ -173,7 +173,10 @@ export const SHARED_ACTIVITIES: Readonly<Record<string, SharedActivityDef>> = {
     arrivalLine: (hostName) =>
       `${hostName} has set today’s bake on the café corner and saved you the seat across from her.`,
     summaryCompose: (world) => ({
-      memorySummary: `Split ${getBakeForDay(world.day).label.toLowerCase()} with ${RESIDENTS.clara.name} at the café corner of Hearth & Crumb — first crackles, two cups, and a slow morning kept going.`,
+      // C-04 §2 (reconciled): season-aware lookup so the completion memory
+      // names the seasonal bake on the seasonal-bake day, agreeing with the
+      // oven card, café card, counter share, and journal.
+      memorySummary: `Split ${getBakeForDay(world.day, world.season).label.toLowerCase()} with ${RESIDENTS.clara.name} at the café corner of Hearth & Crumb — first crackles, two cups, and a slow morning kept going.`,
       eventSummary: `Shared the morning pastry with ${RESIDENTS.clara.name} at Hearth & Crumb.`,
     }),
   },
@@ -411,7 +414,7 @@ export function completeSharedActivity(
   // so reaching this guard means a hand-edited or corrupt save. Refuse with
   // the existing host_unavailable reason, granting nothing and leaving state
   // untouched for the window-end expiry (or a manual exit) to clean up.
-  if (def.requiresShareableBake && !getBakeForDay(world.day).shareItemId) {
+  if (def.requiresShareableBake && !getBakeForDay(world.day, world.season).shareItemId) {
     return { ok: false, world, reason: 'host_unavailable' };
   }
 

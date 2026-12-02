@@ -10,6 +10,7 @@ import {
 import { computeFacingAlignment, distance2D } from './worldMap';
 import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
 import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
+import { getSeasonalBake, type SeasonalBakeDef } from './seasonalRotation';
 
 /**
  * Hearth & Crumb Bakery enterable interior (Milestone 3 Build 7).
@@ -185,10 +186,49 @@ export const BAKERY_BAKES: readonly BakeryBakeDef[] = [
   },
 ];
 
-/** Deterministic roster: days cycle bake → bake → bake → rest. Pure & unit-testable. */
-export function getBakeForDay(day: number): BakeryBakeDef {
+/**
+ * Deterministic roster: days cycle bake → bake → bake → rest. Pure & unit-testable.
+ *
+ * Seasonal Rotation (C-04): when a seasonal bake is in-season, it takes over
+ * day 4 of the 10-day season cycle (that season's seasonal-bake day), whatever
+ * fixed roster slot the day lands on. The fixed roster's remaining oven-rest
+ * slots stay true rest days, preserving the existing REST-gate test invariants
+ * and the "oven needs a rest" rhythm. This means every season has exactly one
+ * seasonal-bake day, plus the fixed roster with its rest slots.
+ *
+ * Integration correction (PR #66 reconciliation): the previous condition also
+ * required `cycleIndex === 3`. Day-of-season 4 falls on cycleIndex 3 only in
+ * spring and autumn (days 4, 24, 44, ...); summer and winter day-of-season-4
+ * days (14, 34, 54, ...) land on cycleIndex 1, so the summer and winter
+ * specials could never reach the oven card, the counter, or the shareable-bake
+ * invitations — contradicting the per-season rhythm documented above and the
+ * journal's "Bakery special" promise. Substituting on day-of-season 4 alone
+ * restores that rhythm for all four seasons.
+ */
+export function getBakeForDay(day: number, season?: import('./types').SeasonType): BakeryBakeDef {
   const cycleIndex = ((Math.max(1, Math.floor(day)) - 1) % 4 + 4) % 4;
+  // On each season's seasonal-bake day (day-of-season === 4, i.e.
+  // (day-1) % 10 === 3), substitute that season's seasonal bake.
+  if (season) {
+    const dayOfSeason = ((Math.max(1, Math.floor(day)) - 1) % 10) + 1;
+    if (dayOfSeason === 4) {
+      const seasonalBake = getSeasonalBake(season);
+      if (seasonalBake) {
+        return seasonalBakeToBakeryBake(seasonalBake);
+      }
+    }
+  }
   return BAKERY_BAKES[cycleIndex];
+}
+
+/** Convert a SeasonalBakeDef to the BakeryBakeDef shape expected by the bakery roster. */
+function seasonalBakeToBakeryBake(sb: SeasonalBakeDef): BakeryBakeDef {
+  return {
+    id: sb.id as BakeryBakeId,
+    label: sb.label,
+    blurb: sb.blurb,
+    shareItemId: sb.shareItemId,
+  };
 }
 
 /** In-game minutes spent at each bakery ritual. */
