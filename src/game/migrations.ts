@@ -1220,9 +1220,12 @@ function sanitizeNpcMemories(
   // mixed-era artifacts flow through the same path). Record-form payloads are
   // canonical and pass through untouched.
   if (Array.isArray(rawNpcMemories)) {
+    // Successful decode is the NORMAL wire path — no warning (a format decode
+    // is not a repair decision; the classified warning prefix is reserved for
+    // repairs/drops per systemic-reliability doc 03 §7). Only a malformed
+    // compact payload warns.
     const decoded = decodeNpcMemoriesCompact(rawNpcMemories);
     if (decoded) {
-      warnings.push('npcMemories compact-form payload decoded to canonical shape (Lever 1 wire format)');
       rawNpcMemories = decoded;
     } else {
       warnings.push('npcMemories compact-form payload malformed; restored defaults');
