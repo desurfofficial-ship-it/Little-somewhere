@@ -2412,7 +2412,7 @@ Investigation (6 parallel workstreams) established that commit `d5da3e0` ("remov
 - **Date**: 2026-12-03
 - **Status**: `Implemented` on branch `feat/stage2-worldstate-v14` (committed `78c5399`..`ada2d49` atop the Stage 1 merge `bcc722c`); **not merged to main** — integration is the owner's decision
 - **Authority**: `download/stage2-reconciliation/06-final-stage2-implementation-specification.md` (sole design basis) + `07-executive-decision-report.md`; conditional authorization per `download/stage2-authorization-review/01-final-authorization-review.md` (conditions RC-1/RC-2/RC-3 resolved inside the implementation, no separate audit campaign)
-- **Baseline at campaign start**: Stage 1 merge `bcc722c` (PR #68), 1,520 tests green, `WorldState v13` at `migrations.ts` (`CURRENT_SCHEMA_VERSION = 13`, 12 sequential migrations)
+- **Baseline at campaign start**: Stage 1 merge `bcc722c` (PR #68), **1,516** tests green (re-executed by the authorization review), `WorldState v13` at `migrations.ts` (`CURRENT_SCHEMA_VERSION = 13`, 12 sequential migrations)
 
 ### 1. Delivered workstreams (one commit per workstream, red-first tests recorded before each fix)
 
@@ -2449,3 +2449,16 @@ Investigation (6 parallel workstreams) established that commit `d5da3e0` ("remov
 - Almanac snapshot fields (per-year practice deltas) genuinely do not exist anywhere pre-v14; backfilled years carry festivals + `projectsCompleted: 0` and are marked `backfilled: true` — quiet, not missing.
 - Browser QA (boot/pause/export/import E2E in headless Chromium) and the push/PR step remain for the owner; the branch is ready-for-review.
 - Out-of-scope per authorization: welcome-back digest, `lastSavedAtRealMs`, X-02 migration modularization, Stage 3+.
+
+### 5. Independent read-only review + resolution (same day, Entry 100)
+
+An independent reviewer (separate agent, read-only, not an implementer) examined `bcc722c..HEAD` against Deliverable 06 and the authorization conditions. Verdict: no runtime bug, data-loss path, or broken invariant found; blocked narrowly on four release-blocking completion gaps. All four were resolved the same day:
+
+- **F-08 step 12 completed**: `computeWorldSaveRevision` now hashes ALL FOUR v14 fields (the `collections` and `npcBiographies` terms were missing) with per-field sensitivity tests (four new cases — a single-field change must dirty the fingerprint).
+- **F-18 migration-throw drill implemented**: `deserializeWorldState` now separates the JSON-parse failure ('corrupt JSON payload…') from a migration/sanitizer throw (`migration failed while advancing a vN payload… — original payload preserved for recovery`) via a documented test-only seam (`setMigrationThrowDrillForTests`; node:test `mock.module` is unavailable under the suite's tsx runner). Two drill tests: distinct labels + the raw payload tombstoned to the backup key before any rewrite.
+- **§5.16 tombstone-before-overwrite on import**: `tombstoneCurrentSaveForImport()` backs up the main-key payload to `STORAGE_BACKUP_KEY` before the import commit and deliberately clears a parked future-schema guard (explicit user-chosen overwrite, `resetWorldState` precedent); wired in the App import handler; three tests (backup ordering, guard-clear restores autosave, no-op with nothing stored) + an app-shell structural assertion that the handler stays wired and ordered.
+- **WS9 reconciliation completed**: `docs/MASTER-ROADMAP.md` — §6 pillar rows (fishing/photography/collectibles/residents/NPC-memories/chronicle-almanac/portability/persist) and the §8 Stage 2 table row + contract reconciled to the implemented state, with the deferred items (`C-05` digest, `X-02` split) explicitly marked deferred-per-authorization-scope.
+
+Lower-severity findings also resolved: the MOVE duplicate-id collapse now warns with an exact count (doc 03 §7 posture); the RC-3 evidence scan additionally reads RAW hand-authored chronicle ids so a malformed v13.5 row can no longer leave a re-grant hole (new regression test); the eight `dbg_*` scratch probes were removed from `scripts/`; the grep-guard test now carries an explicit scope disclosure (method-style reads only; producer pass-through patterns verified site-by-site at review time); the campaign-start baseline figure corrected to 1,516 (this entry §0 above).
+
+Review observations accepted as documentation, not code changes: the grep-guard regex cannot detect non-method access shapes (disclosed in-test); `hasMemoryId`/`hasMemoryIdPrefix` in `cottageInterior.ts` are now caller-free (left in place — removal is an out-of-scope refactor; scene-side `hasMemoryId` helpers are generic utilities); a hand-authored chronicle merged with moved rows may yield non-day-ascending migration order (harmless — consumers sort by day; documented here as accepted).

@@ -41,6 +41,7 @@ import {
   requestDurableStorage,
   resetWorldState,
   saveWorldState,
+  tombstoneCurrentSaveForImport,
 } from './game/storage';
 import { formatClock, getTimePhase } from './game/residents';
 import { advanceClockAndReconcile } from './game/invitations';
@@ -2261,9 +2262,14 @@ export default function App() {
           // Stage 2 / WS7: apply the inspected import through the SAME commit
           // path as every other world mutation (HUD, snapshot, player pose,
           // save stamp, immediate autosave). Import is destructive to the
-          // current session, so every transient surface that could reference
-          // the old world is closed first — mirroring the Return-to-Title
-          // cleanup while staying in play.
+          // current session: the previous stored save is tombstoned to the
+          // backup key BEFORE the overwrite (§5.16 ordering — a wrong import
+          // is recoverable), and a parked future-schema guard is cleared
+          // deliberately (an explicit file import is the same class of
+          // user-chosen overwrite as Start Fresh). Every transient surface
+          // that could reference the old world is closed first, mirroring the
+          // Return-to-Title cleanup while staying in play.
+          tombstoneCurrentSaveForImport();
           commitWorld(nextState);
           setDialogueSession(null);
           setActivePropId(null);

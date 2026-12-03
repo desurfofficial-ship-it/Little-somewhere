@@ -162,12 +162,12 @@ All milestones below are **IMPLEMENTED** and verified in the integrated baseline
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
 | **Gardening** (full pillar) | **VERIFIED** *(core)* / **PROPOSED** *(`C-06` player bed)* | Greenhouse (`4` pots, `4` crops) + `5` resident beds + orchard tending (`gardens.ts`, PRs #40, #42, #44, #47); player outdoor bed (`C-06`) mapped to **Stage 3** |
-| **Fishing** | **VERIFIED** *(5 species)* / **PROPOSED** *(seasonal pools)* | Willow Jetty + West Brook Bank (`src/game/fishing.ts`, PRs #37–#38); collection row relies on evictable `world.memories` (**Stage 2** fix) |
-| **Photography** | **VERIFIED** *(15 subjects)* / **PROPOSED** *(wall curation)* | `src/game/photography.ts` + `PhotoPanel.tsx` + `'photo'` echoes; relies on evictable `world.memories` (**Stage 2** fix); photo-wall framing mapped to **Stage 4** |
+| **Fishing** | **VERIFIED** *(5 species)* / **PROPOSED** *(seasonal pools)* | Willow Jetty + West Brook Bank (`src/game/fishing.ts`, PRs #37–#38); collection row now backed by canonical `collections.fish` (**Stage 2** fix — IMPLEMENTED on `feat/stage2-worldstate-v14`, Entry 100) |
+| **Photography** | **VERIFIED** *(15 subjects)* / **PROPOSED** *(wall curation)* | `src/game/photography.ts` + `PhotoPanel.tsx` + `'photo'` echoes; now backed by canonical `collections.photos` (**Stage 2** fix — IMPLEMENTED on `feat/stage2-worldstate-v14`, Entry 100); photo-wall framing mapped to **Stage 4** |
 | **Decorating** (full pillar) | **IMPLEMENTED** *(36 presets)* / **PROPOSED** *(free-form)* | Home & Porch Decor Studio shipped (`decorating.ts`, `36` presets across `9` slots + `DecoratePanel.tsx` + corner collision; Entry 090); bounded free-form `(x, z, yaw)` placement mapped to **Stage 4** |
 | **Cooking & shared meals** | **IMPLEMENTED** *(13 recipes)* / **PROPOSED** *(shared meals)* | Hearth baking, tea brewing, bakery help, recipe discovery (PR #43), LR-4 exchange; shared cooking/meals mapped to **Stage 3** |
 | **Exploration & discoveries** | **IMPLEMENTED** *(4 sites)* / **PROPOSED** *(`D-01`..`D-06`)* | `4` wild destinations (`exploration.ts`) + Journal discoveries; consolidated `DiscoveryDefinition` & observational mysteries (`D-01`..`D-06`) mapped to **Stage 3** |
-| **Collectibles** | **IMPLEMENTED** *(7 finite rows)* / **DEFECTIVE** *(eviction risk)* | `deriveCollections` tracks `7` rows (`15` Photos, `5` Fish, `4` Hollows, Recipes, Knowledge, Keepsakes, `12` Postage Stamps via `mail.ts`); decouple canonical IDs in **Stage 2** & add seasonal Field Notebook variants in **Stage 3** |
+| **Collectibles** | **IMPLEMENTED** *(7 finite rows)* / **FIXED** *(eviction-proof canonical identity)* | `deriveCollections` tracks `7` rows (`15` Photos, `5` Fish, `4` Hollows, Recipes, Knowledge, Keepsakes, `12` Postage Stamps via `mail.ts`); canonical photo/fish identity decoupled in **Stage 2** (IMPLEMENTED, `WorldState.collections`); seasonal Field Notebook variants in **Stage 3** |
 | **Community activities** | **VERIFIED** *(4 initial projects)* / **PROPOSED** *(recurring)* | `COMMUNITY_SHELF_PROJECTS` (`3`, PR #41) + `sorrel_garden` (`communityProjects.ts`) + NPC trickle; recurring seasonal civic prep mapped to **Stage 3** |
 | **Sunday Market** | **PROPOSED** *(Stage 3)* | `GAME_DESIGN.md:211`. Currency-free weekly social market (**Stage 3**, design spec required first) |
 | **Seasonal Festivals** | **IMPLEMENTED** *(DEFECTIVE: Year-1 locked)* | `seasonalRotation.ts`, Priority-1 HUD hint, Journal Attend UI (`Entry 089`). Locked to Year 1 via permanent boolean `sideFlags` & missing living plaza gathering (**Stage 1** fix, **Stage 3** plaza expansion) |
@@ -175,9 +175,9 @@ All milestones below are **IMPLEMENTED** and verified in the integrated baseline
 ### Pillar 3 — Actual Resident Personalities
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
-| 10 named residents with traits/schedules/needs/emotions | **IMPLEMENTED** | `residents.ts` (`RESIDENT_ORDER`), `residentNeeds.ts` (`needDone_*` pruning needed in **Stage 2**) |
+| 10 named residents with traits/schedules/needs/emotions | **IMPLEMENTED** | `residents.ts` (`RESIDENT_ORDER`), `residentNeeds.ts` (`needDone_*` pruning now day-scoped GC — **Stage 2** IMPLEMENTED on `feat/stage2-worldstate-v14`) |
 | NPC↔NPC relationships (affinity/tension/familiarity) | **IMPLEMENTED** | `relationships.ts` |
-| NPC memories (firsthand + gossip, capped) | **IMPLEMENTED** *(DEFECTIVE: `6`-perm cap)* | `memories.ts` (`14` total / `6` permanent cap — biographical compaction `F-07` in **Stage 2**) |
+| NPC memories (firsthand + gossip, capped) | **IMPLEMENTED** *(+ biography compaction)* | `memories.ts` (`14` total / `6` permanent cap — biographical compaction `F-07` now `npcBiographies` with durable-tag folding, **Stage 2** IMPLEMENTED) |
 | Memory→behavior bridge & perceptions | **VERIFIED** *(PR #23)* | `simulation.ts:343`, `perceptions.ts`, `perceptionEcho.ts` (`3` topics, Entry 085) |
 | **LR-1..LR-6** (Nora, Clara, Arthur, Barnaby) | **VERIFIED** | `activities.ts`, `invitations.ts`, `occupancy.ts` (PRs #45, #46, #56) |
 | Tier-gated invitations across remaining hosts (Sora, Toby) | **PROPOSED** *(Stage 1)* | LR-6 pattern proven; one host per slice in **Stage 1** |
@@ -189,7 +189,7 @@ All milestones below are **IMPLEMENTED** and verified in the integrated baseline
 | :--- | :--- | :--- |
 | Environmental reactivity (blooming sills, fountain, ivy, festoons, café tables, bell) | **IMPLEMENTED** | `environment.ts:computeEnvironmentState`; `environmentRenderer.ts` |
 | Community Projects (3 permanent flags + visible rewards) | **VERIFIED** *(PR #41)* | `community.ts`; `plazaGarland.ts`, `orchardLanterns.ts`, `pondMosaic.ts` |
-| Journal Memory Chronicle & Annual Almanac | **DEFECTIVE** *(evicts oldest)* / **PROPOSED** *(`v14`)* | `JOURNAL_MEMORY_CAP = 96` (`migrations.ts:452`) drops oldest milestones & breaks `deriveCollections`; tiered `WorldState v14` Chronicle + `almanac[year]` (`F-06`) in **Stage 2** |
+| Journal Memory Chronicle & Annual Almanac | **IMPLEMENTED** *(WorldState v14)* / **PROPOSED** *(plaza UI)* | `JOURNAL_MEMORY_CAP = 96` everyday journal + the durable `chronicle` (cap 512) + `almanac[year]` (cap 200) landed in **Stage 2** (IMPLEMENTED on `feat/stage2-worldstate-v14`, Entry 100); flexible multi-day plaza gatherings in **Stage 3** |
 | Per-NPC memories & Storylines persist | **IMPLEMENTED** | `npcMemories` (v4), `storylines` (v5) |
 | Home/greenhouse/bakery/nook/copperwheel/gardens/decor state | **IMPLEMENTED** | `v6–v13` (`gardens.ts`, `decorating.ts`) |
 | Cross-district growth | **PROPOSED** *(Stage 5 — gated)* | `REGIONS` expansion (`X-05` / `ST-4`, gated **Stage 5**) |
@@ -210,8 +210,8 @@ All milestones below are **IMPLEMENTED** and verified in the integrated baseline
 | Item | Status | Evidence / next |
 | :--- | :--- | :--- |
 | Currency-free, anti-grind, zero-real-timer identity | **VERIFIED** *(ongoing discipline)* | `GAME_DESIGN.md:24,29,255-264`, Eight Design Principles |
-| Save Export/Import (portability) | **IMPLEMENTED** | `storage.ts` + `PauseModal.tsx:188-254` |
-| `navigator.storage.persist()` & Zero-Guilt Welcome-Back Digest (`C-05`) | **PROPOSED** *(Stage 2)* | Missing today — **Stage 2** priority (`F-08`, `C-05`) |
+| Save Export/Import (portability) | **IMPLEMENTED** | `storage.ts` + `PauseModal.tsx` — the previously dormant `onImportSave` wiring is now live (App import commit with §5.16 tombstone-before-overwrite; **Stage 2** Entry 100) |
+| `navigator.storage.persist()` & Zero-Guilt Welcome-Back Digest (`C-05`) | **PARTIALLY IMPLEMENTED** *(persist: yes; digest: deferred)* | Best-effort `navigator.storage.persist()` wired at mount (`requestDurableStorage`, **Stage 2** Entry 100); the welcome-back digest remains **deferred** per the Stage 2 implementation authorization's explicit scope exclusions (`F-08` delivered; `C-05` digest rides a later campaign) |
 | **Protect Principles 1–8 across all future work** | **ONGOING DISCIPLINE** | Guard against FOMO windows, collection checklist anxiety, & daily-flag bloat (`needDone_*`) |
 
 ---
@@ -242,7 +242,7 @@ This sequence is **not** authorization to begin coding all five stages or bypass
 | :--- | :--- | :--- | :--- | :--- |
 | **Completed Foundation** | Pre-Stage Baseline (`PR #57` + `Entries 084–090`) | Former `Steps 1–2` + partial `Step 3` (`C-01`, `D-02`, `C-02`, `C-03 lite`, `C-04 UI`, Spatial `0–3`, Decor Studio, `12` Stamps, Daily Needs) | `v13` | **VERIFIED** (`1,456/1,456` tests at the restored trunk, `ed640ab`) |
 | **Stage 1** | **Seasonal Rhythm & World Integrity** | Closes former `Step 3` (`C-04` multi-year/schedules/greetings, `C-03` expressive polish, `F-05`) + `ST-2`/`ST-3` early parity | `v13` (additive) | **IMPLEMENTED LOCALLY → TESTED** (`feat/stage1-seasonal-rhythm`, `Entry 099`: 1,516/1,516 tests, tsc clean, build green, smoke OK, adversarial review resolved, browser gameplay validated; pending owner merge decision) |
-| **Stage 2** | **Memory, Persistence & World History** | Former `Step 4` (`F-06`, `F-07`) + `Step 5` (`F-08`, `C-05`) + `X-02` `migrations.ts` split | **`v14`** | **PROPOSED — High Structural Priority** *(disjoint prep may run alongside Stage 1)* |
+| **Stage 2** | **Memory, Persistence & World History** | Former `Step 4` (`F-06`, `F-07`) + `Step 5` (`F-08`, `C-05`) + `X-02` `migrations.ts` split | **`v14`** | **IMPLEMENTED LOCALLY → TESTED** (`feat/stage2-worldstate-v14`, `Entry 100`: 1,599/1,599 tests, tsc clean, build green, UTF-8 save gate PASS at all five checkpoints, RC-1/2/3 resolved, independent review resolved; pending owner merge decision. `C-05` digest + `X-02` split deferred per authorization scope) |
 | **Stage 3** | **Traditions, Emergent Experiences & Discovery** | Multi-year plaza gatherings, Sunday Market, seasonal civic prep, `D-01`..`D-07`, `C-06`, `C-07`, `ST-1`/`ST-3` | `v14` / `v15` | **PROPOSED** *(blocked until Stages 1 & 2)* |
 | **Stage 4** | **Long-Term Resident Lives & Creative Expression** | Year 2+ life chapters, seasonal wardrobes, free-form decor & photo wall via `spatial/`, winter snow weather (`ST-6` depth) | `v15` / `v16` | **PROPOSED** *(blocked until Stages 2 & 3)* |
 | **Stage 5** | **Modular Content Pipeline & World Expansion** | Former `Steps 6–7`: `X-01`, `X-03`, `F-03`, `X-04`, `X-05`/`ST-4` Region Architecture, gated District 2 (`X-08`/`ST-5`) | `v16+` | **PROPOSED — Gated** *(blocked until Stages 2–3 & mobile/pipeline proof)* |
@@ -280,7 +280,7 @@ This sequence is **not** authorization to begin coding all five stages or bypass
   6. Modularize `src/game/migrations.ts` (`2,789` lines, `12` chained migrators) per-version behind `migrations-guard.test.ts` and `save-integrity.test.ts` (`X-02`).
 - **Explicit Dependencies:** Guard tests (`migrations-guard.test.ts`, `save-integrity.test.ts`) MUST update first; disjoint preparation (`X-02` split, `navigator.storage.persist()`) may parallelize with Stage 1 under separate module owners (`doc 04`).
 - **Verified Existing Work:** `src/game/storage.ts` JSON save export/import (`PauseModal.tsx`, `Implemented`); `buildMorningWakeLine` (`src/game/narrative.ts:420`, `Implemented`); `computeWorldSaveRevision()` (`Implemented`). Confirmed defects: `JOURNAL_MEMORY_CAP = 96`, `MAX_PERMANENT_MEMORIES_PER_RESIDENT = 6`, `deriveCollections` memory coupling, unpruned `needDone_*` keys, and zero `navigator.storage.persist()` call.
-- **Remaining Work:** Full `WorldState v14` design proposal, v13→v14 backfill migrator (reconstructing canonical collections from surviving pre-v14 memories), `1,000`-day stress validation (`< 250 KB`), `F-07`, `F-08`, `C-05`, and `X-02` file split.
+- **Remaining Work:** Full `WorldState v14` design proposal, v13→v14 backfill migrator (reconstructing canonical collections from surviving pre-v14 memories), `1,000`-day stress validation (`< 250 KB`), `F-07`, `F-08`, `C-05`, and `X-02` file split. *(Reconciled 2026-12-03, Entry 100: the v14 proposal, backfill migrator, 1,000-day UTF-8 gate validation, `F-07` biographies, and `F-08` persistence are IMPLEMENTED on `feat/stage2-worldstate-v14` — the gate measures 101,482 B at day 1,000, well under 256,000. Deferred per the implementation authorization's scope exclusions: the `C-05` welcome-back digest and the `X-02` `migrations.ts` file split, which ride with later campaigns.)*
 - **Blockers:** Requires approved `WorldState v14` 11-field schema-bump proposal (`doc 07` §2).
 - **Do NOT implement yet:** Compositional `D-07` reflection generation or Sunday Market (Stage 3 — depend on stable `v14` history), seasonal outfits / free-form decor (Stage 4), or `REGIONS` District 2 content (Stage 5).
 

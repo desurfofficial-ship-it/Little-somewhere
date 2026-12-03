@@ -21,6 +21,8 @@ import {
   SAVE_EXPORT_FORMAT,
   saveWorldState,
   serializeWorldState,
+  setMigrationThrowDrillForTests,
+  tombstoneCurrentSaveForImport,
 } from './storage';
 import {
   MAX_NPC_MEMORIES_PER_RESIDENT,
@@ -1337,3 +1339,108 @@ test('WS7: requestDurableStorage resolves unavailable when the API is absent', a
   );
 });
 
+// ── Stage 2 review resolution — F-08 step-12 completion: all four v14 fields ──
+// are revision-hash terms with per-field sensitivity (Deliverable 06 §4 step 12;
+// a single-field change must dirty the fingerprint even when nothing else moved).
+
+test('F-08 step-12: a collections-only change dirties the save revision', () => {
+  const before = computeWorldSaveRevision(createFreshWorldState());
+  const mutated = createFreshWorldState();
+  mutated.collections.photos = ['gazebo_bell'];
+  assert.notEqual(computeWorldSaveRevision(mutated), before);
+});
+
+test('F-08 step-12: a chronicle-only change dirties the save revision', () => {
+  const before = computeWorldSaveRevision(createFreshWorldState());
+  const mutated = createFreshWorldState();
+  mutated.chronicle = [{ id: 'mem_festival_spring_blossom_festival_y2', day: 41, phase: 'morning', title: 't', summary: 's' }];
+  assert.notEqual(computeWorldSaveRevision(mutated), before);
+});
+
+test('F-08 step-12: an almanac-only change dirties the save revision', () => {
+  const before = computeWorldSaveRevision(createFreshWorldState());
+  const mutated = createFreshWorldState();
+  mutated.almanac = { 1: { year: 1, backfilled: true, festivals: ['spring_blossom_festival'], projectsCompleted: 1 } };
+  assert.notEqual(computeWorldSaveRevision(mutated), before);
+});
+
+test('F-08 step-12: a biographies-only change dirties the save revision', () => {
+  const before = computeWorldSaveRevision(createFreshWorldState());
+  const mutated = createFreshWorldState();
+  mutated.npcBiographies = {
+    clara: { firstMetDay: 1, notableTags: ['gift_received'], lastNotableDay: 1, backfilled: false },
+  };
+  assert.notEqual(computeWorldSaveRevision(mutated), before);
+});
+
+// ── Stage 2 review resolution — F-18 migration-throw drill (§5.15) ──
+// A throw inside the migration machinery is NOT a corrupt-payload case: it
+// carries its own distinct label, and the raw payload is tombstoned to the
+// backup key before any rewrite (no-overwrite-on-throw).
+
+test('F-18: corrupt JSON and a migration throw carry DISTINCT labels', () => {
+  const corrupt = deserializeWorldState('{not json');
+  assert.equal(corrupt.warnings.some((w) => w.startsWith('corrupt JSON payload')), true);
+  setMigrationThrowDrillForTests(() => {
+    throw new Error('drill: sanitizer exploded');
+  });
+  try {
+    const drilled = deserializeWorldState(JSON.stringify({ schemaVersion: 13, day: 5, memories: [], flags: {}, residents: {} }));
+    assert.equal(drilled.warnings.length, 1);
+    assert.equal(drilled.warnings[0].startsWith('migration failed while advancing'), true, 'distinct migration-throw label');
+    assert.ok(drilled.warnings[0].includes('v13'), 'the label names the source version');
+    assert.ok(!drilled.warnings[0].startsWith('corrupt JSON payload'), 'not mislabeled as corrupt');
+    assert.equal(drilled.state.schemaVersion, CURRENT_SCHEMA_VERSION, 'a fresh state is still produced');
+  } finally {
+    setMigrationThrowDrillForTests(null);
+  }
+});
+
+test('F-18: a migration throw tombstones the raw payload and never leaves it unrecoverable', () => {
+  withMockLocalStorage((store) => {
+    const world = createFreshWorldState();
+    const parsed = JSON.parse(serializeWorldState(world)) as Record<string, unknown>;
+    const v13raw = JSON.stringify({ ...parsed, schemaVersion: 13 });
+    store.set(STORAGE_KEY, v13raw);
+    setMigrationThrowDrillForTests(() => {
+      throw new RangeError('drill: migration chain threw');
+    });
+    try {
+      const loaded = loadWorldState();
+      assert.equal(loaded.schemaVersion, CURRENT_SCHEMA_VERSION, 'the session runs on a fresh state');
+      assert.equal(
+        store.get(STORAGE_BACKUP_KEY),
+        v13raw,
+        'the raw payload was tombstoned to the backup key BEFORE any rewrite (recoverable)',
+      );
+    } finally {
+      setMigrationThrowDrillForTests(null);
+    }
+  });
+});
+
+// ── Stage 2 review resolution — §5.16 tombstone-before-overwrite on import ──
+
+test('WS7 §5.16: tombstoneCurrentSaveForImport backs up the previous save and clears a parked future-schema guard', () => {
+  withMockLocalStorage((store) => {
+    // A newer-version save is parked (the runtime refuses to autosave over it).
+    const futureRaw = JSON.stringify({ ...JSON.parse(serializeWorldState(createFreshWorldState())), schemaVersion: CURRENT_SCHEMA_VERSION + 3 });
+    store.set(STORAGE_KEY, futureRaw);
+    const loaded = loadWorldState();
+    assert.equal(loaded.schemaVersion, CURRENT_SCHEMA_VERSION, 'future payload refused this session');
+    assert.equal(saveWorldState(createFreshWorldState()).ok, false, 'autosave is blocked while the guard is parked');
+    // The player now explicitly imports an older save file: the parked payload
+    // was already tombstoned at load time; the import tombstones the current
+    // main-key content and clears the guard so the import can persist.
+    assert.equal(tombstoneCurrentSaveForImport(), true, 'a previous payload existed');
+    assert.equal(store.get(STORAGE_BACKUP_KEY), futureRaw, 'the main-key payload is backed up before the overwrite');
+    assert.equal(saveWorldState(createFreshWorldState()).ok, true, 'the guard is cleared: the import persists');
+  });
+});
+
+test('WS7 §5.16: tombstoneCurrentSaveForImport with nothing stored is a harmless no-op', () => {
+  withMockLocalStorage((store) => {
+    assert.equal(tombstoneCurrentSaveForImport(), false, 'no prior payload');
+    assert.equal(store.has(STORAGE_BACKUP_KEY), false, 'no phantom tombstone');
+  });
+});

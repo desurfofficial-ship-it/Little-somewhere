@@ -3403,19 +3403,28 @@ export function migrateV13ToV14(v13Raw: Record<string, unknown>, warnings: strin
   const moved: JournalMemory[] = [];
   const keptEveryday: JournalMemory[] = [];
   const moveSeen = new Set<string>();
+  let droppedDuplicateIds = 0;
   for (const item of rawMemories) {
     const row = sanitizeChronicleRow(item);
     if (row === null) {
       warnings.push('v14 migration: malformed journal row dropped during the chronicle MOVE');
       continue;
     }
-    if (moveSeen.has(row.id)) continue; // duplicate id collapse
+    if (moveSeen.has(row.id)) {
+      // Keep-first duplicate collapse — never silent (doc 03 §7 posture: the
+      // equivalent sanitizer collapse warns too).
+      droppedDuplicateIds++;
+      continue;
+    }
     moveSeen.add(row.id);
     if (isChronicleRow(row.id)) {
       moved.push(row);
     } else {
       keptEveryday.push(row);
     }
+  }
+  if (droppedDuplicateIds > 0) {
+    warnings.push(`v14 migration: ${droppedDuplicateIds} duplicate journal row id(s) collapsed keep-first during the MOVE`);
   }
   // Append-ordered: sort by day ascending, stable within equal days.
   moved.sort((a, b) => a.day - b.day);
@@ -3468,12 +3477,23 @@ export function migrateV13ToV14(v13Raw: Record<string, unknown>, warnings: strin
     }
   }
 
-  // ── Step 6: lrCompleted_* backfill (RC-3 — scans memories ∪ chronicle POST-MOVE) ──
+  // ── Step 6: lrCompleted_* backfill (RC-3 — scans memories ∪ chronicle POST-MOVE ∪ RAW ids) ──
   let backfilledCount = 0;
+  const rawChronicleIds = new Set<string>();
+  if (Array.isArray(v13Raw.chronicle)) {
+    // Raw hand-authored v13.5 chronicle ids: a MALFORMED row (missing
+    // title/summary) fails sanitizeChronicleRow and never reaches the
+    // chronicle array, but its ID is still completion evidence — closing the
+    // last theoretical re-grant hole (independent review finding).
+    for (const item of v13Raw.chronicle as Array<unknown>) {
+      if (isRecord(item) && typeof item.id === 'string') rawChronicleIds.add(item.id);
+    }
+  }
   for (const def of Object.values(SHARED_ACTIVITIES)) {
     const evidence =
       keptEveryday.some((m) => m.id === def.memoryId) ||
       chronicle.some((m) => m.id === def.memoryId) ||
+      rawChronicleIds.has(def.memoryId) ||
       rawMemories.some((m) => m?.id === def.memoryId);
     if (evidence && rawSideFlags[`lrCompleted_${def.id}`] !== true) {
       rawSideFlags[`lrCompleted_${def.id}`] = true;

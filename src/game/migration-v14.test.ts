@@ -466,6 +466,42 @@ test('v14 chronicle MOVE: preserve-if-present chronicle rows merge with duplicat
   assert.equal(chronicleIds.includes('mem_fish_first_silver_dace'), true, 'journal-side row still re-homes');
 });
 
+test('v14 chronicle MOVE: a duplicate journal id collapse is warned, never silent (doc 03 §7 posture)', () => {
+  const payload = makeV13Payload({
+    day: 12,
+    memories: [row('mem_arrival', 1), row('mem_photo_first_gazebo_bell', 2), row('mem_photo_first_gazebo_bell', 3)],
+  });
+  const result = migrateWorldState(payload);
+  assert.equal(
+    result.warnings.some((w) => w.includes('1 duplicate journal row id(s) collapsed keep-first')),
+    true,
+    'the duplicate drop is warned with the exact count',
+  );
+  assert.equal(result.state.chronicle.filter((m) => m.id === 'mem_photo_first_gazebo_bell').length, 1, 'keep-first collapse still holds');
+});
+
+test('RC-3: raw hand-authored chronicle ids are completion evidence even when the row is malformed (no re-grant hole)', () => {
+  // A hand-edited v13.5 payload with a MALFORMED lr row (missing title):
+  // sanitizeChronicleRow drops it, so the chronicle array never carries it —
+  // but the raw id is still evidence, and the backfill must see it.
+  const payload = makeV13Payload({
+    day: 9,
+    memories: [row('mem_arrival', 1)],
+    chronicle: [{ id: 'mem_lr_nora_featured_reading', day: 3 }], // malformed: no title/summary
+  });
+  const result = migrateWorldState(payload);
+  assert.equal(
+    result.state.sideFlags['lrCompleted_share_featured_reading'],
+    true,
+    'the marker is backfilled from the raw malformed row id',
+  );
+  assert.equal(
+    result.state.chronicle.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    false,
+    'the malformed row itself is still dropped (shape validation intact)',
+  );
+});
+
 // ── 8. NPC biographies fold (WS5) ─────────────────────────────────────────
 
 test('v14 npcBiographies: durable/permanent rows (importance ≥ 2) fold with backfilled provenance; everyday rows never fold', () => {

@@ -392,6 +392,17 @@ test('WS4 GREP GUARD (release-blocking): no direct world.memories reads outside 
   //  - storage.ts: the save fingerprint (hashes BOTH containers) + import preview
   const ALLOWED = new Set(['migrations.ts', 'chronicle.ts', 'storage.ts']);
   const offenders: string[] = [];
+  // SCOPE DISCLOSURE (independent review, 2026-12-03): this regex detects
+  // METHOD-STYLE reads (`.memories.some(...)` / `.memories.length` / …). It
+  // deliberately does NOT try to flag whole-array pass-through, indexing,
+  // spread, for-of, or aliasing — those patterns occur in production ONLY as
+  // producer plumbing feeding the sanctioned append helpers
+  // (appendJournalMemoryRow / appendMemoryIfMissing; verified site-by-site at
+  // review time: actions.ts, decorating.ts, mail.ts, community.ts,
+  // exploration.ts, gardens.ts). Its green therefore proves "zero method-style
+  // consumer reads", not "zero direct container access of any shape" — any
+  // future NON-producer read of world.memories must still go through the
+  // two-container helpers and will need this allow-list extended explicitly.
   const readPattern = /\.memories\??\.(some|filter|find|map|flatMap|reduce|length|includes)\b|\.memories\?\.(length|some)\b|\bmemories\?\.\s*length/;
   for (const file of files) {
     const base = path.basename(file);

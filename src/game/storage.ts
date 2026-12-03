@@ -78,36 +78,62 @@ export function serializeWorldState(state: WorldState, warnings?: string[]): str
   return json;
 }
 
+// F-18 drill seam (test-only): lets the migration-throw drill substitute a
+// throwing migration entry without module mocks (node:test mock.module needs
+// an experimental loader flag the suite does not run with). Null restores
+// production behavior. NOT gameplay surface — no production caller.
+let migrationEntryOverride: (() => MigrationResult) | null = null;
+
+export function setMigrationThrowDrillForTests(impl: (() => MigrationResult) | null): void {
+  migrationEntryOverride = impl;
+}
+
 export function deserializeWorldState(rawJson: string): MigrationResult {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(rawJson);
-    // Overhaul G-2: a save written by a NEWER runtime must never be silently
-    // downgraded (the sanitizer used to strip unknown fields and autosave then
-    // persisted the stripped v11 over the newer save — permanent data loss).
-    // Refuse the load; loadWorldState preserves the raw payload untouched.
-    // (Integrated union: the payload field is `schemaVersion` — the overhaul
-    // draft read a nonexistent `version` key; refusal is structural here so a
-    // future payload never enters the migration machinery at all.)
-    const futureVersion =
-      typeof parsed === 'object' && parsed !== null &&
-      typeof (parsed as { schemaVersion?: unknown }).schemaVersion === 'number'
-        ? (parsed as { schemaVersion: number }).schemaVersion
-        : null;
-    if (futureVersion !== null && futureVersion > CURRENT_SCHEMA_VERSION) {
-      return {
-        state: createDefaultWorldState(),
-        migratedFromVersion: futureVersion,
-        warnings: [
-          `save version ${futureVersion} is newer than runtime ${CURRENT_SCHEMA_VERSION}; load refused, original save preserved`,
-        ],
-      };
-    }
-    return migrateWorldState(parsed);
+    parsed = JSON.parse(rawJson);
   } catch {
     return {
       state: createDefaultWorldState(),
       migratedFromVersion: null,
       warnings: [`corrupt JSON payload; created fresh WorldState v${CURRENT_SCHEMA_VERSION}`],
+    };
+  }
+  // Overhaul G-2: a save written by a NEWER runtime must never be silently
+  // downgraded (the sanitizer used to strip unknown fields and autosave then
+  // persisted the stripped v11 over the newer save — permanent data loss).
+  // Refuse the load; loadWorldState preserves the raw payload untouched.
+  // (Integrated union: the payload field is `schemaVersion` — the overhaul
+  // draft read a nonexistent `version` key; refusal is structural here so a
+  // future payload never enters the migration machinery at all.)
+  const futureVersion =
+    typeof parsed === 'object' && parsed !== null &&
+    typeof (parsed as { schemaVersion?: unknown }).schemaVersion === 'number'
+      ? (parsed as { schemaVersion: number }).schemaVersion
+      : null;
+  if (futureVersion !== null && futureVersion > CURRENT_SCHEMA_VERSION) {
+    return {
+      state: createDefaultWorldState(),
+      migratedFromVersion: futureVersion,
+      warnings: [
+        `save version ${futureVersion} is newer than runtime ${CURRENT_SCHEMA_VERSION}; load refused, original save preserved`,
+      ],
+    };
+  }
+  // F-18 drill (Deliverable 06 §4 failure posture / §5.15): a THROW inside the
+  // migration chain or sanitizers is NOT a corrupt-payload case — it gets its
+  // own distinct label so telemetry and tests can tell the two apart. The
+  // caller (loadWorldState) tombstones the raw payload before any rewrite, so
+  // a migration throw never destroys the original save.
+  try {
+    return migrationEntryOverride ? migrationEntryOverride() : migrateWorldState(parsed);
+  } catch (err) {
+    return {
+      state: createDefaultWorldState(),
+      migratedFromVersion: null,
+      warnings: [
+        `migration failed while advancing a v${futureVersion ?? 'legacy'} payload to v${CURRENT_SCHEMA_VERSION} (${err instanceof Error ? err.name : 'unknown throw'}); created fresh WorldState v${CURRENT_SCHEMA_VERSION} — original payload preserved for recovery`,
+      ],
     };
   }
 }
@@ -304,6 +330,31 @@ export function loadWorldState(): WorldState {
   }
 }
 
+/**
+ * Stage 2 / WS7 (Deliverable 06 §5.16): the import-commit path REPLACES the
+ * stored save, so it must observe the same tombstone-before-overwrite
+ * ordering as the load path — the previous payload is copied to the backup
+ * key first, and a parked future-schema guard is cleared deliberately (an
+ * explicit file import is the same class of user-chosen destructive overwrite
+ * as resetWorldState; the parked payload itself was already tombstoned at
+ * load time). Returns whether a prior payload existed to tombstone.
+ */
+export function tombstoneCurrentSaveForImport(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return false;
+    }
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      window.localStorage.setItem(STORAGE_BACKUP_KEY, raw);
+    }
+    futureSchemaSaveDetected = false;
+    return raw !== null;
+  } catch {
+    return false;
+  }
+}
+
 function mixHash(h: number, str: string): number {
   let out = h >>> 0;
   for (let i = 0; i < str.length; i++) {
@@ -471,6 +522,30 @@ export function computeWorldSaveRevision(state: WorldState): string {
     const fn = entry.favoriteNeighbors ?? [];
     pushNum(fn.length);
     for (const fid of fn) pushStr(fid);
+  }
+
+  // Stage 2 / WS3 (F-08, step 12): canonical collections participate in the
+  // fingerprint — a collections-only change (e.g. a self-heal re-capture) must
+  // dirty the autosave even when no hashed field co-changed.
+  pushNum(state.collections.photos.length);
+  for (const pid of state.collections.photos) pushStr(pid);
+  pushNum(state.collections.fish.length);
+  for (const fid of state.collections.fish) pushStr(fid);
+
+  // Stage 2 / WS5 (F-08, step 12): NPC biographies participate in the
+  // fingerprint — tags are free text (mutable via the fold), so a biography-
+  // only change must dirty the autosave even when npcMemories are unchanged.
+  const bioKeys = Object.keys(state.npcBiographies ?? {}).sort();
+  pushNum(bioKeys.length);
+  for (const bk of bioKeys) {
+    const bio = (state.npcBiographies ?? {})[bk as keyof WorldState['npcBiographies']];
+    if (!bio) continue;
+    pushStr(bk);
+    pushNum(bio.firstMetDay ?? -1);
+    pushNum(bio.lastNotableDay ?? -1);
+    pushBool(bio.backfilled);
+    pushNum(bio.notableTags.length);
+    for (const t of bio.notableTags) pushStr(t);
   }
 
   const residentKeys = Object.keys(state.residents).sort();
