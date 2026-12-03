@@ -38,6 +38,7 @@ import {
   computeWorldSaveRevision,
   createFreshWorldState,
   loadWorldState,
+  requestDurableStorage,
   resetWorldState,
   saveWorldState,
 } from './game/storage';
@@ -391,6 +392,13 @@ export default function App() {
   useEffect(() => {
     document.body.dataset.state = screenState;
   }, [screenState]);
+
+  // Stage 2 / WS7: one-shot best-effort durable-storage request. Never blocks,
+  // never nags — every unsupported/refused outcome degrades to the ordinary
+  // autosave. See requestDurableStorage in game/storage.
+  useEffect(() => {
+    void requestDurableStorage();
+  }, []);
 
   const commitWorld = useCallback((next: WorldState) => {
     const composed = composeEnvironmentState(next);
@@ -2248,6 +2256,29 @@ export default function App() {
         onOpenMailbox={() => {
           setScreenState('playing');
           setMailOpen(true);
+        }}
+        onImportSave={(nextState, summaryText) => {
+          // Stage 2 / WS7: apply the inspected import through the SAME commit
+          // path as every other world mutation (HUD, snapshot, player pose,
+          // save stamp, immediate autosave). Import is destructive to the
+          // current session, so every transient surface that could reference
+          // the old world is closed first — mirroring the Return-to-Title
+          // cleanup while staying in play.
+          commitWorld(nextState);
+          setDialogueSession(null);
+          setActivePropId(null);
+          setPropCard(null);
+          setJournalOpen(false);
+          setInventoryOpen(false);
+          setCottageStationMode(null);
+          setDecorateOpen(false);
+          setGreenhousePanelMode(null);
+          setGardenPanelGardenId(null);
+          setCommunityProjectsOpen(false);
+          setMailOpen(false);
+          setPhotoMode(null);
+          showToast(summaryText);
+          setScreenState('playing');
         }}
         onReturnToTitle={() => {
           setDialogueSession(null);

@@ -833,6 +833,41 @@ export function resetWorldState(): WorldState {
   return fresh;
 }
 
+/**
+ * Stage 2 / WS7 — best-effort durable-storage request.
+ *
+ * Asks the browser to mark the origin's storage as persistent (=
+ * `navigator.storage.persist()`), which protects the autosave from
+ * eviction under storage pressure. This is a courtesy signal, NOT a
+ * guarantee: the call is one-shot, fire-and-forget, and every failure mode
+ * degrades to the ordinary autosave behavior:
+ *  - API absent (old browsers, SSR, non-secure contexts) → 'unavailable'
+ *  - user agent refuses / returns false                  → 'denied'
+ *  - the call itself throws (privacy modes)              → 'denied'
+ * No UI promises are made and nothing in the game depends on the outcome.
+ * The navigator is an injectable parameter so tests can exercise all four
+ * outcomes without a real browser.
+ */
+export type DurableStorageOutcome = 'granted' | 'denied' | 'unavailable';
+
+export async function requestDurableStorage(
+  nav: { storage?: { persist?: () => Promise<boolean> } } | undefined = typeof navigator === 'undefined'
+    ? undefined
+    : navigator,
+): Promise<DurableStorageOutcome> {
+  try {
+    const storage = nav?.storage;
+    const persist = storage?.persist;
+    if (typeof persist !== 'function') {
+      return 'unavailable';
+    }
+    const granted = await persist.call(storage);
+    return granted === true ? 'granted' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
 export function advanceToNextDay(state: WorldState): WorldState {
   const nextResidents = { ...state.residents };
   for (const key of Object.keys(nextResidents) as Array<keyof typeof nextResidents>) {

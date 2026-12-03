@@ -1291,3 +1291,49 @@ test('F-08 Save Portability: exportWorldSaveEnvelope and inspectSaveImportPayloa
   assert.equal(futureRes.ok, false);
 });
 
+// ── Stage 2 / WS7 — best-effort durable storage ──
+//
+// navigator.storage.persist() is a courtesy signal, never a guarantee: the
+// game must behave identically under every outcome. The navigator is
+// injected, so all four outcomes are exercised without a real browser.
+
+test('WS7: requestDurableStorage resolves granted when the browser grants persistence', async () => {
+  let calls = 0;
+  const outcome = await requestDurableStorage({
+    storage: {
+      persist: async () => {
+        calls += 1;
+        return true;
+      },
+    },
+  });
+  assert.equal(outcome, 'granted');
+  assert.equal(calls, 1, 'the request is one-shot');
+});
+
+test('WS7: requestDurableStorage resolves denied when the browser refuses', async () => {
+  const refused = await requestDurableStorage({ storage: { persist: async () => false } });
+  assert.equal(refused, 'denied');
+});
+
+test('WS7: requestDurableStorage resolves denied (never throws) when the API throws', async () => {
+  const outcome = await requestDurableStorage({
+    storage: {
+      persist: async () => {
+        throw new Error('SecurityError (privacy mode)');
+      },
+    },
+  });
+  assert.equal(outcome, 'denied');
+});
+
+test('WS7: requestDurableStorage resolves unavailable when the API is absent', async () => {
+  assert.equal(await requestDurableStorage(undefined), 'unavailable', 'no navigator at all');
+  assert.equal(await requestDurableStorage({}), 'unavailable', 'navigator without storage');
+  assert.equal(
+    await requestDurableStorage({ storage: {} }),
+    'unavailable',
+    'storage without persist',
+  );
+});
+
