@@ -369,8 +369,17 @@ export function performPhotoAction(
 
   // First-of-subject journal row — the Pocket Journal Memories tab renders it
   // automatically. Dedupe by id; append-only, cap enforced by the sanitizer.
+  // Stage 2 / WS3: collection IDENTITY is canonical (world.collections.photos,
+  // registry-validated, eviction-independent) — the journal row is the
+  // narrative record and may evict; identity does not. The canonical guard is
+  // what makes identity self-heal on re-capture after a pre-v14 eviction.
   const memId = `mem_photo_first_${subject.id}`;
-  const hasMemory = world.memories.some((m) => m.id === memId);
+  const prevCollections = world.collections ?? { photos: [], fish: [] };
+  const hasIdentity = prevCollections.photos.includes(subject.id);
+  const nextCollections = hasIdentity
+    ? prevCollections
+    : { ...prevCollections, photos: [...prevCollections.photos, subject.id] };
+  const hasMemory = hasIdentity || world.memories.some((m) => m.id === memId);
   let memoryUnlockedTitle: string | undefined;
   const nextMemories: JournalMemory[] = hasMemory
     ? world.memories
@@ -471,6 +480,8 @@ export function performPhotoAction(
       discoveredItemIds: nextDiscoveredItemIds,
       sideFlags: nextSideFlags,
       memories: nextMemories,
+      // Stage 2 / WS3: canonical photo identity (eviction-independent).
+      collections: nextCollections,
       npcMemories: nextNpcMemories,
     },
     title,

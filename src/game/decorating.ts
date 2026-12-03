@@ -262,9 +262,13 @@ function countFieldFindsDiscovered(world: WorldState): number {
 }
 
 function countCapturedSubjects(world: WorldState): number {
-  const memCount = (world.memories ?? []).filter((m) => m.id.startsWith('mem_photo_first_')).length;
-  const sideCount = readCounter(world.sideFlags?.[PHOTO_COUNT_KEY]);
-  return Math.max(memCount, sideCount);
+  // Stage 2 / WS3: the captured count reads the CANONICAL photo collection
+  // (registry-validated, eviction-independent). The retired Math.max conflation
+  // mixed journal-row counting (evictable) with the lifetime event counter
+  // (sideFlags.photoCount — captures, not identity); the two diverged under
+  // journal pressure. Identity lives in world.collections; the lifetime event
+  // counter remains sideFlags.photoCount (identity vs events — no conflict).
+  return (world.collections?.photos ?? []).length;
 }
 
 // --- Authoritative Decorating Catalog (9 slots × 4 options = 36 items) ---

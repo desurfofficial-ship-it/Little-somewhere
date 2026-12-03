@@ -878,6 +878,20 @@ export interface NpcRelationAdjustment {
   tag?: string;
 }
 
+/**
+ * Stage 2 / WS3 — canonical collections (WorldState v14).
+ *
+ * Durable photo/fish collection identity, independent of the bounded daily
+ * journal (capped 96 — rows evict). Values are closed-registry ids
+ * (PHOTO_SUBJECTS / FISH_SPECIES_IDS), deduped keep-first; the sanitizer
+ * registry-validates every entry and warns on every drop. Bounded by the
+ * registries (15 + 5) — no overflow behavior exists or is needed.
+ */
+export interface CanonicalCollections {
+  photos: string[]; // PHOTO_SUBJECTS ids (≤15), deduped keep-first, registry-validated
+  fish: string[]; // FISH_SPECIES_IDS (≤5), deduped keep-first, registry-validated
+}
+
 export interface WorldState {
   schemaVersion: number;
   // Milestone 3 Build 6 — Sunbeam Greenhouse shared growing corner (WorldState v7)
@@ -942,6 +956,10 @@ export interface WorldState {
   // The Sunbeam greenhouse stays on `greenhouseState` (grandfathered v7);
   // new gardens persist here. Empty default for v12 saves.
   gardens: Partial<Record<string, GardenState>>;
+  // Stage 2 / WorldState v14 — canonical collections. Durable photo/fish
+  // collection identity, independent of the bounded daily journal. Defaults
+  // { photos: [], fish: [] } on BOTH fresh and migrated paths.
+  collections: CanonicalCollections;
 }
 
 /**

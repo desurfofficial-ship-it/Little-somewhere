@@ -1510,7 +1510,12 @@ export function buildPocketJournalView(
  * Wild Hollows, Recipes, Knowledge, and Keepsakes. Zero world mutation.
  */
 export function deriveCollections(world: WorldState): JournalCollections {
-  const memIds = new Set(world.memories.map((m) => m.id));
+  // Stage 2 / WS3: Photographs and Fish Species read the CANONICAL collection
+  // sets (world.collections — registry-validated, eviction-independent). The
+  // journal rows (mem_photo_first_* / mem_fish_first_*) are narrative records
+  // in the bounded journal and may evict; collection identity does not.
+  const canonicalPhotos = new Set(world.collections?.photos ?? []);
+  const canonicalFish = new Set(world.collections?.fish ?? []);
   const sf = world.sideFlags ?? {};
   const knownSet = new Set(world.teaching?.known ?? []);
   const shelfItems = PERSONAL_ITEMS.filter((item) => item.homeDisplayable === 'shelf');
@@ -1520,12 +1525,12 @@ export function deriveCollections(world: WorldState): JournalCollections {
   const rows: JournalCollectionRow[] = [
     {
       label: 'Photographs',
-      found: PHOTO_SUBJECTS.filter((sub) => memIds.has(`mem_photo_first_${sub.id}`)).length,
+      found: PHOTO_SUBJECTS.filter((sub) => canonicalPhotos.has(sub.id)).length,
       total: PHOTO_SUBJECTS.length,
     },
     {
       label: 'Fish Species',
-      found: FISH_SPECIES_IDS.filter((id) => memIds.has(`mem_fish_first_${id}`)).length,
+      found: FISH_SPECIES_IDS.filter((id) => canonicalFish.has(id)).length,
       total: FISH_SPECIES_IDS.length,
     },
     {

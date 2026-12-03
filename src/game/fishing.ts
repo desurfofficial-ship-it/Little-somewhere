@@ -375,8 +375,18 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
   // First-of-species journal row — the Pocket Journal Memories tab renders it
   // automatically. Dedupe by id (item-keyed, global across both spots); append-
   // only, cap enforced by the sanitizer.
+  // Stage 2 / WS3: collection IDENTITY is canonical (world.collections.fish,
+  // registry-validated, eviction-independent); the journal row is the narrative
+  // record and may evict; identity does not. Canonical identity also supersedes
+  // (and unions with) the eviction-immune ingredientDiscovered_<fish> sideFlags
+  // as the collection source — documented redundancy, one typed container.
   const memId = `mem_fish_first_${foundId}`;
-  const hasMemory = world.memories.some((m) => m.id === memId);
+  const prevCollections = world.collections ?? { photos: [], fish: [] };
+  const hasIdentity = prevCollections.fish.includes(foundId);
+  const nextCollections = hasIdentity
+    ? prevCollections
+    : { ...prevCollections, fish: [...prevCollections.fish, foundId] };
+  const hasMemory = hasIdentity || world.memories.some((m) => m.id === memId);
   const copy = FIRST_CATCH_COPY[spotKey][foundId];
   let memoryUnlockedTitle: string | undefined;
   const nextMemories = hasMemory
@@ -444,6 +454,8 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
       discoveredItemIds: grantRes.discoveredItemIds,
       sideFlags: fishFlags,
       memories: nextMemories,
+      // Stage 2 / WS3: canonical fish identity (eviction-independent).
+      collections: nextCollections,
       npcMemories: nextNpcMemories,
     },
     title,

@@ -26,8 +26,9 @@ interface PhotoPanelProps {
  *
  * Styling mirrors CommunityProjectsPanel's linen card language (Fraunces
  * headings, warm stone borders, >= 44px touch targets, no backdrop-filter over
- * the WebGL canvas). Captured subjects (those with `mem_photo_first_<id>` in
- * `world.memories`) display a 'Kept' badge in both modes.
+ * the WebGL canvas). Captured subjects (canonical `world.collections.photos`
+ * membership — Stage 2 WS3, eviction-independent identity) display a 'Kept'
+ * badge in both modes.
  */
 
 const CATEGORY_STYLE: Record<
@@ -48,7 +49,10 @@ function distanceTo(
 }
 
 function isSubjectCaptured(world: WorldState, subjectId: string): boolean {
-  return world.memories.some((m) => m.id === `mem_photo_first_${subjectId}`);
+  // Stage 2 / WS3: the 'Kept' badge reads the canonical collection set, not the
+  // capped journal — badge survival under >96-row journal pressure is pinned by
+  // canonicalCollections.test.ts.
+  return (world.collections?.photos ?? []).includes(subjectId);
 }
 
 export const PhotoPanel: React.FC<PhotoPanelProps> = ({

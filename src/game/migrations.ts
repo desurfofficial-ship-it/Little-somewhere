@@ -127,6 +127,9 @@ import {
   isGreenhouseInteriorWalkable,
 } from './greenhouse';
 import { GARDENS, getGardenDef } from './gardens';
+import { PHOTO_SUBJECTS } from './photography';
+import { FISH_SPECIES_IDS } from './fishing';
+import type { CanonicalCollections } from './types';
 import { BAKERY_DOOR_SPAWN, createInitialBakeryState, isBakeryInteriorWalkable } from './bakery';
 import {
   NOOK_DOOR_SPAWN,
@@ -378,6 +381,10 @@ export function createDefaultWorldState(): WorldState {
     npcSocialGroups: [],
     // Gardening Expansion (v13) — empty gardens map for fresh state.
     gardens: {},
+    // Stage 2 / WorldState v14 — canonical collections (WS3). Empty default on
+    // BOTH fresh and migrated paths; identity accumulates through the capture
+    // guards and the migration backfill. Manufactures no content.
+    collections: { photos: [], fish: [] },
   };
 }
 
@@ -1315,6 +1322,81 @@ function sanitizeNpcMemories(
   return out;
 }
 
+/**
+ * Stage 2 / WS3 — sanitize the canonical collections record (WorldState v14).
+ *
+ * Registry-validated (PHOTO_SUBJECTS / FISH_SPECIES_IDS closed registries),
+ * deduped keep-first, every drop warned (including id-duplicates — the silent
+ * sanitizeMemories:432 precedent is deliberately NOT copied). Bounded by the
+ * registries (15 + 5).
+ */
+function sanitizeCanonicalCollections(
+  raw: unknown,
+  warnings: string[],
+): CanonicalCollections {
+  const empty: CanonicalCollections = { photos: [], fish: [] };
+  if (raw === undefined || raw === null) return empty;
+  if (!isRecord(raw)) {
+    warnings.push('collections record invalid; restored empty collections');
+    return empty;
+  }
+  const photoRegistry = new Set(PHOTO_SUBJECTS.map((s) => s.id));
+  const fishRegistry = new Set<string>(FISH_SPECIES_IDS as readonly string[]);
+  const sanitizeList = (
+    rawList: unknown,
+    registry: Set<string>,
+    label: string,
+  ): string[] => {
+    if (!Array.isArray(rawList)) {
+      if (rawList !== undefined && rawList !== null) {
+        warnings.push(`collections.${label} invalid; restored empty list`);
+      }
+      return [];
+    }
+    const out: string[] = [];
+    const seen = new Set<string>();
+    let droppedUnknown = 0;
+    let droppedMalformed = 0;
+    let droppedDuplicate = 0;
+    for (const item of rawList) {
+      if (typeof item !== 'string' || item.trim().length === 0) {
+        droppedMalformed++;
+        continue;
+      }
+      if (!registry.has(item)) {
+        droppedUnknown++;
+        continue;
+      }
+      if (seen.has(item)) {
+        droppedDuplicate++;
+        continue;
+      }
+      seen.add(item);
+      out.push(item);
+    }
+    if (droppedUnknown > 0) {
+      warnings.push(
+        `collections.${label}: ${droppedUnknown} unknown ${label} id(s) dropped on load (registry-validated)`,
+      );
+    }
+    if (droppedMalformed > 0) {
+      warnings.push(
+        `collections.${label}: ${droppedMalformed} malformed entry(ies) dropped on load`,
+      );
+    }
+    if (droppedDuplicate > 0) {
+      warnings.push(
+        `collections.${label}: ${droppedDuplicate} duplicate id(s) collapsed keep-first on load`,
+      );
+    }
+    return out;
+  };
+  return {
+    photos: sanitizeList(raw.photos, photoRegistry, 'photos'),
+    fish: sanitizeList(raw.fish, fishRegistry, 'fish'),
+  };
+}
+
 export function sanitizeWorldState(candidate: unknown, externalWarnings: string[] = []): WorldState {
   if (!isRecord(candidate)) {
     return createDefaultWorldState();
@@ -1648,6 +1730,8 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     npcSocialGroups: sanitizeNpcSocialGroups(candidate.npcSocialGroups, warnings),
     // Gardening Expansion (v13) — sanitize the gardens map.
     gardens: sanitizeGardensState(candidate.gardens, warnings),
+    // Stage 2 / WorldState v14 — canonical collections (WS3).
+    collections: sanitizeCanonicalCollections(candidate.collections, warnings),
   };
 }
 

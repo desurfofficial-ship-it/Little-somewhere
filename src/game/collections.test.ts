@@ -43,7 +43,16 @@ test('deriveCollections: totals match registry counts', () => {
 
 test('deriveCollections: counts photo memories correctly', () => {
   const world = createFreshWorldState();
-  // Seed two photo first-capture memories
+  // Stage 2 / WS3: Photographs and Fish Species are counted from the CANONICAL
+  // collection sets (world.collections), not the capped journal. Seeded through
+  // the canonical sets exactly as the migration backfill and the capture
+  // guards produce them; journal rows are the narrative record and may evict.
+  world.collections = {
+    photos: ['gazebo_bell', 'mirror_pond'],
+    fish: ['mirror_carp'],
+  };
+  // Journal rows coexist (narrative record) but must NOT drive the counts:
+  // evicting them below proves the canonical sets are the sole source.
   world.memories = [
     { id: 'mem_photo_first_gazebo_bell', day: 1, phase: 'afternoon', title: 'Bell', summary: '' },
     { id: 'mem_photo_first_mirror_pond', day: 2, phase: 'morning', title: 'Pond', summary: '' },
@@ -52,9 +61,15 @@ test('deriveCollections: counts photo memories correctly', () => {
   ];
   const collections = deriveCollections(world);
   const photoRow = collections.rows.find((r) => r.label === 'Photographs')!;
-  assert.equal(photoRow.found, 2, '2 photo memories counted');
+  assert.equal(photoRow.found, 2, '2 canonical photo ids counted');
   const fishRow = collections.rows.find((r) => r.label === 'Fish Species')!;
-  assert.equal(fishRow.found, 1, '1 fish memory counted');
+  assert.equal(fishRow.found, 1, '1 canonical fish id counted');
+
+  // Eviction-independence: strip the journal rows entirely; the counts hold.
+  const evictedWorld: WorldState = { ...world, memories: world.memories.filter((m) => !m.id.startsWith('mem_photo_first_') && !m.id.startsWith('mem_fish_first_')) };
+  const afterEviction = deriveCollections(evictedWorld);
+  assert.equal(afterEviction.rows.find((r) => r.label === 'Photographs')!.found, 2, 'photo count survives journal eviction');
+  assert.equal(afterEviction.rows.find((r) => r.label === 'Fish Species')!.found, 1, 'fish count survives journal eviction');
 });
 
 test('deriveCollections: counts exploration sideFlags correctly', () => {
