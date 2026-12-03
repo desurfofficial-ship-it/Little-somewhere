@@ -513,8 +513,9 @@ test('LR5-12: active occupancy exempts Arthur from exterior wandering & encounte
   );
 });
 
-test('LR5-13: save/load round-trip preserves active session, teaching grant, and catches stale cross-venue occupancy at schema v13', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 13, 'LR-5 keeps WorldState at schema v13');
+test('LR5-13: save/load round-trip preserves active session, teaching grant, and catches stale cross-venue occupancy (schema pinned per Stage 2)', () => {
+  // Stage 2: the schema tip is v14 — the LR-5 slices themselves add no bump.
+  assert.equal(CURRENT_SCHEMA_VERSION, 14, 'WorldState tip is v14 (Stage 2)');
   const session = stageCopperwheelSession({ day: 3, minuteOfDay: 540 });
   const saved = deserializeWorldState(serializeWorldState(session));
   assert.equal(saved.warnings?.length ?? 0, 0);

@@ -17,6 +17,7 @@ import {
   exportWorldSaveEnvelope,
   inspectSaveImportPayload,
   loadWorldState,
+  requestDurableStorage,
   SAVE_EXPORT_FORMAT,
   saveWorldState,
   serializeWorldState,
@@ -118,7 +119,11 @@ test('legacy v1 save migrates sequentially to v2 preserving progress, memories, 
   assert.equal(result.state.flags.bellRestored, true);
   assert.equal(result.state.flags.mediationStyle, 'gentle_truth');
   assert.equal(result.state.residents.clara.trust, 4);
-  assert.equal(countJournalMemories(result.state), 1);
+  // Stage 2 / v14: the fixture's journal row re-homes into the chronicle
+  // (MOVE); the everyday journal then legitimately holds the starter arrival
+  // row only (the arrival-aware fallback does NOT duplicate an existing
+  // chronicle arrival — the fixture's row is not mem_arrival).
+  assert.equal(countJournalMemories(result.state), 2);
   assert.equal(result.state.bellRungCount, 3);
   assert.deepEqual(result.state.dailyLettersRead, [1, 2, 4]);
 

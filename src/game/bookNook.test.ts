@@ -257,7 +257,16 @@ test('v8 saves migrate to v9 with a fresh nookState and interior locations prese
   assert.ok(result.state.nookState);
   assert.equal(result.state.nookState.booksRead, 0);
   assert.ok(result.state.copperwheelState, 'chain hydrates the fresh copperwheelState');
-  assert.equal(result.warnings.length, 0);
+  // Stage 2 / v14: the chain emits exactly the designed MOVE notice (the
+  // starter mem_arrival row re-homes into the chronicle) — no repair warnings.
+  assert.equal(
+    result.warnings.filter((w) => w.includes('chronicle MOVE')).length,
+    1,
+  );
+  assert.equal(
+    result.warnings.filter((w) => !w.includes('chronicle MOVE')).length,
+    0,
+  );
 });
 
 test('sanitizeNookState repairs negative/missing fields and clamps booksRead to the shelf cycle', () => {

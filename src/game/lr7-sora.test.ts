@@ -350,7 +350,7 @@ test('LR7-08: existing hosts unaffected and invitation capability rows grow by o
 });
 
 test('LR7-09: zero schema bump and the Sora invitation round-trips the save sanitizer', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 13, 'LR-7 does not bump schema');
+  assert.equal(CURRENT_SCHEMA_VERSION, 14, 'WorldState tip is v14 (Stage 2); LR-7 adds no bump');
 
   // Round-trip a live accepted Sora invitation through serialize/deserialize.
   const world = stageAcceptedSoraInvite(stageSoraWorld());
@@ -360,7 +360,7 @@ test('LR7-09: zero schema bump and the Sora invitation round-trips the save sani
 
   const result = deserializeWorldState(json);
   assert.deepEqual(result.warnings ?? [], [], 'load sanitizer emits no warnings');
-  assert.equal(result.migratedFromVersion, 13, 'no migration performed');
+  assert.equal(result.migratedFromVersion, CURRENT_SCHEMA_VERSION, 'no migration performed (same-version round trip)');
 
   const restored = result.state;
   const active = restored.invitations.active;

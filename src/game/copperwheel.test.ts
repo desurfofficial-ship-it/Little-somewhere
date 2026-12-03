@@ -316,7 +316,15 @@ test('v9 saves migrate to v10 with a fresh copperwheelState and interior locatio
   assert.ok(result.state.copperwheelState);
   assert.equal(result.state.copperwheelState.windingSessions, 0);
   assert.ok(result.state.nookState, 'v9 nookState preserved through the chain');
-  assert.equal(result.warnings.length, 0);
+  // Stage 2 / v14: exactly the designed MOVE notice, no repair warnings.
+  assert.equal(
+    result.warnings.filter((w) => w.includes('chronicle MOVE')).length,
+    1,
+  );
+  assert.equal(
+    result.warnings.filter((w) => !w.includes('chronicle MOVE')).length,
+    0,
+  );
 });
 
 test('sanitizeCopperwheelState repairs negative/missing fields and clamps projectsAdmired to the bench cycle', () => {

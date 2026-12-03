@@ -184,11 +184,10 @@ test('WS6 runtime: advanceToNextDay prunes strictly-older day keys and keeps cur
   assert.equal(world.sideFlags['needDone_clara_9'], true, 'input world not mutated by the roll');
 });
 
-// WS6 runtime ≡ migration behavioral pin (stale-key prune through a full
-// save/load round trip on the same day) is wired when migrateV13ToV14 lands
-// (migration sequence step 9) — the migration prune calls THIS same exported
-// helper, so runtime ≡ migration cannot drift. See save-integrity.test.ts
-// 'WS6 migration prune' at the v14 migration commit.
+// WS6 runtime ≡ migration behavioral pin (stale-key prune through the v14
+// migration) lives in migration-v14.test.ts ('v14 sideFlags prune') — the
+// migration prune calls THIS same exported helper, so runtime ≡ migration
+// cannot drift.
 
 test('WS6 dailyLettersRead is structurally untouched by the GC (top-level field, not a sideFlag)', () => {
   const world = worldWithSideFlags([sideFlag('needDone_clara_4')], 10);

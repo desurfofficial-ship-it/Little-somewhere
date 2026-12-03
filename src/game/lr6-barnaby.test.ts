@@ -194,8 +194,9 @@ test('LR6-D5: favorsCompleted not incremented by shared activity', () => {
   }
 });
 
-test('LR6-13: schema v13 unchanged (no migration)', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 13, 'LR-6 does not bump schema');
+test('LR6-13: schema tip pinned (the LR-6 slices themselves add no bump)', () => {
+  // Stage 2 owns the v13→v14 bump; the LR-6 slice remains schema-neutral.
+  assert.equal(CURRENT_SCHEMA_VERSION, 14, 'WorldState tip is v14 (Stage 2)');
 });
 
 test('LR6-14: golden snapshot count + tail', () => {

@@ -343,7 +343,16 @@ test('v7 saves chain to the current schema with a fresh bakeryState and interior
   assert.ok(result.state.bakeryState);
   assert.equal(result.state.bakeryState.kneadingSessions, 0);
   assert.ok(result.state.copperwheelState, 'chain hydrates the fresh copperwheelState');
-  assert.equal(result.warnings.length, 0);
+  // Stage 2 / v14: the chain emits exactly the designed MOVE notice (the
+  // starter mem_arrival row re-homes into the chronicle) — no repair warnings.
+  assert.equal(
+    result.warnings.filter((w) => w.includes('chronicle MOVE')).length,
+    1,
+  );
+  assert.equal(
+    result.warnings.filter((w) => !w.includes('chronicle MOVE')).length,
+    0,
+  );
 });
 
 test('sanitizeBakeryState repairs negative/missing fields and keeps counters bounded', () => {

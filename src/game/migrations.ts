@@ -136,6 +136,7 @@ import type {
   ResidentBiography,
   YearAlmanacSummary,
 } from './types';
+import { SEASONAL_FESTIVALS, hasAttendedFestivalInYear } from './seasonalRotation';
 import { CHRONICLE_CAP, isChronicleRow } from './chronicle';
 import { BAKERY_DOOR_SPAWN, createInitialBakeryState, isBakeryInteriorWalkable } from './bakery';
 import {
@@ -153,7 +154,7 @@ import {
   sanitizeCommunityProjectsState,
 } from './community';
 
-export const CURRENT_SCHEMA_VERSION = 13;
+export const CURRENT_SCHEMA_VERSION = 14;
 export const DEFAULT_SIM_SEED = 18042;
 
 /**
@@ -3266,6 +3267,248 @@ export function migrateV12ToV13(v12Raw: Record<string, unknown>): Record<string,
   };
 }
 
+/**
+ * Stage 2 — v13→v14: the four persisted WorldState fields (collections,
+ * chronicle, almanac, npcBiographies), the lrCompleted_* idempotency-guard
+ * backfill, and the one-time day-keyed sideFlags prune.
+ *
+ * NORMATIVE SEQUENCE (Deliverable 06 §4; Deliverable 02 §7):
+ *   1. defaults (?? preserve-if-present; manufacture nothing)
+ *   2. collections backfill (surviving mem_photo_first_* and mem_fish_first_*
+ *      rows, ∪ fish ingredientDiscovered flags — read PRE-MOVE where they live)
+ *   3. almanac backfill (years 1..currentYear-1; legacy-OR-year-keyed festival
+ *      read so Year 1 is not lost; empty years emitted; backfilled: true)
+ *   4. chronicle MOVE (classify surviving everyday rows; re-home day-ascending;
+ *      mem_arrival moves as a real row)
+ *   5. npcBiographies fold (surviving durable/permanent rows, importance ≥ 2;
+ *      firstMetDay folds from the earliest surviving row's createdDay —
+ *      recoverable v13 fact, preserved; backfilled: true marks provenance)
+ *   6. lrCompleted_* backfill (RC-3 RESOLUTION: scans memories ∪ CHRONICLE
+ *      POST-MOVE — the classification re-homes mem_lr_* and mem_inv_* rows into
+ *      the chronicle, so a memories-only scan would miss surviving rows and
+ *      cause one unintended reward re-grant. Registry-driven: each
+ *      SHARED_ACTIVITIES id checks its exact def.memoryId across both
+ *      containers; malformed rows are irrelevant; boolean writes are
+ *      idempotent under repetition)
+ *   7. one-time day-keyed sideFlags prune (the SHARED helper — runtime ≡
+ *      migration semantics; only needDone_* and gardenShare_*; entryDay <
+ *      world.day eligible; dailyLettersRead excluded structurally)
+ *   8. warnings plumbed through every step
+ *   (9. the CURRENT_SCHEMA_VERSION bump lands LAST in the same change — the
+ *   chain-tip guard pins it)
+ *
+ * Purity: spread-merge steps; the input object is never mutated; every step is
+ * deterministic and RNG-free; re-running the full chain on the output is
+ * byte-stable (the v14 chain-skip assertion pins it).
+ */
+export function migrateV13ToV14(v13Raw: Record<string, unknown>, warnings: string[] = []): Record<string, unknown> {
+  // ── Step 1: defaults (preserve-if-present) ──
+  const rawMemories = Array.isArray(v13Raw.memories) ? (v13Raw.memories as Array<Record<string, unknown>>) : [];
+  const day = Math.max(1, Math.floor(asFiniteNumber(v13Raw.day, 1)));
+  const currentYear = Math.floor((day - 1) / 40) + 1;
+
+  // ── Step 2: collections backfill (PRE-MOVE read) ──
+  const photoRegistry = new Set(PHOTO_SUBJECTS.map((s) => s.id));
+  const fishRegistry = new Set<string>(FISH_SPECIES_IDS as readonly string[]);
+  const collections: CanonicalCollections = {
+    photos: [],
+    fish: [],
+  };
+  const photoSeen = new Set<string>();
+  const fishSeen = new Set<string>();
+  let droppedCollectionIds = 0;
+  for (const item of rawMemories) {
+    const id = typeof item?.id === 'string' ? item.id : '';
+    if (id.startsWith('mem_photo_first_')) {
+      const subjectId = id.slice('mem_photo_first_'.length);
+      if (photoRegistry.has(subjectId)) {
+        if (!photoSeen.has(subjectId)) {
+          photoSeen.add(subjectId);
+          collections.photos.push(subjectId);
+        } else {
+          droppedCollectionIds++;
+        }
+      } else {
+        droppedCollectionIds++;
+      }
+    } else if (id.startsWith('mem_fish_first_')) {
+      const fishId = id.slice('mem_fish_first_'.length);
+      if (fishRegistry.has(fishId)) {
+        if (!fishSeen.has(fishId)) {
+          fishSeen.add(fishId);
+          collections.fish.push(fishId);
+        } else {
+          droppedCollectionIds++;
+        }
+      } else {
+        droppedCollectionIds++;
+      }
+    }
+  }
+  // Defensive copy: the lrCompleted_* backfill (step 6) writes markers into
+  // this record, so it must NEVER be the input's own object (purity — the
+  // caller's payload is left untouched; pinned by the migration determinism test).
+  const rawSideFlags: Record<string, unknown> = isRecord(v13Raw.sideFlags) ? { ...v13Raw.sideFlags } : {};
+  // Fish identity UNIONS with the eviction-immune ingredientDiscovered_<fish>
+  // sideFlags (Deliverable 02 §3 note 12 — documented redundancy).
+  for (const fishId of fishRegistry) {
+    if (!fishSeen.has(fishId) && Boolean(rawSideFlags[`ingredientDiscovered_${fishId}`])) {
+      fishSeen.add(fishId);
+      collections.fish.push(fishId);
+    }
+  }
+  collections.fish.sort();
+  if (droppedCollectionIds > 0) {
+    warnings.push(`collections backfill: ${droppedCollectionIds} unresolvable/evicted-row id(s) skipped (registry-validated)`);
+  }
+
+  // ── Step 3: almanac backfill (years 1..currentYear-1) ──
+  const almanac: Record<number, YearAlmanacSummary> = {};
+  if (isRecord(v13Raw.almanac)) {
+    // preserve-if-present (a hand-authored v13.5 payload may carry entries)
+    for (const [k, v] of Object.entries(v13Raw.almanac as Record<string, unknown>)) {
+      const y = parseInt(k, 10);
+      if (Number.isInteger(y) && y >= 1 && y < currentYear && isRecord(v)) {
+        almanac[y] = {
+          year: y,
+          backfilled: asBoolean(v.backfilled, true),
+          festivals: Array.isArray(v.festivals) ? (v.festivals as string[]).slice(0, 4) : [],
+          projectsCompleted: Math.max(0, Math.floor(asFiniteNumber(v.projectsCompleted, 0))),
+        };
+      }
+    }
+  }
+  for (let y = 1; y < currentYear; y++) {
+    if (almanac[y]) continue;
+    // Legacy-OR-year-keyed festival read (Year-1 saves are not lost — F-10).
+    const festFlags: Record<string, boolean | number | string> = {};
+    const sideFlagsTyped = rawSideFlags as Record<string, boolean | number | string>;
+    for (const fest of SEASONAL_FESTIVALS) {
+      if (hasAttendedFestivalInYear(sideFlagsTyped, fest.id, y)) {
+        festFlags[fest.id] = true;
+      }
+    }
+    almanac[y] = {
+      year: y,
+      backfilled: true,
+      festivals: Object.keys(festFlags),
+      projectsCompleted: 0,
+      // Snapshot fields omitted: pre-v14 per-year deltas genuinely do not
+      // exist anywhere (npcPerceptions holds only current clamped deltas).
+    };
+    warnings.push(`almanac backfill: year ${y} reconstructed from festival sideFlags (empty years are quiet, not missing)`);
+  }
+
+  // ── Step 4: chronicle MOVE (classify; re-home day-ascending) ──
+  const moved: JournalMemory[] = [];
+  const keptEveryday: JournalMemory[] = [];
+  const moveSeen = new Set<string>();
+  for (const item of rawMemories) {
+    const row = sanitizeChronicleRow(item);
+    if (row === null) {
+      warnings.push('v14 migration: malformed journal row dropped during the chronicle MOVE');
+      continue;
+    }
+    if (moveSeen.has(row.id)) continue; // duplicate id collapse
+    moveSeen.add(row.id);
+    if (isChronicleRow(row.id)) {
+      moved.push(row);
+    } else {
+      keptEveryday.push(row);
+    }
+  }
+  // Append-ordered: sort by day ascending, stable within equal days.
+  moved.sort((a, b) => a.day - b.day);
+  warnings.push(`chronicle MOVE: ${moved.length} milestone row(s) re-homed from the bounded journal (day-ascending)`);
+
+  // Preserve-if-present chronicle (hand-authored v13.5 payloads), deduped.
+  const chronicle: JournalMemory[] = [];
+  if (Array.isArray(v13Raw.chronicle)) {
+    for (const item of v13Raw.chronicle) {
+      const row = sanitizeChronicleRow(item);
+      if (row && !moveSeen.has(row.id)) {
+        moveSeen.add(row.id);
+        chronicle.push(row);
+      }
+    }
+  }
+  chronicle.push(...moved);
+
+  // ── Step 5: npcBiographies fold ──
+  const rawNpcMemories = isRecord(v13Raw.npcMemories) ? v13Raw.npcMemories : {};
+  const npcBiographies: Partial<Record<ResidentId, ResidentBiography>> = {};
+  const foldSource = createEmptyNpcMemories();
+  for (const id of RESIDENT_ORDER) {
+    const list = rawNpcMemories[id];
+    foldSource[id] = Array.isArray(list) ? (list as NpcMemoryEntry[]).filter(isRecord).map((m) => m as NpcMemoryEntry) : [];
+  }
+  // Fold surviving durable/permanent rows (importance ≥ 2). firstMetDay folds
+  // from the earliest surviving row's createdDay — the v13 NpcMemoryEntry
+  // always carried createdDay, so the earliest-met fact IS recoverable and is
+  // preserved (player-progress retention). The v14-only disclosure is
+  // backfilled: true (pre-v14 provenance), not a null firstMetDay. The load
+  // sanitizer's additive re-fold reproduces the same value, keeping the full
+  // chain and this step consistent.
+  const foldIn: Partial<Record<ResidentId, ResidentBiography>> = {};
+  foldNpcMemoriesIntoBiographies(foldSource, foldIn);
+  for (const [id, bio] of Object.entries(foldIn)) {
+    npcBiographies[id as ResidentId] = { ...bio, backfilled: true };
+  }
+  // Preserve-if-present hand-authored biographies.
+  if (isRecord(v13Raw.npcBiographies)) {
+    for (const [k, v] of Object.entries(v13Raw.npcBiographies as Record<string, unknown>)) {
+      if ((RESIDENT_ORDER as readonly string[]).includes(k) && isRecord(v) && !npcBiographies[k as ResidentId]) {
+        npcBiographies[k as ResidentId] = {
+          firstMetDay: v.firstMetDay === null ? null : asFiniteNumber(v.firstMetDay, -1) >= 1 ? Math.floor(asFiniteNumber(v.firstMetDay, -1)) : null,
+          notableTags: Array.isArray(v.notableTags) ? (v.notableTags as string[]).slice(0, 6) : [],
+          lastNotableDay: asFiniteNumber(v.lastNotableDay, -1) >= 1 ? Math.floor(asFiniteNumber(v.lastNotableDay, -1)) : null,
+          backfilled: asBoolean(v.backfilled, true),
+        };
+      }
+    }
+  }
+
+  // ── Step 6: lrCompleted_* backfill (RC-3 — scans memories ∪ chronicle POST-MOVE) ──
+  let backfilledCount = 0;
+  for (const def of Object.values(SHARED_ACTIVITIES)) {
+    const evidence =
+      keptEveryday.some((m) => m.id === def.memoryId) ||
+      chronicle.some((m) => m.id === def.memoryId) ||
+      rawMemories.some((m) => m?.id === def.memoryId);
+    if (evidence && rawSideFlags[`lrCompleted_${def.id}`] !== true) {
+      rawSideFlags[`lrCompleted_${def.id}`] = true;
+      backfilledCount++;
+    }
+  }
+  if (backfilledCount > 0) {
+    warnings.push(`lrCompleted_* backfill: ${backfilledCount} completion marker(s) set from surviving shared-activity rows`);
+  }
+
+  // ── Step 7: one-time day-keyed sideFlags prune (the SHARED helper) ──
+  const sideFlagsForPrune: Record<string, boolean | number | string> = {};
+  for (const [k, v] of Object.entries(rawSideFlags)) {
+    if (typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string') {
+      sideFlagsForPrune[k] = v;
+    }
+  }
+  const pruneResult = pruneDayScopedSideFlags(sideFlagsForPrune, day);
+  if (pruneResult.prunedKeys.length > 0) {
+    warnings.push(`v14 migration: pruned ${pruneResult.prunedKeys.length} stale day-keyed sideFlag(s) (needDone_*/gardenShare_* only; dailyLettersRead untouched)`);
+  }
+
+  // ── Step 8: warnings plumbed; the schema stamp lands with the sanitizer pass ──
+  return {
+    ...v13Raw,
+    schemaVersion: 14,
+    collections,
+    chronicle,
+    almanac,
+    npcBiographies,
+    memories: keptEveryday,
+    sideFlags: pruneResult.record,
+  };
+}
+
 export function migrateWorldState(raw: unknown): MigrationResult {
   const warnings: string[] = [];
   const detected = detectSchemaVersion(raw);
@@ -3339,6 +3582,11 @@ export function migrateWorldState(raw: unknown): MigrationResult {
   if (version === 12) {
     working = migrateV12ToV13(working);
     version = 13;
+  }
+
+  if (version === 13) {
+    working = migrateV13ToV14(working, warnings);
+    version = 14;
   }
 
   if (version > CURRENT_SCHEMA_VERSION) {
