@@ -168,6 +168,14 @@ export interface JournalPersonCard {
    * renders nothing rather than inventing social history.
    */
   bondLines: string[];
+  /**
+   * Stage 2 / WS5: the durable biography line — up to six sanitized,
+   * long-term interaction tags that SURVIVE the 18-day memory TTL and the
+   * 14-slot buffer (world.npcBiographies). Display/identity-only: the string
+   * is composed for the People card; biographies never feed scoring, gates,
+   * gossip, or RNG. Absent/empty when nothing durable has been folded yet.
+   */
+  biographyLine?: string;
   isNew: boolean;
 }
 
@@ -981,6 +989,12 @@ function buildPeopleList(
     // Social Foundation SF-3: knowledge-gated resident-to-resident bond
     // whispers (pure derivation; [] when no bond is real and player-known).
     const bondLines = deriveResidentBondLines(world, id);
+    // Stage 2 / WS5: the durable biography line (display-only composition).
+    const bio = world.npcBiographies?.[id];
+    const biographyLine =
+      bio && bio.notableTags.length > 0
+        ? `You will remember: ${bio.notableTags.map((t) => t.replace(/_/g, ' ')).join(', ')}`
+        : undefined;
 
     return {
       id,
@@ -1002,6 +1016,7 @@ function buildPeopleList(
       knownNotes,
       discoveredConnections,
       bondLines,
+      ...(biographyLine ? { biographyLine } : {}),
       isNew,
     };
   });

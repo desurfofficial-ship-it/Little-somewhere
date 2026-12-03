@@ -12,8 +12,10 @@ import {
 import { countJournalMemories, rollYearAlmanac } from './chronicle';
 import { deriveEverydayPracticeProfile } from './everyday';
 import {
+  cloneNpcBiographies,
   cloneNpcMemories,
   encodeNpcMemoriesCompact,
+  foldNpcMemoriesIntoBiographies,
   pruneExpiredNpcMemoriesInPlace,
 } from './memories';
 import { createInitialNpcRuntime, applyStaggeredWakeInPlace } from './simulation';
@@ -863,7 +865,13 @@ export function advanceToNextDay(state: WorldState): WorldState {
 
   const nextDay = state.day + 1;
   const nextNpcMemories = cloneNpcMemories(state.npcMemories);
-  pruneExpiredNpcMemoriesInPlace(nextNpcMemories, nextDay);
+  // Stage 2 / WS5: biographies clone first (immutable-clone guarantee), the
+  // prune folds each expired row's durable facts BEFORE removal, and the
+  // reconcile re-fold of survivors runs additively (idempotent) — biography
+  // history survives short-lived memory expiry.
+  const nextNpcBiographies = cloneNpcBiographies(state.npcBiographies);
+  pruneExpiredNpcMemoriesInPlace(nextNpcMemories, nextDay, nextNpcBiographies);
+  foldNpcMemoriesIntoBiographies(nextNpcMemories, nextNpcBiographies);
   // Stage 2 / WS6 — day-keyed sideFlags GC at the day-advance seam. Only
   // needDone_*/gardenShare_* families with a canonical integer day suffix are
   // eligible, and only when entryDay < the new current day (just-ended and
@@ -994,6 +1002,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
     npcMemories: nextNpcMemories,
+    // Stage 2 / WS5: the folded biographies (fresh clone; evicted rows' facts kept).
+    npcBiographies: nextNpcBiographies,
     // Stage 2 / WS6: the GC'd sideFlags record (fresh clone; stale day keys removed).
     sideFlags: gcSideFlags.record,
     // Stage 2 / WS4: the rolled almanac (unchanged reference unless a year completed).

@@ -902,6 +902,24 @@ export interface CanonicalCollections {
  * disclosed; Deliverable 02 §5.9). The sanitizer rejects entries whose year is
  * >= the currently-live year [F-14] and caps the record at 200 entries.
  */
+/**
+ * Stage 2 / WS5 — one resident's durable biography (WorldState v14).
+ *
+ * Canonical for first-met/tag facts that today vanish when the 18-day durable
+ * NPC-memory TTL or the 14-slot buffer evicts them. Display/identity-ONLY:
+ * biographies never feed relationship scoring, dialogue gates, gossip
+ * semantics, or any RNG stream. Tags are SANITIZED FREE TEXT (F-20 ruling —
+ * the vocabulary is open-ended: 126 literals + template families), not a
+ * closed registry; values are non-empty trimmed strings ≤ 48 chars with no
+ * control characters. Fold selection is RNG-free and deterministic.
+ */
+export interface ResidentBiography {
+  firstMetDay: number | null; // null when unrecoverable (pre-v14) — disclosed, honest
+  notableTags: string[]; // ≤6 distinct sanitized memory tags; keep-first merge order
+  lastNotableDay: number | null; // day of the most recent folded durable/permanent memory
+  backfilled: boolean;
+}
+
 export interface YearAlmanacSummary {
   year: number; // completed year, 1-based integer
   backfilled: boolean; // true for pre-v14 years reconstructed from sideFlags
@@ -990,6 +1008,10 @@ export interface WorldState {
   // Stage 2 / WorldState v14 — the annual almanac. One entry per completed
   // 40-day year, ≤200-entry sanitizer cap. Default {}.
   almanac: Record<number, YearAlmanacSummary>;
+  // Stage 2 / WorldState v14 — bounded durable NPC biographies. Entries exist
+  // for residents with folded facts (≤10 residents × ~150 B, flat). Fresh
+  // worlds fold their seeded starter memories symmetrically with migration.
+  npcBiographies: Partial<Record<ResidentId, ResidentBiography>>;
 }
 
 /**

@@ -76,10 +76,11 @@ import {
   createEmptyNpcMemories,
   createInitialNpcMemories,
   createNpcMemoryEntry,
+  decodeNpcMemoriesCompact,
   enforceResidentMemoryCapInPlace,
+  foldNpcMemoriesIntoBiographies,
   isMemoryExpired,
   recordNpcMemoryInPlace,
-  decodeNpcMemoriesCompact,
 } from './memories';
 import {
   DAY_END_MINUTE,
@@ -130,7 +131,11 @@ import {
 import { GARDENS, getGardenDef } from './gardens';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
-import type { CanonicalCollections, YearAlmanacSummary } from './types';
+import type {
+  CanonicalCollections,
+  ResidentBiography,
+  YearAlmanacSummary,
+} from './types';
 import { CHRONICLE_CAP, isChronicleRow } from './chronicle';
 import { BAKERY_DOOR_SPAWN, createInitialBakeryState, isBakeryInteriorWalkable } from './bakery';
 import {
@@ -321,6 +326,13 @@ export function createStarterMemories(): JournalMemory[] {
   ];
 }
 
+/** Stage 2 / WS5 — fresh worlds fold their seeded starter memories (symmetric shape). */
+function foldFreshWorldBiographies(npcMemories: Record<ResidentId, NpcMemoryEntry[]>): Partial<Record<ResidentId, ResidentBiography>> {
+  const biographies: Partial<Record<ResidentId, ResidentBiography>> = {};
+  foldNpcMemoriesIntoBiographies(npcMemories, biographies);
+  return biographies;
+}
+
 export function createDefaultWorldState(): WorldState {
   const day = 1;
   const minuteOfDay = DEFAULT_START_MINUTE;
@@ -328,6 +340,10 @@ export function createDefaultWorldState(): WorldState {
   const residents = createInitialResidentsProgress();
   const starterInv = createStarterInventory();
   const starterDiscovered = Object.keys(starterInv) as PersonalItemId[];
+  // Stage 2 / WS5: seeded npcMemories + the symmetric fresh fold happen FIRST
+  // so the default world carries both containers coherently.
+  const seededNpcMemories = createInitialNpcMemories(flags.claraArthurReconciled, day, minuteOfDay);
+  const freshBiographies = foldFreshWorldBiographies(seededNpcMemories);
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     simSeed: DEFAULT_SIM_SEED,
@@ -355,7 +371,7 @@ export function createDefaultWorldState(): WorldState {
     storylines: createInitialStorylines(),
     flags,
     memories: createStarterMemories(),
-    npcMemories: createInitialNpcMemories(flags.claraArthurReconciled, day, minuteOfDay),
+    npcMemories: seededNpcMemories,
     mailboxUnread: true,
     dailyLettersRead: [],
     bellRungCount: 0,
@@ -394,6 +410,8 @@ export function createDefaultWorldState(): WorldState {
     // Stage 2 / WorldState v14 — annual almanac (WS4). Young saves carry no
     // entries; years roll at the advanceToNextDay seam.
     almanac: {},
+    // Stage 2 / WorldState v14 — symmetric fresh fold (WS5).
+    npcBiographies: freshBiographies,
   };
 }
 
@@ -1693,6 +1711,85 @@ function sanitizeAlmanac(
   return out;
 }
 
+/** Stage 2 / WS5 — sanitize one biography tag (free-text ruling, F-20). */
+function sanitizeBiographyTag(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 48) return null;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  return trimmed;
+}
+
+/**
+ * Stage 2 / WS5 — sanitize the NPC biographies record (WorldState v14).
+ *
+ * Unknown resident keys drop + warned (sanitizeNpcMemories precedent). Tags
+ * are sanitized FREE TEXT (non-empty trimmed ≤ 48 chars, no control chars;
+ * malformed values drop + warned; unknown-but-well-formed values are accepted
+ * — display-only field, determinism comes from the fold ordering). Capacity
+ * is bounded by RESIDENT_ORDER (≤ 10) + the ≤ 6-tag cap.
+ */
+function sanitizeNpcBiographies(
+  raw: unknown,
+  warnings: string[],
+): Partial<Record<ResidentId, ResidentBiography>> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) {
+    warnings.push('npcBiographies invalid; restored empty biographies');
+    return {};
+  }
+  const out: Partial<Record<ResidentId, ResidentBiography>> = {};
+  let droppedUnknown = 0;
+  let droppedMalformed = 0;
+  let droppedTags = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!(RESIDENT_ORDER as readonly string[]).includes(key)) {
+      droppedUnknown++;
+      continue;
+    }
+    if (!isRecord(value)) {
+      droppedMalformed++;
+      continue;
+    }
+    const rawTags = Array.isArray(value.notableTags) ? value.notableTags : [];
+    const notableTags = rawTags
+      .map((t) => sanitizeBiographyTag(t))
+      .filter((t): t is string => t !== null)
+      .slice(0, 6);
+    droppedTags += rawTags.length - notableTags.length;
+    const firstMetRaw = value.firstMetDay;
+    const firstMetDay =
+      firstMetRaw === null
+        ? null
+        : typeof firstMetRaw === 'number' && Number.isFinite(firstMetRaw) && firstMetRaw >= 1
+        ? Math.floor(firstMetRaw)
+        : null;
+    const lastNotableRaw = value.lastNotableDay;
+    const lastNotableDay =
+      lastNotableRaw === null
+        ? null
+        : typeof lastNotableRaw === 'number' && Number.isFinite(lastNotableRaw) && lastNotableRaw >= 1
+        ? Math.floor(lastNotableRaw)
+        : null;
+    out[key as ResidentId] = {
+      firstMetDay,
+      notableTags,
+      lastNotableDay,
+      backfilled: asBoolean(value.backfilled, false),
+    };
+  }
+  if (droppedUnknown > 0) {
+    warnings.push(`npcBiographies entries naming unregistered residents dropped on load (${droppedUnknown})`);
+  }
+  if (droppedMalformed > 0) {
+    warnings.push(`npcBiographies malformed entries dropped on load (${droppedMalformed})`);
+  }
+  if (droppedTags > 0) {
+    warnings.push(`npcBiographies malformed tags dropped on load (${droppedTags})`);
+  }
+  return out;
+}
+
 export function sanitizeWorldState(candidate: unknown, externalWarnings: string[] = []): WorldState {
   if (!isRecord(candidate)) {
     return createDefaultWorldState();
@@ -2017,6 +2114,14 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     // Stage 2 / WorldState v14 — chronicle + almanac (WS4).
     chronicle: chronicleResult.chronicle,
     almanac: sanitizeAlmanac(candidate.almanac, day, warnings),
+    // Stage 2 / WorldState v14 — biographies (WS5): sanitized, then the
+    // reconcile re-fold of surviving rows runs additively (idempotent) so
+    // sanitize-time cap evictions keep their durable facts.
+    npcBiographies: (() => {
+      const bios = sanitizeNpcBiographies(candidate.npcBiographies, warnings);
+      foldNpcMemoriesIntoBiographies(npcMemories, bios);
+      return bios;
+    })(),
     npcMemories,
     mailboxUnread: asBoolean(candidate.mailboxUnread, true),
     dailyLettersRead,
