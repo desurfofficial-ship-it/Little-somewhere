@@ -580,6 +580,169 @@ export function recordNpcMemoryInPlace(
   return existing;
 }
 
+// ---------------------------------------------------------------------------
+// Stage 2 / WS4.5 — Lever 1: npcMemories compact save-path serialization.
+//
+// The canonical in-memory shape (26-field NpcMemoryEntry rows) is untouched —
+// ALL gameplay semantics read and write the canonical shape. The COMPACT form
+// exists only on the save wire: serializeWorldState encodes after the sanitize
+// pass, and sanitizeNpcMemories decodes array-form payloads back to canonical
+// before validation (single choke point — an export artifact of a mixed era
+// decodes through the same path). The codec is a deterministic inverse:
+// encode is a pure function of canonical state, so serialize→load→serialize
+// round trips stay byte-stable.
+//
+// Wire format: mixed tuples [string, string, string, numbers…]. Short enum
+// coding + field-name elimination (~530 B/row canonical → ~250 B/row compact
+// at cap — the real yield is measured at the size gate, never assumed).
+// The canonical sanitizer re-validates every decoded value, so a corrupt
+// tuple can never fabricate invalid state.
+// ---------------------------------------------------------------------------
+
+const NPC_MEMORY_CATEGORIES = ['event', 'interaction', 'friction', 'social_impression', 'town_lore'] as const;
+const NPC_MEMORY_PROVENANCES = ['firsthand', 'secondhand', 'rumor'] as const;
+const NPC_MEMORY_SOURCE_KINDS = ['participant', 'witness', 'player_told', 'gossip'] as const;
+const NPC_MEMORY_RETENTIONS = ['permanent', 'durable', 'ephemeral'] as const;
+const NPC_MEMORY_VALENCES = ['warm', 'neutral', 'tense'] as const;
+const NPC_MEMORY_DISTORTIONS = ['none', 'uncertain', 'exaggerated', 'softened', 'misattributed_motive'] as const;
+
+type NpcMemoryWireRow = [
+  string, // id
+  string, // eventId (equals id when absent in canonical — eventId is required)
+  string, // tag
+  number, // category
+  number, // flags: bit0 subjectPlayer, bit1 distorted
+  number[], // subjectResidents (RESIDENT_ORDER indices)
+  number, // provenance
+  number, // sourceKind
+  number, // originResidentId (-1 absent)
+  number, // fromResidentId (-1 absent)
+  number, // hopCount
+  number, // confidence
+  number, // distortionFlavor
+  number, // createdDay
+  number, // createdMinute
+  number, // learnedDay
+  number, // learnedMinute
+  number, // expiresDay (-1 absent)
+  number, // importance
+  number, // retention
+  number, // valence
+  number, // emotionalWeight
+  number, // mentionedToPlayer (0/1)
+  number, // sharedCount
+  NpcMemoryDetail | null // detail (null absent)
+];
+
+function residentToIndex(id: ResidentId): number {
+  const i = RESIDENT_ORDER.indexOf(id);
+  return i === -1 ? -1 : i;
+}
+
+function indexToResident(i: number): ResidentId | null {
+  return i >= 0 && i < RESIDENT_ORDER.length ? RESIDENT_ORDER[i] : null;
+}
+
+export function encodeNpcMemoryRowCompact(m: NpcMemoryEntry): NpcMemoryWireRow {
+  const flags = (m.subjectPlayer ? 1 : 0) | (m.distorted ? 2 : 0);
+  return [
+    m.id,
+    m.eventId,
+    m.tag,
+    NPC_MEMORY_CATEGORIES.indexOf(m.category),
+    flags,
+    m.subjectResidents.map(residentToIndex).filter((i) => i >= 0),
+    NPC_MEMORY_PROVENANCES.indexOf(m.provenance),
+    NPC_MEMORY_SOURCE_KINDS.indexOf(m.sourceKind),
+    m.originResidentId ? residentToIndex(m.originResidentId) : -1,
+    m.fromResidentId ? residentToIndex(m.fromResidentId) : -1,
+    m.hopCount,
+    m.confidence,
+    NPC_MEMORY_DISTORTIONS.indexOf(m.distortionFlavor),
+    m.createdDay,
+    m.createdMinute,
+    m.learnedDay,
+    m.learnedMinute,
+    m.expiresDay === undefined ? -1 : m.expiresDay,
+    m.importance,
+    NPC_MEMORY_RETENTIONS.indexOf(m.retention),
+    NPC_MEMORY_VALENCES.indexOf(m.valence),
+    m.emotionalWeight,
+    m.mentionedToPlayer ? 1 : 0,
+    m.sharedCount,
+    m.detail ? { ...m.detail } : null,
+  ];
+}
+
+export function decodeNpcMemoryRowCompact(w: unknown): NpcMemoryEntry | null {
+  if (!Array.isArray(w) || w.length !== 25) return null;
+  const [id, eventId, tag, category, flags, subjectResidents, provenance, sourceKind,
+    originIdx, fromIdx, hopCount, confidence, distortion, createdDay, createdMinute,
+    learnedDay, learnedMinute, expiresDay, importance, retention, valence,
+    emotionalWeight, mentioned, sharedCount, detail] = w as NpcMemoryWireRow;
+  if (typeof id !== 'string' || typeof eventId !== 'string' || typeof tag !== 'string') return null;
+  const originResidentId = indexToResident(originIdx);
+  const fromResidentId = indexToResident(fromIdx);
+  const decodedDetail = detail && typeof detail === 'object' ? { ...detail } : undefined;
+  const entry: NpcMemoryEntry = {
+    id,
+    eventId,
+    tag,
+    category: NPC_MEMORY_CATEGORIES[category] ?? 'event',
+    subjectPlayer: (flags & 1) === 1,
+    subjectResidents: Array.isArray(subjectResidents)
+      ? subjectResidents.map(indexToResident).filter((r): r is ResidentId => r !== null)
+      : [],
+    provenance: NPC_MEMORY_PROVENANCES[provenance] ?? 'secondhand',
+    sourceKind: NPC_MEMORY_SOURCE_KINDS[sourceKind] ?? 'gossip',
+    ...(originResidentId ? { originResidentId } : {}),
+    ...(fromResidentId ? { fromResidentId } : {}),
+    hopCount: typeof hopCount === 'number' && Number.isFinite(hopCount) ? hopCount : 1,
+    confidence: typeof confidence === 'number' && Number.isFinite(confidence) ? confidence : 75,
+    distorted: (flags & 2) === 2,
+    distortionFlavor: NPC_MEMORY_DISTORTIONS[distortion] ?? 'none',
+    createdDay: typeof createdDay === 'number' && Number.isFinite(createdDay) ? createdDay : 1,
+    createdMinute: typeof createdMinute === 'number' && Number.isFinite(createdMinute) ? createdMinute : 480,
+    learnedDay: typeof learnedDay === 'number' && Number.isFinite(learnedDay) ? learnedDay : createdDay ?? 1,
+    learnedMinute: typeof learnedMinute === 'number' && Number.isFinite(learnedMinute) ? learnedMinute : createdMinute ?? 480,
+    ...(expiresDay !== -1 && typeof expiresDay === 'number' && Number.isFinite(expiresDay) ? { expiresDay } : {}),
+    importance: typeof importance === 'number' && Number.isFinite(importance) ? importance : 3,
+    retention: NPC_MEMORY_RETENTIONS[retention] ?? 'durable',
+    valence: NPC_MEMORY_VALENCES[valence] ?? 'neutral',
+    emotionalWeight: typeof emotionalWeight === 'number' && Number.isFinite(emotionalWeight) ? emotionalWeight : 55,
+    mentionedToPlayer: mentioned === 1,
+    sharedCount: typeof sharedCount === 'number' && Number.isFinite(sharedCount) ? sharedCount : 0,
+    ...(decodedDetail && Object.keys(decodedDetail).length > 0 ? { detail: decodedDetail } : {}),
+  };
+  return entry;
+}
+
+/** Compact wire form: one row-array per RESIDENT_ORDER resident (outer order fixed). */
+export type NpcMemoriesCompactWire = Array<Array<NpcMemoryWireRow>>;
+
+export function encodeNpcMemoriesCompact(
+  npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
+): NpcMemoriesCompactWire {
+  return RESIDENT_ORDER.map((id) => (npcMemories[id] ?? []).map(encodeNpcMemoryRowCompact));
+}
+
+/** Array-form payloads decode to the canonical record; malformed rows return null. */
+export function decodeNpcMemoriesCompact(
+  wire: unknown,
+): Record<ResidentId, NpcMemoryEntry[]> | null {
+  if (!Array.isArray(wire) || wire.length !== RESIDENT_ORDER.length) return null;
+  const out = createEmptyNpcMemories();
+  for (let i = 0; i < RESIDENT_ORDER.length; i++) {
+    const list = wire[i];
+    if (!Array.isArray(list)) return null;
+    for (const w of list) {
+      const entry = decodeNpcMemoryRowCompact(w);
+      if (entry) out[RESIDENT_ORDER[i]].push(entry);
+    }
+  }
+  return out;
+}
+
 export function pruneExpiredNpcMemoriesInPlace(
   npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
   currentDay: number,

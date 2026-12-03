@@ -79,6 +79,7 @@ import {
   enforceResidentMemoryCapInPlace,
   isMemoryExpired,
   recordNpcMemoryInPlace,
+  decodeNpcMemoriesCompact,
 } from './memories';
 import {
   DAY_END_MINUTE,
@@ -1131,7 +1132,10 @@ function sanitizeTopicHistory(raw: unknown): Record<string, TopicHistoryEntry> {
         ? v.lastSeenPhase
         : 'morning';
     const chosenChoiceIds = Array.isArray(v.chosenChoiceIds)
-      ? v.chosenChoiceIds.filter((c): c is string => typeof c === 'string').slice(-8)
+      // Stage 2 / WS4.5 (Lever 2): serialized chosenChoiceIds retention 8 → 3.
+      // Behavior-neutral — the only readers are the append-dedup sites
+      // (actions.ts) and this window; a re-chosen evicted id re-appends cleanly.
+      ? v.chosenChoiceIds.filter((c): c is string => typeof c === 'string').slice(-3)
       : [];
     out[k] = {
       seenCount: Math.max(0, Math.floor(asFiniteNumber(v.seenCount, 0))),
@@ -1211,6 +1215,20 @@ function sanitizeNpcMemories(
   minuteOfDay: number,
   warnings: string[],
 ): Record<ResidentId, NpcMemoryEntry[]> {
+  // Stage 2 / WS4.5 (Lever 1): array-form payloads are the COMPACT save-wire
+  // encoding — decode to the canonical record first (single choke point, so
+  // mixed-era artifacts flow through the same path). Record-form payloads are
+  // canonical and pass through untouched.
+  if (Array.isArray(rawNpcMemories)) {
+    const decoded = decodeNpcMemoriesCompact(rawNpcMemories);
+    if (decoded) {
+      warnings.push('npcMemories compact-form payload decoded to canonical shape (Lever 1 wire format)');
+      rawNpcMemories = decoded;
+    } else {
+      warnings.push('npcMemories compact-form payload malformed; restored defaults');
+      return createInitialNpcMemories(reconciled, currentDay, minuteOfDay);
+    }
+  }
   if (!isRecord(rawNpcMemories)) {
     return createInitialNpcMemories(reconciled, currentDay, minuteOfDay);
   }

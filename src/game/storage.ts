@@ -13,6 +13,7 @@ import { countJournalMemories, rollYearAlmanac } from './chronicle';
 import { deriveEverydayPracticeProfile } from './everyday';
 import {
   cloneNpcMemories,
+  encodeNpcMemoriesCompact,
   pruneExpiredNpcMemoriesInPlace,
 } from './memories';
 import { createInitialNpcRuntime, applyStaggeredWakeInPlace } from './simulation';
@@ -55,7 +56,14 @@ export function serializeWorldState(state: WorldState, warnings?: string[]): str
   // An explicit sink collects them; without one they surface on console.warn
   // with the same classified prefix as the load path (doc 03 §7).
   const saveWarnings: string[] = [];
-  const json = JSON.stringify(sanitizeWorldState(state, saveWarnings));
+  const sanitized = sanitizeWorldState(state, saveWarnings);
+  // Stage 2 / WS4.5 (Lever 1): the wire carries the COMPACT npcMemories form
+  // (short tuples + enum coding). The in-memory state and every gameplay
+  // surface stay canonical — only the persisted payload is compacted. The
+  // load path decodes array-form payloads back to canonical before the
+  // sanitizer validates them (memories.ts codec; deterministic inverse).
+  const wire = { ...sanitized, npcMemories: encodeNpcMemoriesCompact(sanitized.npcMemories) };
+  const json = JSON.stringify(wire);
   if (saveWarnings.length > 0) {
     if (warnings) {
       warnings.push(...saveWarnings);

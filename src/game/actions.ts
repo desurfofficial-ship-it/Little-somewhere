@@ -275,7 +275,7 @@ export function applyDialogueChoice(
             const prevHist = nextTopicHistory[historyKey];
             const chosenIds = prevHist?.chosenChoiceIds.includes(choice.id)
               ? prevHist.chosenChoiceIds
-              : [...(prevHist?.chosenChoiceIds ?? []), choice.id].slice(-8);
+              : [...(prevHist?.chosenChoiceIds ?? []), choice.id].slice(-3);
             nextTopicHistory[historyKey] = {
               seenCount: (prevHist?.seenCount ?? 0) + 1,
               lastSeenDay: world.day,
@@ -491,7 +491,7 @@ export function applyDialogueChoice(
     const prevHist = nextTopicHistory[historyKey];
     const chosenIds = prevHist?.chosenChoiceIds.includes(choice.id)
       ? prevHist.chosenChoiceIds
-      : [...(prevHist?.chosenChoiceIds ?? []), choice.id].slice(-8);
+      : [...(prevHist?.chosenChoiceIds ?? []), choice.id].slice(-3);
     nextTopicHistory[historyKey] = {
       seenCount: (prevHist?.seenCount ?? 0) + 1,
       lastSeenDay: world.day,
