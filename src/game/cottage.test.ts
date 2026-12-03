@@ -33,6 +33,7 @@ import {
 } from './playerController';
 import { stepSimulation } from './simulation';
 import { advanceToNextDay, createFreshWorldState } from './storage';
+import { hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { DAY_END_MINUTE } from './time';
 import { isPointWalkable } from './worldMap';
 
@@ -174,7 +175,7 @@ test('cottage hearth cooking, table vase arrangement, keepsake display, almanac,
   assert.equal(getItemCount(world.inventory, 'chamomile_pear_tea'), 1);
   assert.equal(world.minuteOfDay, startMinute + 15);
   assert.equal(world.dailyActivities.bakedCountToday, 1);
-  assert.ok(world.memories.some((m) => m.id === 'mem_cottage_hearth'));
+  assert.ok(hasJournalMemory(world, 'mem_cottage_hearth'));
 
   // Sill planter yields fresh chamomile_blossom once per day
   const sill1 = interactWithCottageProp(world, 'cottage_planter');
@@ -386,7 +387,7 @@ test('tea-table sip ritual consumes a drink, spends minutes, and writes one firs
   world = sip.nextWorld;
   assert.equal(getItemCount(world.inventory, 'chamomile_pear_tea'), 0);
   assert.equal(world.minuteOfDay, Math.min(DAY_END_MINUTE, startMinute + SIP_MINUTES_SPENT));
-  assert.ok(world.memories.some((m) => m.id === 'mem_teatable_chamomile_pear_tea'));
+  assert.ok(hasJournalMemory(world, 'mem_teatable_chamomile_pear_tea'));
   assert.equal(sip.memoryUnlockedTitle, 'A Quiet Warm Chamomile Tea Moment');
   assert.ok(sip.title.includes('Oak Table'));
 
@@ -401,7 +402,7 @@ test('tea-table sip ritual consumes a drink, spends minutes, and writes one firs
   assert.equal(secondSip.ok, true);
   assert.equal(secondSip.memoryUnlockedTitle, undefined);
   assert.equal(
-    secondSip.nextWorld.memories.filter((m) => m.id === 'mem_teatable_chamomile_pear_tea').length,
+    journalMemoryUnion(secondSip.nextWorld).filter((m) => m.id === 'mem_teatable_chamomile_pear_tea').length,
     1,
   );
 

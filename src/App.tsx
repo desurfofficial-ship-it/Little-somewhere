@@ -137,6 +137,7 @@ import {
 } from './game/mail';
 import { performPhotoAction } from './game/photography';
 import { PauseModal } from './components/PauseModal';
+import { countJournalMemories } from './game/chronicle';
 
 interface SceneErrorBoundaryProps {
   children: ReactNode;
@@ -263,7 +264,8 @@ export default function App() {
 
   const hasSavedProgress =
     worldSnapshot.day > 1 ||
-    worldSnapshot.memories.length > 1 ||
+    // Stage 2 / WS4 (F-19): progress heuristics aggregate BOTH containers.
+    countJournalMemories(worldSnapshot) > 1 ||
     worldSnapshot.dailyLettersRead.length > 0 ||
     worldSnapshot.bellRungCount > 0 ||
     Boolean(worldSnapshot.sideFlags?.decor_customized_once) ||
@@ -274,7 +276,7 @@ export default function App() {
 
   const [introTipDismissed, setIntroTipDismissed] = useState<boolean>(() =>
     initialLoaded.day > 1 ||
-    initialLoaded.memories.length > 1 ||
+    countJournalMemories(initialLoaded) > 1 ||
     initialLoaded.dailyLettersRead.length > 0 ||
     initialLoaded.bellRungCount > 0 ||
     Object.values(initialLoaded.residents).some((r) => r.met),

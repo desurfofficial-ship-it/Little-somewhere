@@ -9,6 +9,8 @@ import {
   pruneDayScopedSideFlags,
   sanitizeWorldState,
 } from './migrations';
+import { countJournalMemories, rollYearAlmanac } from './chronicle';
+import { deriveEverydayPracticeProfile } from './everyday';
 import {
   cloneNpcMemories,
   pruneExpiredNpcMemoriesInPlace,
@@ -220,7 +222,9 @@ export function inspectSaveImportPayload(rawJson: string): SaveImportResult {
     day: migrated.state.day,
     season: migrated.state.season,
     metCount,
-    memoriesCount: migrated.state.memories.length,
+    // Stage 2 / WS4: the import preview counts both containers (a row lives
+    // in exactly one of them).
+    memoriesCount: countJournalMemories(migrated.state),
     warnings: migrated.warnings,
     migratedFromVersion: migrated.migratedFromVersion,
   };
@@ -420,6 +424,43 @@ export function computeWorldSaveRevision(state: WorldState): string {
   pushNum(state.memories.length);
   for (let i = 0; i < state.memories.length; i++) {
     pushStr(state.memories[i].id);
+  }
+
+  // Stage 2 / WS4 (F-08): chronicle participates in the save fingerprint —
+  // chronicle-only changes must dirty the autosave exactly like journal changes.
+  const chronicleRows = state.chronicle ?? [];
+  pushNum(chronicleRows.length);
+  for (let i = 0; i < chronicleRows.length; i++) {
+    pushStr(chronicleRows[i].id);
+  }
+
+  // Stage 2 / WS4 (F-08): the annual almanac participates in the fingerprint.
+  const almanacYears = Object.keys(state.almanac ?? {}).sort((a, b) => Number(a) - Number(b));
+  pushNum(almanacYears.length);
+  for (const yk of almanacYears) {
+    const entry = (state.almanac ?? {})[Number(yk)];
+    if (!entry) continue;
+    pushStr(yk);
+    pushNum(entry.year);
+    pushBool(entry.backfilled);
+    pushNum(entry.festivals.length);
+    for (const fid of entry.festivals) pushStr(fid);
+    pushNum(entry.projectsCompleted);
+    const peKeys = Object.keys(entry.practiceEnd ?? {}).sort();
+    pushNum(peKeys.length);
+    for (const pk of peKeys) {
+      pushStr(pk);
+      pushNum(entry.practiceEnd?.[pk] ?? 0);
+    }
+    const aeKeys = Object.keys(entry.affinityEnd ?? {}).sort();
+    pushNum(aeKeys.length);
+    for (const ak of aeKeys) {
+      pushStr(ak);
+      pushNum(entry.affinityEnd?.[ak] ?? 0);
+    }
+    const fn = entry.favoriteNeighbors ?? [];
+    pushNum(fn.length);
+    for (const fid of fn) pushStr(fid);
   }
 
   const residentKeys = Object.keys(state.residents).sort();
@@ -823,6 +864,17 @@ export function advanceToNextDay(state: WorldState): WorldState {
   // one-time v14 migration prune — semantics cannot drift. Immutable clone:
   // the input world's sideFlags record is never mutated.
   const gcSideFlags = pruneDayScopedSideFlags(state.sideFlags, nextDay);
+  // Stage 2 / WS4 — the ANNUAL ALMANAC ROLL at the single year-boundary seam
+  // (advanceToNextDay is the only production day-writer). Pure recompute from
+  // the year-end state, guarded by !almanac[completedYear]: idempotent,
+  // crash-retry safe, no cursor, no RNG (Deliverable 02 §5.10).
+  const nextAlmanac = rollYearAlmanac(
+    state,
+    nextDay,
+    Object.fromEntries(
+      deriveEverydayPracticeProfile(state).practices.map((p) => [p.id, p.count] as const),
+    ),
+  );
   const nextSeason = getSeasonForDay(nextDay).season;
   const wokeInsideCottage = state.playerLocation === 'cottage_interior';
   const wokeInsideGreenhouse = state.playerLocation === 'greenhouse_interior';
@@ -936,6 +988,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
     npcMemories: nextNpcMemories,
     // Stage 2 / WS6: the GC'd sideFlags record (fresh clone; stale day keys removed).
     sideFlags: gcSideFlags.record,
+    // Stage 2 / WS4: the rolled almanac (unchanged reference unless a year completed).
+    almanac: nextAlmanac,
     npcRuntime: (() => {
       // Agent B P1: staggered wake — apply per-resident wake-minute offsets
       // AFTER createInitialNpcRuntime so late risers start at home instead of

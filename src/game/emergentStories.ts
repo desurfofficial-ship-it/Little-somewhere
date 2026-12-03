@@ -21,6 +21,7 @@ import {
   NpcBondSummary,
 } from './socialProfile';
 import { isMemoryExpired } from './memories';
+import { countJournalMemories } from './chronicle';
 
 /**
  * Emergent Stories Layer (Living Relationships — Social Foundation, SF-3).
@@ -294,7 +295,8 @@ function deriveCommunityPulseSeeds(world: WorldState): EmergentStorySeed[] {
   const harvests = world.greenhouseState?.totalHarvests ?? 0;
   const projects = world.copperwheelState?.projectsAdmired ?? 0;
   const loavesShared = world.bakeryState?.loavesShared ?? 0;
-  const remembered = world.memories?.length ?? 0;
+  // Stage 2 / WS4 (F-19): the community pulse aggregates BOTH containers.
+  const remembered = countJournalMemories(world);
   const pulse = booksRead + harvests + projects + loavesShared + remembered;
   if (pulse < 8) return [];
   return [

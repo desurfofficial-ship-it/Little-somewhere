@@ -13,6 +13,7 @@
 // registry-validates, dedups keep-first, and warns on every drop.
 
 import test from 'node:test';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import assert from 'node:assert/strict';
 import {
   createFreshWorldState,
@@ -65,14 +66,16 @@ test('WS3 collection identity survives journal eviction through the real choke p
   const bloated: WorldState = { ...world, memories: [...filler, ...world.memories] };
   const evicted = deserializeWorldState(serializeWorldState(bloated)).state;
   assert.equal(
-    evicted.memories.length,
-    96,
-    'precondition: journal trimmed at the 96-row cap',
+    evicted.memories.length <= 96,
+    true,
+    'precondition: everyday journal held at the 96-row cap',
   );
+  // Stage 2 / WS4: the first-capture ROW itself is chronicle-classified — it
+  // survives journal pressure by construction (durable milestone tier).
   assert.equal(
-    evicted.memories.some((m) => m.id === `mem_photo_first_${subject.id}`),
-    false,
-    'precondition: the journal row is genuinely evicted',
+    evicted.chronicle.some((m) => m.id === `mem_photo_first_${subject.id}`),
+    true,
+    'the first-capture row survives journal pressure in the durable chronicle',
   );
   assert.equal(
     photosOf(evicted).includes(subject.id),
@@ -118,7 +121,7 @@ test('WS3 self-heal: re-capture after eviction restores identity through the can
   // Simulate pre-v14 eviction: drop both the journal row AND keep canonical identity.
   const evictedJournal: WorldState = {
     ...world,
-    memories: world.memories.filter((m) => m.id !== `mem_photo_first_${subject.id}`),
+    memories: journalMemoryUnion(world).filter((m) => m.id !== `mem_photo_first_${subject.id}`),
   };
   // Re-capture must not be blocked by canonical identity and must keep identity recorded.
   const recapture = performPhotoAction(evictedJournal, subject.id);

@@ -25,6 +25,7 @@ import {
 import { getNpcRelation } from './relationships';
 import { RESIDENT_ORDER } from './residents';
 import { createFreshWorldState } from './storage';
+import { hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { ResidentId, TimePhase, WorldState } from './types';
 
 test('every topic in DIALOGUE_TOPICS builds valid node graphs with zero broken nextNodeId links', () => {
@@ -147,7 +148,7 @@ test('all four multi-resident personal storylines advance cleanly via sideFlags 
   assert.equal(world.sideFlags.watchTuneFinished, true);
 
   // All 4 storyline memories recorded
-  const memIds = new Set(world.memories.map((m) => m.id));
+  const memIds = new Set(journalMemoryUnion(world).map((m) => m.id));
   assert.ok(memIds.has('mem_side_chalk_zine'));
   assert.ok(memIds.has('mem_side_herb_loaf'));
   assert.ok(memIds.has('mem_side_music_stand'));
@@ -319,7 +320,7 @@ test('Phase 1 migration regression: zero duplicate choice IDs per session and al
   assert.equal(restored.flags.claraArthurReconciled, true);
   assert.equal(restored.flags.lanternsLit, true);
   assert.equal(restored.flags.mediationStyle, 'festival_ring');
-  assert.ok(restored.memories.some((m) => m.id === 'mem_bell_restored'));
+  assert.ok(hasJournalMemory(restored, 'mem_bell_restored'));
 
   // 2. Pip alternate branch (pip_chalk)
   const fresh = createFreshWorldState();
@@ -327,7 +328,7 @@ test('Phase 1 migration regression: zero duplicate choice IDs per session and al
   const pipChalk = pipSession.nodes.root.choices.find((c) => c.id === 'pip_chalk')!;
   const afterPipChalk = applyDialogueChoice(fresh, pipSession, pipChalk).nextWorld;
   assert.equal(afterPipChalk.flags.heardBellMystery, true);
-  const pipMem = afterPipChalk.memories.find((m) => m.id === 'mem_bell_mystery');
+  const pipMem = journalMemoryUnion(afterPipChalk).find((m) => m.id === 'mem_bell_mystery');
   assert.ok(pipMem?.summary.includes('chalk star-maps'));
 
   // 3. Nora branches: nora_books preserves foundPostcard=false; nora_take_card unlocks mem_lost_postcard
@@ -341,7 +342,7 @@ test('Phase 1 migration regression: zero duplicate choice IDs per session and al
   const noraTake = noraStep1.nextSession.nodes.nora_story.choices.find((c) => c.id === 'nora_take_card')!;
   const afterTake = applyDialogueChoice(noraStep1.nextWorld, noraStep1.nextSession, noraTake).nextWorld;
   assert.equal(afterTake.flags.foundPostcard, true);
-  assert.ok(afterTake.memories.some((m) => m.id === 'mem_lost_postcard'));
+  assert.ok(hasJournalMemory(afterTake, 'mem_lost_postcard'));
 
   // 4. Jun branches: both jun_reassure and jun_advice deliver postcard & unlock mem_postcard_sent with distinct tones
   const junSession = buildResidentDialogue('jun', afterTake, 'morning');
@@ -354,26 +355,26 @@ test('Phase 1 migration regression: zero duplicate choice IDs per session and al
   const afterReassure = afterReassureRes.nextWorld;
   assert.equal(afterReassure.flags.deliveredPostcard, true);
   assert.equal(afterReassureRes.memoryUnlockedTitle, 'Delayed Delivery');
-  assert.ok(afterReassure.memories.some((m) => m.id === 'mem_postcard_sent'));
+  assert.ok(hasJournalMemory(afterReassure, 'mem_postcard_sent'));
   const afterAdviceRes = applyDialogueChoice(afterTake, junSession, junAdvice);
   const afterAdvice = afterAdviceRes.nextWorld;
   assert.equal(afterAdvice.flags.deliveredPostcard, true);
   assert.equal(afterAdviceRes.memoryUnlockedTitle, 'Delayed Delivery');
   assert.equal(afterAdvice.residents.jun.trust, afterReassure.residents.jun.trust);
-  assert.ok(afterAdvice.memories.some((m) => m.id === 'mem_postcard_sent'));
+  assert.ok(hasJournalMemory(afterAdvice, 'mem_postcard_sent'));
 
   // 5. Sora tea, Toby clapper, Clara baking bridge
   const soraSession = buildResidentDialogue('sora', afterReassure, 'afternoon');
   const soraTea = soraSession.nodes.root.choices.find((c) => c.id === 'sora_tea')!;
   const afterSora = applyDialogueChoice(afterReassure, soraSession, soraTea).nextWorld;
   assert.equal(afterSora.flags.brewedChamomileTea, true);
-  assert.ok(afterSora.memories.some((m) => m.id === 'mem_chamomile_tea'));
+  assert.ok(hasJournalMemory(afterSora, 'mem_chamomile_tea'));
 
   const tobySession = buildResidentDialogue('toby', afterSora, 'afternoon');
   const tobyClapper = tobySession.nodes.root.choices.find((c) => c.id === 'toby_clapper')!;
   const afterToby = applyDialogueChoice(afterSora, tobySession, tobyClapper).nextWorld;
   assert.equal(afterToby.flags.foundBrassClapper, true);
-  assert.ok(afterToby.memories.some((m) => m.id === 'mem_brass_clapper'));
+  assert.ok(hasJournalMemory(afterToby, 'mem_brass_clapper'));
 
   const claraBridgeSession = buildResidentDialogue('clara', afterToby, 'afternoon');
   const claraBaking = claraBridgeSession.nodes.root.choices.find((c) => c.id === 'clara_bridge_baking')!;
@@ -381,7 +382,7 @@ test('Phase 1 migration regression: zero duplicate choice IDs per session and al
   assert.equal(afterBaking.flags.mediationStyle, 'shared_baking');
   assert.equal(afterBaking.flags.claraArthurReconciled, true);
   assert.equal(afterBaking.flags.lanternsLit, true);
-  assert.ok(afterBaking.memories.some((m) => m.id === 'mem_reconciliation_bread'));
+  assert.ok(hasJournalMemory(afterBaking, 'mem_reconciliation_bread'));
 });
 
 test('Phase 1 migration regression: quest_clara_rift gating, conflict negative paths, ambient/gossip/tier topics, and daily_jun_route lanterns', () => {
@@ -676,24 +677,24 @@ test('Phase 1 migration regression: remaining concurrent milestones, gossip/tier
   const afterLadder = applyDialogueChoice(midWorld, barnabyS, bLadder).nextWorld;
   assert.equal(afterLadder.flags.borrowedBarnabyLadder, true);
   assert.equal(afterLadder.flags.clearedGazeboIvy, true);
-  assert.ok(afterLadder.memories.some((m) => m.id === 'mem_gazebo_cleared'));
+  assert.ok(hasJournalMemory(afterLadder, 'mem_gazebo_cleared'));
 
   const afterFountain = applyDialogueChoice(afterLadder, barnabyS, bFountain).nextWorld;
   assert.equal(afterFountain.flags.repairedFountain, true);
-  assert.ok(afterFountain.memories.some((m) => m.id === 'mem_fountain_fixed'));
+  assert.ok(hasJournalMemory(afterFountain, 'mem_fountain_fixed'));
 
   const minaS = buildResidentDialogue('mina', afterFountain, 'morning');
   const minaPlant = minaS.nodes.root.choices.find((c) => c.id === 'mina_plant')!;
   const afterMina = applyDialogueChoice(afterFountain, minaS, minaPlant).nextWorld;
   assert.equal(afterMina.flags.plantedMoonPetals, true);
-  assert.ok(afterMina.memories.some((m) => m.id === 'mem_moon_petals'));
+  assert.ok(hasJournalMemory(afterMina, 'mem_moon_petals'));
 
   const claraTruthS = buildResidentDialogue('clara', afterMina, 'afternoon');
   const claraTruth = claraTruthS.nodes.root.choices.find((c) => c.id === 'clara_bridge_truth')!;
   const afterTruth = applyDialogueChoice(afterMina, claraTruthS, claraTruth).nextWorld;
   assert.equal(afterTruth.flags.mediationStyle, 'gentle_truth');
   assert.equal(afterTruth.flags.claraArthurReconciled, true);
-  assert.ok(afterTruth.memories.some((m) => m.id === 'mem_reconciliation_truth'));
+  assert.ok(hasJournalMemory(afterTruth, 'mem_reconciliation_truth'));
 
   // 2. Gossip topics: gossip_clara_mina_loaves & gossip_pip_toby_pond
   const gossipWorld: WorldState = {
@@ -773,7 +774,7 @@ test('both direct Hollow Oak discovery and Toby-assisted recovery unlock mem_bra
   // Before heardBellMystery, Hollow Oak gives a hint without setting flag or unlocking memory
   const earlyOak = interactWithProp(fresh, 'hollow_oak');
   assert.equal(earlyOak.nextWorld.flags.foundBrassClapper, false);
-  assert.equal(earlyOak.nextWorld.memories.some((m) => m.id === 'mem_brass_clapper'), false);
+  assert.equal(hasJournalMemory(earlyOak.nextWorld, 'mem_brass_clapper'), false);
 
   const heardWorld: WorldState = {
     ...fresh,
@@ -786,7 +787,7 @@ test('both direct Hollow Oak discovery and Toby-assisted recovery unlock mem_bra
   assert.equal(soloPickup.nextWorld.flags.foundBrassClapper, true);
   assert.equal(soloPickup.memoryUnlockedTitle, 'The Hidden Brass Clapper');
   assert.equal(soloPickup.nextWorld.residents.toby.trust, heardWorld.residents.toby.trust);
-  const soloMem = soloPickup.nextWorld.memories.find((m) => m.id === 'mem_brass_clapper');
+  const soloMem = journalMemoryUnion(soloPickup.nextWorld).find((m) => m.id === 'mem_brass_clapper');
   assert.ok(soloMem);
   assert.equal(soloMem.residentId, undefined);
   assert.equal(soloMem.summary.includes('Toby'), false);
@@ -813,14 +814,14 @@ test('both direct Hollow Oak discovery and Toby-assisted recovery unlock mem_bra
   assert.equal(afterToby.nextWorld.flags.foundBrassClapper, true);
   assert.equal(afterToby.memoryUnlockedTitle, 'The Hidden Brass Clapper');
   assert.equal(afterToby.nextWorld.residents.toby.trust, heardWorld.residents.toby.trust + 1);
-  const tobyMem = afterToby.nextWorld.memories.find((m) => m.id === 'mem_brass_clapper');
+  const tobyMem = journalMemoryUnion(afterToby.nextWorld).find((m) => m.id === 'mem_brass_clapper');
   assert.ok(tobyMem);
   assert.equal(tobyMem.residentId, 'toby');
 
   const oakAfterToby = interactWithProp(afterToby.nextWorld, 'hollow_oak');
   assert.ok(oakAfterToby.body.includes('Toby'));
   assert.equal(
-    oakAfterToby.nextWorld.memories.filter((m) => m.id === 'mem_brass_clapper').length,
+    journalMemoryUnion(oakAfterToby.nextWorld).filter((m) => m.id === 'mem_brass_clapper').length,
     1,
   );
 });

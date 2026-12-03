@@ -8,6 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState, advanceToNextDay } from './storage';
+import { journalMemoryUnion } from './chronicle';
 import { stepSimulation } from './simulation';
 import {
   GARDENS,
@@ -964,7 +965,7 @@ test('garden share: NPC harvest sometimes grants a crop to the player (determini
     if (sageCountAfter > sageCountBefore) {
       shareFired = true;
       // Verify a journal memory was written
-      const mem = world.memories.find((m) => m.id === `mem_garden_share_clara_${day}`);
+      const mem = journalMemoryUnion(world).find((m) => m.id === `mem_garden_share_clara_${day}`);
       assert.ok(mem, `garden share memory written for day ${day}`);
       assert.ok(mem!.title.includes('Clara'), 'memory title mentions Clara');
       assert.ok(
@@ -1037,7 +1038,7 @@ test('garden share: memory summary has zero hyphens (cozy-character-dialogue ski
     s.lastTendedDay = 0;
 
     tendResidentGardenInPlace(world, 'barnaby_compost_garden', 'barnaby');
-    const mem = world.memories.find((m) => m.id === `mem_garden_share_barnaby_${day}`);
+    const mem = journalMemoryUnion(world).find((m) => m.id === `mem_garden_share_barnaby_${day}`);
     if (mem) {
       assert.ok(!mem.title.includes('-'), 'memory title has zero hyphens');
       assert.ok(!mem.summary.includes('-'), 'memory summary has zero hyphens');

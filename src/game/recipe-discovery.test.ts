@@ -17,6 +17,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { journalMemoryUnion } from './chronicle';
 import {
   HEARTH_RECIPES,
   isRecipeDiscovered,
@@ -68,7 +69,7 @@ test('RD-03: first cook writes a recipe-specific journal memory', () => {
     sideFlags: { [ingredientDiscoveredKey('chamomile_blossom')]: true },
   });
   const res = cookRecipeAction(world, CHAMOMILE_TEA.id);
-  const mem = res.nextWorld.memories.find((m) => m.id === `mem_recipe_first_${CHAMOMILE_TEA.id}`);
+  const mem = journalMemoryUnion(res.nextWorld).find((m) => m.id === `mem_recipe_first_${CHAMOMILE_TEA.id}`);
   assert.ok(mem, 'first-cook memory written');
   assert.equal(mem!.title, CHAMOMILE_TEA.firstCookTitle);
   assert.ok(res.memoryUnlockedTitle, 'memoryUnlockedTitle set on first cook');
@@ -87,7 +88,7 @@ test('RD-04: second cook does NOT duplicate the first-cook memory', () => {
     ],
   });
   const res = cookRecipeAction(world, CHAMOMILE_TEA.id);
-  const memCount = res.nextWorld.memories.filter((m) => m.id === `mem_recipe_first_${CHAMOMILE_TEA.id}`).length;
+  const memCount = journalMemoryUnion(res.nextWorld).filter((m) => m.id === `mem_recipe_first_${CHAMOMILE_TEA.id}`).length;
   assert.equal(memCount, 1, 'no duplicate first-cook memory');
   assert.equal(res.memoryUnlockedTitle, undefined, 'no title on repeat cook');
 });

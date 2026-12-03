@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { hasJournalMemory } from './chronicle';
 import assert from 'node:assert/strict';
 import {
   BAKERY_BAKES,
@@ -113,7 +114,7 @@ test('checkMorningBakeAction reveals today\'s bake once, advances the clock, and
   assert.equal(res.nextWorld.bakeryState?.bakeCheckedDay, 1);
   assert.equal(res.nextWorld.minuteOfDay, 480 + BAKERY_CHECK_MINUTES);
   assert.equal(res.memoryUnlockedTitle, 'The Morning Bake Reveal');
-  assert.ok(res.nextWorld.memories.some((m) => m.id === 'mem_bakery_first_bake'));
+  assert.ok(hasJournalMemory(res.nextWorld, 'mem_bakery_first_bake'));
 
   // Second check the same day: no clock advance, no new memory
   const res2 = checkMorningBakeAction(res.nextWorld);

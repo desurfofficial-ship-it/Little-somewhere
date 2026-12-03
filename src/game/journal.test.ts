@@ -12,6 +12,7 @@ import {
 import { createNpcMemoryEntry, recordNpcMemoryInPlace } from './memories';
 import { buildResidentDialogue } from './narrative';
 import { createFreshWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
 import { ResidentId, WorldState } from './types';
 

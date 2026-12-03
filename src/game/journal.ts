@@ -20,6 +20,7 @@ import { getResidentAvailableQuestCue } from './narrative';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
+import { journalMemoryUnion, countJournalMemoriesByPrefix } from './chronicle';
 import { EXPLORATION_DISCOVERIES } from './exploration';
 import { KNOWN_KNOWLEDGE_IDS, getSharedActivityDef } from './activities';
 import {
@@ -1327,7 +1328,10 @@ export function buildPocketJournalView(
   const emergentThreads = buildEmergentThreads(world, seenKeys);
   const allDiscoveredStorylines = [...activeStorylines, ...completedStorylines];
 
-  const memories = buildMemoriesList(world.memories, seenKeys);
+  // Stage 2 / WS4: the Memories tab projects the TWO-CONTAINER union —
+  // everyday journal rows (newest-first) + milestone chronicle rows — so
+  // milestone rows remain visible after the MOVE (F-03 consumer #10).
+  const memories = buildMemoriesList(journalMemoryUnion(world), seenKeys);
   const people = buildPeopleList(
     world,
     phase,
@@ -1379,7 +1383,7 @@ export function buildPocketJournalView(
     totalItemCatalogCount: PERSONAL_ITEMS.length,
     cottageRestCount: cottage?.cottageRestCount ?? 0,
     almanacReadToday: Boolean(cottage?.almanacReadToday),
-    homeRitualCount: world.memories.filter((m) => m.id.startsWith('mem_teatable_')).length,
+    homeRitualCount: countJournalMemoriesByPrefix(world, 'mem_teatable_'),
     decorCustomizedCount: decorSummary.customizedSlots,
     decorTotalSlots: decorSummary.totalSlots,
     decorHarmonyLabel: decorSummary.harmonyLabel,

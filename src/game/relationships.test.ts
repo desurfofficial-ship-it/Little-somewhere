@@ -9,6 +9,7 @@ import {
   isResidentGuarded,
 } from './relationships';
 import { createFreshWorldState, advanceToNextDay, serializeWorldState, deserializeWorldState } from './storage';
+import { hasJournalMemory } from './chronicle';
 import { buildResidentDialogue } from './narrative';
 import { resolveRelationshipGreeting } from './dialogueEngine';
 import { applyDialogueChoice } from './actions';
@@ -89,7 +90,7 @@ test('nora_read_together and toby_clapper fixes and all dialogue nextNodeId refe
     (c) => c.id === 'nora_read_together',
   )!;
   const step2 = applyDialogueChoice(world, step1.nextSession, readTogether);
-  assert.equal(step2.nextWorld.memories.some((m) => m.id === 'mem_lost_postcard'), true);
+  assert.equal(hasJournalMemory(step2.nextWorld, 'mem_lost_postcard'), true);
 
   // Verify every choice.nextNodeId resolves cleanly across all residents & phases
   const phases = ['morning', 'afternoon', 'golden', 'dusk'] as const;

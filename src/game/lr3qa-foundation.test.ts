@@ -14,6 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createFreshWorldState, advanceToNextDay } from './storage';
+import { countJournalMemories, journalMemoryUnion } from './chronicle';
 import { getTimePhase } from './time';
 import { offerInvitation, acceptInvitation } from './invitations';
 import { completeSharedActivity } from './activities';
@@ -124,7 +125,12 @@ test('QA-F-04: completion transaction is pure and atomic — input world is neve
   assert.equal(after.invitations?.active ?? null, null, 'completed invitation archived from the active slot');
   assert.equal(after.occupancy ?? null, null, 'occupancy released by the transaction');
   assert.equal(after.activeActivity ?? null, null, 'activeActivity cleared by the transaction');
-  assert.equal(after.memories[0]?.id, 'mem_lr_nora_featured_reading', 'journal memory inserted at head');
+  // Stage 2 / WS4: the mem_lr_* completion row appends into the durable chronicle.
+  assert.equal(
+    after.chronicle.at(-1)?.id,
+    'mem_lr_nora_featured_reading',
+    'chronicle memory appended',
+  );
 });
 
 test('QA-F-05: duplicate completion after commit refuses and grants nothing', () => {
@@ -133,13 +139,13 @@ test('QA-F-05: duplicate completion after commit refuses and grants nothing', ()
   assert.equal(entered.nextWorld.playerLocation, 'nook_interior');
   const first = completeSharedActivity(entered.nextWorld, 'share_featured_reading');
   assert.equal(first.ok, true);
-  const memoryCount = first.world.memories.length;
+  const memoryCount = countJournalMemories(first.world);
 
   // The active slot is empty after the commit, so the duplicate is refused.
   const second = completeSharedActivity(first.world, 'share_featured_reading');
   assert.equal(second.ok, false, 'duplicate completion is refused');
   assert.equal(second.reason, 'no_matching_accepted_invitation');
-  assert.equal(second.world.memories.length, memoryCount, 'no duplicate journal memory');
+  assert.equal(countJournalMemories(second.world), memoryCount, 'no duplicate journal memory');
 });
 
 test('QA-F-06: single global occupancy slot — last write wins, lookups are location-scoped', () => {

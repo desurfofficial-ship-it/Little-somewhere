@@ -43,6 +43,7 @@ import {
   createNpcMemoryEntry,
   recordNpcMemoryInPlace,
 } from './memories';
+import { appendJournalMemoryRow } from './chronicle';
 import { addItemToInventory, getItemCount } from './inventory';
 import { getTimePhase } from './residents';
 import type { JournalMemory, PersonalItemId, WorldState } from './types';
@@ -379,23 +380,21 @@ export function performPhotoAction(
   const nextCollections = hasIdentity
     ? prevCollections
     : { ...prevCollections, photos: [...prevCollections.photos, subject.id] };
-  const hasMemory = hasIdentity || world.memories.some((m) => m.id === memId);
-  let memoryUnlockedTitle: string | undefined;
-  const nextMemories: JournalMemory[] = hasMemory
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase: getTimePhase(world.minuteOfDay),
-          title: subject.memoryTitle,
-          summary: subject.memorySummary,
-        },
-        ...world.memories,
-      ];
-  if (!hasMemory) {
-    memoryUnlockedTitle = subject.memoryTitle;
-  }
+  // Stage 2 / WS4: the first-capture ROW is chronicle-classified (durable —
+  // collection narrative survives journal eviction); identity is canonical (WS3).
+  const photoAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase: getTimePhase(world.minuteOfDay),
+    title: subject.memoryTitle,
+    summary: subject.memorySummary,
+  });
+  const hasMemory = hasIdentity || !photoAppend.appended;
+  const nextMemories: JournalMemory[] = photoAppend.memories;
+  const nextChronicle: JournalMemory[] = photoAppend.chronicle;
+  const memoryUnlockedTitle: string | undefined = hasMemory
+    ? undefined
+    : subject.memoryTitle;
 
   // First-ever capture: grant the framed-photo keepsake (idempotent — if the
   // satchel somehow already holds one, never duplicate it). The keepsake is
@@ -480,6 +479,8 @@ export function performPhotoAction(
       discoveredItemIds: nextDiscoveredItemIds,
       sideFlags: nextSideFlags,
       memories: nextMemories,
+      // Stage 2 / WS4: the durable first-capture row lands here.
+      chronicle: nextChronicle,
       // Stage 2 / WS3: canonical photo identity (eviction-independent).
       collections: nextCollections,
       npcMemories: nextNpcMemories,

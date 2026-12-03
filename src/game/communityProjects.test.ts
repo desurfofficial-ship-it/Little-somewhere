@@ -9,6 +9,7 @@ import {
 import { composeEnvironmentState } from './environment';
 import { interactWithProp } from './actions';
 import { createFreshWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory } from './chronicle';
 
 // ---------------------------------------------------------------------------
 // WP-4 (world-environment initiative, Workstream E): community projects world-side
@@ -88,12 +89,12 @@ test('WP-4: tending the garden bed advances stages, journals the completion, and
   world = r3.nextWorld;
   assert.equal(Number(world.sideFlags?.project_sorrel_garden_stage), 3);
   assert.equal(r3.memoryUnlockedTitle, 'The Garden Remembers');
-  assert.ok(world.memories.some((m) => m.id === 'mem_sorrel_garden_bloom'));
+  assert.ok(hasJournalMemory(world, 'mem_sorrel_garden_bloom'));
   assert.equal(isCommunityProjectComplete(world, 'sorrel_garden'), true);
 
   // Completed garden: flavor-only, no state mutation, no memory duplication.
-  const memoriesBefore = world.memories.length;
+  const memoriesBefore = countJournalMemories(world);
   const r4 = interactWithProp(world, 'sorrel_garden_bed');
   assert.equal(r4.nextWorld, world, 'completed project interactions are pure flavor');
-  assert.equal(r4.nextWorld.memories.length, memoriesBefore);
+  assert.equal(countJournalMemories(r4.nextWorld), memoriesBefore);
 });

@@ -1,5 +1,6 @@
 import { getTimePhase } from './residents';
 import { distance2D } from './worldMap';
+import { appendJournalMemoryRow } from './chronicle';
 import { WorldState } from './types';
 
 /**
@@ -114,18 +115,18 @@ export function discoverExplorationInPlace(
 
   world.sideFlags = { ...(world.sideFlags ?? {}), [d.sideFlag]: true };
 
-  if (!world.memories.some((m) => m.id === d.memoryId)) {
-    world.memories = [
-      {
-        id: d.memoryId,
-        day: world.day,
-        phase: getTimePhase(world.minuteOfDay),
-        title: d.memoryTitle,
-        summary: d.memorySummary,
-      },
-      ...world.memories,
-    ];
-  }
+  // Stage 2 / WS4: mem_explored_* rows are chronicle-classified — the append
+  // helper owns cross-container dedup; both containers are written back here
+  // (this reducer mutates the world in place by contract).
+  const memAppend = appendJournalMemoryRow(world, {
+    id: d.memoryId,
+    day: world.day,
+    phase: getTimePhase(world.minuteOfDay),
+    title: d.memoryTitle,
+    summary: d.memorySummary,
+  });
+  world.memories = memAppend.memories;
+  world.chronicle = memAppend.chronicle;
   return d;
 }
 

@@ -148,6 +148,12 @@ import {
   recordNpcMemoryInPlace,
 } from './memories';
 import {
+  appendJournalMemoryRow,
+  hasJournalMemory,
+  countJournalMemories,
+  journalMemoryUnion,
+} from './chronicle';
+import {
   STORYLINE_MAP,
   advanceStorylineInPlace,
   cloneStorylines,
@@ -496,20 +502,22 @@ export function applyDialogueChoice(
   }
 
   let nextMemories = world.memories;
+  let nextChronicle = world.chronicle;
   let memoryUnlockedTitle: string | undefined;
 
   if (choice.unlockMemory) {
-    const alreadyExists = world.memories.some((m) => m.id === choice.unlockMemory!.id);
+    // Stage 2 / WS4: F-16 dual-write hazard resolved — every narrative unlock
+    // funnels through the single append helper (cross-container dedup owned here).
+    const alreadyExists = hasJournalMemory(world, choice.unlockMemory.id);
     if (!alreadyExists) {
       memoryUnlockedTitle = choice.unlockMemory.title;
-      nextMemories = [
-        {
-          ...choice.unlockMemory,
-          day: world.day,
-          phase,
-        },
-        ...world.memories,
-      ];
+      const memAppend = appendJournalMemoryRow(world, {
+        ...choice.unlockMemory,
+        day: world.day,
+        phase,
+      });
+      nextMemories = memAppend.memories;
+      nextChronicle = memAppend.chronicle;
     }
   }
 
@@ -922,6 +930,7 @@ export function applyDialogueChoice(
     storylines: nextStorylines,
     flags: nextFlags,
     memories: nextMemories,
+    chronicle: nextChronicle,
     npcMemories: nextNpcMemories,
     inventory: nextInventory,
     discoveredItemIds: nextDiscovered,
@@ -1170,20 +1179,20 @@ export function sipBeverageAtTableAction(
   const phase = getTimePhase(nextMin);
 
   const memId = `mem_teatable_${sip.itemId}`;
-  const hasMem = world.memories.some((m) => m.id === memId);
-  const memoryUnlockedTitle = hasMem ? undefined : `A Quiet ${sip.def.label} Moment`;
-  const nextMemories = hasMem
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase,
-          title: memoryUnlockedTitle!,
-          summary: `I settled into ${seat.label.toLowerCase()} with a warm ${sip.def.label.toLowerCase()} and let the room be still for a few minutes.`,
-        },
-        ...world.memories,
-      ];
+  const memoryUnlockedTitle = hasJournalMemory(world, memId)
+    ? undefined
+    : `A Quiet ${sip.def.label} Moment`;
+  // Stage 2 / WS4: one-time-per-beverage row → durable chronicle (resolves the
+  // tea-table eviction defects F-17/A4 alongside the consumer re-points).
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: memoryUnlockedTitle!,
+    summary: `I settled into ${seat.label.toLowerCase()} with a warm ${sip.def.label.toLowerCase()} and let the room be still for a few minutes.`,
+  });
+  const nextMemories = memAppend.memories;
+  const nextChronicle = memAppend.chronicle;
 
   const sceneIdx = (world.day + Math.round(world.minuteOfDay)) % SIP_SCENES.length;
 
@@ -1194,6 +1203,7 @@ export function sipBeverageAtTableAction(
       minuteOfDay: nextMin,
       inventory: consumed.inventory,
       memories: nextMemories,
+      chronicle: nextChronicle,
     },
     title: `Tea at the ${seat.label}`,
     body: `${SIP_SCENES[sceneIdx]} (Spent ${SIP_MINUTES_SPENT} minutes.)`,
@@ -1527,20 +1537,17 @@ export function interactWithProp(
     const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, grants);
     const phase = getTimePhase(world.minuteOfDay);
     const memId = 'mem_orchard_harvest';
-    const hasMem = world.memories.some((m) => m.id === memId);
-    const nextMemories = hasMem
-      ? world.memories
-      : [
-          {
-            id: memId,
-            day: world.day,
-            phase,
-            title: 'Sunlit Boughs at Fern Hollow',
-            summary:
-              'Filled my satchel with crisp Orchard Crabapples and golden honeycomb beside the woven bee skep.',
-          },
-          ...world.memories,
-        ];
+    const memAppend = appendJournalMemoryRow(world, {
+      id: memId,
+      day: world.day,
+      phase,
+      title: 'Sunlit Boughs at Fern Hollow',
+      summary:
+        'Filled my satchel with crisp Orchard Crabapples and golden honeycomb beside the woven bee skep.',
+    });
+    const hasMem = !memAppend.appended;
+    const nextMemories = memAppend.memories;
+    const nextChronicle = memAppend.chronicle;
     const spend = spendMinutes(world, 20);
     // Recipe discovery: mark crabapple and wild_honey as discovered ingredients.
     let orchardSideFlags = { ...(world.sideFlags ?? {}) };
@@ -1555,6 +1562,7 @@ export function interactWithProp(
         sideFlags: orchardSideFlags,
         dailyActivities: { ...da, orchardHarvestedToday: true },
         memories: nextMemories,
+        chronicle: nextChronicle,
       },
       title: 'Fern Hollow Harvest Crates',
       body: 'Dappled shade smells of warm apples and clover. Gathered 2 Orchard Crabapples and 1 Orchard Honeycomb into your satchel (+20m).',
@@ -1573,20 +1581,17 @@ export function interactWithProp(
         { itemId: 'foxglove_seeds', amount: 1 },
       ]);
       const memId = 'mem_old_well_seeds';
-      const hasMem = world.memories.some((m) => m.id === memId);
-      const nextMemories = hasMem
-        ? world.memories
-        : [
-            {
-              id: memId,
-              day: world.day,
-              phase,
-              title: 'Seeds of the Forgotten Garden',
-              summary:
-                'Wedged between the old well\u2019s mossy coping stones lay a mouse-nibbled packet of foxglove seeds — planted by hands this village has long forgotten.',
-            },
-            ...world.memories,
-          ];
+      const memAppend = appendJournalMemoryRow(world, {
+        id: memId,
+        day: world.day,
+        phase,
+        title: 'Seeds of the Forgotten Garden',
+        summary:
+          'Wedged between the old well\u2019s mossy coping stones lay a mouse-nibbled packet of foxglove seeds — planted by hands this village has long forgotten.',
+      });
+      const hasMem = !memAppend.appended;
+      const nextMemories = memAppend.memories;
+      const nextChronicle = memAppend.chronicle;
       const wellSpend = spendMinutes(world, 8);
       return {
         nextWorld: {
@@ -1596,6 +1601,7 @@ export function interactWithProp(
           discoveredItemIds: invRes.discoveredItemIds,
           sideFlags: { ...sf, foundFoxgloveSeeds: true },
           memories: nextMemories,
+          chronicle: nextChronicle,
         },
         title: 'Old Stone Well',
         body:
@@ -1643,25 +1649,23 @@ export function interactWithProp(
         ? 'The orchard burns copper and gold below; crabapples dot the grass like scattered beads.'
         : 'The pond, the plaza, the gazebo spire, every rooftop and lane — the whole valley reads like a painted map.';
     const memId = 'mem_rise_vista';
-    const hasMem = world.memories.some((m) => m.id === memId);
-    const nextMemories = hasMem
-      ? world.memories
-      : [
-          {
-            id: memId,
-            day: world.day,
-            phase: getTimePhase(world.minuteOfDay),
-            title: 'The Whole Valley From the Rise',
-            summary:
-              'From the cedar lookout deck on Foxglove Rise I could pick out every place I have come to love — and spot the wild paths still waiting beyond them.',
-          },
-          ...world.memories,
-        ];
+    const memAppend = appendJournalMemoryRow(world, {
+      id: memId,
+      day: world.day,
+      phase: getTimePhase(world.minuteOfDay),
+      title: 'The Whole Valley From the Rise',
+      summary:
+        'From the cedar lookout deck on Foxglove Rise I could pick out every place I have come to love — and spot the wild paths still waiting beyond them.',
+    });
+    const hasMem = !memAppend.appended;
+    const nextMemories = memAppend.memories;
+    const nextChronicle = memAppend.chronicle;
     return {
       nextWorld: {
         ...world,
         minuteOfDay: Math.min(DAY_END_MINUTE, world.minuteOfDay + 6),
         memories: nextMemories,
+        chronicle: nextChronicle,
       },
       title: 'Foxglove Rise Panorama',
       body: `${vistaLine} You take the wide view in for a long, unhurried moment (+6m).`,
@@ -1685,20 +1689,17 @@ export function interactWithProp(
       { itemId: 'meadow_posy', amount: 1 },
     ]);
     const memId = 'mem_meadow_posy';
-    const hasMem = world.memories.some((m) => m.id === memId);
-    const nextMemories = hasMem
-      ? world.memories
-      : [
-          {
-            id: memId,
-            day: world.day,
-            phase,
-            title: 'A Posy From the Lane',
-            summary:
-              'Tied a nosegay of marigold, cornflower and sweet alyssum from the wildflower bank behind the greenhouse.',
-          },
-          ...world.memories,
-        ];
+    const memAppend = appendJournalMemoryRow(world, {
+      id: memId,
+      day: world.day,
+      phase,
+      title: 'A Posy From the Lane',
+      summary:
+        'Tied a nosegay of marigold, cornflower and sweet alyssum from the wildflower bank behind the greenhouse.',
+    });
+    const hasMem = !memAppend.appended;
+    const nextMemories = memAppend.memories;
+    const nextChronicle = memAppend.chronicle;
     const posies = Number(sf.meadowPosiesPicked ?? 0) + 1;
     const posySpend = spendMinutes(world, 10);
     return {
@@ -1709,6 +1710,7 @@ export function interactWithProp(
         discoveredItemIds: invRes.discoveredItemIds,
         sideFlags: { ...sf, posyPickedDay: world.day, meadowPosiesPicked: posies },
         memories: nextMemories,
+        chronicle: nextChronicle,
       },
       title: 'Wildflower Bank',
       body: `Marigolds, cornflowers and sweet alyssum crowd the bank. You tie a small nosegay while ${composed.season.season === 'winter' ? 'frost-crisped' : 'bees drowse'} nearby (+10m).`,
@@ -1723,7 +1725,7 @@ export function interactWithProp(
     const season = composed.season.season;
     const effWeather = composed.weather.effective;
     const memId = 'mem_bee_log';
-    const hasMem = world.memories.some((m) => m.id === memId);
+    const hasMem = hasJournalMemory(world, memId);
     const phase = getTimePhase(world.minuteOfDay);
     const logLine =
       season === 'winter'
@@ -1731,24 +1733,22 @@ export function interactWithProp(
         : effWeather === 'light_rain'
         ? 'Rain beads on the log\u2019s mossy cap. The bees stay dry within, and the log hums a half-step quieter.'
         : 'Drillings long ago turned this fallen log into a wild hive; foragers zip the clover edge like small ribbed stars, heavy with pollen.';
-    const nextMemories = hasMem
-      ? world.memories
-      : [
-          {
-            id: memId,
-            day: world.day,
-            phase,
-            title: 'The Wild Hive Log',
-            summary:
-              'Found the mossy bee log along the clover trail east of the orchard — a wild colony\u2019s front door, older than any skep in the village.',
-          },
-          ...world.memories,
-        ];
+    const memAppend = appendJournalMemoryRow(world, {
+      id: memId,
+      day: world.day,
+      phase,
+      title: 'The Wild Hive Log',
+      summary:
+        'Found the mossy bee log along the clover trail east of the orchard — a wild colony\u2019s front door, older than any skep in the village.',
+    });
+    const nextMemories = memAppend.memories;
+    const nextChronicle = memAppend.chronicle;
     return {
       nextWorld: {
         ...world,
         minuteOfDay: Math.min(DAY_END_MINUTE, world.minuteOfDay + 5),
         memories: nextMemories,
+        chronicle: nextChronicle,
       },
       title: 'Wild Bee Log',
       body: `${logLine} You keep a respectful distance and let them work (+5m).`,
@@ -1794,19 +1794,18 @@ export function interactWithProp(
 
     const done = nextStage >= project.stageCount;
     const mem = project.completionMemory;
-    const hasMem = world.memories.some((m) => m.id === mem.id);
-    const nextMemories = done && !hasMem
-      ? [
-          {
+    const memAppend =
+      done && !hasJournalMemory(world, mem.id)
+        ? appendJournalMemoryRow(world, {
             id: mem.id,
             day: world.day,
             phase,
             title: mem.title,
             summary: mem.summary,
-          },
-          ...world.memories,
-        ]
-      : world.memories;
+          })
+        : { memories: world.memories, chronicle: world.chronicle, appended: false, dropped: [] };
+    const nextMemories = memAppend.memories;
+    const nextChronicle = memAppend.chronicle;
     const stageLabel = getNextCommunityStageLabel('sorrel_garden', stage);
 
     return {
@@ -1815,10 +1814,11 @@ export function interactWithProp(
         minuteOfDay: Math.min(DAY_END_MINUTE, world.minuteOfDay + 8),
         sideFlags: { ...sf, [project.stageSideFlag]: nextStage },
         memories: nextMemories,
+        chronicle: nextChronicle,
       },
       title: 'The Sorrel Hollow Garden',
       body: `${stageLine} ${done ? 'The hollow feels less forgotten now.' : `Today: ${stageLabel}.`} (+8m)`,
-      memoryUnlockedTitle: done && !hasMem ? mem.title : undefined,
+      memoryUnlockedTitle: memAppend.appended ? mem.title : undefined,
     };
   }
 
@@ -1969,7 +1969,9 @@ export function interactWithProp(
 
   if (propId === 'hollow_oak') {
     if (world.flags.foundBrassClapper) {
-      const tobyHelped = world.memories.some(
+      // Stage 2 / WS4: two-container read — the narrative row may live in the
+      // chronicle after the MOVE, and the F-16 hazard requires reading both.
+      const tobyHelped = journalMemoryUnion(world).some(
         (m) => m.id === 'mem_brass_clapper' && m.residentId === 'toby',
       );
       return {
@@ -1982,21 +1984,18 @@ export function interactWithProp(
     }
     if (world.flags.heardBellMystery) {
       const memId = 'mem_brass_clapper';
-      const hasMem = world.memories.some((m) => m.id === memId);
+      const hasMem = hasJournalMemory(world, memId);
       const phase = getTimePhase(world.minuteOfDay);
-      const nextMemories = hasMem
-        ? world.memories
-        : [
-            {
-              id: memId,
-              day: world.day,
-              phase,
-              title: 'The Hidden Brass Clapper',
-              summary:
-                'Found the gazebo bell’s polished brass clapper wrapped in blue linen inside the mossy hollow oak roots.',
-            },
-            ...world.memories,
-          ];
+      const memAppend = appendJournalMemoryRow(world, {
+        id: memId,
+        day: world.day,
+        phase,
+        title: 'The Hidden Brass Clapper',
+        summary:
+          'Found the gazebo bell’s polished brass clapper wrapped in blue linen inside the mossy hollow oak roots.',
+      });
+      const nextMemories = memAppend.memories;
+      const nextChronicle = memAppend.chronicle;
       const nextNpcMemories = cloneNpcMemories(world.npcMemories);
       const oakWitnesses = collectWitnessesForPosition(
         world,
@@ -2033,6 +2032,7 @@ export function interactWithProp(
           ...world,
           flags: { ...world.flags, foundBrassClapper: true },
           memories: nextMemories,
+          chronicle: nextChronicle,
           npcMemories: nextNpcMemories,
         },
         title: 'A Glint in the Hollow Oak!',
@@ -2240,22 +2240,18 @@ export function performFountainWishAction(world: WorldState): {
   const prevCount = Number(world.sideFlags?.fountainWishesCount ?? 0);
   const nextCount = prevCount + 1;
   const memId = 'mem_fountain_wish';
-  const hasMem = world.memories.some((m) => m.id === memId);
   const phase = getTimePhase(world.minuteOfDay);
   const roundedMinute = Math.round(world.minuteOfDay);
-  const nextMemories = hasMem
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase,
-          title: 'A Copper Coin in Sunlit Water',
-          summary:
-            'Dropped a bright copper coin into the restored plaza fountain and watched ripples ring around the stone basin.',
-        },
-        ...world.memories,
-      ];
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: 'A Copper Coin in Sunlit Water',
+    summary:
+      'Dropped a bright copper coin into the restored plaza fountain and watched ripples ring around the stone basin.',
+  });
+  const hasMem = !memAppend.appended;
+  const nextMemories = memAppend.memories;
 
   const nextNpcMemories = cloneNpcMemories(world.npcMemories);
   const witnesses = collectWitnessesForPosition(world, FOUNTAIN_CENTER, LOCAL_WITNESS_RADIUS);
@@ -2323,22 +2319,18 @@ export function performPondStoneSkipAction(world: WorldState): {
   const nextCount = prevCount + 1;
   const skipsThisThrow = world.season === 'winter' ? 1 : 2 + ((world.day + nextCount) % 4);
   const memId = 'mem_pond_skip';
-  const hasMem = world.memories.some((m) => m.id === memId);
   const phase = getTimePhase(world.minuteOfDay);
   const roundedMinute = Math.round(world.minuteOfDay);
-  const nextMemories = hasMem
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase,
-          title: 'Circles on Mirror Pond',
-          summary:
-            'Skipped a flat river stone across Mirror Pond while bright carp darted beneath the arched cedar bridge.',
-        },
-        ...world.memories,
-      ];
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: 'Circles on Mirror Pond',
+    summary:
+      'Skipped a flat river stone across Mirror Pond while bright carp darted beneath the arched cedar bridge.',
+  });
+  const hasMem = !memAppend.appended;
+  const nextMemories = memAppend.memories;
 
   const nextNpcMemories = cloneNpcMemories(world.npcMemories);
   const witnesses = collectWitnessesForPosition(world, POND_CENTER, LOCAL_WITNESS_RADIUS);
@@ -2608,15 +2600,24 @@ function addGreenhouseMemory(
   memId: string,
   title: string,
   summary: string,
-): { memories: WorldState['memories']; unlocked: boolean } {
+): {
+  memories: WorldState['memories'];
+  chronicle: WorldState['chronicle'];
+  unlocked: boolean;
+} {
+  // Stage 2 / WS4: the row routes through the classification table —
+  // milestone ids append into the durable chronicle (cap 512), everyday ids
+  // prepend into the bounded journal. Cross-container dedup is owned by the
+  // helper. Behavior-neutral while the chronicle is empty.
   const phase = getTimePhase(world.minuteOfDay);
-  if (world.memories.some((m) => m.id === memId)) {
-    return { memories: world.memories, unlocked: false };
-  }
-  return {
-    memories: [{ id: memId, day: world.day, phase, title, summary }, ...world.memories],
-    unlocked: true,
-  };
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title,
+    summary,
+  });
+  return { memories: memAppend.memories, chronicle: memAppend.chronicle, unlocked: memAppend.appended };
 }
 
 export function interactWithGreenhouseProp(
@@ -2756,20 +2757,17 @@ export function plantSeedAtPlotAction(
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + GREENHOUSE_PLANT_MINUTES);
   const phase = getTimePhase(nextMin);
   const memId = 'mem_greenhouse_first_sow';
-  const hasMem = world.memories.some((m) => m.id === memId);
-  const nextMemories = hasMem
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase,
-          title: 'Seeds in the Glass Corner',
-          summary:
-            'Sowed my first seeds in a sunny terracotta pot on the Sunbeam Greenhouse growing shelf — Mina’s shared corner already feels like mine too.',
-        },
-        ...world.memories,
-      ];
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: 'Seeds in the Glass Corner',
+    summary:
+      'Sowed my first seeds in a sunny terracotta pot on the Sunbeam Greenhouse growing shelf — Mina’s shared corner already feels like mine too.',
+  });
+  const hasMem = !memAppend.appended;
+  const nextMemories = memAppend.memories;
+  const nextChronicle = memAppend.chronicle;
 
   const seedLabel = PERSONAL_ITEM_MAP[seedItemId].label;
   return {
@@ -2799,6 +2797,7 @@ export function plantSeedAtPlotAction(
         greenhousePlanted: true,
       },
       memories: nextMemories,
+      chronicle: nextChronicle,
     },
     toast: `Sowed ${seedLabel} in pot ${plotIndex + 1} (+${GREENHOUSE_PLANT_MINUTES}m). Water it at the rain barrel each day.`,
     memoryUnlockedTitle: hasMem ? undefined : 'Seeds in the Glass Corner',
@@ -2848,20 +2847,17 @@ export function harvestPlotAction(
   const nextMin = harvestSpend.minuteOfDay;
   const phase = getTimePhase(nextMin);
   const memId = 'mem_greenhouse_first_harvest';
-  const hasMem = world.memories.some((m) => m.id === memId);
-  const nextMemories = hasMem
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase,
-          title: 'First Glasshouse Harvest',
-          summary:
-            'Clipped the first greens from my own pot on Mina’s greenhouse shelf — grown from a paper fold of seeds, a kettle of water, and a few patient days.',
-        },
-        ...world.memories,
-      ];
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: 'First Glasshouse Harvest',
+    summary:
+      'Clipped the first greens from my own pot on Mina’s greenhouse shelf — grown from a paper fold of seeds, a kettle of water, and a few patient days.',
+  });
+  const hasMem = !memAppend.appended;
+  const nextMemories = memAppend.memories;
+  const nextChronicle = memAppend.chronicle;
 
   const cropDef = PERSONAL_ITEM_MAP[crop.cropItemId];
   return {
@@ -2896,6 +2892,7 @@ export function harvestPlotAction(
         crop.cropItemId,
       ),
       memories: nextMemories,
+      chronicle: nextChronicle,
     },
     toast: lush
       ? `Harvested ${cropDef.label} ×${yieldCount} — especially lush, thanks to your steady care (+${GREENHOUSE_HARVEST_MINUTES}m). Kept one seed fold for the next sowing.`
@@ -2925,7 +2922,7 @@ export function readGreenhouseNotesAction(world: WorldState): PropInteractionRes
   const firstSeedRes = addItemToInventory(world.inventory, world.discoveredItemIds, 'chamomile_seeds', 1);
   const secondSeedRes = addItemToInventory(firstSeedRes.inventory, firstSeedRes.discoveredItemIds, 'thyme_seeds', 1);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + GREENHOUSE_NOTE_READ_MINUTES);
-  const { memories: nextMemories, unlocked } = addGreenhouseMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addGreenhouseMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_greenhouse_note',
     'The Shared Glass Corner',
@@ -2943,6 +2940,7 @@ export function readGreenhouseNotesAction(world: WorldState): PropInteractionRes
         noteReadDay: world.day,
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Mina’s Worktable & Field Notes',
     body:
@@ -3058,19 +3056,16 @@ export function interactWithGardenBed(world: WorldState, propId: string): PropIn
     ]);
     const phase = getTimePhase(world.minuteOfDay);
     const memId = seedDiscovery.memoryId;
-    const hasMem = world.memories.some((m) => m.id === memId);
-    const nextMemories = hasMem
-      ? world.memories
-      : [
-          {
-            id: memId,
-            day: world.day,
-            phase,
-            title: seedDiscovery.memoryTitle,
-            summary: seedDiscovery.memorySummary,
-          },
-          ...world.memories,
-        ];
+    const memAppend = appendJournalMemoryRow(world, {
+      id: memId,
+      day: world.day,
+      phase,
+      title: seedDiscovery.memoryTitle,
+      summary: seedDiscovery.memorySummary,
+    });
+    const hasMem = !memAppend.appended;
+    const nextMemories = memAppend.memories;
+    const nextChronicle = memAppend.chronicle;
     const spend = spendMinutes(world, 6);
     return {
       nextWorld: {
@@ -3080,6 +3075,7 @@ export function interactWithGardenBed(world: WorldState, propId: string): PropIn
         discoveredItemIds: invRes.discoveredItemIds,
         sideFlags: { ...sf, [seedDiscovery.flagKey]: true },
         memories: nextMemories,
+        chronicle: nextChronicle,
       },
       title: def.label,
       body: seedDiscovery.body,
@@ -3420,15 +3416,24 @@ function addBakeryMemory(
   memId: string,
   title: string,
   summary: string,
-): { memories: WorldState['memories']; unlocked: boolean } {
+): {
+  memories: WorldState['memories'];
+  chronicle: WorldState['chronicle'];
+  unlocked: boolean;
+} {
+  // Stage 2 / WS4: the row routes through the classification table —
+  // milestone ids append into the durable chronicle (cap 512), everyday ids
+  // prepend into the bounded journal. Cross-container dedup is owned by the
+  // helper. Behavior-neutral while the chronicle is empty.
   const phase = getTimePhase(world.minuteOfDay);
-  if (world.memories.some((m) => m.id === memId)) {
-    return { memories: world.memories, unlocked: false };
-  }
-  return {
-    memories: [{ id: memId, day: world.day, phase, title, summary }, ...world.memories],
-    unlocked: true,
-  };
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title,
+    summary,
+  });
+  return { memories: memAppend.memories, chronicle: memAppend.chronicle, unlocked: memAppend.appended };
 }
 
 export function enterBakeryAction(world: WorldState): { nextWorld: WorldState; toast: string } {
@@ -3599,7 +3604,7 @@ export function checkMorningBakeAction(world: WorldState): PropInteractionResult
   }
 
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_CHECK_MINUTES);
-  const { memories: nextMemories, unlocked } = addBakeryMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addBakeryMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_bakery_first_bake',
     'The Morning Bake Reveal',
@@ -3612,6 +3617,7 @@ export function checkMorningBakeAction(world: WorldState): PropInteractionResult
       minuteOfDay: nextMin,
       bakeryState: { ...bk, bakeCheckedDay: world.day },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Brick Dome Bake Oven',
     body: `Today’s bake: ${bake.label}. ${bake.blurb} (+${BAKERY_CHECK_MINUTES}m)`,
@@ -3648,7 +3654,7 @@ export function helpKneadDoughAction(world: WorldState): PropInteractionResult {
   }
 
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_KNEAD_MINUTES);
-  const { memories: nextMemories, unlocked } = addBakeryMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addBakeryMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_bakery_first_knead',
     'Flour on My Sleeves',
@@ -3670,6 +3676,7 @@ export function helpKneadDoughAction(world: WorldState): PropInteractionResult {
         ...(bk.kneadingSessions + 1 >= 5 ? { bakingMilestone: true } : {}),
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Flour-Dusted Prep Table',
     body: `You spent a slow stretch folding and turning Clara’s ${bake.id === 'oven_rest' ? 'tomorrow’s' : bake.label.toLowerCase()} dough while the oven hummed (+${BAKERY_KNEAD_MINUTES}m).${bake.shareItemId ? ' Clara smiles — she’ll split today’s batch with you at the counter.' : ''}`,
@@ -3724,7 +3731,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
     shareCount,
   );
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_SHARE_MINUTES);
-  const { memories: nextMemories, unlocked } = addBakeryMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addBakeryMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_bakery_first_loaf',
     'A Warm Loaf, Offered',
@@ -3745,6 +3752,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
         loavesShared: bk.loavesShared + 1,
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Service Counter & Loaf Shelf',
     body: `Clara wraps today’s ${shareDef.label.toLowerCase()} in butter paper${kneaded ? ' and splits the batch you kneaded — two, warm side to warm side' : ''} and slides it across the counter with a nod (+${BAKERY_SHARE_MINUTES}m).`,
@@ -3775,7 +3783,7 @@ export function readBakeryNotesAction(world: WorldState): PropInteractionResult 
 
   const invRes = addItemToInventory(world.inventory, world.discoveredItemIds, 'herb_loaf', 1);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_NOTES_MINUTES);
-  const { memories: nextMemories, unlocked } = addBakeryMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addBakeryMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_bakery_notes',
     'Clara’s Kitchen Margins',
@@ -3794,6 +3802,7 @@ export function readBakeryNotesAction(world: WorldState): PropInteractionResult 
         starterNotesDay: world.day,
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Clara’s Recipe Notes Shelf',
     body: `Small oilcloth-bound notebooks, margins dusted with flour. “Warm hands make soft bread — take this one for the road.” A starter Herb & Honey Loaf is tucked beside the shelf (+${BAKERY_NOTES_MINUTES}m).`,
@@ -3815,15 +3824,24 @@ function addNookMemory(
   memId: string,
   title: string,
   summary: string,
-): { memories: WorldState['memories']; unlocked: boolean } {
+): {
+  memories: WorldState['memories'];
+  chronicle: WorldState['chronicle'];
+  unlocked: boolean;
+} {
+  // Stage 2 / WS4: the row routes through the classification table —
+  // milestone ids append into the durable chronicle (cap 512), everyday ids
+  // prepend into the bounded journal. Cross-container dedup is owned by the
+  // helper. Behavior-neutral while the chronicle is empty.
   const phase = getTimePhase(world.minuteOfDay);
-  if (world.memories.some((m) => m.id === memId)) {
-    return { memories: world.memories, unlocked: false };
-  }
-  return {
-    memories: [{ id: memId, day: world.day, phase, title, summary }, ...world.memories],
-    unlocked: true,
-  };
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title,
+    summary,
+  });
+  return { memories: memAppend.memories, chronicle: memAppend.chronicle, unlocked: memAppend.appended };
 }
 
 export function enterNookAction(world: WorldState): { nextWorld: WorldState; toast: string } {
@@ -3959,7 +3977,7 @@ export function browseBookshelfAction(world: WorldState): PropInteractionResult 
   const nk = getNookStateSafe(world);
   const book = getFeaturedBookForDay(world.day);
   const alreadyBrowsed = nk.shelfBrowsedDay === world.day;
-  const readBefore = world.memories.some((m) => m.id === book.memoryId);
+  const readBefore = hasJournalMemory(world, book.memoryId);
 
   const shelfLead =
     world.season === 'winter'
@@ -3975,8 +3993,8 @@ export function browseBookshelfAction(world: WorldState): PropInteractionResult 
   }
 
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + NOOK_BROWSE_MINUTES);
-  const { memories: afterBookMemory, unlocked: bookUnlocked } = readBefore
-    ? { memories: world.memories, unlocked: false }
+  const { memories: afterBookMemory, chronicle: afterBookChronicle, unlocked: bookUnlocked } = readBefore
+    ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }
     : addNookMemory(
         { ...world, minuteOfDay: nextMin },
         book.memoryId,
@@ -4001,6 +4019,7 @@ export function browseBookshelfAction(world: WorldState): PropInteractionResult 
         ...(nextBooksRead >= 2 ? { readingMilestone: true } : {}),
       },
       memories: afterBookMemory,
+      chronicle: afterBookChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Linden Bookshelf Wall',
     body: `Today’s featured book is ${book.title}. ${book.blurb} You tuck into the reading chair with it (+${NOOK_BROWSE_MINUTES}m).`,
@@ -4025,7 +4044,7 @@ export function pourReaderCupAction(world: WorldState): PropInteractionResult {
 
   const invRes = addItemToInventory(world.inventory, world.discoveredItemIds, NOOK_TEA_ITEM_ID, 1);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + NOOK_TEA_MINUTES);
-  const { memories: nextMemories, unlocked } = addNookMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addNookMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_nook_first_tea',
     'A Reader’s Cup',
@@ -4054,6 +4073,7 @@ export function pourReaderCupAction(world: WorldState): PropInteractionResult {
         ),
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Reader’s Tea Tray',
     body: `You tip the little kettle over Nora’s stoneware cup — chamomile and pear, warm enough to hold all chapter long (+${NOOK_TEA_MINUTES}m).`,
@@ -4084,7 +4104,7 @@ export function readLendingNotesAction(world: WorldState): PropInteractionResult
 
   const invRes = addItemToInventory(world.inventory, world.discoveredItemIds, NOOK_TEA_ITEM_ID, 1);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + NOOK_NOTES_MINUTES);
-  const { memories: nextMemories, unlocked } = addNookMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addNookMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_nook_notes',
     'The Lending Ledger',
@@ -4103,6 +4123,7 @@ export function readLendingNotesAction(world: WorldState): PropInteractionResult
         starterTeaDay: world.day,
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Nora’s Lending Desk',
     body: `An oilcloth ledger of who borrowed what, margins dusted with tea rings. “Welcome, reader — take this warm cup for the chair” (+${NOOK_NOTES_MINUTES}m).`,
@@ -4124,15 +4145,24 @@ function addCopperwheelMemory(
   memId: string,
   title: string,
   summary: string,
-): { memories: WorldState['memories']; unlocked: boolean } {
+): {
+  memories: WorldState['memories'];
+  chronicle: WorldState['chronicle'];
+  unlocked: boolean;
+} {
+  // Stage 2 / WS4: the row routes through the classification table —
+  // milestone ids append into the durable chronicle (cap 512), everyday ids
+  // prepend into the bounded journal. Cross-container dedup is owned by the
+  // helper. Behavior-neutral while the chronicle is empty.
   const phase = getTimePhase(world.minuteOfDay);
-  if (world.memories.some((m) => m.id === memId)) {
-    return { memories: world.memories, unlocked: false };
-  }
-  return {
-    memories: [{ id: memId, day: world.day, phase, title, summary }, ...world.memories],
-    unlocked: true,
-  };
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title,
+    summary,
+  });
+  return { memories: memAppend.memories, chronicle: memAppend.chronicle, unlocked: memAppend.appended };
 }
 
 export function enterCopperwheelAction(world: WorldState): { nextWorld: WorldState; toast: string } {
@@ -4265,7 +4295,7 @@ export function checkWorkbenchProjectAction(world: WorldState): PropInteractionR
   const cws = getCopperwheelStateSafe(world);
   const project = getProjectForDay(world.day);
   const alreadyChecked = cws.benchCheckedDay === world.day;
-  const admiredBefore = world.memories.some((m) => m.id === project.memoryId);
+  const admiredBefore = hasJournalMemory(world, project.memoryId);
 
   const benchLead =
     world.season === 'winter'
@@ -4288,8 +4318,8 @@ export function checkWorkbenchProjectAction(world: WorldState): PropInteractionR
     DAY_END_MINUTE,
     world.minuteOfDay + (isRestDay ? 8 : COPPERWHEEL_BENCH_MINUTES),
   );
-  const { memories: afterProjectMemory, unlocked } = admiredBefore
-    ? { memories: world.memories, unlocked: false }
+  const { memories: afterProjectMemory, chronicle: afterProjectChronicle, unlocked } = admiredBefore
+    ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }
     : addCopperwheelMemory(
         { ...world, minuteOfDay: nextMin },
         project.memoryId,
@@ -4319,6 +4349,7 @@ export function checkWorkbenchProjectAction(world: WorldState): PropInteractionR
         ...(nextWindingSessions + nextProjectsAdmired >= 6 ? { mendingMilestone: true } : {}),
       },
       memories: afterProjectMemory,
+      chronicle: afterProjectChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Clockmaker’s Workbench',
     body: isRestDay
@@ -4350,7 +4381,7 @@ export function pourKettleCupAction(world: WorldState): PropInteractionResult {
     1,
   );
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + COPPERWHEEL_TEA_MINUTES);
-  const { memories: nextMemories, unlocked } = addCopperwheelMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addCopperwheelMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_cw_first_tea',
     'A Cup at the Copper Kettle',
@@ -4379,6 +4410,7 @@ export function pourKettleCupAction(world: WorldState): PropInteractionResult {
         ),
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Copper Kettle Stove',
     body: `You tip the little copper kettle over a stoneware cup — chamomile, warm enough to hold all afternoon (+${COPPERWHEEL_TEA_MINUTES}m). A brass-edged card by the stove reads: “for visitors — take a cup, wind nothing, touch the loupe.”`,
@@ -4414,7 +4446,7 @@ export function readMendingLedgerAction(world: WorldState): PropInteractionResul
     1,
   );
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + COPPERWHEEL_NOTES_MINUTES);
-  const { memories: nextMemories, unlocked } = addCopperwheelMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addCopperwheelMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_cw_notes',
     'The Mending Ledger',
@@ -4433,6 +4465,7 @@ export function readMendingLedgerAction(world: WorldState): PropInteractionResul
         starterTeaDay: world.day,
       },
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Mended Pieces Shelf',
     body: `A cloth-bound ledger of every clock that came back to ticking — entries in careful pencil, successes and stubborn failures alike. “First visit? Take a warm cup to the armchair” (+${COPPERWHEEL_NOTES_MINUTES}m).`,
@@ -4444,7 +4477,7 @@ export function readMendingLedgerAction(world: WorldState): PropInteractionResul
 /** Peek at the nightstand's regulator watch — cottage-style inspect, +4m, one-time memory. */
 export function peekNightstandAction(world: WorldState): PropInteractionResult {
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + COPPERWHEEL_NIGHTSTAND_MINUTES);
-  const { memories: nextMemories, unlocked } = addCopperwheelMemory(
+  const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addCopperwheelMemory(
     { ...world, minuteOfDay: nextMin },
     'mem_cw_nightstand',
     'The Regulator’s Watch',
@@ -4461,6 +4494,7 @@ export function peekNightstandAction(world: WorldState): PropInteractionResult {
       ...world,
       minuteOfDay: nextMin,
       memories: nextMemories,
+      chronicle: nextMemoriesChronicle, // Stage 2 / WS4: durable milestone row lands here
     },
     title: 'Arthur’s Nightstand',
     body: `A railmen’s regulator watch rests on the nightstand, stopped at a quarter past four — it came home that way, and Arthur keeps it polished every morning anyway. ${detail} (+${COPPERWHEEL_NIGHTSTAND_MINUTES}m).`,
@@ -4521,19 +4555,33 @@ export function cookRecipeAction(
       ? { ...world.flags, brewedChamomileTea: true }
       : world.flags;
 
-  // First-hearth-bake memory (generic, one-time).
+  // First-hearth-bake memory (generic, one-time). Stage 2 / WS4: routes through
+  // the classification table (mem_cottage_hearth → chronicle).
   const memId = 'mem_cottage_hearth';
-  const hasMem = world.memories.some((m) => m.id === memId);
+  const hasMem = hasJournalMemory(world, memId);
 
   // Recipe-specific first-cook memory + sideFlags (recipe discovery system).
   const firstCookedKey = recipeFirstCookedKey(recipe.id);
   const isFirstCook = !isRecipeFirstCooked(world.sideFlags, recipe.id);
   const firstCookMemId = `mem_recipe_first_${recipe.id}`;
-  const hasFirstCookMem = world.memories.some((m) => m.id === firstCookMemId);
-  let firstCookMemories = world.memories;
+  const hasFirstCookMem = hasJournalMemory(world, firstCookMemId);
+  const hearthAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: 'First Hearth Bake at Willow Step',
+    summary:
+      'Warm gingered steam filled Willow Step Cottage while preparing my first treat at the stone hearth.',
+  });
+  let firstCookMemories = hearthAppend.memories;
+  let firstCookChronicle = hearthAppend.chronicle;
   let firstCookUnlocked: string | undefined;
+  if (hasMem === false && hearthAppend.appended) {
+    firstCookUnlocked = 'First Hearth Bake at Willow Step';
+  }
   if (isFirstCook && recipe.firstCookTitle && !hasFirstCookMem) {
-    firstCookMemories = [
+    const firstCookAppend = appendJournalMemoryRow(
+      { memories: firstCookMemories, chronicle: firstCookChronicle },
       {
         id: firstCookMemId,
         day: world.day,
@@ -4541,8 +4589,9 @@ export function cookRecipeAction(
         title: recipe.firstCookTitle!,
         summary: recipe.firstCookSummary!,
       },
-      ...world.memories,
-    ];
+    );
+    firstCookMemories = firstCookAppend.memories;
+    firstCookChronicle = firstCookAppend.chronicle;
     firstCookUnlocked = recipe.firstCookTitle;
   }
 
@@ -4596,7 +4645,8 @@ export function cookRecipeAction(
         ...da,
         bakedCountToday: da.bakedCountToday + 1,
       },
-      memories: nextMemories,
+      memories: firstCookMemories,
+      chronicle: firstCookChronicle,
     },
     toast: `Prepared ${outDef.label} at the hearth (+${recipe.minutesRequired}m)!${overflowNote}`,
     memoryUnlockedTitle,
@@ -5093,13 +5143,17 @@ export function attendFestivalAction(world: WorldState): {
   // the pre-year-scoped era dedupes against its existing row; later years
   // earn their own memory of the returning tradition.
   const memId = festYear <= 1 ? `mem_festival_${fest.id}` : `mem_festival_${fest.id}_y${festYear}`;
-  const hasMem = world.memories.some((m) => m.id === memId);
-  const nextMemories = hasMem
-    ? world.memories
-    : [
-        { id: memId, day: world.day, phase, title: fest.memoryTitle, summary: fest.memorySummary },
-        ...world.memories,
-      ];
+  // Stage 2 / WS4: the festival writer re-points onto the shared append helper —
+  // festival rows are the repeatable-annual chronicle tier (Deliverable 03 §4.3).
+  const festAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title: fest.memoryTitle,
+    summary: fest.memorySummary,
+  });
+  const nextMemories = festAppend.memories;
+  const nextChronicle = festAppend.chronicle;
 
   // Small trust bump (+1) for all met residents, and a visible affinity bump
   // so the player sees heart movement in the dialogue UI. LS-BUG-005 fix:
@@ -5127,10 +5181,11 @@ export function attendFestivalAction(world: WorldState): {
       ...world,
       sideFlags: nextSideFlags,
       memories: nextMemories,
+      chronicle: nextChronicle,
       residents: nextResidents,
       playerRelations: nextPlayerRelations,
     },
     toast: `${fest.name}! ${fest.description}`,
-    memoryUnlockedTitle: hasMem ? undefined : fest.memoryTitle,
+    memoryUnlockedTitle: festAppend.appended ? fest.memoryTitle : undefined,
   };
 }

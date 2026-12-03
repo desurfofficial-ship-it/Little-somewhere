@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createFreshWorldState } from './storage';
+import { hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { offerInvitation, acceptInvitation } from './invitations';
 import { completeSharedActivity, SHARED_ACTIVITIES, KNOWN_KNOWLEDGE_IDS } from './activities';
 import { RESIDENTS } from './residents';
@@ -140,7 +141,7 @@ test('LR6-08: completion grants correct rewards', () => {
   assert.equal(after.playerRelations.barnaby?.affinity, beforeAff + 6);
   assert.equal(after.playerRelations.barnaby?.reliability, beforeRel + 2);
   // Journal memory
-  assert.ok(after.memories.some((m) => m.id === 'mem_lr_barnaby_quiet_repair'), 'journal memory written');
+  assert.ok(hasJournalMemory(after, 'mem_lr_barnaby_quiet_repair'), 'journal memory written');
   // NPC memory (host-only)
   const barnabyMems = after.npcMemories?.barnaby ?? [];
   assert.ok(barnabyMems.some((m) => m.tag === 'shared_quiet_repair'), 'Barnaby NPC memory written');
@@ -163,7 +164,7 @@ test('LR6-09: duplicate completion is blocked by pre-seeded memory', () => {
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'already_completed');
   // No duplicate memory
-  const quietRepairMems = res.world.memories.filter((m) => m.id === 'mem_lr_barnaby_quiet_repair');
+  const quietRepairMems = journalMemoryUnion(res.world).filter((m) => m.id === 'mem_lr_barnaby_quiet_repair');
   assert.equal(quietRepairMems.length, 1, 'exactly one journal memory (no duplicate)');
 });
 

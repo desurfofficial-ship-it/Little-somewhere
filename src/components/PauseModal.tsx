@@ -6,6 +6,7 @@ import {
   inspectSaveImportPayload,
   type SaveImportInspection,
 } from '../game/storage';
+import { countJournalMemories } from '../game/chronicle';
 import { getSeasonLabel } from '../game/environment';
 import { WorldState } from '../game/types';
 import { useDialogA11y } from './useDialogA11y';
@@ -135,7 +136,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <div className="text-xs text-espresso-muted">Neighbors</div>
           </div>
           <div className="p-3 rounded-xl bg-linen-deep border border-parchment">
-            <div className="font-mono-nums text-xl font-bold text-espresso">{world.memories.length}</div>
+            <div className="font-mono-nums text-xl font-bold text-espresso">{countJournalMemories(world)}</div>
             <div className="text-xs text-espresso-muted">Memories</div>
           </div>
         </div>

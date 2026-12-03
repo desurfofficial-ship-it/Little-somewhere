@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { countJournalMemories } from './chronicle';
 import assert from 'node:assert/strict';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -117,7 +118,7 @@ test('legacy v1 save migrates sequentially to v2 preserving progress, memories, 
   assert.equal(result.state.flags.bellRestored, true);
   assert.equal(result.state.flags.mediationStyle, 'gentle_truth');
   assert.equal(result.state.residents.clara.trust, 4);
-  assert.equal(result.state.memories.length, 1);
+  assert.equal(countJournalMemories(result.state), 1);
   assert.equal(result.state.bellRungCount, 3);
   assert.deepEqual(result.state.dailyLettersRead, [1, 2, 4]);
 
@@ -573,7 +574,7 @@ test('computeWorldSaveRevision tracks npcMemories & gossip cooldowns, and advanc
   assert.equal(day3.day, 3);
   assert.equal(day3.npcMemories.mina.some((m) => m.id === 'ev_temp_rumor'), false);
   assert.ok(day3.npcMemories.clara.some((m) => m.retention === 'permanent'));
-  assert.equal(day3.memories.length, base.memories.length);
+  assert.equal(countJournalMemories(day3), countJournalMemories(base));
 });
 
 test('bounded npcMemories keeps a full-resident save compact and scales safely to 25 residents', () => {
@@ -981,7 +982,7 @@ test('LR1-15b: load clears an orphan activeActivity (doc 16 §3)', () => {
       base.playerRelations.nora.affinity,
       'relations intact',
     );
-    assert.equal(orphaned.state.memories.length, base.memories.length, 'journal intact');
+    assert.equal(countJournalMemories(orphaned.state), countJournalMemories(base), 'journal intact');
   });
 });
 
@@ -1027,7 +1028,7 @@ test('LR1-16: load sanitizes an invitation with an unknown host id without crash
       base.playerRelations.nora.affinity,
       'relations intact',
     );
-    assert.equal(corrupted.state.memories.length, base.memories.length, 'memories intact');
+    assert.equal(countJournalMemories(corrupted.state), countJournalMemories(base), 'memories intact');
   });
 });
 
@@ -1110,7 +1111,7 @@ test('LR1-17: migration from the current canonical save seeds empty LR slices an
   assert.equal(state.greenhouseState.noteReadDay, 3, 'greenhouseState stamp preserved');
   assert.equal(state.greenhouseState.totalHarvests, 7, 'greenhouseState counter preserved');
   assert.equal(state.playerRelations.nora.affinity, 55, 'player relations preserved');
-  assert.equal(state.memories.length, base.memories.length, 'journal preserved');
+  assert.equal(countJournalMemories(state), countJournalMemories(base), 'journal preserved');
   assert.equal(state.day, base.day, 'day preserved');
 });
 

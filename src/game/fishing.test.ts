@@ -48,6 +48,7 @@ import {
   FISHING_LAST_DAY_KEY,
 } from './fishing';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState, computeWorldSaveRevision } from './storage';
+import { countJournalMemories, journalMemoryUnion } from './chronicle';
 import { hashSeed, mulberry32 } from './rng';
 import { EVENING_SLIPPED_NOTE, DAY_END_MINUTE } from './time';
 import { PERSONAL_ITEM_MAP } from './inventory';
@@ -154,7 +155,7 @@ describe('fishing — Willow Jetty (Stage 3 slice)', () => {
     const fingerprint = JSON.stringify(first.nextWorld);
     const second = performFishingAction(first.nextWorld);
     assert.equal(second.gainedItems, undefined, 'no second reward');
-    assert.equal(second.nextWorld.memories.length, first.nextWorld.memories.length, 'no second journal row');
+    assert.equal(countJournalMemories(second.nextWorld), countJournalMemories(first.nextWorld), 'no second journal row');
     assert.equal(
       JSON.stringify(second.nextWorld),
       fingerprint,
@@ -198,7 +199,7 @@ describe('fishing — Willow Jetty (Stage 3 slice)', () => {
     assert.equal(res.gainedItems, undefined);
     assert.equal(res.nextWorld.sideFlags[FISHING_CATCHES_KEY], undefined);
     assert.equal(res.nextWorld.sideFlags[FISHING_LAST_DAY_KEY], day);
-    assert.equal(res.nextWorld.memories.length, world.memories.length, 'no journal row on a quiet day');
+    assert.equal(countJournalMemories(res.nextWorld), countJournalMemories(world), 'no journal row on a quiet day');
     assert.ok(res.body.includes('quiet'), 'quiet prose acknowledges the rest');
   });
 
@@ -275,8 +276,8 @@ describe('fishing — Willow Jetty (Stage 3 slice)', () => {
     assert.equal(loaded.state.sideFlags[FISHING_CATCHES_KEY], 1);
     assert.equal(loaded.state.sideFlags[FISHING_LAST_DAY_KEY], world.day);
     assert.deepEqual(
-      loaded.state.memories.map((m) => m.id),
-      res.nextWorld.memories.map((m) => m.id),
+      journalMemoryUnion(loaded.state).map((m) => m.id),
+      journalMemoryUnion(res.nextWorld).map((m) => m.id),
       'journal rows survive the sanitizer',
     );
   });
@@ -357,7 +358,10 @@ describe('fishing — Willow Jetty (Stage 3 slice)', () => {
     const first = performFishingAction(stageAtJetty({ day }));
     if (first.gainedItems?.length) {
       assert.ok(first.memoryUnlockedTitle, 'fresh world: first catch unlocks its memory');
-      assert.ok(first.nextWorld.memories.some((m) => m.title === first.memoryUnlockedTitle));
+      assert.ok(
+        first.nextWorld.chronicle.some((m) => m.title === first.memoryUnlockedTitle),
+        'the first-catch row lands in the durable chronicle (WS4)',
+      );
     }
     // Pre-seed every first-catch memory: no unlock, no new row, catch still lands.
     const seeded = stageAtJetty({ day });
@@ -370,7 +374,7 @@ describe('fishing — Willow Jetty (Stage 3 slice)', () => {
     }));
     const res = performFishingAction(seeded);
     assert.equal(res.memoryUnlockedTitle, undefined, 'no unlock when all memories pre-exist');
-    assert.equal(res.nextWorld.memories.length, seeded.memories.length, 'no row appended');
+    assert.equal(countJournalMemories(res.nextWorld), countJournalMemories(seeded), 'no row appended');
   });
 });
 
@@ -470,7 +474,7 @@ describe('fishing — West Brook Bank (Stage 3 v1.1, second quiet water)', () =>
     const jettyRes = performFishingAction(stageAtJetty({ day }));
     const speciesId = jettyRes.gainedItems?.[0]?.itemId;
     assert.ok(speciesId, 'probe day yields a catch');
-    const jettyMem = jettyRes.nextWorld.memories.find((m) => m.id === `mem_fish_first_${speciesId}`);
+    const jettyMem = journalMemoryUnion(jettyRes.nextWorld).find((m) => m.id === `mem_fish_first_${speciesId}`);
     assert.ok(jettyMem, 'first-of-species row exists');
     // …the brook retelling differs for the same discovery. The signature-carp
     // branch [0.34, 0.44) is environment-independent (deterministically scanned),
@@ -478,7 +482,7 @@ describe('fishing — West Brook Bank (Stage 3 v1.1, second quiet water)', () =>
     const carpDay = findDays((r) => r >= 0.34 && r < 0.44, 1)[0];
     const brookFirst = performFishingAction(stageAtBrook({ day: carpDay }), 'west_brook_bank');
     assert.equal(brookFirst.gainedItems?.[0]?.itemId, 'mirror_carp', 'carp branch yields the signature carp');
-    const brookMem = brookFirst.nextWorld.memories.find((m) => m.id === 'mem_fish_first_mirror_carp');
+    const brookMem = journalMemoryUnion(brookFirst.nextWorld).find((m) => m.id === 'mem_fish_first_mirror_carp');
     assert.ok(brookMem, 'brook first-of-species row exists');
     assert.ok(
       brookMem.summary.includes('brook') || brookMem.summary.includes('culvert'),
@@ -496,6 +500,7 @@ describe('fishing — West Brook Bank (Stage 3 v1.1, second quiet water)', () =>
       day: day2,
       sideFlags: { ...jettyRes.nextWorld.sideFlags, [FISHING_LAST_DAY_KEY]: day },
       memories: jettyRes.nextWorld.memories,
+      chronicle: jettyRes.nextWorld.chronicle,
     });
     const brookSame = performFishingAction(staged, 'west_brook_bank');
     assert.equal(
@@ -504,11 +509,11 @@ describe('fishing — West Brook Bank (Stage 3 v1.1, second quiet water)', () =>
       'same roll branch ⇒ same species at the default season',
     );
     assert.equal(brookSame.memoryUnlockedTitle, undefined, 'no unlock for a species already journaled');
-    const kept = brookSame.nextWorld.memories.find((m) => m.id === `mem_fish_first_${speciesId}`);
+    const kept = journalMemoryUnion(brookSame.nextWorld).find((m) => m.id === `mem_fish_first_${speciesId}`);
     assert.ok(kept, 'kept row still present');
     assert.equal(kept.summary, jettyMem.summary, 'the first telling is preserved verbatim');
     assert.equal(
-      brookSame.nextWorld.memories.filter((m) => m.id === `mem_fish_first_${speciesId}`).length,
+      journalMemoryUnion(brookSame.nextWorld).filter((m) => m.id === `mem_fish_first_${speciesId}`).length,
       1,
       'exactly one first-of-species row across both spots',
     );

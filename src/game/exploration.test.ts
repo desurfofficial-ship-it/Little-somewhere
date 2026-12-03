@@ -7,6 +7,7 @@ import {
   findNewExplorationDiscovery,
 } from './exploration';
 import { createFreshWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import {
   LANDMARK_ZONES,
   PROP_INTERACTABLES,
@@ -48,11 +49,11 @@ test('first visit grants exactly one discovery: flag + unique journal memory', (
   assert.ok(granted);
   assert.equal(granted.id, d.id);
   assert.equal(world.sideFlags[d.sideFlag], true);
-  assert.equal(world.memories.some((m) => m.id === d.memoryId), true);
+  assert.equal(hasJournalMemory(world, d.memoryId), true);
   // Re-entering grants nothing new
   const again = discoverExplorationInPlace(world, d.x, d.z);
   assert.equal(again, null);
-  const memCount = world.memories.filter((m) => m.id === d.memoryId).length;
+  const memCount = journalMemoryUnion(world).filter((m) => m.id === d.memoryId).length;
   assert.equal(memCount, 1);
 });
 
@@ -66,7 +67,7 @@ test('each wild destination is discoverable independently and counted', () => {
   }
   assert.equal(countExploredDiscoveries(world), 4);
   // Discovery memory ids are all unique
-  const memIds = world.memories
+  const memIds = journalMemoryUnion(world)
     .filter((m) => m.id.startsWith('mem_explored_'))
     .map((m) => m.id);
   assert.equal(new Set(memIds).size, 4);
@@ -83,13 +84,13 @@ test('discovery does not trigger far away from the zones', () => {
 test('discovery preserves existing sideFlags and memory order', () => {
   const world = freshWorld();
   world.sideFlags = { fountainWishesCount: 3, pondPebblesSkipped: 1 };
-  const before = world.memories.length;
+  const before = countJournalMemories(world);
   const d = EXPLORATION_DISCOVERIES[2];
   discoverExplorationInPlace(world, d.x, d.z);
   assert.equal(world.sideFlags.fountainWishesCount, 3);
   assert.equal(world.sideFlags.pondPebblesSkipped, 1);
   assert.equal(world.sideFlags[d.sideFlag], true);
-  assert.equal(world.memories.length, before + 1);
+  assert.equal(countJournalMemories(world), before + 1);
 });
 
 test('Foxglove Rise elevation: ramp climbs continuously to the deck and stays flat on top', () => {

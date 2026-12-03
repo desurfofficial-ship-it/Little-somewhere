@@ -18,6 +18,7 @@ import { getSeasonForDay } from './time';
 import { createStarterInventory } from './inventory';
 import { PLAYER_SPAWN, isPointWalkable } from './worldMap';
 import type { WorldState } from './types';
+import { countJournalMemories, journalMemoryUnion } from './chronicle';
 
 // The target cap for the journal-memory projection (doc 03 §1 J-1: headroom
 // above the ≈58-row production content ceiling). Asserted as a literal so the
@@ -445,8 +446,8 @@ test('SR-1: world.memories is trimmed to JOURNAL_MEMORY_CAP newest-first with a 
   const res = loadMutated(createFreshWorldState(), (raw) => {
     raw.memories = journalMemoryRows(120, 'mem_test');
   });
-  assert.equal(res.state.memories.length, JOURNAL_MEMORY_CAP, 'cap must engage on load');
-  assert.equal(res.state.memories[0].id, 'mem_test_000', 'newest-first: head of the array is kept');
+  assert.equal(countJournalMemories(res.state), JOURNAL_MEMORY_CAP, 'cap must engage on load');
+  assert.equal(journalMemoryUnion(res.state)[0].id, 'mem_test_000', 'newest-first: head of the array is kept');
   assert.equal(
     res.state.memories[JOURNAL_MEMORY_CAP - 1].id,
     `mem_test_${String(JOURNAL_MEMORY_CAP - 1).padStart(3, '0')}`,
@@ -462,7 +463,7 @@ test('SR-1: the cap also engages through the save path (hand-edited state conver
     raw.memories = journalMemoryRows(120, 'mem_test');
   });
   const resaved = deserializeWorldState(serializeWorldState(res.state));
-  assert.equal(resaved.state.memories.length, JOURNAL_MEMORY_CAP);
+  assert.equal(countJournalMemories(resaved.state), JOURNAL_MEMORY_CAP);
   assert.deepEqual(
     resaved.warnings.filter((w) => w.includes('memories')),
     [],
@@ -496,7 +497,7 @@ test('storage: a same-version load that repaired state gets a backup + rewrite (
     })();
     store.set(STORAGE_KEY, raw);
     const loaded = loadWorldState();
-    assert.equal(loaded.memories.length, JOURNAL_MEMORY_CAP);
+    assert.equal(countJournalMemories(loaded), JOURNAL_MEMORY_CAP);
     assert.equal(store.get(STORAGE_BACKUP_KEY), raw, 'raw payload is tombstoned before rewrite');
     assert.equal(store.get(STORAGE_KEY), serializeWorldState(loaded), 'sanitized state is re-persisted');
     // Convergence: reloading the rewritten payload produces no further repair warnings.
@@ -612,7 +613,7 @@ test('AR-3: legacy v1 migrations surface their per-step warnings (memories trim 
   raw.schemaVersion = 1;
   raw.memories = journalMemoryRows(120, 'mem_v1');
   const res = deserializeWorldState(JSON.stringify(raw));
-  assert.equal(res.state.memories.length, JOURNAL_MEMORY_CAP, 'cap engages through the v1 path');
+  assert.equal(countJournalMemories(res.state), JOURNAL_MEMORY_CAP, 'cap engages through the v1 path');
   assert.ok(
     res.warnings.some((w) => w.includes('memories')),
     `expected the v1 trim warning to surface, got: ${JSON.stringify(res.warnings)}`,
@@ -648,8 +649,12 @@ test('AR-5: the save path surfaces sanitizer repairs (sink param + console.warn 
   dirty.memories = journalMemoryRows(120, 'mem_save') as unknown as WorldState['memories'];
   const sink: string[] = [];
   const json = serializeWorldState(dirty, sink);
-  const parsed = JSON.parse(json) as { memories: unknown[] };
-  assert.equal(parsed.memories.length, JOURNAL_MEMORY_CAP, 'save path still converges to the cap');
+  const parsed = JSON.parse(json) as { memories: unknown[]; chronicle?: unknown[] };
+  assert.equal(
+    parsed.memories.length + (parsed.chronicle?.length ?? 0),
+    JOURNAL_MEMORY_CAP,
+    'save path still converges to the cap (journal trim)',
+  );
   assert.ok(
     sink.some((w) => w.includes('memories')),
     `expected the sink to receive the trim warning, got: ${JSON.stringify(sink)}`,

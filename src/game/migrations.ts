@@ -129,7 +129,8 @@ import {
 import { GARDENS, getGardenDef } from './gardens';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
-import type { CanonicalCollections } from './types';
+import type { CanonicalCollections, YearAlmanacSummary } from './types';
+import { CHRONICLE_CAP, isChronicleRow } from './chronicle';
 import { BAKERY_DOOR_SPAWN, createInitialBakeryState, isBakeryInteriorWalkable } from './bakery';
 import {
   NOOK_DOOR_SPAWN,
@@ -385,6 +386,13 @@ export function createDefaultWorldState(): WorldState {
     // BOTH fresh and migrated paths; identity accumulates through the capture
     // guards and the migration backfill. Manufactures no content.
     collections: { photos: [], fish: [] },
+    // Stage 2 / WorldState v14 — milestone chronicle (WS4). Default [] on BOTH
+    // paths — the starter mem_arrival row stays in the everyday journal on
+    // fresh worlds and is never manufactured into the chronicle default [F-02].
+    chronicle: [],
+    // Stage 2 / WorldState v14 — annual almanac (WS4). Young saves carry no
+    // entries; years roll at the advanceToNextDay seam.
+    almanac: {},
   };
 }
 
@@ -473,9 +481,17 @@ function sanitizeResidents(rawResidents: unknown, warnings: string[]): Record<Re
   return out;
 }
 
-function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMemory[] {
+function sanitizeMemories(
+  rawMemories: unknown,
+  warnings?: string[],
+  chronicle?: JournalMemory[],
+  duplicateIdsInJournal?: Set<string>,
+): JournalMemory[] {
   const fallback = createStarterMemories();
   if (!Array.isArray(rawMemories)) return fallback;
+  const chronicleArrivalPresent = Array.isArray(chronicle)
+    ? chronicle.some((m) => m.id === 'mem_arrival')
+    : false;
   const out: JournalMemory[] = [];
   const seenIds = new Set<string>();
   let droppedRows = 0;
@@ -498,6 +514,15 @@ function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMem
       continue;
     }
     if (seenIds.has(item.id)) continue;
+    // Stage 2 / WS4: a row whose id is also present in the chronicle sheds its
+    // journal copy — a row lives in exactly one container (chronicle copy is
+    // canonical). Every shed warns.
+    if (duplicateIdsInJournal?.has(item.id)) {
+      warnings?.push(
+        `journal memory row ${item.id} shed on load (canonical copy lives in the chronicle)`,
+      );
+      continue;
+    }
     seenIds.add(item.id);
     const day = Math.max(1, Math.floor(asFiniteNumber(item.day, 1)));
     const phase =
@@ -530,7 +555,28 @@ function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMem
   if (droppedNonRecordRows > 0) {
     warnings?.push(`journal memory rows with non-object shapes dropped on load (${droppedNonRecordRows})`);
   }
-  return out.length > 0 ? out : fallback;
+  // Stage 2 / F-02 — the empty-journal fallback is ARRIVAL-AWARE: when the
+  // chronicle already carries the starter arrival row, an empty everyday
+  // journal is legitimate (the arrival moved into the chronicle) and
+  // re-inserting the starter row would duplicate it. Without a chronicle
+  // arrival (v13 call sites, fresh-world corruption edges) the fallback keeps
+  // its historical semantics.
+  if (out.length > 0) return out;
+  return chronicleArrivalPresent ? [] : fallback;
+}
+
+/**
+ * Stage 2 / WS4 wrapper: the sanitizeWorldState call site passes the sanitized
+ * chronicle so the everyday journal sheds cross-container duplicate ids and
+ * the empty fallback is arrival-aware [F-02].
+ */
+function sanitizeMemoriesWithChronicleContext(
+  rawMemories: unknown,
+  chronicle: JournalMemory[],
+  duplicateIdsInJournal: Set<string>,
+  warnings: string[],
+): JournalMemory[] {
+  return sanitizeMemories(rawMemories, warnings, chronicle, duplicateIdsInJournal);
 }
 
 function sanitizeNpcRuntime(
@@ -1397,6 +1443,235 @@ function sanitizeCanonicalCollections(
   };
 }
 
+/**
+ * Stage 2 / WS4 — sanitize one chronicle/almanac journal-memory row.
+ * Shared row validation for the chronicle (mirrors sanitizeMemories row
+ * rules exactly — same JournalMemory shape, same closed phase set, same
+ * registered-resident rule).
+ */
+function sanitizeChronicleRow(item: unknown): JournalMemory | null {
+  if (!isRecord(item)) return null;
+  if (
+    typeof item.id !== 'string' ||
+    item.id.trim().length === 0 ||
+    typeof item.title !== 'string' ||
+    typeof item.summary !== 'string'
+  ) {
+    return null;
+  }
+  const day = Math.max(1, Math.floor(asFiniteNumber(item.day, 1)));
+  const phase =
+    item.phase === 'morning' || item.phase === 'afternoon' || item.phase === 'golden' || item.phase === 'dusk'
+      ? item.phase
+      : 'morning';
+  const resId =
+    typeof item.residentId === 'string' && (RESIDENT_ORDER as readonly string[]).includes(item.residentId)
+      ? (item.residentId as ResidentId)
+      : undefined;
+  return {
+    id: item.id,
+    day,
+    phase,
+    title: item.title,
+    summary: item.summary,
+    ...(resId ? { residentId: resId } : {}),
+  };
+}
+
+/**
+ * Stage 2 / WS4 — sanitize the milestone chronicle (WorldState v14).
+ *
+ * Row validation mirrors sanitizeMemories; order is part of the serialized
+ * state and is NEVER re-sorted per pass (sanitize(sanitize(x)) converges).
+ * Cross-container duplicate ids resolve to the CHRONICLE copy (the caller
+ * passes the everyday ids so the journal side can shed its duplicate) — a row
+ * lives in exactly one container. Cap: CHRONICLE_CAP (512) with the two-tier
+ * overflow policy — newest repeatable-annual (`mem_festival_*`) rows drop
+ * first with a warning per drop; static rows are never dropped; a static-only
+ * over-cap shelf is kept whole and warned loudly (design alarm, never silent
+ * loss). Every drop warns.
+ */
+function sanitizeChronicle(
+  raw: unknown,
+  journalIdSet: Set<string>,
+  warnings: string[],
+): { chronicle: JournalMemory[]; duplicateIdsInJournal: Set<string> } {
+  if (raw === undefined || raw === null) return { chronicle: [], duplicateIdsInJournal: new Set() };
+  if (!Array.isArray(raw)) {
+    warnings.push('chronicle invalid; restored empty chronicle');
+    return { chronicle: [], duplicateIdsInJournal: new Set() };
+  }
+  const out: JournalMemory[] = [];
+  const seenIds = new Set<string>();
+  const duplicateIdsInJournal = new Set<string>();
+  let droppedRows = 0;
+  let droppedNonRecordRows = 0;
+  for (const item of raw) {
+    const row = sanitizeChronicleRow(item);
+    if (row === null) {
+      if (isRecord(item)) droppedRows++;
+      else droppedNonRecordRows++;
+      continue;
+    }
+    if (seenIds.has(row.id)) {
+      droppedRows++;
+      warnings.push(`chronicle duplicate row id collapsed: ${row.id}`);
+      continue;
+    }
+    seenIds.add(row.id);
+    out.push(row);
+  }
+  // Cross-container duplicates: the chronicle copy is canonical; the journal
+  // copy is shed (the append helper keeps chronicle semantics — Deliverable 02 §4.4).
+  for (const id of seenIds) {
+    if (journalIdSet.has(id)) duplicateIdsInJournal.add(id);
+  }
+  // Cap enforcement (two-tier, never silent).
+  let guard = 0;
+  while (out.length > CHRONICLE_CAP && guard < CHRONICLE_CAP * 2) {
+    guard++;
+    let dropIdx = -1;
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (out[i].id.startsWith('mem_festival_')) {
+        dropIdx = i;
+        break;
+      }
+    }
+    if (dropIdx === -1) {
+      warnings.push(
+        `chronicle cap ${CHRONICLE_CAP} exceeded with no droppable repeatable-annual rows; rows kept whole (design-level alarm — report this save)`,
+      );
+      break;
+    }
+    const [removed] = out.splice(dropIdx, 1);
+    seenIds.delete(removed.id);
+    warnings.push(
+      `chronicle overflow: dropped repeatable-annual row ${removed.id} at cap ${CHRONICLE_CAP} (attendance survives in festivalAttended_* sideFlags)`,
+    );
+  }
+  if (droppedRows > 0) {
+    warnings.push(`chronicle rows with empty or malformed ids dropped on load (${droppedRows})`);
+  }
+  if (droppedNonRecordRows > 0) {
+    warnings.push(`chronicle rows with non-object shapes dropped on load (${droppedNonRecordRows})`);
+  }
+  return { chronicle: out, duplicateIdsInJournal };
+}
+
+/**
+ * Stage 2 / WS4 — sanitize the annual almanac (WorldState v14).
+ *
+ * Entries for years >= the currently-live year are rejected [F-14] (a
+ * hand-edited "future year" summary is not legitimate state); malformed
+ * entries are dropped + warned; the whole record is capped at 200 entries
+ * (keeping the NEWEST years — hand-edited bloat guard).
+ */
+const ALMANAC_ENTRY_CAP = 200;
+
+function sanitizeAlmanac(
+  raw: unknown,
+  currentDay: number,
+  warnings: string[],
+): Record<number, YearAlmanacSummary> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) {
+    warnings.push('almanac invalid; restored empty almanac');
+    return {};
+  }
+  const liveYear = Math.floor((Math.max(1, Math.floor(currentDay)) - 1) / 40) + 1;
+  const out: Record<number, YearAlmanacSummary> = {};
+  let dropped = 0;
+  let rejectedCurrentYear = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!/^(0|[1-9][0-9]*)$/.test(key)) {
+      dropped++;
+      continue;
+    }
+    const year = parseInt(key, 10);
+    if (!Number.isInteger(year) || year < 1) {
+      dropped++;
+      continue;
+    }
+    if (year >= liveYear) {
+      rejectedCurrentYear++;
+      continue;
+    }
+    if (!isRecord(value)) {
+      dropped++;
+      continue;
+    }
+    const festivals = Array.isArray(value.festivals)
+      ? Array.from(
+          new Set(
+            value.festivals.filter(
+              (f): f is string => typeof f === 'string' && f.length > 0,
+            ),
+          ),
+        ).slice(0, 4)
+      : [];
+    const projectsCompleted = Math.max(
+      0,
+      Math.floor(asFiniteNumber(value.projectsCompleted, 0)),
+    );
+    const entry: YearAlmanacSummary = {
+      year,
+      backfilled: asBoolean(value.backfilled, false),
+      festivals,
+      projectsCompleted,
+    };
+    if (isRecord(value.practiceEnd)) {
+      const practiceEnd: Record<string, number> = {};
+      for (const [pk, pv] of Object.entries(value.practiceEnd)) {
+        const n = asFiniteNumber(pv, -1);
+        if (n >= 0) practiceEnd[pk] = Math.floor(n);
+      }
+      entry.practiceEnd = practiceEnd;
+    }
+    if (isRecord(value.affinityEnd)) {
+      const affinityEnd: Record<string, number> = {};
+      for (const [ak, av] of Object.entries(value.affinityEnd)) {
+        if ((RESIDENT_ORDER as readonly string[]).includes(ak)) {
+          const n = asFiniteNumber(av, 0);
+          affinityEnd[ak] = Math.max(0, Math.min(100, Math.round(n)));
+        }
+      }
+      entry.affinityEnd = affinityEnd;
+    }
+    if (Array.isArray(value.favoriteNeighbors)) {
+      entry.favoriteNeighbors = Array.from(
+        new Set(
+          value.favoriteNeighbors.filter(
+            (r): r is ResidentId =>
+              typeof r === 'string' && (RESIDENT_ORDER as readonly string[]).includes(r),
+          ),
+        ),
+      ).slice(0, 2);
+    }
+    out[year] = entry;
+  }
+  // 200-entry cap: keep the NEWEST years (highest year integers).
+  const years = Object.keys(out)
+    .map((k) => parseInt(k, 10))
+    .sort((a, b) => b - a);
+  if (years.length > ALMANAC_ENTRY_CAP) {
+    for (const year of years.slice(ALMANAC_ENTRY_CAP)) {
+      delete out[year];
+    }
+    warnings.push(
+      `almanac capped at ${ALMANAC_ENTRY_CAP} entries; oldest ${years.length - ALMANAC_ENTRY_CAP} year(s) dropped on load`,
+    );
+  }
+  if (dropped > 0) {
+    warnings.push(`almanac malformed entries dropped on load (${dropped})`);
+  }
+  if (rejectedCurrentYear > 0) {
+    warnings.push(
+      `almanac entries naming the current or a future year rejected on load (${rejectedCurrentYear})`,
+    );
+  }
+  return out;
+}
+
 export function sanitizeWorldState(candidate: unknown, externalWarnings: string[] = []): WorldState {
   if (!isRecord(candidate)) {
     return createDefaultWorldState();
@@ -1678,6 +1953,19 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     warnings,
   );
 
+  // Stage 2 / WS4: the chronicle sanitizes with the journal ids in hand so
+  // cross-container duplicates resolve to the chronicle copy; the journal
+  // sanitizer then sheds its duplicate ids (a row lives in exactly one
+  // container) and applies the arrival-aware empty fallback [F-02].
+  const rawJournalIds = new Set<string>(
+    Array.isArray(candidate.memories)
+      ? (candidate.memories as Array<Record<string, unknown>>)
+          .filter((m) => isRecord(m) && typeof (m as Record<string, unknown>).id === 'string')
+          .map((m) => (m as Record<string, unknown>).id as string)
+      : [],
+  );
+  const chronicleResult = sanitizeChronicle(candidate.chronicle, rawJournalIds, warnings);
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     simSeed,
@@ -1704,7 +1992,10 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     sideFlags,
     storylines,
     flags,
-    memories: sanitizeMemories(candidate.memories, warnings),
+    memories: sanitizeMemoriesWithChronicleContext(candidate.memories, chronicleResult.chronicle, chronicleResult.duplicateIdsInJournal, warnings),
+    // Stage 2 / WorldState v14 — chronicle + almanac (WS4).
+    chronicle: chronicleResult.chronicle,
+    almanac: sanitizeAlmanac(candidate.almanac, day, warnings),
     npcMemories,
     mailboxUnread: asBoolean(candidate.mailboxUnread, true),
     dailyLettersRead,

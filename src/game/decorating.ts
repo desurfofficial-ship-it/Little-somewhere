@@ -19,6 +19,7 @@ import { countExploredDiscoveries } from './exploration';
 import { getGardenDef } from './gardens';
 import { PERSONAL_ITEMS } from './inventory';
 import { PHOTO_COUNT_KEY, readCounter } from './photography';
+import { appendJournalMemoryRow, hasJournalMemory, hasJournalMemoryPrefix, countJournalMemories } from './chronicle';
 import { getRelationshipTier } from './relationships';
 import { countCommunityContributions } from './community';
 import {
@@ -321,7 +322,8 @@ export const DECOR_CATALOG: readonly DecorItemDef[] = [
     accentSwatchHex: '#DCE8EC',
     unlock: {
       hint: 'Capture 1 photograph or record 3 journal memories',
-      check: (w) => countCapturedSubjects(w) >= 1 || (w.memories?.length ?? 0) >= 3,
+      // Stage 2 / RC-2: journal-length threshold re-pointed onto the two-container count.
+      check: (w) => countCapturedSubjects(w) >= 1 || countJournalMemories(w) >= 3,
     },
   },
 
@@ -423,7 +425,8 @@ export const DECOR_CATALOG: readonly DecorItemDef[] = [
     accentSwatchHex: '#F3EAD8',
     unlock: {
       hint: 'Reach Friendly ties with any neighbor or unlock 2 memories',
-      check: (w) => hasAnyFriendlyBond(w) || (w.memories?.length ?? 0) >= 2,
+      // Stage 2 / RC-2: journal-length threshold re-pointed onto the two-container count.
+      check: (w) => hasAnyFriendlyBond(w) || countJournalMemories(w) >= 2,
     },
   },
 
@@ -463,7 +466,8 @@ export const DECOR_CATALOG: readonly DecorItemDef[] = [
       check: (w) =>
         (w.cottageState?.kettleWarmUntilMinute ?? 0) > 0 ||
         Boolean(w.flags?.brewedChamomileTea) ||
-        w.memories.some((m) => m.id.startsWith('mem_teatable_')),
+        // Stage 2 / WS4: two-container read (tea-table rows live in the chronicle).
+        hasJournalMemoryPrefix(w, 'mem_teatable_'),
     },
   },
   {
@@ -528,7 +532,8 @@ export const DECOR_CATALOG: readonly DecorItemDef[] = [
     accentSwatchHex: '#8B5E3C',
     unlock: {
       hint: 'Record 3 memories or reconcile Clara & Arthur',
-      check: (w) => (w.memories?.length ?? 0) >= 3 || Boolean(w.flags?.claraArthurReconciled),
+      // Stage 2 / RC-2: journal-length threshold re-pointed onto the two-container count.
+      check: (w) => countJournalMemories(w) >= 3 || Boolean(w.flags?.claraArthurReconciled),
     },
   },
 
@@ -683,7 +688,8 @@ export const DECOR_CATALOG: readonly DecorItemDef[] = [
     accentSwatchHex: '#FFC266',
     unlock: {
       hint: 'Reach Friendly ties or record 2 journal memories',
-      check: (w) => hasAnyFriendlyBond(w) || (w.memories?.length ?? 0) >= 2,
+      // Stage 2 / RC-2: journal-length threshold re-pointed onto the two-container count.
+      check: (w) => hasAnyFriendlyBond(w) || countJournalMemories(w) >= 2,
     },
   },
 
@@ -734,7 +740,8 @@ export const DECOR_CATALOG: readonly DecorItemDef[] = [
     accentSwatchHex: '#6E8D6F',
     unlock: {
       hint: 'Contribute to a Community Shelf or collect 4 memories',
-      check: (w) => countCommunityContributions(w) >= 1 || (w.memories?.length ?? 0) >= 4,
+      // Stage 2 / RC-2: journal-length threshold re-pointed onto the two-container count.
+      check: (w) => countCommunityContributions(w) >= 1 || countJournalMemories(w) >= 4,
     },
   },
 ];
@@ -896,32 +903,41 @@ export function placeDecorItem(
     nextSideFlags.decor_customized_once = true;
   }
 
-  let nextMemories = world.memories;
   let unlockedMemory: JournalMemory | undefined;
   const customizedNonDefault = item.id !== slot.defaultItemId;
-  if (customizedNonDefault && !world.memories.some((m) => m.id === DECOR_FIRST_MEMORY_ID)) {
-    const phase =
-      world.minuteOfDay < 720
-        ? 'morning'
-        : world.minuteOfDay < 990
-        ? 'afternoon'
-        : world.minuteOfDay < 1110
-        ? 'golden'
-        : 'dusk';
-    unlockedMemory = {
-      id: DECOR_FIRST_MEMORY_ID,
-      day: world.day,
-      phase,
-      title: 'Made Willow Step Ours',
-      summary: `Rearranged your cottage with ${item.label}—the floorboards, walls, and porch already feel warmer.`,
-    };
-    nextMemories = [...world.memories, unlockedMemory];
+  // Stage 2 / WS4: the F-04 deviant (the codebase's only journal-memory APPEND)
+  // is normalized onto the shared append helper — mem_cottage_decor_first is
+  // chronicle-classified, so the row lands in the durable chronicle and the
+  // ordering is append-consistent with every other producer.
+  const decorAppend =
+    customizedNonDefault && !hasJournalMemory(world, DECOR_FIRST_MEMORY_ID)
+      ? appendJournalMemoryRow(world, (() => {
+          const phase =
+            world.minuteOfDay < 720
+              ? 'morning'
+              : world.minuteOfDay < 990
+              ? 'afternoon'
+              : world.minuteOfDay < 1110
+              ? 'golden'
+              : 'dusk';
+          return {
+            id: DECOR_FIRST_MEMORY_ID,
+            day: world.day,
+            phase,
+            title: 'Made Willow Step Ours',
+            summary: `Rearranged your cottage with ${item.label}—the floorboards, walls, and porch already feel warmer.`,
+          };
+        })())
+      : { memories: world.memories, chronicle: world.chronicle, appended: false };
+  if (decorAppend.appended) {
+    unlockedMemory = decorAppend.chronicle[decorAppend.chronicle.length - 1];
   }
 
   const nextWorld: WorldState = {
     ...world,
     sideFlags: nextSideFlags,
-    memories: nextMemories,
+    memories: decorAppend.memories,
+    chronicle: decorAppend.chronicle,
   };
 
   const verb = item.id === slot.defaultItemId ? 'Returned' : 'Arranged';

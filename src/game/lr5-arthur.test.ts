@@ -63,6 +63,7 @@ import { computeContextBoosts } from './dialogueContext';
 import { selectDialogueSession } from './dialogueEngine';
 import { buildResidentDialogue } from './narrative';
 import { ActiveSocialEncounter, WorldState } from './types';
+import { journalMemoryUnion } from './chronicle';
 
 const noChoices = () => ({ choices: [], extraNodes: {} });
 
@@ -381,11 +382,11 @@ test('LR5-08: completeSharedActivity rewards affinity (+6 outside daily cap), re
   assert.equal(res.world.playerRelations.arthur.affinity, 66);
   assert.equal(res.world.playerRelations.arthur.dailyAffinityGained, 12, 'smalltalk cap untouched');
   assert.equal(res.world.playerRelations.arthur.reliability, 42);
-  assert.equal(res.world.memories[0].id, 'mem_lr_arthur_workbench_hour');
-  assert.equal(res.world.memories[0].residentId, 'arthur');
-  assert.match(res.world.memories[0].summary, /Arthur/);
-  assert.match(res.world.memories[0].summary, /Copperwheel/);
-  assert.doesNotMatch(res.world.memories[0].summary, /Book Nook|Hearth & Crumb/);
+  assert.equal(journalMemoryUnion(res.world)[0].id, 'mem_lr_arthur_workbench_hour');
+  assert.equal(journalMemoryUnion(res.world)[0].residentId, 'arthur');
+  assert.match(journalMemoryUnion(res.world)[0].summary, /Arthur/);
+  assert.match(journalMemoryUnion(res.world)[0].summary, /Copperwheel/);
+  assert.doesNotMatch(journalMemoryUnion(res.world)[0].summary, /Book Nook|Hearth & Crumb/);
   assert.equal(res.world.npcMemories.arthur[0]?.tag, 'shared_workbench_hour');
   assert.equal(res.world.npcMemories.nora.length, 0, 'host-only firsthand write');
   assert.equal(res.world.worldEvents?.at(0)?.summaryTag, 'shared_workbench_hour');
@@ -405,7 +406,7 @@ test('LR5-09: duplicate completion fails cleanly & never touches copperwheelStat
   assert.equal(first.ok, true);
   assert.equal(JSON.stringify(first.world.copperwheelState), cwsBefore, 'solo copperwheel counters untouched');
   // Day 4 bench_rest summary still mentions Copperwheel Cottage truthfully
-  assert.match(first.world.memories[0].summary, /Copperwheel/);
+  assert.match(journalMemoryUnion(first.world)[0].summary, /Copperwheel/);
 
   const second = completeSharedActivity(first.world, 'share_workbench_hour');
   assert.equal(second.ok, false);

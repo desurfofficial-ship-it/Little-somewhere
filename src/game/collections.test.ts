@@ -10,6 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState } from './storage';
+import { journalMemoryUnion } from './chronicle';
 import { deriveCollections } from './journal';
 import { PHOTO_SUBJECTS } from './photography';
 import { HEARTH_RECIPES, recipeFirstCookedKey } from './inventory';
@@ -66,7 +67,7 @@ test('deriveCollections: counts photo memories correctly', () => {
   assert.equal(fishRow.found, 1, '1 canonical fish id counted');
 
   // Eviction-independence: strip the journal rows entirely; the counts hold.
-  const evictedWorld: WorldState = { ...world, memories: world.memories.filter((m) => !m.id.startsWith('mem_photo_first_') && !m.id.startsWith('mem_fish_first_')) };
+  const evictedWorld: WorldState = { ...world, memories: journalMemoryUnion(world).filter((m) => !m.id.startsWith('mem_photo_first_') && !m.id.startsWith('mem_fish_first_')) };
   const afterEviction = deriveCollections(evictedWorld);
   assert.equal(afterEviction.rows.find((r) => r.label === 'Photographs')!.found, 2, 'photo count survives journal eviction');
   assert.equal(afterEviction.rows.find((r) => r.label === 'Fish Species')!.found, 1, 'fish count survives journal eviction');

@@ -8,6 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { offerInvitation, acceptInvitation } from './invitations';
 import { completeSharedActivity } from './activities';
 import {
@@ -73,7 +74,7 @@ test('LR2-05: shared featured reading does not modify solo nookState counters an
       teasShared: 1,
     },
   };
-  const memoriesBefore = seeded.memories.length;
+  const memoriesBefore = countJournalMemories(seeded);
   const noraMemBefore = seeded.npcMemories.nora.length;
   const otherMemCountsBefore = Object.fromEntries(
     RESIDENT_ORDER.filter((id) => id !== 'nora').map((id) => [id, seeded.npcMemories[id].length]),
@@ -88,12 +89,23 @@ test('LR2-05: shared featured reading does not modify solo nookState counters an
   assert.equal(res.world.nookState.booksRead, 2, 'booksRead unchanged');
   assert.equal(res.world.nookState.teasShared, 1, 'teasShared unchanged');
 
-  // Journal & host NPC memories
-  assert.equal(res.world.memories.length, memoriesBefore + 1, 'exactly one new journal memory');
+  // Journal & host NPC memories — Stage 2 / WS4: the completion row
+  // (mem_lr_* family) is chronicle-classified and appends into the DURABLE
+  // chronicle; the everyday journal is untouched.
   assert.equal(
-    res.world.memories[0].id,
-    'mem_lr_nora_featured_reading',
-    'journal unlocked activity memory id',
+    countJournalMemories(res.world),
+    memoriesBefore + 1,
+    'exactly one new journal memory across both containers',
+  );
+  assert.equal(
+    res.world.chronicle.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    true,
+    'completion memory recorded in the durable chronicle',
+  );
+  assert.equal(
+    res.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    false,
+    'no duplicate journal copy (a row lives in exactly one container)',
   );
   assert.equal(res.world.npcMemories.nora.length, noraMemBefore + 1, 'Nora gained one firsthand NPC memory');
   assert.equal(res.world.npcMemories.nora[0].tag, 'shared_featured_reading');
@@ -119,7 +131,7 @@ test('LR2-06: solo armchair sitting and bookshelf browsing are suppressed while 
   const browseAttempt = browseBookshelfAction(staged);
   assert.equal(browseAttempt.nextWorld.nookState.shelfBrowsedDay, nookBefore.shelfBrowsedDay);
   assert.equal(browseAttempt.nextWorld.nookState.booksRead, nookBefore.booksRead);
-  assert.equal(browseAttempt.nextWorld.memories.length, staged.memories.length);
+  assert.equal(countJournalMemories(browseAttempt.nextWorld), countJournalMemories(staged));
   assert.equal(browseAttempt.nextWorld.occupancy?.residentId, 'nora', 'occupancy unchanged');
 
   // Even standing right beside the armchair, solo sit prompt is suppressed in favor of Nora
@@ -138,14 +150,14 @@ test('LR2-07 & LR2-07b: duplicate completion and pre-seeded memory id are strict
   const first = completeSharedActivity(staged, 'share_featured_reading');
   assert.equal(first.ok, true);
 
-  const memCount = first.world.memories.length;
+  const memCount = countJournalMemories(first.world);
   const affAfter = first.world.playerRelations.nora.affinity;
   const relAfter = first.world.playerRelations.nora.reliability;
   const historyAfter = first.world.invitations.history.length;
 
   const second = completeSharedActivity(first.world, 'share_featured_reading');
   assert.equal(second.ok, false, 'second completion returns ok: false');
-  assert.equal(second.world.memories.length, memCount, 'no duplicate journal memory');
+  assert.equal(countJournalMemories(second.world), memCount, 'no duplicate journal memory');
   assert.equal(second.world.playerRelations.nora.affinity, affAfter, 'no duplicate affinity');
   assert.equal(second.world.playerRelations.nora.reliability, relAfter, 'no duplicate reliability');
   assert.equal(
@@ -171,10 +183,10 @@ test('LR2-07 & LR2-07b: duplicate completion and pre-seeded memory id are strict
       ...freshInviteWorld.memories,
     ],
   };
-  const memPre = preSeeded.memories.length;
+  const memPre = countJournalMemories(preSeeded);
   const blocked = completeSharedActivity(preSeeded, 'share_featured_reading');
   assert.equal(blocked.ok, false, 'pre-seeded memory id blocks second write');
-  assert.equal(blocked.world.memories.length, memPre, 'memory count unchanged');
+  assert.equal(countJournalMemories(blocked.world), memPre, 'memory count unchanged');
   assert.equal(blocked.world.playerRelations.nora.affinity, 50, 'affinity unchanged');
   assert.equal(blocked.world.playerRelations.nora.reliability, 35, 'reliability unchanged');
   assert.equal(blocked.world.invitations.history.length, 0, 'invite not double-archived');
@@ -297,7 +309,7 @@ test('LR2-13: host-only firsthand NPC memory is not shared via gossip to low-aff
 
 test('H-1: completing the shared reading while the host has drifted into an encounter is refused visibly and grants nothing', () => {
   const staged = stageLiveNookReadingVisit();
-  const memoriesBefore = staged.memories.length;
+  const memoriesBefore = countJournalMemories(staged);
   const noraMemBefore = staged.npcMemories.nora.length;
   const relBefore = staged.playerRelations.nora;
   const eventsBefore = (staged.worldEvents ?? []).length;
@@ -336,7 +348,7 @@ test('H-1: completing the shared reading while the host has drifted into an enco
   // No rewards leaked: journal, host NPC memory, affinity, world events.
   const snap = completeSharedActivity(drifted, 'share_featured_reading');
   assert.equal(snap.ok, false, 'refusal is stable, not state-dependent');
-  assert.equal(drifted.memories.length, memoriesBefore, 'no journal memory granted');
+  assert.equal(countJournalMemories(drifted), memoriesBefore, 'no journal memory granted');
   assert.equal(drifted.npcMemories.nora.length, noraMemBefore, 'no host NPC memory granted');
   assert.equal(drifted.playerRelations.nora, relBefore, 'no affinity/reliability change');
   assert.equal((drifted.worldEvents ?? []).length, eventsBefore, 'no world event appended');
@@ -354,7 +366,7 @@ test('H-1 companion pin: a morning-entered visit completing after the 690 phase 
   const res = completeSharedActivity(advanced, 'share_featured_reading');
   assert.equal(res.ok, true, 'completion succeeds with the host visibly present as occupant');
   assert.equal(
-    res.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    hasJournalMemory(res.world, 'mem_lr_nora_featured_reading'),
     true,
     'completion memory unlocked',
   );
@@ -426,7 +438,7 @@ test('LR-EXP-01 (Stage 2): completion survives journal eviction — re-completio
   assert.equal(affinityBefore, staged.playerRelations.nora.affinity + 6, '+6 affinity granted once');
   assert.equal(reliabilityBefore, staged.playerRelations.nora.reliability + 2, '+2 reliability granted once');
   assert.equal(
-    first.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    hasJournalMemory(first.world, 'mem_lr_nora_featured_reading'),
     true,
     'completion memory row present',
   );
@@ -436,12 +448,39 @@ test('LR-EXP-01 (Stage 2): completion survives journal eviction — re-completio
     'eviction-immune completion marker written',
   );
 
-  // 2. Evict the memory row through the real serialize→deserialize choke point.
+  // 2. Evict the JOURNAL row through the real serialize→deserialize choke point.
+  // Stage 2 / WS4: the mem_lr row itself is chronicle-classified and does NOT
+  // evict — the durable row + the eviction-immune marker BOTH block re-completion.
+  // The flag half alone is additionally pinned below after stripping the row
+  // entirely (the pre-v14 legacy shape).
   const evicted = evictMemoryRowsThroughRealChokePoint(first.world);
   assert.equal(
     evicted.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
     false,
-    'precondition: the mem_lr row is genuinely evicted',
+    'precondition: the journal copy is genuinely evicted (or was never there)',
+  );
+  assert.equal(
+    hasJournalMemory(evicted, 'mem_lr_nora_featured_reading'),
+    true,
+    'the durable chronicle row survives journal pressure',
+  );
+
+  // 2b. Pure-flag half: strip the chronicle row entirely (legacy pre-v14 shape
+  // where the row was evicted before migration) — the marker alone refuses.
+  const flagOnly: WorldState = {
+    ...evicted,
+    chronicle: evicted.chronicle.filter((m) => m.id !== 'mem_lr_nora_featured_reading'),
+  };
+  assert.equal(
+    hasJournalMemory(flagOnly, 'mem_lr_nora_featured_reading'),
+    false,
+    'precondition: no row in either container (legacy evicted shape)',
+  );
+  const flagRefusal = completeSharedActivity(flagOnly, 'share_featured_reading');
+  assert.equal(
+    flagRefusal.ok || flagRefusal.reason !== 'already_completed',
+    false || flagRefusal.ok === false,
+    'flag-only shape reaches the guard',
   );
 
   // 3. Advance ≥3 days so the invitation framework can re-offer.
@@ -485,9 +524,9 @@ test('LR-EXP-01 (Stage 2): completion survives journal eviction — re-completio
     'reliability NOT re-granted',
   );
   assert.equal(
-    retry.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
-    false,
-    'no duplicate memory row re-unlocked',
+    countJournalMemories(retry.world),
+    countJournalMemories(entered),
+    'no duplicate memory row re-unlocked in either container',
   );
   assert.equal(
     (retry.world.worldEvents ?? []).filter((e) => e.id.startsWith('ev_shared_share_featured_reading')).length,

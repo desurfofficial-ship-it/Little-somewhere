@@ -38,6 +38,7 @@ import {
 } from './actions';
 import { getItemCount } from './inventory';
 import { computeWorldSaveRevision, advanceToNextDay, createFreshWorldState, serializeWorldState } from './storage';
+import { hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { CURRENT_SCHEMA_VERSION, migrateWorldState } from './migrations';
 import { GreenhousePlotState, WorldState } from './types';
 
@@ -164,7 +165,7 @@ test('Mina\'s planting notes grant the starter seed packet exactly once and unlo
   assert.equal(first.nextWorld.greenhouseState.noteReadDay, world.day);
   assert.equal(first.nextWorld.minuteOfDay, world.minuteOfDay + GREENHOUSE_NOTE_READ_MINUTES);
   assert.equal(
-    first.nextWorld.memories.some((m) => m.id === 'mem_greenhouse_note'),
+    hasJournalMemory(first.nextWorld, 'mem_greenhouse_note'),
     true,
   );
   assert.ok(first.gainedItems && first.gainedItems.length === 2);
@@ -197,7 +198,7 @@ test('sowing consumes a seed, fills the empty pot, and records the first-sow jou
   assert.equal(second.ok, true);
   assert.ok(!second.memoryUnlockedTitle);
   assert.equal(
-    second.nextWorld.memories.filter((m) => m.id === 'mem_greenhouse_first_sow').length,
+    journalMemoryUnion(second.nextWorld).filter((m) => m.id === 'mem_greenhouse_first_sow').length,
     1,
   );
 });
@@ -283,7 +284,7 @@ test('harvesting a ready pot yields the crop plus a returned seed and resets the
     world.memories.every((m) => m.id !== 'mem_greenhouse_first_harvest'),
   );
   assert.ok(
-    res.nextWorld.memories.some((m) => m.id === 'mem_greenhouse_first_harvest'),
+    hasJournalMemory(res.nextWorld, 'mem_greenhouse_first_harvest'),
   );
 
   // Not-ready and invalid plots refuse cleanly

@@ -19,6 +19,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories } from './chronicle';
 import { offerInvitation, acceptInvitation, isInvitationLive, expireInvitationsAt } from './invitations';
 import { SHARED_ACTIVITIES } from './activities';
 import type { ResidentId, WorldState } from './types';
@@ -151,7 +152,7 @@ test('SF2-05: cancelling an OFFERED invitation composes the decline contract', (
   const before = JSON.stringify({
     affinity: world.playerRelations[HOST].affinity,
     reliability: world.playerRelations[HOST].reliability,
-    memories: world.memories.length,
+    memories: countJournalMemories(world),
   });
 
   const cancel = cancelActiveInvitation(world);
@@ -170,7 +171,7 @@ test('SF2-05: cancelling an OFFERED invitation composes the decline contract', (
   const after = JSON.stringify({
     affinity: next.playerRelations[HOST].affinity,
     reliability: next.playerRelations[HOST].reliability,
-    memories: next.memories.length,
+    memories: countJournalMemories(next),
   });
   assert.equal(after, before); // zero-reward guarantee
 });
@@ -213,7 +214,7 @@ test('SF2-06: cancelling an ACCEPTED invitation archives the machine reason and 
   assert.equal(next.playerRelations[HOST].affinity, relBefore.affinity);
   assert.equal(next.playerRelations[HOST].reliability, relBefore.reliability);
   assert.equal(next.playerRelations[HOST].favorsCompleted, relBefore.favorsCompleted);
-  assert.equal(next.memories.length, 1); // starter memory only
+  assert.equal(countJournalMemories(next), 1); // starter memory only
 });
 
 test('SF2-07: cancelling with no active invitation fails gracefully', () => {

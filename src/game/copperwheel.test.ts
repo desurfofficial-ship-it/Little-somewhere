@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { hasJournalMemory } from './chronicle';
 import assert from 'node:assert/strict';
 import {
   COPPERWHEEL_BENCH_MINUTES,
@@ -99,7 +100,7 @@ test('checkWorkbenchProjectAction reveals the day project once per day, counts t
   assert.equal(res.nextWorld.copperwheelState?.projectsAdmired, 1);
   assert.equal(res.nextWorld.minuteOfDay, 480 + COPPERWHEEL_BENCH_MINUTES);
   assert.equal(res.memoryUnlockedTitle, 'The Orchard Pendulum');
-  assert.ok(res.nextWorld.memories.some((m) => m.id === 'mem_cw_project_pendulum'));
+  assert.ok(hasJournalMemory(res.nextWorld, 'mem_cw_project_pendulum'));
 
   // Second check the same day: no clock advance, no new counter, no new memory
   const res2 = checkWorkbenchProjectAction(res.nextWorld);
@@ -127,6 +128,7 @@ test('checkWorkbenchProjectAction reveals the day project once per day, counts t
     ...freshInsideCopperwheel(5, 480),
     copperwheelState: { ...createInitialCopperwheelState(), benchCheckedDay: 4 },
     memories: res.nextWorld.memories,
+    chronicle: res.nextWorld.chronicle,
   });
   assert.equal(revisit.nextWorld.copperwheelState?.projectsAdmired, 0);
   assert.equal(revisit.memoryUnlockedTitle, undefined);
@@ -172,7 +174,7 @@ test('peekNightstandAction saves one quiet memory and keeps a small clock cost',
   assert.ok(res.title.includes('Nightstand'));
   assert.equal(res.nextWorld.minuteOfDay, 640 + 4);
   assert.equal(res.memoryUnlockedTitle, 'The Regulator’s Watch');
-  assert.ok(res.nextWorld.memories.some((m) => m.id === 'mem_cw_nightstand'));
+  assert.ok(hasJournalMemory(res.nextWorld, 'mem_cw_nightstand'));
 
   const res2 = peekNightstandAction(res.nextWorld);
   assert.equal(res2.memoryUnlockedTitle, undefined);
@@ -411,7 +413,7 @@ test('the window armchair sip ritual works inside Copperwheel (Build 9 cross-int
   assert.equal(sip.nextWorld.minuteOfDay, 620 + 8);
   assert.equal(sip.memoryUnlockedTitle, 'A Quiet Warm Chamomile Tea Moment');
   assert.ok(sip.title.includes('Window Armchair'));
-  assert.ok(sip.nextWorld.memories.some((m) => m.id === 'mem_teatable_chamomile_pear_tea'));
+  assert.ok(hasJournalMemory(sip.nextWorld, 'mem_teatable_chamomile_pear_tea'));
 
   // Standing up (or sitting outdoors) still refuses the sip
   const standing = { ...seated, playerPosture: 'standing' as const, playerSeatId: null };

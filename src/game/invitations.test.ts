@@ -35,6 +35,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceToNextDay, createFreshWorldState } from './storage';
+import { countJournalMemories } from './chronicle';
 import { isResidentGuarded } from './relationships';
 import { stepSimulationInPlace } from './simulation';
 import { NEXT_DAY_WAKE_MINUTE } from './time';
@@ -353,7 +354,7 @@ test('LR1-04: decline archives, clears, and rewards nothing', async () => {
   const offered = asWorld(mod.offerInvitation(world, 'nora', LR_ACTIVITY_ID), world);
   const affinityBefore = offered.playerRelations.nora.affinity;
   const dailyBefore = offered.playerRelations.nora.dailyAffinityGained;
-  const memoriesBefore = offered.memories.length;
+  const memoriesBefore = countJournalMemories(offered);
   const noraMemoriesBefore = offered.npcMemories.nora?.length ?? 0;
   const teachingBefore = offered.teaching?.known?.length ?? 0;
   const historyLenBefore = offered.invitations?.history?.length ?? 0;
@@ -370,7 +371,7 @@ test('LR1-04: decline archives, clears, and rewards nothing', async () => {
     dailyBefore,
     'dailyAffinityGained untouched (recordPlayerTalkAffinity not fed a positive delta)',
   );
-  assert.equal(after.memories.length, memoriesBefore, 'no journal memory on decline');
+  assert.equal(countJournalMemories(after), memoriesBefore, 'no journal memory on decline');
   assert.equal(after.npcMemories.nora?.length ?? 0, noraMemoriesBefore, 'no host NPC memory on decline');
   assert.equal(after.teaching?.known?.length ?? 0, teachingBefore, 'no knowledge grant on decline');
 });
@@ -560,7 +561,7 @@ test('LR1-11b: sleep archives an offered (not accepted) invite without reward', 
   makeFriendlyNora(world);
   attachInvitationState(world, craftInvitation(world, { status: 'offered' }));
   const affinityBefore = world.playerRelations.nora.affinity;
-  const memoriesBefore = world.memories.length;
+  const memoriesBefore = countJournalMemories(world);
   const noraMemoriesBefore = world.npcMemories.nora?.length ?? 0;
 
   const next = advanceToNextDay(world as WorldState) as unknown as LrWorld;
@@ -574,7 +575,7 @@ test('LR1-11b: sleep archives an offered (not accepted) invite without reward', 
     'archived expired by the day roll',
   );
   assert.equal(next.playerRelations.nora.affinity, affinityBefore, 'no affinity change');
-  assert.equal(next.memories.length, memoriesBefore, 'no journal memory');
+  assert.equal(countJournalMemories(next), memoriesBefore, 'no journal memory');
   assert.equal(next.npcMemories.nora?.length ?? 0, noraMemoriesBefore, 'no host memory');
 });
 
@@ -766,7 +767,7 @@ test('LR2-11: decline after accept is rejected and expiry archives once; dialogu
   };
   const affBefore = uiWorld.playerRelations.nora.affinity;
   const relBefore = uiWorld.playerRelations.nora.reliability;
-  const memBefore = uiWorld.memories.length;
+  const memBefore = countJournalMemories(uiWorld);
 
   const session = buildResidentDialogue('nora', uiWorld, getTimePhase(uiWorld.minuteOfDay));
   assert.equal(session.topicId, 'inv_nora_offer_reading');
@@ -778,6 +779,6 @@ test('LR2-11: decline after accept is rejected and expiry archives once; dialogu
   assert.equal(afterUiDecline.invitations.history.at(-1)?.outcome, 'declined');
   assert.equal(afterUiDecline.playerRelations.nora.affinity, affBefore, 'no affinity gain/loss');
   assert.equal(afterUiDecline.playerRelations.nora.reliability, relBefore, 'no reliability change');
-  assert.equal(afterUiDecline.memories.length, memBefore, 'no journal memory written');
+  assert.equal(countJournalMemories(afterUiDecline), memBefore, 'no journal memory written');
   assert.equal(afterUiDecline.teaching.known.length, 0, 'no teaching grant on decline');
 });

@@ -61,8 +61,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories } from './chronicle';
 import { stepSimulationInPlace } from './simulation';
-import type { WorldState } from './types';
+import type { WorldState, JournalMemory } from './types';
 import { offerInvitation, acceptInvitation, advanceClockAndReconcile } from './invitations';
 import { enterNookAction } from './actions';
 import { NOOK_PORCH_EXIT_POS } from './bookNook';
@@ -96,6 +97,7 @@ interface WorldLike {
   playerRelations: Record<string, Record<string, unknown>>;
   activeEncounters: Array<Record<string, unknown>>;
   memories: Array<{ id: string }>;
+  chronicle?: JournalMemory[];
   flags: Record<string, unknown>;
   invitations: {
     active: InvitationLike | null;
@@ -339,7 +341,11 @@ test('LRTL-05 [PIN] host drift is NOT owned by the tick; the enter reducer expir
     typeof entered.toast === 'string' && entered.toast.includes('Nora'),
     'player-visible line (doc 14 §2.3 empty-visit prevention)',
   );
-  assert.equal(nw.memories.length, (world.memories as Array<unknown>).length, 'no memory reward');
+  assert.equal(
+    countJournalMemories({ memories: nw.memories as JournalMemory[], chronicle: nw.chronicle ?? [] }),
+    countJournalMemories({ memories: world.memories as JournalMemory[], chronicle: world.chronicle ?? [] }),
+    'no memory reward',
+  );
 });
 
 test('LRTL-06 [PIN] orphan occupancy / orphan activeActivity: cleared by tick AND by load (doc 14 §4.3, doc 16 LR1-15/15b)', () => {

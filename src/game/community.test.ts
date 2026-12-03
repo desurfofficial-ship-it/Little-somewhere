@@ -16,6 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { advanceToNextDay, createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories, journalMemoryUnion } from './chronicle';
 import {
   COMMUNITY_REASON_LABELS,
   MAX_CONTRIBUTED_PER_ITEM,
@@ -213,7 +214,7 @@ test('CP-07: completion burst — journal memory, player_help event, thanksFrom 
   const { world, def } = stageNearlyCompleteOrchard();
   const rowanBefore = world.playerRelations.rowan;
   const junBefore = world.playerRelations.jun;
-  const memoriesBefore = world.memories.length;
+  const memoriesBefore = countJournalMemories(world);
 
   const res = contributeToCommunityProject(world, 'orchard_lanterns', 'wild_honey', 1);
   assert.equal(res.ok, true);
@@ -227,12 +228,14 @@ test('CP-07: completion burst — journal memory, player_help event, thanksFrom 
   assert.equal(progress.contributed.wild_honey, 2);
   assert.equal(progress.contributed.crabapple, 4);
 
-  // Journal memory (prepended, spec-authored id/title/summary)
-  assert.equal(res.world.memories.length, memoriesBefore + 1);
-  assert.equal(res.world.memories[0].id, def.memoryId);
-  assert.equal(res.world.memories[0].title, def.memoryTitle);
-  assert.equal(res.world.memories[0].summary, def.memorySummary);
-  assert.equal(res.world.memories[0].day, world.day);
+  // Journal memory — Stage 2 / WS4: the community completion row is
+  // chronicle-classified and appends into the durable chronicle.
+  assert.equal(countJournalMemories(res.world), memoriesBefore + 1);
+  const chronRow = res.world.chronicle.find((m) => m.id === def.memoryId);
+  assert.ok(chronRow, 'completion row recorded in the chronicle');
+  assert.equal(chronRow.title, def.memoryTitle);
+  assert.equal(chronRow.summary, def.memorySummary);
+  assert.equal(chronRow.day, world.day);
 
   // Single player_help world event with the complete tag and deduped actors
   const event = res.world.worldEvents.find(
