@@ -17,6 +17,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { offerInvitation, acceptInvitation, canOfferInvitation } from './invitations';
 import {
   completeSharedActivity,
@@ -185,7 +186,7 @@ test('LR8-04: offer to accept to complete lifecycle grants +6 affinity, +2 relia
   assert.equal(after.playerRelations.toby?.reliability, beforeRel + 2);
 
   // Journal memory written with the def's title
-  const memory = after.memories.find((m) => m.id === 'mem_inv_toby_sketching');
+  const memory = journalMemoryUnion(after).find((m) => m.id === 'mem_inv_toby_sketching');
   assert.ok(memory, 'journal memory written');
   assert.equal(memory!.title, 'Charcoal and Oak Roots');
   assert.equal(memory!.residentId, 'toby');
@@ -214,7 +215,7 @@ test('LR8-05: exterior completion proximity failure refuses with wrong_location 
   world.playerPos = { x: 0, z: 0 };
   const beforeAff = world.playerRelations.toby?.affinity ?? 0;
   const beforeRel = world.playerRelations.toby?.reliability ?? 0;
-  const beforeMemCount = world.memories.length;
+  const beforeMemCount = countJournalMemories(world);
 
   const res = completeSharedActivity(world, 'share_sketching_hour');
   assert.equal(res.ok, false);
@@ -224,9 +225,9 @@ test('LR8-05: exterior completion proximity failure refuses with wrong_location 
   // are all untouched.
   assert.equal(res.world.playerRelations.toby?.affinity, beforeAff);
   assert.equal(res.world.playerRelations.toby?.reliability, beforeRel);
-  assert.equal(res.world.memories.length, beforeMemCount);
+  assert.equal(countJournalMemories(res.world), beforeMemCount);
   assert.equal(
-    res.world.memories.some((m) => m.id === 'mem_inv_toby_sketching'),
+    hasJournalMemory(res.world, 'mem_inv_toby_sketching'),
     false,
     'no journal memory written on refusal',
   );
@@ -252,7 +253,7 @@ test('LR8-06: duplicate completion blocked by pre-seeded memory id (already_comp
   assert.equal(res.reason, 'already_completed');
 
   // No duplicate memory, and no rewards applied.
-  const sketchingMems = res.world.memories.filter((m) => m.id === 'mem_inv_toby_sketching');
+  const sketchingMems = journalMemoryUnion(res.world).filter((m) => m.id === 'mem_inv_toby_sketching');
   assert.equal(sketchingMems.length, 1, 'exactly one journal memory (no duplicate)');
   assert.equal(res.world.invitations.history.length, 0, 'invite not double-archived');
 });
@@ -324,7 +325,7 @@ test('LR8-08: existing hosts unaffected and invitation capability rows grow by o
 });
 
 test('LR8-09: zero schema bump and the Toby invitation round-trips the save sanitizer', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 13, 'LR-8 does not bump schema');
+  assert.equal(CURRENT_SCHEMA_VERSION, 14, 'WorldState tip is v14 (Stage 2); LR-8 adds no bump');
 
   // Round-trip a live accepted Toby invitation through serialize/deserialize.
   const world = stageAcceptedTobyInvite(stageTobyWorld());
@@ -334,7 +335,7 @@ test('LR8-09: zero schema bump and the Toby invitation round-trips the save sani
 
   const result = deserializeWorldState(json);
   assert.deepEqual(result.warnings ?? [], [], 'load sanitizer emits no warnings');
-  assert.equal(result.migratedFromVersion, 13, 'no migration performed');
+  assert.equal(result.migratedFromVersion, CURRENT_SCHEMA_VERSION, 'no migration performed (same-version round trip)');
 
   const restored = result.state;
   const active = restored.invitations.active;
@@ -357,7 +358,7 @@ test('LR8-09: zero schema bump and the Toby invitation round-trips the save sani
   assert.equal(completedResult.state.invitations.active, null);
   assert.equal(completedResult.state.invitations.history.at(-1)?.outcome, 'completed');
   assert.ok(
-    completedResult.state.memories.some((m) => m.id === 'mem_inv_toby_sketching'),
+    hasJournalMemory(completedResult.state, 'mem_inv_toby_sketching'),
     'completed memory survives the round-trip',
   );
 });

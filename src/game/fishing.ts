@@ -43,6 +43,7 @@ import {
   createNpcMemoryEntry,
   recordNpcMemoryInPlace,
 } from './memories';
+import { appendJournalMemoryRow } from './chronicle';
 import { getTimePhase } from './residents';
 import { hashSeed, mulberry32, seededPick } from './rng';
 import { EVENING_SLIPPED_NOTE, isDoneToday, spendMinutes } from './time';
@@ -375,27 +376,32 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
   // First-of-species journal row — the Pocket Journal Memories tab renders it
   // automatically. Dedupe by id (item-keyed, global across both spots); append-
   // only, cap enforced by the sanitizer.
+  // Stage 2 / WS3: collection IDENTITY is canonical (world.collections.fish,
+  // registry-validated, eviction-independent); the journal row is the narrative
+  // record and may evict; identity does not. Canonical identity also supersedes
+  // (and unions with) the eviction-immune ingredientDiscovered_<fish> sideFlags
+  // as the collection source — documented redundancy, one typed container.
   const memId = `mem_fish_first_${foundId}`;
-  const hasMemory = world.memories.some((m) => m.id === memId);
+  const prevCollections = world.collections ?? { photos: [], fish: [] };
+  const hasIdentity = prevCollections.fish.includes(foundId);
+  const nextCollections = hasIdentity
+    ? prevCollections
+    : { ...prevCollections, fish: [...prevCollections.fish, foundId] };
+  // Stage 2 / WS4: the first-catch ROW is chronicle-classified (durable).
   const copy = FIRST_CATCH_COPY[spotKey][foundId];
-  let memoryUnlockedTitle: string | undefined;
-  const nextMemories = hasMemory
-    ? world.memories
-    : copy
-      ? [
-          {
-            id: memId,
-            day: world.day,
-            phase: getTimePhase(world.minuteOfDay),
-            title: copy.journalTitle,
-            summary: copy.journalSummary,
-          },
-          ...world.memories,
-        ]
-      : world.memories;
-  if (!hasMemory && copy) {
-    memoryUnlockedTitle = copy.journalTitle;
-  }
+  const fishAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase: getTimePhase(world.minuteOfDay),
+    ...(copy
+      ? { title: copy.journalTitle, summary: copy.journalSummary }
+      : { title: `First ${foundDef.label}`, summary: `Caught my first ${foundDef.label.toLowerCase()} in Little Somewhere.` }),
+  });
+  const hasMemory = hasIdentity || !fishAppend.appended;
+  const nextMemories = fishAppend.memories;
+  const nextChronicle = fishAppend.chronicle;
+  const memoryUnlockedTitle: string | undefined =
+    !hasMemory && copy ? copy.journalTitle : undefined;
 
   // Witness memories — both banks are lived-in (same discipline as pond
   // stone-skips): nearby residents remember seeing you land the catch.
@@ -444,6 +450,10 @@ export function performFishingAction(world: WorldState, spotId: string = 'willow
       discoveredItemIds: grantRes.discoveredItemIds,
       sideFlags: fishFlags,
       memories: nextMemories,
+      // Stage 2 / WS4: the durable first-catch row lands here.
+      chronicle: nextChronicle,
+      // Stage 2 / WS3: canonical fish identity (eviction-independent).
+      collections: nextCollections,
       npcMemories: nextNpcMemories,
     },
     title,

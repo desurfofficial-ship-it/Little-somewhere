@@ -27,6 +27,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories } from './chronicle';
 import { advanceClockAndReconcile, acceptInvitation, offerInvitation } from './invitations';
 import { enterNookAction, exitNookAction } from './actions';
 import { NOOK_CHAIR_STATION_ID } from './occupancy';
@@ -183,7 +184,7 @@ test('LR2-03: entering Nook when Nora is unavailable expires invite with host_un
   const base = stageFriendlyMorningWorld();
   const offered = offerInvitation(base, 'nora', 'share_featured_reading');
   const accepted = acceptInvitation(offered.world);
-  const memBefore = accepted.world.memories.length;
+  const memBefore = countJournalMemories(accepted.world);
   const affBefore = accepted.world.playerRelations.nora.affinity;
 
   // Stage Nora inside an exterior social encounter so host availability fails
@@ -210,7 +211,7 @@ test('LR2-03: entering Nook when Nora is unavailable expires invite with host_un
   assert.equal(lastHist?.outcome, 'expired');
   assert.equal(lastHist?.reason, 'host_unavailable');
   assert.ok(entered.toast.includes('Nora'), 'player-visible explanation shown in toast');
-  assert.equal(entered.nextWorld.memories.length, memBefore);
+  assert.equal(countJournalMemories(entered.nextWorld), memBefore);
   assert.equal(entered.nextWorld.playerRelations.nora.affinity, affBefore);
 });
 

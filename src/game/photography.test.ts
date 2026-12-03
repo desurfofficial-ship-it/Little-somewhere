@@ -24,6 +24,7 @@
  * Run: npx tsx --test src/game/photography.test.ts
  */
 import { strict as assert } from 'node:assert';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -77,7 +78,7 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
     assert.equal(res.nextWorld.sideFlags[PHOTO_COUNT_KEY], 1);
     assert.equal(res.nextWorld.sideFlags[PHOTO_LAST_DAY_KEY], world.day);
     assert.equal(
-      res.nextWorld.memories.some((m) => m.id === 'mem_photo_first_mirror_pond'),
+      hasJournalMemory(res.nextWorld, 'mem_photo_first_mirror_pond'),
       true,
       'first-of-subject journal row written',
     );
@@ -125,7 +126,7 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
     const second = performPhotoAction(first.nextWorld, 'mirror_pond');
     assert.equal(second.memoryUnlockedTitle, undefined, 'no unlock on repeat subject');
     assert.equal(
-      second.nextWorld.memories.filter((m) => m.id === 'mem_photo_first_mirror_pond').length,
+      journalMemoryUnion(second.nextWorld).filter((m) => m.id === 'mem_photo_first_mirror_pond').length,
       1,
       'exactly one first-of-subject journal row',
     );
@@ -247,8 +248,8 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
     assert.equal(loaded.state.sideFlags[PHOTO_LAST_DAY_KEY], world.day);
     assert.equal(getItemCount(loaded.state.inventory, FRAMED_PHOTO_KEEPSAKE_ID), 1);
     assert.deepEqual(
-      loaded.state.memories.map((m) => m.id),
-      res.nextWorld.memories.map((m) => m.id),
+      journalMemoryUnion(loaded.state).map((m) => m.id),
+      journalMemoryUnion(res.nextWorld).map((m) => m.id),
       'journal rows survive the sanitizer',
     );
   });
@@ -320,7 +321,10 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
     const world = stageOutdoors();
     const first = performPhotoAction(world, 'mirror_pond');
     assert.ok(first.memoryUnlockedTitle, 'first capture unlocks the title');
-    assert.ok(first.nextWorld.memories.some((m) => m.title === first.memoryUnlockedTitle));
+    assert.ok(
+      first.nextWorld.chronicle.some((m) => m.title === first.memoryUnlockedTitle),
+      'the first-capture row lands in the durable chronicle (WS4)',
+    );
 
     // Pre-seed the mirror_pond memory: no unlock, no new row, capture still lands.
     const seeded = stageOutdoors();
@@ -335,7 +339,7 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
     ];
     const res = performPhotoAction(seeded, 'mirror_pond');
     assert.equal(res.memoryUnlockedTitle, undefined, 'no unlock when the memory pre-exists');
-    assert.equal(res.nextWorld.memories.length, seeded.memories.length, 'no row appended');
+    assert.equal(countJournalMemories(res.nextWorld), countJournalMemories(seeded), 'no row appended');
     assert.equal(res.nextWorld.sideFlags[PHOTO_COUNT_KEY], 1, 'capture still counts');
   });
 
@@ -356,12 +360,12 @@ describe('photography — Stage 3 Continuation (Workstream B)', () => {
       'a different subject unlocks its own title',
     );
     assert.equal(
-      bellRes.nextWorld.memories.some((m) => m.id === 'mem_photo_first_gazebo_bell'),
+      hasJournalMemory(bellRes.nextWorld, 'mem_photo_first_gazebo_bell'),
       true,
       'gazebo_bell first-of-subject row written independently',
     );
     assert.equal(
-      bellRes.nextWorld.memories.some((m) => m.id === 'mem_photo_first_mirror_pond'),
+      hasJournalMemory(bellRes.nextWorld, 'mem_photo_first_mirror_pond'),
       true,
       'mirror_pond first-of-subject row still present',
     );

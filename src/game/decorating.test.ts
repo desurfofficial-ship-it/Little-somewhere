@@ -21,6 +21,7 @@ import {
 } from './decorating';
 import { stepPlayerMovement, createInitialPlayerMotion } from './playerController';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
+import type { WorldState } from './types';
 import {
   createFreshWorldState,
   deserializeWorldState,
@@ -276,4 +277,75 @@ test('Close-the-loop: cook-threshold decor unlocks read recipeFirstCooked and su
   // Without the flag (and spring, zero harvests) both stay locked.
   assert.equal(isDecorItemUnlocked(base, 'honey_check'), false);
   assert.equal(isDecorItemUnlocked(base, 'terracotta_velvet'), false);
+});
+
+// ── Stage 2 / RC-2: the five journal-length unlock-threshold gates ──
+//
+// The final authorization review (AR-2) identified five decorating gates
+// (formerly decorating.ts:320/:422/:527/:682/:733) reading the journal length
+// as an OR-fallback unlock threshold. After the chronicle MOVE they are
+// re-pointed onto the two-container count (countJournalMemories), so unlock
+// timing stays byte-identical across the staged flip — pinned here.
+test('RC-2: journal-length decor thresholds read the two-container count (pond_mosaic_weave)', () => {
+  const world = createFreshWorldState();
+  // Threshold: 3 memories. With the row in the CHRONICLE (post-MOVE shape),
+  // the gate must still see it — a memories-only count would delay the unlock.
+  const chronicleOnly: WorldState = {
+    ...world,
+    memories: [], // everyday journal legitimately empty
+    chronicle: [
+      { id: 'mem_arrival', day: 1, phase: 'morning', title: 'A', summary: '…' },
+      { id: 'mem_teatable_chamomile_pear_tea', day: 1, phase: 'morning', title: 'B', summary: '…' },
+      { id: 'mem_brass_clapper', day: 1, phase: 'morning', title: 'C', summary: '…' },
+    ],
+  };
+  assert.equal(
+    isDecorItemUnlocked(chronicleOnly, 'pond_mosaic_weave'),
+    true,
+    'three chronicle rows satisfy the >=3 threshold (two-container count)',
+  );
+});
+
+test('RC-2: wicker_armchair and twilight_rocker thresholds see chronicle rows (>=2)', () => {
+  const world = createFreshWorldState();
+  const staged: WorldState = {
+    ...world,
+    memories: [],
+    chronicle: [
+      { id: 'mem_arrival', day: 1, phase: 'morning', title: 'A', summary: '…' },
+      { id: 'mem_brass_clapper', day: 1, phase: 'morning', title: 'B', summary: '…' },
+    ],
+  };
+  for (const id of ['wicker_armchair', 'twilight_rocker']) {
+    // hasAnyFriendlyBond is false here — the memory-threshold OR-arm decides.
+    assert.equal(
+      isDecorItemUnlocked(staged, id),
+      true,
+      `${id}: two-container count >= 2 unlocks`,
+    );
+  }
+});
+
+test('RC-2: star_garland and starlight_garland thresholds see chronicle rows (>=3 / >=4)', () => {
+  const base = createFreshWorldState();
+  const three: WorldState = {
+    ...base,
+    memories: [],
+    chronicle: [1, 2, 3].map((d) => ({ id: `mem_explored_x${d}`, day: d, phase: 'morning' as const, title: 'T', summary: 'S' })),
+  };
+  const four: WorldState = {
+    ...base,
+    memories: [],
+    chronicle: [1, 2, 3, 4].map((d) => ({ id: `mem_explored_x${d}`, day: d, phase: 'morning' as const, title: 'T', summary: 'S' })),
+  };
+  assert.equal(
+    isDecorItemUnlocked(three, 'star_garland'),
+    true,
+    'star_garland >= 3 via chronicle',
+  );
+  assert.equal(
+    isDecorItemUnlocked(four, 'starlight_garland'),
+    true,
+    'starlight_garland >= 4 via chronicle (community OR-arm false)',
+  );
 });

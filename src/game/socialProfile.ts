@@ -26,6 +26,7 @@ import {
 import { RESIDENTS, RESIDENT_ORDER } from './residents';
 import { SHARED_ACTIVITIES } from './activities';
 import { isMemoryExpired } from './memories';
+import { journalMemoryUnion } from './chronicle';
 
 /**
  * Social Profile Layer (Living Relationships — Social Foundation, SF-1).
@@ -208,7 +209,10 @@ export function deriveSharedHistory(
       day: entry.day,
     }));
 
-  const playerMemories = (world.memories ?? [])
+  // Stage 2 / WS4: two-container sample — the People-card memory sample draws
+  // from the journal ∪ chronicle union so resident-tagged milestone rows
+  // remain visible after the MOVE (Deliverable 03 §2.1 #12).
+  const playerMemories = journalMemoryUnion(world)
     .filter((m) => m.residentId === residentId)
     .slice(0, PLAYER_MEMORY_SAMPLE_CAP)
     .map((m) => ({ id: m.id, title: m.title, day: m.day }));

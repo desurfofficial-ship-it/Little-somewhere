@@ -27,6 +27,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState } from './storage';
+import { countJournalMemories, journalMemoryUnion } from './chronicle';
 import {
   acceptInvitation,
   advanceClockAndReconcile,
@@ -136,14 +137,14 @@ test('LR3-04: acceptance records the correct activity and rewards nothing', () =
   const world = stageClaraWorld();
   const offered = offerInvitation(world, 'clara', 'share_morning_pastry');
   assert.equal(offered.ok, true);
-  const memoriesBefore = offered.world.memories.length;
+  const memoriesBefore = countJournalMemories(offered.world);
   const affinityBefore = offered.world.playerRelations.clara.affinity;
   const accepted = acceptInvitation(offered.world);
   assert.equal(accepted.ok, true);
   const active = accepted.world.invitations.active!;
   assert.equal(active.status, 'accepted');
   assert.equal(active.activityId, 'share_morning_pastry');
-  assert.equal(accepted.world.memories.length, memoriesBefore, 'no memory writes on accept');
+  assert.equal(countJournalMemories(accepted.world), memoriesBefore, 'no memory writes on accept');
   assert.equal(
     accepted.world.playerRelations.clara.affinity,
     affinityBefore,
@@ -375,7 +376,8 @@ test('LR3-45: journal memory is venue-true — bake-roster summary, Clara title,
   const staged = stageBakerySession(495);
   const res = completeSharedActivity(staged, 'share_morning_pastry');
   assert.equal(res.ok, true);
-  const memory = res.world.memories[0];
+  // Stage 2 / WS4: the mem_lr_* completion row appends into the durable chronicle.
+  const memory = res.world.chronicle.at(-1)!;
   assert.equal(memory.id, 'mem_lr_clara_morning_pastry');
   assert.equal(memory.title, 'First Crackles at the Café Corner');
   assert.equal(memory.residentId, 'clara');

@@ -30,6 +30,7 @@ import {
   createNpcMemoryEntry,
   recordNpcMemoryInPlace,
 } from './memories';
+import { appendJournalMemoryRow } from './chronicle';
 import { hashSeed } from './rng';
 import { addItemToInventory } from './inventory';
 import { RESIDENTS } from './residents';
@@ -358,19 +359,18 @@ export function tendResidentGardenInPlace(
             const residentName = RESIDENTS[residentId]?.name ?? residentId;
             const cropLabel = crop.label;
             const memId = `mem_garden_share_${residentId}_${world.day}`;
-            const hasMem = world.memories.some((m) => m.id === memId);
-            if (!hasMem) {
-              world.memories = [
-                {
-                  id: memId,
-                  day: world.day,
-                  phase,
-                  title: `A Gift from ${residentName}'s Garden`,
-                  summary: `${residentName} tucked a fresh ${cropLabel.toLowerCase()} from the garden into your satchel, still warm from the sun.`,
-                },
-                ...world.memories,
-              ];
-            }
+            // Stage 2 / WS4: garden-share rows are everyday-classified (deny-list
+            // first in the table) — the helper keeps them in the bounded journal
+            // while owning the dedup grammar uniformly.
+            const memAppend = appendJournalMemoryRow(world, {
+              id: memId,
+              day: world.day,
+              phase,
+              title: `A Gift from ${residentName}'s Garden`,
+              summary: `${residentName} tucked a fresh ${cropLabel.toLowerCase()} from the garden into your satchel, still warm from the sun.`,
+            });
+            world.memories = memAppend.memories;
+            world.chronicle = memAppend.chronicle;
           }
         }
       }

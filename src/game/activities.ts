@@ -1,4 +1,5 @@
 import { cloneNpcMemories, createNpcMemoryEntry, recordNpcMemoryInPlace } from './memories';
+import { appendJournalMemoryRow, hasJournalMemory } from './chronicle';
 import { getRelationshipTier, pushWorldEventInPlace } from './relationships';
 import { RESIDENTS, getTimePhase } from './residents';
 import { getFeaturedBookForDay } from './bookNook';
@@ -570,8 +571,17 @@ export function completeSharedActivity(
     };
   }
 
-  // Idempotency guard (LR2-07 & LR2-07b): pre-seeded or already-unlocked memory blocks writes.
-  if (world.memories.some((m) => m.id === def.memoryId)) {
+  // Idempotency guard (LR2-07 & LR2-07b): pre-seeded or already-unlocked memory
+  // blocks writes; lrCompleted_* is eviction-immune and survives journal trimming
+  // (Stage 2 LR-EXP-01 fix — the memory row alone is a capped-96 projection and
+  // its eviction previously re-opened the reward). Memory presence remains in
+  // the guard so pre-seeded story states stay blocked.
+  if (
+    // Stage 2 / WS4: two-container read — the completion row lives in the
+    // chronicle after the MOVE; the flag half is the eviction-immune marker.
+    hasJournalMemory(world, def.memoryId) ||
+    world.sideFlags?.[`lrCompleted_${def.id}`] === true
+  ) {
     return { ok: false, world, reason: 'already_completed' };
   }
 
@@ -688,9 +698,21 @@ export function completeSharedActivity(
     ? { known: [...prevKnown, knowledgeToGrant] }
     : { known: [...prevKnown] };
 
+  // Stage 2 / WS4: the completion row (mem_lr_*/mem_inv_* family) is
+  // chronicle-classified — it routes through the shared append helper so the
+  // narrative row survives journal eviction alongside the flag marker.
+  const completionAppend = appendJournalMemoryRow(nextWorld, memoryRecord);
   nextWorld = {
     ...nextWorld,
-    memories: [memoryRecord, ...nextWorld.memories],
+    memories: completionAppend.memories,
+    chronicle: completionAppend.chronicle,
+    // Stage 2 LR-EXP-01: eviction-immune per-activity completion marker written
+    // inside the completion commit, alongside the memory row. Permanent (never
+    // day-scoped GC'd); bounded by the closed SHARED_ACTIVITIES registry.
+    sideFlags: {
+      ...(nextWorld.sideFlags ?? {}),
+      [`lrCompleted_${def.id}`]: true,
+    },
     npcMemories: nextNpcMemories,
     worldEvents: nextEvents,
     npcRuntime: nextNpcRuntime,

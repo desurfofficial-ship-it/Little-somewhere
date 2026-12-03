@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, advanceToNextDay } from './storage';
+import { hasJournalMemory } from './chronicle';
 import { RESIDENT_ORDER } from './residents';
 import { interactWithProp } from './actions';
 import {
@@ -74,7 +75,7 @@ test('replying to a letter awards its stamp, warms resident relationship, logs m
     'Jun remembers receiving the postcard reply',
   );
   assert.ok(
-    next.memories.some((m) => m.id === 'mem_first_postcard_reply'),
+    hasJournalMemory(next, 'mem_first_postcard_reply'),
     'Pocket Journal logs first postcard milestone memory',
   );
 
@@ -155,8 +156,8 @@ test('collecting 6 and all 12 stamps unlocks philatelist journal milestones with
   world = r2.nextWorld;
 
   assert.equal(countCollectedStamps(world), VILLAGE_STAMPS.length);
-  assert.ok(world.memories.some((m) => m.id === 'mem_stamp_collector_half'));
-  assert.ok(world.memories.some((m) => m.id === 'mem_stamp_collector_all'));
+  assert.ok(hasJournalMemory(world, 'mem_stamp_collector_half'));
+  assert.ok(hasJournalMemory(world, 'mem_stamp_collector_all'));
 });
 
 test('all Village Post authored prose contains zero hyphens or dashes', () => {

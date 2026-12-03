@@ -37,8 +37,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createFreshWorldState, advanceToNextDay, serializeWorldState, deserializeWorldState, computeWorldSaveRevision } from './storage';
+import { hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { stepSimulationInPlace } from './simulation';
-import type { WorldState } from './types';
+import { WorldState, JournalMemory } from './types';
 import { DIALOGUE_TOPICS } from './dialogue/index';
 import { WILDS_TOPICS } from './dialogue/interiors/wilds';
 import { evaluateDialogueCondition, getTopicHistoryKey, isChoiceAvailable } from './dialogueEngine';
@@ -74,6 +75,7 @@ interface WorldLike {
   sideFlags: Record<string, boolean | number | string>;
   flags: Record<string, unknown>;
   memories: Array<{ id: string; day: number; phase: string; title: string; summary: string }>;
+  chronicle?: Array<{ id: string; day: number; phase: string; title: string; summary: string }>;
   topicHistory: Record<
     string,
     { seenCount: number; lastSeenDay: number; lastSeenPhase: string; chosenChoiceIds: string[] }
@@ -194,12 +196,23 @@ function tick(world: WorldLike, dtSeconds = 0.2, opts: Record<string, unknown> =
   stepSimulationInPlace(world as unknown as WorldState, dtSeconds, { clockRateMinutesPerSec: 10, ...opts } as never);
 }
 
+
+// Stage 2 / WS4: two-container union over the WorldLike staging shape.
+function union(world: WorldLike): JournalMemory[] {
+  return journalMemoryUnion({
+    memories: world.memories as unknown as JournalMemory[],
+    chronicle: (world.chronicle ?? []) as unknown as JournalMemory[],
+  });
+}
+
 function exploredFlagCount(world: WorldLike): number {
   return Object.values(SITES).filter((s) => Boolean(world.sideFlags[s.sideFlag])).length;
 }
 
 function exploredMemoryIds(world: WorldLike): string[] {
-  return world.memories.map((m) => m.id).filter((id) => id.startsWith('mem_explored_'));
+  return union(world)
+    .map((m) => m.id)
+    .filter((id) => id.startsWith('mem_explored_'));
 }
 
 function phaseOf(world: WorldLike): string {
@@ -343,7 +356,7 @@ test('BD10-01 tick grants first-visit discovery: sideFlag + journal memory', () 
     'D-01: one tick standing in Marigold Lane must grant explored_marigold_lane ' +
       '(the 9cde87d step-0 block runs discoverExplorationInPlace inside the tick)',
   );
-  const mem = world.memories.find((m) => m.id === site.memoryId);
+  const mem = union(world).find((m) => m.id === site.memoryId);
   assert.ok(mem, 'journal memory granted');
   assert.equal(mem?.day, world.day, 'memory stamped with the current day');
   assert.equal(mem?.phase, phaseOf(world), 'memory stamped with the current phase');
@@ -358,7 +371,7 @@ test('BD10-02 discovery is idempotent across many ticks at the same spot', () =>
   for (let i = 0; i < 60; i++) tick(world);
   assert.equal(world.sideFlags[site.sideFlag], true, 'granted within the run');
   assert.equal(
-    world.memories.filter((m) => m.id === site.memoryId).length,
+    union(world).filter((m) => m.id === site.memoryId).length,
     1,
     'exactly one memory row — repeated ticks never duplicate',
   );
@@ -379,7 +392,7 @@ test('BD10-03 tick reads exteriorPlayerPos while the player is indoors', () => {
     true,
     'the step-0 block uses exteriorPlayerPos when playerLocation !== exterior',
   );
-  assert.ok(world.memories.some((m) => m.id === site.memoryId));
+  assert.ok(union(world).some((m) => m.id === site.memoryId));
 });
 
 test('BD10-04 leave/return does not re-grant; multiple sites grant independently', () => {
@@ -435,11 +448,11 @@ test('BD10-06 discovery across phase crossing and a day rollover', () => {
   world.playerPos = { x: SITES.sorrel_hollow.x, z: SITES.sorrel_hollow.z };
   tick(world); // → 682, still morning
   assert.equal(world.sideFlags[SITES.sorrel_hollow.sideFlag], true, 'granted before boundary');
-  const mem = world.memories.find((m) => m.id === SITES.sorrel_hollow.memoryId);
+  const mem = union(world).find((m) => m.id === SITES.sorrel_hollow.memoryId);
   assert.equal(mem?.phase, 'morning', 'memory phase reflects the granting tick');
   for (let i = 0; i < 8; i++) tick(world); // cross 690
   assert.equal(
-    world.memories.filter((m) => m.id === SITES.sorrel_hollow.memoryId).length,
+    union(world).filter((m) => m.id === SITES.sorrel_hollow.memoryId).length,
     1,
     'phase crossing never duplicates the memory',
   );
@@ -454,7 +467,7 @@ test('BD10-06 discovery across phase crossing and a day rollover', () => {
   rolled.playerPos = { x: SITES.bee_line.x, z: SITES.bee_line.z };
   tick(rolled);
   assert.equal(rolled.sideFlags[SITES.bee_line.sideFlag], true, 'day-2 grant');
-  const mem2 = rolled.memories.find((m) => m.id === SITES.bee_line.memoryId);
+  const mem2 = union(rolled).find((m) => m.id === SITES.bee_line.memoryId);
   assert.ok(mem2, 'day-2 memory row');
   assert.equal(mem2?.day, 2, 'memory stamped with day 2');
 
@@ -468,7 +481,7 @@ test('BD10-06 discovery across phase crossing and a day rollover', () => {
   assert.equal(w3.sideFlags[SITES.marigold_lane.sideFlag], true, 'grant at clamp boundary');
   for (let i = 0; i < 10; i++) tick(w3);
   assert.equal(
-    w3.memories.filter((m) => m.id === SITES.marigold_lane.memoryId).length,
+    union(w3).filter((m) => m.id === SITES.marigold_lane.memoryId).length,
     1,
     'no duplication at the clamp',
   );
@@ -488,7 +501,7 @@ test('BD10-07 save→load preserves discovery; loaded world never re-grants', ()
   assert.equal(loaded.sideFlags[SITES.marigold_lane.sideFlag], true, 'sideFlag survives load');
   assert.equal(loaded.sideFlags.fountainWishesCount, 3, 'unrelated sideFlags preserved');
   assert.equal(
-    loaded.memories.filter((m) => m.id === SITES.marigold_lane.memoryId).length,
+    union(loaded).filter((m) => m.id === SITES.marigold_lane.memoryId).length,
     1,
     'memory survives load',
   );
@@ -496,7 +509,7 @@ test('BD10-07 save→load preserves discovery; loaded world never re-grants', ()
   loaded.playerPos = { x: SITES.marigold_lane.x, z: SITES.marigold_lane.z };
   for (let i = 0; i < 5; i++) tick(loaded);
   assert.equal(
-    loaded.memories.filter((m) => m.id === SITES.marigold_lane.memoryId).length,
+    union(loaded).filter((m) => m.id === SITES.marigold_lane.memoryId).length,
     1,
     'no re-grant after load',
   );
@@ -520,7 +533,7 @@ test('BD10-08 2000-tick stability: deterministic hash, single grant, no drift', 
 
   assert.equal(a.sideFlags[SITES.marigold_lane.sideFlag], true, 'discovery granted in a long run');
   assert.equal(
-    a.memories.filter((m) => m.id === SITES.marigold_lane.memoryId).length,
+    union(a).filter((m) => m.id === SITES.marigold_lane.memoryId).length,
     1,
     'exactly one memory row across 2000 ticks',
   );

@@ -13,6 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { sanitizeWorldState } from './migrations';
 import {
   acceptInvitation,
@@ -280,14 +281,15 @@ test('LR3-29: knead-first bonus unregressed when the shared activity is NOT used
 test('LR3-35: valid completion grants the full reward set exactly once', () => {
   const session = stageBakerySession(495);
   const affinityBefore = session.playerRelations.clara.affinity;
-  const memoriesBefore = session.memories.length;
+  const memoriesBefore = countJournalMemories(session);
   const eventsBefore = (session.worldEvents ?? []).length;
   const res = completeSharedActivity(session, 'share_morning_pastry');
   assert.equal(res.ok, true);
   assert.equal(res.world.playerRelations.clara.affinity, Math.min(100, affinityBefore + 6));
   assert.equal(res.world.playerRelations.clara.reliability, Math.min(100, (session.playerRelations.clara.reliability ?? 25) + 2));
-  assert.equal(res.world.memories.length, memoriesBefore + 1);
-  assert.equal(res.world.memories[0].id, 'mem_lr_clara_morning_pastry');
+  assert.equal(countJournalMemories(res.world), memoriesBefore + 1);
+  // Stage 2 / WS4: the mem_lr_* completion row appends into the durable chronicle.
+  assert.equal(res.world.chronicle.at(-1)?.id, 'mem_lr_clara_morning_pastry');
   // Host-only firsthand NPC memory is PREPENDED (recordNpcMemoryInPlace inserts at head)
   assert.equal(res.world.npcMemories.clara[0]?.tag, 'shared_morning_pastry');
   const shared = (res.world.worldEvents ?? []).filter((e) => e.kind === 'shared_activity');
@@ -404,9 +406,9 @@ test('LR3-57: complete Clara, then Nora, same day — per-host spacing, slot fre
   assert.equal(noraEntered.nextWorld.occupancy?.residentId, 'nora');
   const noraDone = completeSharedActivity(noraEntered.nextWorld, 'share_featured_reading');
   assert.equal(noraDone.ok, true);
-  assert.equal(noraDone.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'), true);
+  assert.equal(hasJournalMemory(noraDone.world, 'mem_lr_nora_featured_reading'), true);
   assert.equal(
-    noraDone.world.memories.some((m) => m.id === 'mem_lr_clara_morning_pastry'),
+    hasJournalMemory(noraDone.world, 'mem_lr_clara_morning_pastry'),
     true,
     'both histories singular',
   );

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { hasJournalMemory } from './chronicle';
 import assert from 'node:assert/strict';
 import {
   BAKERY_BAKES,
@@ -113,7 +114,7 @@ test('checkMorningBakeAction reveals today\'s bake once, advances the clock, and
   assert.equal(res.nextWorld.bakeryState?.bakeCheckedDay, 1);
   assert.equal(res.nextWorld.minuteOfDay, 480 + BAKERY_CHECK_MINUTES);
   assert.equal(res.memoryUnlockedTitle, 'The Morning Bake Reveal');
-  assert.ok(res.nextWorld.memories.some((m) => m.id === 'mem_bakery_first_bake'));
+  assert.ok(hasJournalMemory(res.nextWorld, 'mem_bakery_first_bake'));
 
   // Second check the same day: no clock advance, no new memory
   const res2 = checkMorningBakeAction(res.nextWorld);
@@ -342,7 +343,16 @@ test('v7 saves chain to the current schema with a fresh bakeryState and interior
   assert.ok(result.state.bakeryState);
   assert.equal(result.state.bakeryState.kneadingSessions, 0);
   assert.ok(result.state.copperwheelState, 'chain hydrates the fresh copperwheelState');
-  assert.equal(result.warnings.length, 0);
+  // Stage 2 / v14: the chain emits exactly the designed MOVE notice (the
+  // starter mem_arrival row re-homes into the chronicle) — no repair warnings.
+  assert.equal(
+    result.warnings.filter((w) => w.includes('chronicle MOVE')).length,
+    1,
+  );
+  assert.equal(
+    result.warnings.filter((w) => !w.includes('chronicle MOVE')).length,
+    0,
+  );
 });
 
 test('sanitizeBakeryState repairs negative/missing fields and keeps counters bounded', () => {

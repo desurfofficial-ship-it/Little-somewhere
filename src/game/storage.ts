@@ -6,10 +6,16 @@ import {
   MigrationResult,
   createDefaultWorldState,
   migrateWorldState,
+  pruneDayScopedSideFlags,
   sanitizeWorldState,
 } from './migrations';
+import { countJournalMemories, rollYearAlmanac } from './chronicle';
+import { deriveEverydayPracticeProfile } from './everyday';
 import {
+  cloneNpcBiographies,
   cloneNpcMemories,
+  encodeNpcMemoriesCompact,
+  foldNpcMemoriesIntoBiographies,
   pruneExpiredNpcMemoriesInPlace,
 } from './memories';
 import { createInitialNpcRuntime, applyStaggeredWakeInPlace } from './simulation';
@@ -52,7 +58,14 @@ export function serializeWorldState(state: WorldState, warnings?: string[]): str
   // An explicit sink collects them; without one they surface on console.warn
   // with the same classified prefix as the load path (doc 03 §7).
   const saveWarnings: string[] = [];
-  const json = JSON.stringify(sanitizeWorldState(state, saveWarnings));
+  const sanitized = sanitizeWorldState(state, saveWarnings);
+  // Stage 2 / WS4.5 (Lever 1): the wire carries the COMPACT npcMemories form
+  // (short tuples + enum coding). The in-memory state and every gameplay
+  // surface stay canonical — only the persisted payload is compacted. The
+  // load path decodes array-form payloads back to canonical before the
+  // sanitizer validates them (memories.ts codec; deterministic inverse).
+  const wire = { ...sanitized, npcMemories: encodeNpcMemoriesCompact(sanitized.npcMemories) };
+  const json = JSON.stringify(wire);
   if (saveWarnings.length > 0) {
     if (warnings) {
       warnings.push(...saveWarnings);
@@ -65,36 +78,62 @@ export function serializeWorldState(state: WorldState, warnings?: string[]): str
   return json;
 }
 
+// F-18 drill seam (test-only): lets the migration-throw drill substitute a
+// throwing migration entry without module mocks (node:test mock.module needs
+// an experimental loader flag the suite does not run with). Null restores
+// production behavior. NOT gameplay surface — no production caller.
+let migrationEntryOverride: (() => MigrationResult) | null = null;
+
+export function setMigrationThrowDrillForTests(impl: (() => MigrationResult) | null): void {
+  migrationEntryOverride = impl;
+}
+
 export function deserializeWorldState(rawJson: string): MigrationResult {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(rawJson);
-    // Overhaul G-2: a save written by a NEWER runtime must never be silently
-    // downgraded (the sanitizer used to strip unknown fields and autosave then
-    // persisted the stripped v11 over the newer save — permanent data loss).
-    // Refuse the load; loadWorldState preserves the raw payload untouched.
-    // (Integrated union: the payload field is `schemaVersion` — the overhaul
-    // draft read a nonexistent `version` key; refusal is structural here so a
-    // future payload never enters the migration machinery at all.)
-    const futureVersion =
-      typeof parsed === 'object' && parsed !== null &&
-      typeof (parsed as { schemaVersion?: unknown }).schemaVersion === 'number'
-        ? (parsed as { schemaVersion: number }).schemaVersion
-        : null;
-    if (futureVersion !== null && futureVersion > CURRENT_SCHEMA_VERSION) {
-      return {
-        state: createDefaultWorldState(),
-        migratedFromVersion: futureVersion,
-        warnings: [
-          `save version ${futureVersion} is newer than runtime ${CURRENT_SCHEMA_VERSION}; load refused, original save preserved`,
-        ],
-      };
-    }
-    return migrateWorldState(parsed);
+    parsed = JSON.parse(rawJson);
   } catch {
     return {
       state: createDefaultWorldState(),
       migratedFromVersion: null,
       warnings: [`corrupt JSON payload; created fresh WorldState v${CURRENT_SCHEMA_VERSION}`],
+    };
+  }
+  // Overhaul G-2: a save written by a NEWER runtime must never be silently
+  // downgraded (the sanitizer used to strip unknown fields and autosave then
+  // persisted the stripped v11 over the newer save — permanent data loss).
+  // Refuse the load; loadWorldState preserves the raw payload untouched.
+  // (Integrated union: the payload field is `schemaVersion` — the overhaul
+  // draft read a nonexistent `version` key; refusal is structural here so a
+  // future payload never enters the migration machinery at all.)
+  const futureVersion =
+    typeof parsed === 'object' && parsed !== null &&
+    typeof (parsed as { schemaVersion?: unknown }).schemaVersion === 'number'
+      ? (parsed as { schemaVersion: number }).schemaVersion
+      : null;
+  if (futureVersion !== null && futureVersion > CURRENT_SCHEMA_VERSION) {
+    return {
+      state: createDefaultWorldState(),
+      migratedFromVersion: futureVersion,
+      warnings: [
+        `save version ${futureVersion} is newer than runtime ${CURRENT_SCHEMA_VERSION}; load refused, original save preserved`,
+      ],
+    };
+  }
+  // F-18 drill (Deliverable 06 §4 failure posture / §5.15): a THROW inside the
+  // migration chain or sanitizers is NOT a corrupt-payload case — it gets its
+  // own distinct label so telemetry and tests can tell the two apart. The
+  // caller (loadWorldState) tombstones the raw payload before any rewrite, so
+  // a migration throw never destroys the original save.
+  try {
+    return migrationEntryOverride ? migrationEntryOverride() : migrateWorldState(parsed);
+  } catch (err) {
+    return {
+      state: createDefaultWorldState(),
+      migratedFromVersion: null,
+      warnings: [
+        `migration failed while advancing a v${futureVersion ?? 'legacy'} payload to v${CURRENT_SCHEMA_VERSION} (${err instanceof Error ? err.name : 'unknown throw'}); created fresh WorldState v${CURRENT_SCHEMA_VERSION} — original payload preserved for recovery`,
+      ],
     };
   }
 }
@@ -219,7 +258,9 @@ export function inspectSaveImportPayload(rawJson: string): SaveImportResult {
     day: migrated.state.day,
     season: migrated.state.season,
     metCount,
-    memoriesCount: migrated.state.memories.length,
+    // Stage 2 / WS4: the import preview counts both containers (a row lives
+    // in exactly one of them).
+    memoriesCount: countJournalMemories(migrated.state),
     warnings: migrated.warnings,
     migratedFromVersion: migrated.migratedFromVersion,
   };
@@ -286,6 +327,31 @@ export function loadWorldState(): WorldState {
     return res.state;
   } catch {
     return createDefaultWorldState();
+  }
+}
+
+/**
+ * Stage 2 / WS7 (Deliverable 06 §5.16): the import-commit path REPLACES the
+ * stored save, so it must observe the same tombstone-before-overwrite
+ * ordering as the load path — the previous payload is copied to the backup
+ * key first, and a parked future-schema guard is cleared deliberately (an
+ * explicit file import is the same class of user-chosen destructive overwrite
+ * as resetWorldState; the parked payload itself was already tombstoned at
+ * load time). Returns whether a prior payload existed to tombstone.
+ */
+export function tombstoneCurrentSaveForImport(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return false;
+    }
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      window.localStorage.setItem(STORAGE_BACKUP_KEY, raw);
+    }
+    futureSchemaSaveDetected = false;
+    return raw !== null;
+  } catch {
+    return false;
   }
 }
 
@@ -419,6 +485,67 @@ export function computeWorldSaveRevision(state: WorldState): string {
   pushNum(state.memories.length);
   for (let i = 0; i < state.memories.length; i++) {
     pushStr(state.memories[i].id);
+  }
+
+  // Stage 2 / WS4 (F-08): chronicle participates in the save fingerprint —
+  // chronicle-only changes must dirty the autosave exactly like journal changes.
+  const chronicleRows = state.chronicle ?? [];
+  pushNum(chronicleRows.length);
+  for (let i = 0; i < chronicleRows.length; i++) {
+    pushStr(chronicleRows[i].id);
+  }
+
+  // Stage 2 / WS4 (F-08): the annual almanac participates in the fingerprint.
+  const almanacYears = Object.keys(state.almanac ?? {}).sort((a, b) => Number(a) - Number(b));
+  pushNum(almanacYears.length);
+  for (const yk of almanacYears) {
+    const entry = (state.almanac ?? {})[Number(yk)];
+    if (!entry) continue;
+    pushStr(yk);
+    pushNum(entry.year);
+    pushBool(entry.backfilled);
+    pushNum(entry.festivals.length);
+    for (const fid of entry.festivals) pushStr(fid);
+    pushNum(entry.projectsCompleted);
+    const peKeys = Object.keys(entry.practiceEnd ?? {}).sort();
+    pushNum(peKeys.length);
+    for (const pk of peKeys) {
+      pushStr(pk);
+      pushNum(entry.practiceEnd?.[pk] ?? 0);
+    }
+    const aeKeys = Object.keys(entry.affinityEnd ?? {}).sort();
+    pushNum(aeKeys.length);
+    for (const ak of aeKeys) {
+      pushStr(ak);
+      pushNum(entry.affinityEnd?.[ak] ?? 0);
+    }
+    const fn = entry.favoriteNeighbors ?? [];
+    pushNum(fn.length);
+    for (const fid of fn) pushStr(fid);
+  }
+
+  // Stage 2 / WS3 (F-08, step 12): canonical collections participate in the
+  // fingerprint — a collections-only change (e.g. a self-heal re-capture) must
+  // dirty the autosave even when no hashed field co-changed.
+  pushNum(state.collections.photos.length);
+  for (const pid of state.collections.photos) pushStr(pid);
+  pushNum(state.collections.fish.length);
+  for (const fid of state.collections.fish) pushStr(fid);
+
+  // Stage 2 / WS5 (F-08, step 12): NPC biographies participate in the
+  // fingerprint — tags are free text (mutable via the fold), so a biography-
+  // only change must dirty the autosave even when npcMemories are unchanged.
+  const bioKeys = Object.keys(state.npcBiographies ?? {}).sort();
+  pushNum(bioKeys.length);
+  for (const bk of bioKeys) {
+    const bio = (state.npcBiographies ?? {})[bk as keyof WorldState['npcBiographies']];
+    if (!bio) continue;
+    pushStr(bk);
+    pushNum(bio.firstMetDay ?? -1);
+    pushNum(bio.lastNotableDay ?? -1);
+    pushBool(bio.backfilled);
+    pushNum(bio.notableTags.length);
+    for (const t of bio.notableTags) pushStr(t);
   }
 
   const residentKeys = Object.keys(state.residents).sort();
@@ -781,6 +908,41 @@ export function resetWorldState(): WorldState {
   return fresh;
 }
 
+/**
+ * Stage 2 / WS7 — best-effort durable-storage request.
+ *
+ * Asks the browser to mark the origin's storage as persistent (=
+ * `navigator.storage.persist()`), which protects the autosave from
+ * eviction under storage pressure. This is a courtesy signal, NOT a
+ * guarantee: the call is one-shot, fire-and-forget, and every failure mode
+ * degrades to the ordinary autosave behavior:
+ *  - API absent (old browsers, SSR, non-secure contexts) → 'unavailable'
+ *  - user agent refuses / returns false                  → 'denied'
+ *  - the call itself throws (privacy modes)              → 'denied'
+ * No UI promises are made and nothing in the game depends on the outcome.
+ * The navigator is an injectable parameter so tests can exercise all four
+ * outcomes without a real browser.
+ */
+export type DurableStorageOutcome = 'granted' | 'denied' | 'unavailable';
+
+export async function requestDurableStorage(
+  nav: { storage?: { persist?: () => Promise<boolean> } } | undefined = typeof navigator === 'undefined'
+    ? undefined
+    : navigator,
+): Promise<DurableStorageOutcome> {
+  try {
+    const storage = nav?.storage;
+    const persist = storage?.persist;
+    if (typeof persist !== 'function') {
+      return 'unavailable';
+    }
+    const granted = await persist.call(storage);
+    return granted === true ? 'granted' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
 export function advanceToNextDay(state: WorldState): WorldState {
   const nextResidents = { ...state.residents };
   for (const key of Object.keys(nextResidents) as Array<keyof typeof nextResidents>) {
@@ -813,7 +975,32 @@ export function advanceToNextDay(state: WorldState): WorldState {
 
   const nextDay = state.day + 1;
   const nextNpcMemories = cloneNpcMemories(state.npcMemories);
-  pruneExpiredNpcMemoriesInPlace(nextNpcMemories, nextDay);
+  // Stage 2 / WS5: biographies clone first (immutable-clone guarantee), the
+  // prune folds each expired row's durable facts BEFORE removal, and the
+  // reconcile re-fold of survivors runs additively (idempotent) — biography
+  // history survives short-lived memory expiry.
+  const nextNpcBiographies = cloneNpcBiographies(state.npcBiographies);
+  pruneExpiredNpcMemoriesInPlace(nextNpcMemories, nextDay, nextNpcBiographies);
+  foldNpcMemoriesIntoBiographies(nextNpcMemories, nextNpcBiographies);
+  // Stage 2 / WS6 — day-keyed sideFlags GC at the day-advance seam. Only
+  // needDone_*/gardenShare_* families with a canonical integer day suffix are
+  // eligible, and only when entryDay < the new current day (just-ended and
+  // older days; readers construct their keys from the live world.day, so the
+  // rolled-off keys are never read again). The same shared helper drives the
+  // one-time v14 migration prune — semantics cannot drift. Immutable clone:
+  // the input world's sideFlags record is never mutated.
+  const gcSideFlags = pruneDayScopedSideFlags(state.sideFlags, nextDay);
+  // Stage 2 / WS4 — the ANNUAL ALMANAC ROLL at the single year-boundary seam
+  // (advanceToNextDay is the only production day-writer). Pure recompute from
+  // the year-end state, guarded by !almanac[completedYear]: idempotent,
+  // crash-retry safe, no cursor, no RNG (Deliverable 02 §5.10).
+  const nextAlmanac = rollYearAlmanac(
+    state,
+    nextDay,
+    Object.fromEntries(
+      deriveEverydayPracticeProfile(state).practices.map((p) => [p.id, p.count] as const),
+    ),
+  );
   const nextSeason = getSeasonForDay(nextDay).season;
   const wokeInsideCottage = state.playerLocation === 'cottage_interior';
   const wokeInsideGreenhouse = state.playerLocation === 'greenhouse_interior';
@@ -925,6 +1112,12 @@ export function advanceToNextDay(state: WorldState): WorldState {
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
     npcMemories: nextNpcMemories,
+    // Stage 2 / WS5: the folded biographies (fresh clone; evicted rows' facts kept).
+    npcBiographies: nextNpcBiographies,
+    // Stage 2 / WS6: the GC'd sideFlags record (fresh clone; stale day keys removed).
+    sideFlags: gcSideFlags.record,
+    // Stage 2 / WS4: the rolled almanac (unchanged reference unless a year completed).
+    almanac: nextAlmanac,
     npcRuntime: (() => {
       // Agent B P1: staggered wake — apply per-resident wake-minute offsets
       // AFTER createInitialNpcRuntime so late risers start at home instead of

@@ -6,6 +6,7 @@ import { createNpcMemoryEntry, propagateEncounterGossipInPlace, recordNpcMemoryI
 import { buildResidentDialogue } from './narrative';
 import { getNpcRelation } from './relationships';
 import { advanceToNextDay, createFreshWorldState } from './storage';
+import { hasJournalMemory } from './chronicle';
 import {
   STORYLINES,
   STORYLINE_MAP,
@@ -87,7 +88,7 @@ test('all four personal storylines support full 3-stage branching, alternative o
   assert.equal(w.storylines.side_pip_zine.outcome, 'art_edition');
   assert.equal(w.sideFlags.pipZinePrinted, true);
   assert.equal(w.sideFlags.pipZineTheme, 'art_edition');
-  assert.ok(w.memories.some((m) => m.id === 'mem_side_chalk_zine'));
+  assert.ok(hasJournalMemory(w, 'mem_side_chalk_zine'));
   assert.ok(w.npcMemories.nora.some((m) => m.tag === 'zine_published'));
   assert.ok(w.npcMemories.pip.some((m) => m.tag === 'zine_published'));
 
@@ -299,7 +300,7 @@ test('Arc 5 interconnected conflict (conflict_plaza_lanterns) enforces non-omnis
   assert.equal(resolved.storylines.conflict_plaza_lanterns.status, 'completed');
   assert.equal(resolved.storylines.conflict_plaza_lanterns.outcome, 'public_harmony');
   assert.equal(resolved.sideFlags.lanternConflictResolved, true);
-  assert.ok(resolved.memories.some((m) => m.id === 'mem_side_lantern_compromise'));
+  assert.ok(hasJournalMemory(resolved, 'mem_side_lantern_compromise'));
   assert.equal(getNpcRelation(resolved.npcRelations, 'barnaby', 'toby').tension, 0);
   assert.ok(getNpcRelation(resolved.npcRelations, 'nora', 'sora').affinity > getNpcRelation(friendlyNoraWorld.npcRelations, 'nora', 'sora').affinity);
 
@@ -448,7 +449,7 @@ test('Arc 6 Fern Hollow Orchard Gathering executes both 3-stage branches, grants
   assert.equal(worldTart.sideFlags.orchardGatheringComplete, true);
   assert.equal(worldTart.sideFlags.orchardGatheringOutcome, 'spiced_tart_table');
   assert.equal(worldTart.inventory.crabapple_tart, (baseReady.inventory.crabapple_tart ?? 0) + 1);
-  assert.ok(worldTart.memories.some((m) => m.id === 'mem_side_orchard_gathering'));
+  assert.ok(hasJournalMemory(worldTart, 'mem_side_orchard_gathering'));
   assert.ok(worldTart.npcMemories.rowan.some((m) => m.tag === 'orchard_gathering_hosted'));
   assert.ok(worldTart.npcMemories.clara.some((m) => m.tag === 'orchard_gathering_hosted'));
   assert.ok(worldTart.npcMemories.mina.some((m) => m.tag === 'orchard_gathering_hosted'));

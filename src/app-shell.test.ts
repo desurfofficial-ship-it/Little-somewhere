@@ -341,3 +341,25 @@ test('App-shell: NPC-NPC encounter whisper-bubble is wired in NeighborhoodCanvas
     'NeighborhoodCanvas must only show the encounter bubble if it is closer than any greeting bubble',
   );
 });
+
+test('App-shell: the PauseModal import wiring is live (Stage 2 WS7 §5.16)', () => {
+  const src = readFileSync(APP_PATH, 'utf8');
+  // The save-portability panel renders only when onImportSave is passed — the
+  // wiring is what makes Export/Import reachable in the real UI (previously
+  // the panel existed but the prop was optional and never passed).
+  assert.ok(
+    /onImportSave=\{\(nextState, summaryText\) => \{/.test(src),
+    'App must pass the onImportSave handler to PauseModal (otherwise the save-portability panel is dormant)',
+  );
+  // The import commit must tombstone the previous stored save BEFORE the
+  // overwrite (Deliverable 06 §5.16 ordering), then commit through the same
+  // commitWorld path as every other world mutation.
+  const handlerStart = src.indexOf('onImportSave={(nextState, summaryText)');
+  assert.ok(handlerStart > 0, 'onImportSave handler missing');
+  const handlerBody = src.slice(handlerStart, src.indexOf('onReturnToTitle', handlerStart));
+  assert.ok(
+    handlerBody.indexOf('tombstoneCurrentSaveForImport()') < handlerBody.indexOf('commitWorld(nextState)') &&
+      handlerBody.includes('commitWorld(nextState)'),
+    'the import handler must call tombstoneCurrentSaveForImport() BEFORE commitWorld(nextState)',
+  );
+});

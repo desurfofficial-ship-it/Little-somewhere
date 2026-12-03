@@ -43,6 +43,7 @@ import {
   createNpcMemoryEntry,
   recordNpcMemoryInPlace,
 } from './memories';
+import { appendJournalMemoryRow } from './chronicle';
 import { addItemToInventory, getItemCount } from './inventory';
 import { getTimePhase } from './residents';
 import type { JournalMemory, PersonalItemId, WorldState } from './types';
@@ -369,24 +370,31 @@ export function performPhotoAction(
 
   // First-of-subject journal row — the Pocket Journal Memories tab renders it
   // automatically. Dedupe by id; append-only, cap enforced by the sanitizer.
+  // Stage 2 / WS3: collection IDENTITY is canonical (world.collections.photos,
+  // registry-validated, eviction-independent) — the journal row is the
+  // narrative record and may evict; identity does not. The canonical guard is
+  // what makes identity self-heal on re-capture after a pre-v14 eviction.
   const memId = `mem_photo_first_${subject.id}`;
-  const hasMemory = world.memories.some((m) => m.id === memId);
-  let memoryUnlockedTitle: string | undefined;
-  const nextMemories: JournalMemory[] = hasMemory
-    ? world.memories
-    : [
-        {
-          id: memId,
-          day: world.day,
-          phase: getTimePhase(world.minuteOfDay),
-          title: subject.memoryTitle,
-          summary: subject.memorySummary,
-        },
-        ...world.memories,
-      ];
-  if (!hasMemory) {
-    memoryUnlockedTitle = subject.memoryTitle;
-  }
+  const prevCollections = world.collections ?? { photos: [], fish: [] };
+  const hasIdentity = prevCollections.photos.includes(subject.id);
+  const nextCollections = hasIdentity
+    ? prevCollections
+    : { ...prevCollections, photos: [...prevCollections.photos, subject.id] };
+  // Stage 2 / WS4: the first-capture ROW is chronicle-classified (durable —
+  // collection narrative survives journal eviction); identity is canonical (WS3).
+  const photoAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase: getTimePhase(world.minuteOfDay),
+    title: subject.memoryTitle,
+    summary: subject.memorySummary,
+  });
+  const hasMemory = hasIdentity || !photoAppend.appended;
+  const nextMemories: JournalMemory[] = photoAppend.memories;
+  const nextChronicle: JournalMemory[] = photoAppend.chronicle;
+  const memoryUnlockedTitle: string | undefined = hasMemory
+    ? undefined
+    : subject.memoryTitle;
 
   // First-ever capture: grant the framed-photo keepsake (idempotent — if the
   // satchel somehow already holds one, never duplicate it). The keepsake is
@@ -471,6 +479,10 @@ export function performPhotoAction(
       discoveredItemIds: nextDiscoveredItemIds,
       sideFlags: nextSideFlags,
       memories: nextMemories,
+      // Stage 2 / WS4: the durable first-capture row lands here.
+      chronicle: nextChronicle,
+      // Stage 2 / WS3: canonical photo identity (eviction-independent).
+      collections: nextCollections,
       npcMemories: nextNpcMemories,
     },
     title,

@@ -1,6 +1,7 @@
 import {
   NpcMemoryCategory,
   NpcMemoryDetail,
+  ResidentBiography,
   NpcMemoryDistortionFlavor,
   NpcMemoryEntry,
   NpcMemoryProvenance,
@@ -140,6 +141,25 @@ function stripAcousticOnly(detail: NpcMemoryDetail): NpcMemoryDetail | undefined
   if (!('acousticOnly' in detail)) return { ...detail };
   const { acousticOnly: _omitted, ...rest } = detail;
   return Object.keys(rest).length > 0 ? rest : undefined;
+}
+
+/**
+ * Stage 2 / WS5: deep-enough biography clone for pure paths — entry objects
+ * and their notableTags arrays are copied so folds on a working copy never
+ * mutate the input world's entries (immutable-clone guarantee).
+ */
+export function cloneNpcBiographies(
+  src?: Partial<Record<ResidentId, ResidentBiography>>,
+): Partial<Record<ResidentId, ResidentBiography>> {
+  const out: Partial<Record<ResidentId, ResidentBiography>> = {};
+  if (!src) return out;
+  for (const id of RESIDENT_ORDER) {
+    const bio = src[id];
+    if (bio) {
+      out[id] = { ...bio, notableTags: [...bio.notableTags] };
+    }
+  }
+  return out;
 }
 
 export function cloneNpcMemories(
@@ -384,10 +404,23 @@ export function isMemoryExpired(entry: NpcMemoryEntry, currentDay: number): bool
 export function enforceResidentMemoryCapInPlace(
   list: NpcMemoryEntry[],
   currentDay: number,
+  biographies?: Partial<Record<ResidentId, ResidentBiography>>,
+  residentId?: ResidentId,
 ): void {
-  // Remove expired entries first
+  // Remove expired entries first — folding each expired row's durable facts
+  // before removal (Stage 2 / WS5: same discipline as the day-advance prune).
   for (let i = list.length - 1; i >= 0; i--) {
     if (isMemoryExpired(list[i], currentDay)) {
+      if (biographies && residentId) {
+        const bio = biographies[residentId] ?? {
+          firstMetDay: null,
+          notableTags: [],
+          lastNotableDay: null,
+          backfilled: false,
+        };
+        foldNpcMemoryIntoBiography(bio, list[i]);
+        biographies[residentId] = bio;
+      }
       list.splice(i, 1);
     }
   }
@@ -433,6 +466,17 @@ export function enforceResidentMemoryCapInPlace(
     }
 
     if (evictIdx === -1) break;
+    // Stage 2 / WS5: fold the cap-evicted row's durable facts before removal.
+    if (biographies && residentId) {
+      const bio = biographies[residentId] ?? {
+        firstMetDay: null,
+        notableTags: [],
+        lastNotableDay: null,
+        backfilled: false,
+      };
+      foldNpcMemoryIntoBiography(bio, list[evictIdx]);
+      biographies[residentId] = bio;
+    }
     list.splice(evictIdx, 1);
   }
 }
@@ -442,6 +486,7 @@ export function recordNpcMemoryInPlace(
   residentId: ResidentId,
   incomingRaw: NpcMemoryEntry,
   currentDay: number,
+  biographies?: Partial<Record<ResidentId, ResidentBiography>>,
 ): NpcMemoryEntry {
   const list = npcMemories[residentId] ?? (npcMemories[residentId] = []);
   const incoming = cloneNpcMemoryEntry(incomingRaw);
@@ -452,7 +497,7 @@ export function recordNpcMemoryInPlace(
 
   if (existingIdx === -1) {
     list.unshift(incoming);
-    enforceResidentMemoryCapInPlace(list, currentDay);
+    enforceResidentMemoryCapInPlace(list, currentDay, biographies, residentId);
     return incoming;
   }
 
@@ -580,9 +625,299 @@ export function recordNpcMemoryInPlace(
   return existing;
 }
 
+// ---------------------------------------------------------------------------
+// Stage 2 / WS4.5 — Lever 1: npcMemories compact save-path serialization.
+//
+// The canonical in-memory shape (26-field NpcMemoryEntry rows) is untouched —
+// ALL gameplay semantics read and write the canonical shape. The COMPACT form
+// exists only on the save wire: serializeWorldState encodes after the sanitize
+// pass, and sanitizeNpcMemories decodes array-form payloads back to canonical
+// before validation (single choke point — an export artifact of a mixed era
+// decodes through the same path). The codec is a deterministic inverse:
+// encode is a pure function of canonical state, so serialize→load→serialize
+// round trips stay byte-stable.
+//
+// Wire format: mixed tuples [string, string, string, numbers…]. Short enum
+// coding + field-name elimination (~530 B/row canonical → ~250 B/row compact
+// at cap — the real yield is measured at the size gate, never assumed).
+// The canonical sanitizer re-validates every decoded value, so a corrupt
+// tuple can never fabricate invalid state.
+// ---------------------------------------------------------------------------
+
+const NPC_MEMORY_CATEGORIES = ['event', 'interaction', 'friction', 'social_impression', 'town_lore'] as const;
+const NPC_MEMORY_PROVENANCES = ['firsthand', 'secondhand', 'rumor'] as const;
+const NPC_MEMORY_SOURCE_KINDS = ['participant', 'witness', 'player_told', 'gossip'] as const;
+const NPC_MEMORY_RETENTIONS = ['permanent', 'durable', 'ephemeral'] as const;
+const NPC_MEMORY_VALENCES = ['warm', 'neutral', 'tense'] as const;
+const NPC_MEMORY_DISTORTIONS = ['none', 'uncertain', 'exaggerated', 'softened', 'misattributed_motive'] as const;
+
+type NpcMemoryWireRow = [
+  string, // id
+  string, // eventId (equals id when absent in canonical — eventId is required)
+  string, // tag
+  number, // category
+  number, // flags: bit0 subjectPlayer, bit1 distorted
+  number[], // subjectResidents (RESIDENT_ORDER indices)
+  number, // provenance
+  number, // sourceKind
+  number, // originResidentId (-1 absent)
+  number, // fromResidentId (-1 absent)
+  number, // hopCount
+  number, // confidence
+  number, // distortionFlavor
+  number, // createdDay
+  number, // createdMinute
+  number, // learnedDay
+  number, // learnedMinute
+  number, // expiresDay (-1 absent)
+  number, // importance
+  number, // retention
+  number, // valence
+  number, // emotionalWeight
+  number, // mentionedToPlayer (0/1)
+  number, // sharedCount
+  NpcMemoryDetail | null // detail (null absent)
+];
+
+function residentToIndex(id: ResidentId): number {
+  const i = RESIDENT_ORDER.indexOf(id);
+  return i === -1 ? -1 : i;
+}
+
+function indexToResident(i: number): ResidentId | null {
+  return i >= 0 && i < RESIDENT_ORDER.length ? RESIDENT_ORDER[i] : null;
+}
+
+export function encodeNpcMemoryRowCompact(m: NpcMemoryEntry): NpcMemoryWireRow {
+  const flags = (m.subjectPlayer ? 1 : 0) | (m.distorted ? 2 : 0);
+  return [
+    m.id,
+    m.eventId,
+    m.tag,
+    NPC_MEMORY_CATEGORIES.indexOf(m.category),
+    flags,
+    m.subjectResidents.map(residentToIndex).filter((i) => i >= 0),
+    NPC_MEMORY_PROVENANCES.indexOf(m.provenance),
+    NPC_MEMORY_SOURCE_KINDS.indexOf(m.sourceKind),
+    m.originResidentId ? residentToIndex(m.originResidentId) : -1,
+    m.fromResidentId ? residentToIndex(m.fromResidentId) : -1,
+    m.hopCount,
+    m.confidence,
+    NPC_MEMORY_DISTORTIONS.indexOf(m.distortionFlavor),
+    m.createdDay,
+    m.createdMinute,
+    m.learnedDay,
+    m.learnedMinute,
+    m.expiresDay === undefined ? -1 : m.expiresDay,
+    m.importance,
+    NPC_MEMORY_RETENTIONS.indexOf(m.retention),
+    NPC_MEMORY_VALENCES.indexOf(m.valence),
+    m.emotionalWeight,
+    m.mentionedToPlayer ? 1 : 0,
+    m.sharedCount,
+    m.detail ? { ...m.detail } : null,
+  ];
+}
+
+export function decodeNpcMemoryRowCompact(w: unknown): NpcMemoryEntry | null {
+  if (!Array.isArray(w) || w.length !== 25) return null;
+  const [id, eventId, tag, category, flags, subjectResidents, provenance, sourceKind,
+    originIdx, fromIdx, hopCount, confidence, distortion, createdDay, createdMinute,
+    learnedDay, learnedMinute, expiresDay, importance, retention, valence,
+    emotionalWeight, mentioned, sharedCount, detail] = w as NpcMemoryWireRow;
+  if (typeof id !== 'string' || typeof eventId !== 'string' || typeof tag !== 'string') return null;
+  const originResidentId = indexToResident(originIdx);
+  const fromResidentId = indexToResident(fromIdx);
+  const decodedDetail = detail && typeof detail === 'object' ? { ...detail } : undefined;
+  const entry: NpcMemoryEntry = {
+    id,
+    eventId,
+    tag,
+    category: NPC_MEMORY_CATEGORIES[category] ?? 'event',
+    subjectPlayer: (flags & 1) === 1,
+    subjectResidents: Array.isArray(subjectResidents)
+      ? subjectResidents.map(indexToResident).filter((r): r is ResidentId => r !== null)
+      : [],
+    provenance: NPC_MEMORY_PROVENANCES[provenance] ?? 'secondhand',
+    sourceKind: NPC_MEMORY_SOURCE_KINDS[sourceKind] ?? 'gossip',
+    ...(originResidentId ? { originResidentId } : {}),
+    ...(fromResidentId ? { fromResidentId } : {}),
+    hopCount: typeof hopCount === 'number' && Number.isFinite(hopCount) ? hopCount : 1,
+    confidence: typeof confidence === 'number' && Number.isFinite(confidence) ? confidence : 75,
+    distorted: (flags & 2) === 2,
+    distortionFlavor: NPC_MEMORY_DISTORTIONS[distortion] ?? 'none',
+    createdDay: typeof createdDay === 'number' && Number.isFinite(createdDay) ? createdDay : 1,
+    createdMinute: typeof createdMinute === 'number' && Number.isFinite(createdMinute) ? createdMinute : 480,
+    learnedDay: typeof learnedDay === 'number' && Number.isFinite(learnedDay) ? learnedDay : createdDay ?? 1,
+    learnedMinute: typeof learnedMinute === 'number' && Number.isFinite(learnedMinute) ? learnedMinute : createdMinute ?? 480,
+    ...(expiresDay !== -1 && typeof expiresDay === 'number' && Number.isFinite(expiresDay) ? { expiresDay } : {}),
+    importance: typeof importance === 'number' && Number.isFinite(importance) ? importance : 3,
+    retention: NPC_MEMORY_RETENTIONS[retention] ?? 'durable',
+    valence: NPC_MEMORY_VALENCES[valence] ?? 'neutral',
+    emotionalWeight: typeof emotionalWeight === 'number' && Number.isFinite(emotionalWeight) ? emotionalWeight : 55,
+    mentionedToPlayer: mentioned === 1,
+    sharedCount: typeof sharedCount === 'number' && Number.isFinite(sharedCount) ? sharedCount : 0,
+    ...(decodedDetail && Object.keys(decodedDetail).length > 0 ? { detail: decodedDetail } : {}),
+  };
+  return entry;
+}
+
+/** Compact wire form: one row-array per RESIDENT_ORDER resident (outer order fixed). */
+export type NpcMemoriesCompactWire = Array<Array<NpcMemoryWireRow>>;
+
+export function encodeNpcMemoriesCompact(
+  npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
+): NpcMemoriesCompactWire {
+  return RESIDENT_ORDER.map((id) => (npcMemories[id] ?? []).map(encodeNpcMemoryRowCompact));
+}
+
+/** Array-form payloads decode to the canonical record; malformed rows return null. */
+export function decodeNpcMemoriesCompact(
+  wire: unknown,
+): Record<ResidentId, NpcMemoryEntry[]> | null {
+  if (!Array.isArray(wire) || wire.length !== RESIDENT_ORDER.length) return null;
+  const out = createEmptyNpcMemories();
+  for (let i = 0; i < RESIDENT_ORDER.length; i++) {
+    const list = wire[i];
+    if (!Array.isArray(list)) return null;
+    for (const w of list) {
+      const entry = decodeNpcMemoryRowCompact(w);
+      if (entry) out[RESIDENT_ORDER[i]].push(entry);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Stage 2 / WS5 — NPC biography folds (RNG-free, deterministic, additive).
+// ---------------------------------------------------------------------------
+
+/**
+ * Canonicalize one memory tag for biography storage: non-empty trimmed string,
+ * ≤ 48 chars, no control characters. Returns null for malformed values
+ * (dropped + warned by the sanitizer; fold sites simply skip).
+ */
+export function canonicalizeBiographyTag(tag: string): string | null {
+  if (typeof tag !== 'string') return null;
+  const trimmed = tag.trim();
+  if (trimmed.length === 0 || trimmed.length > 48) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  return trimmed;
+}
+
+/**
+ * Batch tag ordering (Deliverable 02 §6): frequency desc → first-seen asc →
+ * tag asc, computed within THIS fold batch; merged into the existing list
+ * keep-first so re-folding the same rows never reshuffles existing tags
+ * (golden re-fold stability). Truncated to BIOGRAPHY_TAG_CAP (6).
+ */
+export const BIOGRAPHY_TAG_CAP = 6;
+const BIOGRAPHY_IMPORTANCE_FLOOR = 2;
+
+function orderBatchTags(entries: NpcMemoryEntry[]): string[] {
+  const seen = new Map<string, { count: number; firstSeen: number }>();
+  let seq = 0;
+  for (const m of entries) {
+    const tag = canonicalizeBiographyTag(m.tag);
+    if (!tag) continue;
+    const existing = seen.get(tag);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      seen.set(tag, { count: 1, firstSeen: seq });
+    }
+    seq += 1;
+  }
+  return [...seen.entries()]
+    .sort((a, b) => {
+      if (b[1].count !== a[1].count) return b[1].count - a[1].count; // frequency desc
+      if (a[1].firstSeen !== b[1].firstSeen) return a[1].firstSeen - b[1].firstSeen; // first-seen asc
+      return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; // tag asc
+    })
+    .map(([tag]) => tag);
+}
+
+/**
+ * Fold one memory row into a biography (mutates the biography in place —
+ * callers own cloning). Additive and idempotent: existing tags keep their
+ * order, new tags append per the batch rule, firstMetDay takes the minimum,
+ * lastNotableDay takes the maximum.
+ */
+export function foldNpcMemoryIntoBiography(bio: ResidentBiography, entry: NpcMemoryEntry): void {
+  if (entry.importance < BIOGRAPHY_IMPORTANCE_FLOOR) return;
+  const tag = canonicalizeBiographyTag(entry.tag);
+  if (tag && !bio.notableTags.includes(tag) && bio.notableTags.length < BIOGRAPHY_TAG_CAP) {
+    bio.notableTags.push(tag);
+  }
+  if (bio.firstMetDay === null || entry.createdDay < bio.firstMetDay) {
+    bio.firstMetDay = entry.createdDay;
+  }
+  if (bio.lastNotableDay === null || entry.createdDay > bio.lastNotableDay) {
+    bio.lastNotableDay = entry.createdDay;
+  }
+}
+
+/**
+ * Reconcile re-fold: additively fold all SURVIVING durable/permanent rows
+ * (importance ≥ 2) into the biographies record. Idempotent — re-folding the
+ * same survivors adds nothing (golden re-fold stability). Called at the
+ * day-advance seam (after the prune folds evicted rows) and after sanitize.
+ */
+export function foldNpcMemoriesIntoBiographies(
+  npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
+  biographies: Partial<Record<ResidentId, ResidentBiography>>,
+): void {
+  for (const id of RESIDENT_ORDER) {
+    const list = npcMemories[id];
+    if (!list || list.length === 0) continue;
+    const survivors = list.filter(
+      (m) => m.importance >= BIOGRAPHY_IMPORTANCE_FLOOR && (m.retention === 'permanent' || m.retention === 'durable'),
+    );
+    if (survivors.length === 0) continue;
+    const bio = biographies[id] ?? {
+      firstMetDay: null,
+      notableTags: [],
+      lastNotableDay: null,
+      backfilled: false,
+    };
+    // Re-order tags by the batch rule over survivors, then merge keep-first.
+    const ordered = orderBatchTags(survivors);
+    for (const tag of ordered) {
+      if (!bio.notableTags.includes(tag) && bio.notableTags.length < BIOGRAPHY_TAG_CAP) {
+        bio.notableTags.push(tag);
+      }
+    }
+    for (const m of survivors) {
+      if (bio.firstMetDay === null || m.createdDay < bio.firstMetDay) {
+        bio.firstMetDay = m.createdDay;
+      }
+      if (bio.lastNotableDay === null || m.createdDay > bio.lastNotableDay) {
+        bio.lastNotableDay = m.createdDay;
+      }
+    }
+    biographies[id] = bio;
+  }
+}
+
+/**
+ * Stage 2 / WS5: reconcile the biographies record against the CURRENT
+ * in-memory memory buffers (additive re-fold of survivors). Exported for the
+ * simulation day paths so every writer of npcMemories converges on the same
+ * biography view — the sanitize path (load) runs the identical fold, keeping
+ * sim states and their save/load round trips byte-identical.
+ */
+export function reconcileNpcBiographiesInPlace(
+  npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
+  biographies: Partial<Record<ResidentId, ResidentBiography>>,
+): void {
+  foldNpcMemoriesIntoBiographies(npcMemories, biographies);
+}
+
 export function pruneExpiredNpcMemoriesInPlace(
   npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
   currentDay: number,
+  biographies?: Partial<Record<ResidentId, ResidentBiography>>,
 ): void {
   for (const id of RESIDENT_ORDER) {
     const list = npcMemories[id];
@@ -590,6 +925,18 @@ export function pruneExpiredNpcMemoriesInPlace(
     for (let i = list.length - 1; i >= 0; i--) {
       const m = list[i];
       if (isMemoryExpired(m, currentDay)) {
+        // Stage 2 / WS5: fold the row's durable facts BEFORE it leaves the
+        // buffer — biography history survives short-lived memory expiry.
+        if (biographies) {
+          const bio = biographies[id] ?? {
+            firstMetDay: null,
+            notableTags: [],
+            lastNotableDay: null,
+            backfilled: false,
+          };
+          foldNpcMemoryIntoBiography(bio, m);
+          biographies[id] = bio;
+        }
         list.splice(i, 1);
         continue;
       }

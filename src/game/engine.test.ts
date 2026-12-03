@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, advanceToNextDay } from './storage';
+import { countJournalMemories } from './chronicle';
 import {
   buildResidentDialogue,
   computeEnvironmentState,
@@ -143,7 +144,7 @@ test('branching storyline progresses from Pip mystery to restored bell and envir
   assert.equal(day2.day, 2);
   assert.equal(day2.flags.bellRestored, true);
   assert.equal(day2.residents.arthur.talkedToday, false);
-  assert.equal(day2.memories.length, world.memories.length);
+  assert.equal(countJournalMemories(day2), countJournalMemories(world));
 });
 
 // WP-2 (world-environment initiative, audit-1d): the mediation styles must produce

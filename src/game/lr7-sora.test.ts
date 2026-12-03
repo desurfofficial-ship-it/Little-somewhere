@@ -15,6 +15,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, serializeWorldState, deserializeWorldState } from './storage';
+import { countJournalMemories, hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { offerInvitation, acceptInvitation, canOfferInvitation } from './invitations';
 import {
   completeSharedActivity,
@@ -190,7 +191,7 @@ test('LR7-04: offer to accept to complete lifecycle grants +6 affinity, +2 relia
   assert.equal(after.playerRelations.sora?.reliability, beforeRel + 2);
 
   // Journal memory written with the def's title
-  const memory = after.memories.find((m) => m.id === 'mem_inv_sora_teacart');
+  const memory = journalMemoryUnion(after).find((m) => m.id === 'mem_inv_sora_teacart');
   assert.ok(memory, 'journal memory written');
   assert.equal(memory!.title, 'Chamomile and Slow Arpeggios');
   assert.equal(memory!.residentId, 'sora');
@@ -219,7 +220,7 @@ test('LR7-05: exterior completion proximity failure refuses with wrong_location 
   world.playerPos = { x: 0, z: 0 };
   const beforeAff = world.playerRelations.sora?.affinity ?? 0;
   const beforeRel = world.playerRelations.sora?.reliability ?? 0;
-  const beforeMemCount = world.memories.length;
+  const beforeMemCount = countJournalMemories(world);
 
   const res = completeSharedActivity(world, 'share_teacart_pause');
   assert.equal(res.ok, false);
@@ -229,9 +230,9 @@ test('LR7-05: exterior completion proximity failure refuses with wrong_location 
   // are all untouched.
   assert.equal(res.world.playerRelations.sora?.affinity, beforeAff);
   assert.equal(res.world.playerRelations.sora?.reliability, beforeRel);
-  assert.equal(res.world.memories.length, beforeMemCount);
+  assert.equal(countJournalMemories(res.world), beforeMemCount);
   assert.equal(
-    res.world.memories.some((m) => m.id === 'mem_inv_sora_teacart'),
+    hasJournalMemory(res.world, 'mem_inv_sora_teacart'),
     false,
     'no journal memory written on refusal',
   );
@@ -257,7 +258,7 @@ test('LR7-06: duplicate completion blocked by pre-seeded memory id (already_comp
   assert.equal(res.reason, 'already_completed');
 
   // No duplicate memory, and no rewards applied.
-  const teacartMems = res.world.memories.filter((m) => m.id === 'mem_inv_sora_teacart');
+  const teacartMems = journalMemoryUnion(res.world).filter((m) => m.id === 'mem_inv_sora_teacart');
   assert.equal(teacartMems.length, 1, 'exactly one journal memory (no duplicate)');
   assert.equal(res.world.invitations.history.length, 0, 'invite not double-archived');
 });
@@ -349,7 +350,7 @@ test('LR7-08: existing hosts unaffected and invitation capability rows grow by o
 });
 
 test('LR7-09: zero schema bump and the Sora invitation round-trips the save sanitizer', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 13, 'LR-7 does not bump schema');
+  assert.equal(CURRENT_SCHEMA_VERSION, 14, 'WorldState tip is v14 (Stage 2); LR-7 adds no bump');
 
   // Round-trip a live accepted Sora invitation through serialize/deserialize.
   const world = stageAcceptedSoraInvite(stageSoraWorld());
@@ -359,7 +360,7 @@ test('LR7-09: zero schema bump and the Sora invitation round-trips the save sani
 
   const result = deserializeWorldState(json);
   assert.deepEqual(result.warnings ?? [], [], 'load sanitizer emits no warnings');
-  assert.equal(result.migratedFromVersion, 13, 'no migration performed');
+  assert.equal(result.migratedFromVersion, CURRENT_SCHEMA_VERSION, 'no migration performed (same-version round trip)');
 
   const restored = result.state;
   const active = restored.invitations.active;
@@ -382,7 +383,7 @@ test('LR7-09: zero schema bump and the Sora invitation round-trips the save sani
   assert.equal(completedResult.state.invitations.active, null);
   assert.equal(completedResult.state.invitations.history.at(-1)?.outcome, 'completed');
   assert.ok(
-    completedResult.state.memories.some((m) => m.id === 'mem_inv_sora_teacart'),
+    hasJournalMemory(completedResult.state, 'mem_inv_sora_teacart'),
     'completed memory survives the round-trip',
   );
 });

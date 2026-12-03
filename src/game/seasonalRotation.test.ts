@@ -13,6 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFreshWorldState, advanceToNextDay } from './storage';
+import { hasJournalMemory, journalMemoryUnion } from './chronicle';
 import { interactWithProp } from './actions';
 import {
   SEASONAL_FEATURED_FISH,
@@ -147,7 +148,7 @@ test('C-04: festival attendance awards memory, trust, and sideFlag', () => {
   assert.ok(result.nextWorld.sideFlags?.festivalSpringBlossom, 'festival flag is set');
 
   // Memory was added
-  const festMem = result.nextWorld.memories.find((m) => m.id === 'mem_festival_spring_blossom_festival');
+  const festMem = journalMemoryUnion(result.nextWorld).find((m) => m.id === 'mem_festival_spring_blossom_festival');
   assert.ok(festMem, 'festival memory was added');
 
   // Trust bump
@@ -259,11 +260,11 @@ test('C-04 multi-year: player can attend the spring festival in Year 2 after att
     second.nextWorld.sideFlags?.festivalSpringBlossom,
     'legacy Year-1 flag untouched',
   );
-  const y2Mem = second.nextWorld.memories.find((m) => m.id === 'mem_festival_spring_blossom_festival_y2');
+  const y2Mem = journalMemoryUnion(second.nextWorld).find((m) => m.id === 'mem_festival_spring_blossom_festival_y2');
   assert.ok(y2Mem, 'Year-2 memory awarded with year-scoped id');
   assert.equal(y2Mem?.day, 41, 'Year-2 memory stamped on day 41');
   assert.ok(
-    second.nextWorld.memories.some((m) => m.id === 'mem_festival_spring_blossom_festival'),
+    hasJournalMemory(second.nextWorld, 'mem_festival_spring_blossom_festival'),
     'Year-1 memory preserved verbatim',
   );
 });
@@ -289,7 +290,7 @@ test('C-04 multi-year: three consecutive years produce three distinct memories a
     assert.ok(world.sideFlags?.[key], `key ${key} persisted`);
   }
   for (const id of seenMemIds) {
-    assert.ok(world.memories.some((m) => m.id === id), `memory ${id} persisted`);
+    assert.ok(hasJournalMemory(world, id), `memory ${id} persisted`);
   }
 });
 
@@ -305,8 +306,8 @@ test('C-04 multi-year: same-day double attend stays blocked and bumps relations 
   assert.equal(second.ok, false, 'same-year double attend blocked');
   assert.equal(second.toast, 'You have already attended today.', 'existing toast preserved');
   assert.equal(
-    second.nextWorld.memories.filter((m) => m.id.startsWith('mem_festival_')).length,
-    first.nextWorld.memories.filter((m) => m.id.startsWith('mem_festival_')).length,
+    journalMemoryUnion(second.nextWorld).filter((m) => m.id.startsWith('mem_festival_')).length,
+    journalMemoryUnion(first.nextWorld).filter((m) => m.id.startsWith('mem_festival_')).length,
     'no duplicate festival memory',
   );
   assert.equal(second.nextWorld.residents.clara.trust, first.nextWorld.residents.clara.trust, 'trust bumped exactly once');
@@ -331,10 +332,10 @@ test('C-04 multi-year: Year 1 attendance record is preserved under the year-scop
   const result = attendFestivalAction(world);
   assert.equal(result.ok, true, 'legacy Year-1 save can still attend the Year-2 festival');
   assert.ok(
-    result.nextWorld.memories.some((m) => m.id === 'mem_festival_spring_blossom_festival'),
+    hasJournalMemory(result.nextWorld, 'mem_festival_spring_blossom_festival'),
     'old Year-1 memory untouched',
   );
-  assert.ok(result.nextWorld.memories.some((m) => m.id === 'mem_festival_spring_blossom_festival_y2'), 'new Year-2 memory added');
+  assert.ok(hasJournalMemory(result.nextWorld, 'mem_festival_spring_blossom_festival_y2'), 'new Year-2 memory added');
 });
 
 test('C-04 multi-year: advanceToNextDay never prunes festival attendance flags', () => {

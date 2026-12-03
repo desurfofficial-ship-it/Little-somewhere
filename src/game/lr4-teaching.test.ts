@@ -9,6 +9,7 @@
  */
 
 import test from 'node:test';
+import { hasJournalMemory } from './chronicle';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -93,7 +94,7 @@ test('LR4-01: registry exports nora_featured_reading cleanly and fresh reading c
   assert.equal(res.world.playerRelations.nora.affinity, 66);
   assert.equal(res.world.playerRelations.nora.reliability, 42);
   assert.equal(
-    res.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    hasJournalMemory(res.world, 'mem_lr_nora_featured_reading'),
     true,
   );
   // Input world untouched (immutability)

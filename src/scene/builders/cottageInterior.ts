@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COTTAGE_INTERACTABLES, COTTAGE_SEAT_SPOTS } from '../../game/cottage';
 
 import { getSeasonForDay } from '../../game/time';
+import { hasJournalMemory, hasJournalMemoryPrefix } from '../../game/chronicle';
 import { composeProgressionVisualState } from '../../game/progressionVisuals';
 import { CottageHomeState, PersonalItemId, TimePhase, WorldState } from '../../game/types';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
@@ -2062,8 +2063,11 @@ export function buildWillowCottageInterior(
     homeMementos.greenhouseCutting.visible = (world.greenhouseState?.totalHarvests ?? 0) > 0;
     homeMementos.bakeryCard.visible = (world.bakeryState?.kneadingSessions ?? 0) > 0;
     homeMementos.nookBook.visible = (world.nookState?.booksRead ?? 0) > 0;
-    homeMementos.orchardHoney.visible = hasMemoryId(world.memories, 'mem_orchard_harvest');
-    homeMementos.teaCaddy.visible = hasMemoryIdPrefix(world.memories, 'mem_teatable_');
+    // Stage 2 / WS4 (F-17): memento visibility reads the two-container union —
+    // orchard/tea-table rows live in the durable chronicle after the MOVE, so
+    // the visible home decor can no longer vanish under journal eviction.
+    homeMementos.orchardHoney.visible = hasJournalMemory(world, 'mem_orchard_harvest');
+    homeMementos.teaCaddy.visible = hasJournalMemoryPrefix(world, 'mem_teatable_');
 
     // BUILD 03 5.5/5.3c — tiered mementos + sill-posy growth (pure derived state;
     // the compose rides the module-level cache and shares the renderer's single

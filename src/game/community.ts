@@ -40,6 +40,7 @@ import {
   createNpcMemoryEntry,
   recordNpcMemoryInPlace,
 } from './memories';
+import { appendJournalMemoryRow, hasJournalMemory } from './chronicle';
 import { pushWorldEventInPlace } from './relationships';
 import { getTimePhase } from './residents';
 import { applySharedActivityAffinity } from './activities';
@@ -559,18 +560,20 @@ export function contributeToCommunityProject(
 
   // Journal memory is idempotent on def.memoryId (pre-seeded saves never duplicate).
   let nextMemories = world.memories;
+  let nextChronicle = world.chronicle;
   let memoryUnlockedTitle: string | undefined;
-  if (completedNow && !world.memories.some((m) => m.id === def.memoryId)) {
-    nextMemories = [
-      {
-        id: def.memoryId,
-        day: world.day,
-        phase,
-        title: def.memoryTitle,
-        summary: def.memorySummary,
-      },
-      ...world.memories,
-    ];
+  if (completedNow && !hasJournalMemory(world, def.memoryId)) {
+    // Stage 2 / WS4: the community completion row routes through the
+    // classification table (mem_community_* → chronicle).
+    const memAppend = appendJournalMemoryRow(world, {
+      id: def.memoryId,
+      day: world.day,
+      phase,
+      title: def.memoryTitle,
+      summary: def.memorySummary,
+    });
+    nextMemories = memAppend.memories;
+    nextChronicle = memAppend.chronicle;
     memoryUnlockedTitle = def.memoryTitle;
   }
 
@@ -636,6 +639,7 @@ export function contributeToCommunityProject(
     },
     npcMemories: nextNpcMemories,
     memories: nextMemories,
+    chronicle: nextChronicle,
     ...(completedNow ? { worldEvents: nextEvents } : {}),
   };
 

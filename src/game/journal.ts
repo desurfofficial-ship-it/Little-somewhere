@@ -20,6 +20,7 @@ import { getResidentAvailableQuestCue } from './narrative';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
+import { journalMemoryUnion, countJournalMemoriesByPrefix } from './chronicle';
 import { EXPLORATION_DISCOVERIES } from './exploration';
 import { KNOWN_KNOWLEDGE_IDS, getSharedActivityDef } from './activities';
 import {
@@ -167,6 +168,14 @@ export interface JournalPersonCard {
    * renders nothing rather than inventing social history.
    */
   bondLines: string[];
+  /**
+   * Stage 2 / WS5: the durable biography line — up to six sanitized,
+   * long-term interaction tags that SURVIVE the 18-day memory TTL and the
+   * 14-slot buffer (world.npcBiographies). Display/identity-only: the string
+   * is composed for the People card; biographies never feed scoring, gates,
+   * gossip, or RNG. Absent/empty when nothing durable has been folded yet.
+   */
+  biographyLine?: string;
   isNew: boolean;
 }
 
@@ -980,6 +989,12 @@ function buildPeopleList(
     // Social Foundation SF-3: knowledge-gated resident-to-resident bond
     // whispers (pure derivation; [] when no bond is real and player-known).
     const bondLines = deriveResidentBondLines(world, id);
+    // Stage 2 / WS5: the durable biography line (display-only composition).
+    const bio = world.npcBiographies?.[id];
+    const biographyLine =
+      bio && bio.notableTags.length > 0
+        ? `You will remember: ${bio.notableTags.map((t) => t.replace(/_/g, ' ')).join(', ')}`
+        : undefined;
 
     return {
       id,
@@ -1001,6 +1016,7 @@ function buildPeopleList(
       knownNotes,
       discoveredConnections,
       bondLines,
+      ...(biographyLine ? { biographyLine } : {}),
       isNew,
     };
   });
@@ -1327,7 +1343,10 @@ export function buildPocketJournalView(
   const emergentThreads = buildEmergentThreads(world, seenKeys);
   const allDiscoveredStorylines = [...activeStorylines, ...completedStorylines];
 
-  const memories = buildMemoriesList(world.memories, seenKeys);
+  // Stage 2 / WS4: the Memories tab projects the TWO-CONTAINER union —
+  // everyday journal rows (newest-first) + milestone chronicle rows — so
+  // milestone rows remain visible after the MOVE (F-03 consumer #10).
+  const memories = buildMemoriesList(journalMemoryUnion(world), seenKeys);
   const people = buildPeopleList(
     world,
     phase,
@@ -1379,7 +1398,7 @@ export function buildPocketJournalView(
     totalItemCatalogCount: PERSONAL_ITEMS.length,
     cottageRestCount: cottage?.cottageRestCount ?? 0,
     almanacReadToday: Boolean(cottage?.almanacReadToday),
-    homeRitualCount: world.memories.filter((m) => m.id.startsWith('mem_teatable_')).length,
+    homeRitualCount: countJournalMemoriesByPrefix(world, 'mem_teatable_'),
     decorCustomizedCount: decorSummary.customizedSlots,
     decorTotalSlots: decorSummary.totalSlots,
     decorHarmonyLabel: decorSummary.harmonyLabel,
@@ -1510,7 +1529,12 @@ export function buildPocketJournalView(
  * Wild Hollows, Recipes, Knowledge, and Keepsakes. Zero world mutation.
  */
 export function deriveCollections(world: WorldState): JournalCollections {
-  const memIds = new Set(world.memories.map((m) => m.id));
+  // Stage 2 / WS3: Photographs and Fish Species read the CANONICAL collection
+  // sets (world.collections — registry-validated, eviction-independent). The
+  // journal rows (mem_photo_first_* / mem_fish_first_*) are narrative records
+  // in the bounded journal and may evict; collection identity does not.
+  const canonicalPhotos = new Set(world.collections?.photos ?? []);
+  const canonicalFish = new Set(world.collections?.fish ?? []);
   const sf = world.sideFlags ?? {};
   const knownSet = new Set(world.teaching?.known ?? []);
   const shelfItems = PERSONAL_ITEMS.filter((item) => item.homeDisplayable === 'shelf');
@@ -1520,12 +1544,12 @@ export function deriveCollections(world: WorldState): JournalCollections {
   const rows: JournalCollectionRow[] = [
     {
       label: 'Photographs',
-      found: PHOTO_SUBJECTS.filter((sub) => memIds.has(`mem_photo_first_${sub.id}`)).length,
+      found: PHOTO_SUBJECTS.filter((sub) => canonicalPhotos.has(sub.id)).length,
       total: PHOTO_SUBJECTS.length,
     },
     {
       label: 'Fish Species',
-      found: FISH_SPECIES_IDS.filter((id) => memIds.has(`mem_fish_first_${id}`)).length,
+      found: FISH_SPECIES_IDS.filter((id) => canonicalFish.has(id)).length,
       total: FISH_SPECIES_IDS.length,
     },
     {

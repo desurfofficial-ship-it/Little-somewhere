@@ -4,6 +4,7 @@ import {
   WorldState,
 } from './types';
 import { RESIDENTS, RESIDENT_ORDER } from './residents';
+import { appendJournalMemoryRow, hasJournalMemoryPrefix } from './chronicle';
 import { getTimePhase, DAY_END_MINUTE } from './time';
 import { recordPlayerTalkAffinity } from './relationships';
 import {
@@ -577,7 +578,8 @@ export const VILLAGE_LETTERS: readonly VillageLetterDef[] = [
     unlockHint: 'Meet Toby and step into Day 2 or capture a photo.',
     isUnlocked: (world) =>
       world.residents.toby.met &&
-      (world.day >= 2 || world.memories.some((m) => m.id.startsWith('mem_photo_'))),
+      // Stage 2 / WS4: two-container read — first-capture rows live in the chronicle.
+      (world.day >= 2 || hasJournalMemoryPrefix(world, 'mem_photo_')),
     replies: [
       {
         id: 'admire_sketch',
@@ -796,15 +798,17 @@ export function derivePostalDeskView(world: WorldState): PostalDeskView {
 }
 
 function appendMemoryIfMissing(
-  memories: JournalMemory[],
+  worldIn: Pick<WorldState, 'memories' | 'chronicle'>,
   mem: JournalMemory,
-): { nextMemories: JournalMemory[]; unlockedTitle?: string } {
-  if (memories.some((m) => m.id === mem.id)) {
-    return { nextMemories: memories };
-  }
+): { nextMemories: JournalMemory[]; nextChronicle: JournalMemory[]; unlockedTitle?: string } {
+  // Stage 2 / WS4: mail milestone rows route through the classification table
+  // (mem_first_postcard_reply, mem_stamp_collector_* → chronicle). Cross-
+  // container dedup + cap overflow owned by the helper.
+  const memAppend = appendJournalMemoryRow(worldIn, mem);
   return {
-    nextMemories: [mem, ...memories],
-    unlockedTitle: mem.title,
+    nextMemories: memAppend.memories,
+    nextChronicle: memAppend.chronicle,
+    unlockedTitle: memAppend.appended ? mem.title : undefined,
   };
 }
 
@@ -985,11 +989,12 @@ export function replyToLetterAction(
   );
 
   let nextMemories = world.memories;
+  let nextChronicle = world.chronicle;
   let memoryUnlockedTitle: string | undefined;
   const phase = getTimePhase(world.minuteOfDay);
 
   if (nextReplyCount === 1) {
-    const mRes = appendMemoryIfMissing(nextMemories, {
+    const mRes = appendMemoryIfMissing({ memories: nextMemories, chronicle: nextChronicle }, {
       id: 'mem_first_postcard_reply',
       day: world.day,
       phase,
@@ -999,13 +1004,14 @@ export function replyToLetterAction(
       residentId: def.senderId,
     });
     nextMemories = mRes.nextMemories;
+    nextChronicle = mRes.nextChronicle;
     memoryUnlockedTitle = mRes.unlockedTitle;
   }
 
   const tempForStampCount: WorldState = { ...world, sideFlags: nextSideFlags };
   const totalStampsNow = countCollectedStamps(tempForStampCount);
   if (totalStampsNow >= 6) {
-    const mRes = appendMemoryIfMissing(nextMemories, {
+    const mRes = appendMemoryIfMissing({ memories: nextMemories, chronicle: nextChronicle }, {
       id: 'mem_stamp_collector_half',
       day: world.day,
       phase,
@@ -1014,10 +1020,11 @@ export function replyToLetterAction(
         'Six distinct neighborhood postmarks now line my keepsake stamp album, each carried across the lane by hand.',
     });
     nextMemories = mRes.nextMemories;
+    nextChronicle = mRes.nextChronicle;
     memoryUnlockedTitle = memoryUnlockedTitle ?? mRes.unlockedTitle;
   }
   if (totalStampsNow >= VILLAGE_STAMPS.length) {
-    const mRes = appendMemoryIfMissing(nextMemories, {
+    const mRes = appendMemoryIfMissing({ memories: nextMemories, chronicle: nextChronicle }, {
       id: 'mem_stamp_collector_all',
       day: world.day,
       phase,
@@ -1026,6 +1033,7 @@ export function replyToLetterAction(
         'Collected all twelve village stamps through letters, replies, and morning cards shared with every neighbor.',
     });
     nextMemories = mRes.nextMemories;
+    nextChronicle = mRes.nextChronicle;
     memoryUnlockedTitle = memoryUnlockedTitle ?? mRes.unlockedTitle;
   }
 
@@ -1048,6 +1056,7 @@ export function replyToLetterAction(
     playerRelations: warmth.playerRelations,
     npcMemories: warmth.npcMemories,
     memories: nextMemories,
+    chronicle: nextChronicle,
   };
 
   return {
@@ -1111,11 +1120,12 @@ export function sendGreetingPostcardAction(
   );
 
   let nextMemories = world.memories;
+  let nextChronicle = world.chronicle;
   let memoryUnlockedTitle: string | undefined;
   const phase = getTimePhase(world.minuteOfDay);
 
   if (nextOutboxCount === 1 && Number(sf[MAIL_REPLY_COUNT_KEY] ?? 0) === 0) {
-    const mRes = appendMemoryIfMissing(nextMemories, {
+    const mRes = appendMemoryIfMissing({ memories: nextMemories, chronicle: nextChronicle }, {
       id: 'mem_first_postcard_reply',
       day: world.day,
       phase,
@@ -1125,12 +1135,13 @@ export function sendGreetingPostcardAction(
       residentId,
     });
     nextMemories = mRes.nextMemories;
+    nextChronicle = mRes.nextChronicle;
     memoryUnlockedTitle = mRes.unlockedTitle;
   }
 
   const totalStampsNow = countCollectedStamps({ ...world, sideFlags: nextSideFlags });
   if (totalStampsNow >= 6) {
-    const mRes = appendMemoryIfMissing(nextMemories, {
+    const mRes = appendMemoryIfMissing({ memories: nextMemories, chronicle: nextChronicle }, {
       id: 'mem_stamp_collector_half',
       day: world.day,
       phase,
@@ -1139,10 +1150,11 @@ export function sendGreetingPostcardAction(
         'Six distinct neighborhood postmarks now line my keepsake stamp album, each carried across the lane by hand.',
     });
     nextMemories = mRes.nextMemories;
+    nextChronicle = mRes.nextChronicle;
     memoryUnlockedTitle = memoryUnlockedTitle ?? mRes.unlockedTitle;
   }
   if (totalStampsNow >= VILLAGE_STAMPS.length) {
-    const mRes = appendMemoryIfMissing(nextMemories, {
+    const mRes = appendMemoryIfMissing({ memories: nextMemories, chronicle: nextChronicle }, {
       id: 'mem_stamp_collector_all',
       day: world.day,
       phase,
@@ -1151,6 +1163,7 @@ export function sendGreetingPostcardAction(
         'Collected all twelve village stamps through letters, replies, and morning cards shared with every neighbor.',
     });
     nextMemories = mRes.nextMemories;
+    nextChronicle = mRes.nextChronicle;
     memoryUnlockedTitle = memoryUnlockedTitle ?? mRes.unlockedTitle;
   }
 
@@ -1161,6 +1174,7 @@ export function sendGreetingPostcardAction(
     playerRelations: warmth.playerRelations,
     npcMemories: warmth.npcMemories,
     memories: nextMemories,
+    chronicle: nextChronicle,
     sideFlags: nextSideFlags,
   };
 

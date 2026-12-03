@@ -76,7 +76,9 @@ import {
   createEmptyNpcMemories,
   createInitialNpcMemories,
   createNpcMemoryEntry,
+  decodeNpcMemoriesCompact,
   enforceResidentMemoryCapInPlace,
+  foldNpcMemoriesIntoBiographies,
   isMemoryExpired,
   recordNpcMemoryInPlace,
 } from './memories';
@@ -127,6 +129,15 @@ import {
   isGreenhouseInteriorWalkable,
 } from './greenhouse';
 import { GARDENS, getGardenDef } from './gardens';
+import { PHOTO_SUBJECTS } from './photography';
+import { FISH_SPECIES_IDS } from './fishing';
+import type {
+  CanonicalCollections,
+  ResidentBiography,
+  YearAlmanacSummary,
+} from './types';
+import { SEASONAL_FESTIVALS, hasAttendedFestivalInYear } from './seasonalRotation';
+import { CHRONICLE_CAP, isChronicleRow } from './chronicle';
 import { BAKERY_DOOR_SPAWN, createInitialBakeryState, isBakeryInteriorWalkable } from './bakery';
 import {
   NOOK_DOOR_SPAWN,
@@ -143,8 +154,69 @@ import {
   sanitizeCommunityProjectsState,
 } from './community';
 
-export const CURRENT_SCHEMA_VERSION = 13;
+export const CURRENT_SCHEMA_VERSION = 14;
 export const DEFAULT_SIM_SEED = 18042;
+
+/**
+ * Stage 2 / WS6 — day-keyed sideFlags garbage collection (normative grammar,
+ * Deliverable 06 §4.1).
+ *
+ * Exactly two families are eligible for pruning:
+ *   `needDone_<residentId>_<day>`   (written via needFulfillmentKey, residentNeeds.ts)
+ *   `gardenShare_<residentId>_<day>` (written/read at gardens.ts)
+ * matched by EXACT family prefix. `<residentId>` draws from the 10-member
+ * ResidentId union (no member contains `_`), so the day is unambiguously the
+ * segment after the LAST underscore; it must parse as a canonical non-negative
+ * decimal integer (`/^(0|[1-9][0-9]*)$/` — `String(parseInt(suffix, 10)) ===
+ * suffix`). Keys with an empty, signed, decimal, leading-zero, or non-numeric
+ * suffix are malformed and are preserved untouched (never pruned, never
+ * rewritten).
+ *
+ * Boundary rule (single, unambiguous):
+ *   entryDay <  currentDay → eligible for pruning
+ *   entryDay === currentDay → preserve (current-day entries remain)
+ *   entryDay >  currentDay → preserve (future-dated entries remain)
+ * There is no `day <= world.day` pruning anywhere.
+ *
+ * The ONE shared helper serves both the runtime GC (advanceToNextDay) and the
+ * one-time v14 migration prune — runtime ≡ migration semantics cannot drift.
+ * Festival legacy keys (`festivalSpringBlossom`, …), year keys
+ * (`festivalAttended_<festivalId>_y<year>` — the y-prefixed segment cannot
+ * parse as a day), fishing/photography counters, `recipeFirstCooked_*`,
+ * `lrCompleted_*`, and every unrelated entry are preserved by construction;
+ * day-stamps live in VALUES, and this grammar never scans values.
+ * `dailyLettersRead` is a dedicated top-level number[] field (not a sideFlag
+ * at all) and is excluded from key-space GC structurally.
+ *
+ * Purity: operates on a clone and returns a NEW sideFlags record — the input
+ * record is never mutated (immutable-clone guarantee, mirrored on the
+ * npcMemories clone precedent in advanceToNextDay).
+ */
+export function pruneDayScopedSideFlags(
+  sideFlags: Record<string, boolean | number | string> | undefined,
+  currentDay: number,
+): { record: Record<string, boolean | number | string>; prunedKeys: string[] } {
+  const record: Record<string, boolean | number | string> = { ...(sideFlags ?? {}) };
+  const prunedKeys: string[] = [];
+  if (!Number.isFinite(currentDay) || currentDay < 1) {
+    return { record, prunedKeys };
+  }
+  const DAY_SUFFIX_RE = /^(0|[1-9][0-9]*)$/;
+  for (const key of Object.keys(record)) {
+    const isNeedDone = key.startsWith('needDone_');
+    const isGardenShare = key.startsWith('gardenShare_');
+    if (!isNeedDone && !isGardenShare) continue;
+    const lastUnderscore = key.lastIndexOf('_');
+    const suffix = key.slice(lastUnderscore + 1);
+    if (!DAY_SUFFIX_RE.test(suffix)) continue; // malformed → preserved untouched
+    const entryDay = parseInt(suffix, 10);
+    if (entryDay < currentDay) {
+      delete record[key];
+      prunedKeys.push(key);
+    }
+  }
+  return { record, prunedKeys };
+}
 
 /**
  * Bounded-retention cap for the user-facing journal-memory projection
@@ -255,6 +327,13 @@ export function createStarterMemories(): JournalMemory[] {
   ];
 }
 
+/** Stage 2 / WS5 — fresh worlds fold their seeded starter memories (symmetric shape). */
+function foldFreshWorldBiographies(npcMemories: Record<ResidentId, NpcMemoryEntry[]>): Partial<Record<ResidentId, ResidentBiography>> {
+  const biographies: Partial<Record<ResidentId, ResidentBiography>> = {};
+  foldNpcMemoriesIntoBiographies(npcMemories, biographies);
+  return biographies;
+}
+
 export function createDefaultWorldState(): WorldState {
   const day = 1;
   const minuteOfDay = DEFAULT_START_MINUTE;
@@ -262,6 +341,10 @@ export function createDefaultWorldState(): WorldState {
   const residents = createInitialResidentsProgress();
   const starterInv = createStarterInventory();
   const starterDiscovered = Object.keys(starterInv) as PersonalItemId[];
+  // Stage 2 / WS5: seeded npcMemories + the symmetric fresh fold happen FIRST
+  // so the default world carries both containers coherently.
+  const seededNpcMemories = createInitialNpcMemories(flags.claraArthurReconciled, day, minuteOfDay);
+  const freshBiographies = foldFreshWorldBiographies(seededNpcMemories);
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     simSeed: DEFAULT_SIM_SEED,
@@ -289,7 +372,7 @@ export function createDefaultWorldState(): WorldState {
     storylines: createInitialStorylines(),
     flags,
     memories: createStarterMemories(),
-    npcMemories: createInitialNpcMemories(flags.claraArthurReconciled, day, minuteOfDay),
+    npcMemories: seededNpcMemories,
     mailboxUnread: true,
     dailyLettersRead: [],
     bellRungCount: 0,
@@ -317,6 +400,19 @@ export function createDefaultWorldState(): WorldState {
     npcSocialGroups: [],
     // Gardening Expansion (v13) — empty gardens map for fresh state.
     gardens: {},
+    // Stage 2 / WorldState v14 — canonical collections (WS3). Empty default on
+    // BOTH fresh and migrated paths; identity accumulates through the capture
+    // guards and the migration backfill. Manufactures no content.
+    collections: { photos: [], fish: [] },
+    // Stage 2 / WorldState v14 — milestone chronicle (WS4). Default [] on BOTH
+    // paths — the starter mem_arrival row stays in the everyday journal on
+    // fresh worlds and is never manufactured into the chronicle default [F-02].
+    chronicle: [],
+    // Stage 2 / WorldState v14 — annual almanac (WS4). Young saves carry no
+    // entries; years roll at the advanceToNextDay seam.
+    almanac: {},
+    // Stage 2 / WorldState v14 — symmetric fresh fold (WS5).
+    npcBiographies: freshBiographies,
   };
 }
 
@@ -405,9 +501,17 @@ function sanitizeResidents(rawResidents: unknown, warnings: string[]): Record<Re
   return out;
 }
 
-function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMemory[] {
+function sanitizeMemories(
+  rawMemories: unknown,
+  warnings?: string[],
+  chronicle?: JournalMemory[],
+  duplicateIdsInJournal?: Set<string>,
+): JournalMemory[] {
   const fallback = createStarterMemories();
   if (!Array.isArray(rawMemories)) return fallback;
+  const chronicleArrivalPresent = Array.isArray(chronicle)
+    ? chronicle.some((m) => m.id === 'mem_arrival')
+    : false;
   const out: JournalMemory[] = [];
   const seenIds = new Set<string>();
   let droppedRows = 0;
@@ -430,6 +534,15 @@ function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMem
       continue;
     }
     if (seenIds.has(item.id)) continue;
+    // Stage 2 / WS4: a row whose id is also present in the chronicle sheds its
+    // journal copy — a row lives in exactly one container (chronicle copy is
+    // canonical). Every shed warns.
+    if (duplicateIdsInJournal?.has(item.id)) {
+      warnings?.push(
+        `journal memory row ${item.id} shed on load (canonical copy lives in the chronicle)`,
+      );
+      continue;
+    }
     seenIds.add(item.id);
     const day = Math.max(1, Math.floor(asFiniteNumber(item.day, 1)));
     const phase =
@@ -462,7 +575,28 @@ function sanitizeMemories(rawMemories: unknown, warnings?: string[]): JournalMem
   if (droppedNonRecordRows > 0) {
     warnings?.push(`journal memory rows with non-object shapes dropped on load (${droppedNonRecordRows})`);
   }
-  return out.length > 0 ? out : fallback;
+  // Stage 2 / F-02 — the empty-journal fallback is ARRIVAL-AWARE: when the
+  // chronicle already carries the starter arrival row, an empty everyday
+  // journal is legitimate (the arrival moved into the chronicle) and
+  // re-inserting the starter row would duplicate it. Without a chronicle
+  // arrival (v13 call sites, fresh-world corruption edges) the fallback keeps
+  // its historical semantics.
+  if (out.length > 0) return out;
+  return chronicleArrivalPresent ? [] : fallback;
+}
+
+/**
+ * Stage 2 / WS4 wrapper: the sanitizeWorldState call site passes the sanitized
+ * chronicle so the everyday journal sheds cross-container duplicate ids and
+ * the empty fallback is arrival-aware [F-02].
+ */
+function sanitizeMemoriesWithChronicleContext(
+  rawMemories: unknown,
+  chronicle: JournalMemory[],
+  duplicateIdsInJournal: Set<string>,
+  warnings: string[],
+): JournalMemory[] {
+  return sanitizeMemories(rawMemories, warnings, chronicle, duplicateIdsInJournal);
 }
 
 function sanitizeNpcRuntime(
@@ -1017,7 +1151,10 @@ function sanitizeTopicHistory(raw: unknown): Record<string, TopicHistoryEntry> {
         ? v.lastSeenPhase
         : 'morning';
     const chosenChoiceIds = Array.isArray(v.chosenChoiceIds)
-      ? v.chosenChoiceIds.filter((c): c is string => typeof c === 'string').slice(-8)
+      // Stage 2 / WS4.5 (Lever 2): serialized chosenChoiceIds retention 8 → 3.
+      // Behavior-neutral — the only readers are the append-dedup sites
+      // (actions.ts) and this window; a re-chosen evicted id re-appends cleanly.
+      ? v.chosenChoiceIds.filter((c): c is string => typeof c === 'string').slice(-3)
       : [];
     out[k] = {
       seenCount: Math.max(0, Math.floor(asFiniteNumber(v.seenCount, 0))),
@@ -1097,6 +1234,23 @@ function sanitizeNpcMemories(
   minuteOfDay: number,
   warnings: string[],
 ): Record<ResidentId, NpcMemoryEntry[]> {
+  // Stage 2 / WS4.5 (Lever 1): array-form payloads are the COMPACT save-wire
+  // encoding — decode to the canonical record first (single choke point, so
+  // mixed-era artifacts flow through the same path). Record-form payloads are
+  // canonical and pass through untouched.
+  if (Array.isArray(rawNpcMemories)) {
+    // Successful decode is the NORMAL wire path — no warning (a format decode
+    // is not a repair decision; the classified warning prefix is reserved for
+    // repairs/drops per systemic-reliability doc 03 §7). Only a malformed
+    // compact payload warns.
+    const decoded = decodeNpcMemoriesCompact(rawNpcMemories);
+    if (decoded) {
+      rawNpcMemories = decoded;
+    } else {
+      warnings.push('npcMemories compact-form payload malformed; restored defaults');
+      return createInitialNpcMemories(reconciled, currentDay, minuteOfDay);
+    }
+  }
   if (!isRecord(rawNpcMemories)) {
     return createInitialNpcMemories(reconciled, currentDay, minuteOfDay);
   }
@@ -1250,6 +1404,389 @@ function sanitizeNpcMemories(
       recordNpcMemoryInPlace(out, id, entry, currentDay);
     }
     enforceResidentMemoryCapInPlace(out[id], currentDay);
+  }
+  return out;
+}
+
+/**
+ * Stage 2 / WS3 — sanitize the canonical collections record (WorldState v14).
+ *
+ * Registry-validated (PHOTO_SUBJECTS / FISH_SPECIES_IDS closed registries),
+ * deduped keep-first, every drop warned (including id-duplicates — the silent
+ * sanitizeMemories:432 precedent is deliberately NOT copied). Bounded by the
+ * registries (15 + 5).
+ */
+function sanitizeCanonicalCollections(
+  raw: unknown,
+  warnings: string[],
+): CanonicalCollections {
+  const empty: CanonicalCollections = { photos: [], fish: [] };
+  if (raw === undefined || raw === null) return empty;
+  if (!isRecord(raw)) {
+    warnings.push('collections record invalid; restored empty collections');
+    return empty;
+  }
+  const photoRegistry = new Set(PHOTO_SUBJECTS.map((s) => s.id));
+  const fishRegistry = new Set<string>(FISH_SPECIES_IDS as readonly string[]);
+  const sanitizeList = (
+    rawList: unknown,
+    registry: Set<string>,
+    label: string,
+  ): string[] => {
+    if (!Array.isArray(rawList)) {
+      if (rawList !== undefined && rawList !== null) {
+        warnings.push(`collections.${label} invalid; restored empty list`);
+      }
+      return [];
+    }
+    const out: string[] = [];
+    const seen = new Set<string>();
+    let droppedUnknown = 0;
+    let droppedMalformed = 0;
+    let droppedDuplicate = 0;
+    for (const item of rawList) {
+      if (typeof item !== 'string' || item.trim().length === 0) {
+        droppedMalformed++;
+        continue;
+      }
+      if (!registry.has(item)) {
+        droppedUnknown++;
+        continue;
+      }
+      if (seen.has(item)) {
+        droppedDuplicate++;
+        continue;
+      }
+      seen.add(item);
+      out.push(item);
+    }
+    if (droppedUnknown > 0) {
+      warnings.push(
+        `collections.${label}: ${droppedUnknown} unknown ${label} id(s) dropped on load (registry-validated)`,
+      );
+    }
+    if (droppedMalformed > 0) {
+      warnings.push(
+        `collections.${label}: ${droppedMalformed} malformed entry(ies) dropped on load`,
+      );
+    }
+    if (droppedDuplicate > 0) {
+      warnings.push(
+        `collections.${label}: ${droppedDuplicate} duplicate id(s) collapsed keep-first on load`,
+      );
+    }
+    return out;
+  };
+  return {
+    photos: sanitizeList(raw.photos, photoRegistry, 'photos'),
+    fish: sanitizeList(raw.fish, fishRegistry, 'fish'),
+  };
+}
+
+/**
+ * Stage 2 / WS4 — sanitize one chronicle/almanac journal-memory row.
+ * Shared row validation for the chronicle (mirrors sanitizeMemories row
+ * rules exactly — same JournalMemory shape, same closed phase set, same
+ * registered-resident rule).
+ */
+function sanitizeChronicleRow(item: unknown): JournalMemory | null {
+  if (!isRecord(item)) return null;
+  if (
+    typeof item.id !== 'string' ||
+    item.id.trim().length === 0 ||
+    typeof item.title !== 'string' ||
+    typeof item.summary !== 'string'
+  ) {
+    return null;
+  }
+  const day = Math.max(1, Math.floor(asFiniteNumber(item.day, 1)));
+  const phase =
+    item.phase === 'morning' || item.phase === 'afternoon' || item.phase === 'golden' || item.phase === 'dusk'
+      ? item.phase
+      : 'morning';
+  const resId =
+    typeof item.residentId === 'string' && (RESIDENT_ORDER as readonly string[]).includes(item.residentId)
+      ? (item.residentId as ResidentId)
+      : undefined;
+  return {
+    id: item.id,
+    day,
+    phase,
+    title: item.title,
+    summary: item.summary,
+    ...(resId ? { residentId: resId } : {}),
+  };
+}
+
+/**
+ * Stage 2 / WS4 — sanitize the milestone chronicle (WorldState v14).
+ *
+ * Row validation mirrors sanitizeMemories; order is part of the serialized
+ * state and is NEVER re-sorted per pass (sanitize(sanitize(x)) converges).
+ * Cross-container duplicate ids resolve to the CHRONICLE copy (the caller
+ * passes the everyday ids so the journal side can shed its duplicate) — a row
+ * lives in exactly one container. Cap: CHRONICLE_CAP (512) with the two-tier
+ * overflow policy — newest repeatable-annual (`mem_festival_*`) rows drop
+ * first with a warning per drop; static rows are never dropped; a static-only
+ * over-cap shelf is kept whole and warned loudly (design alarm, never silent
+ * loss). Every drop warns.
+ */
+function sanitizeChronicle(
+  raw: unknown,
+  journalIdSet: Set<string>,
+  warnings: string[],
+): { chronicle: JournalMemory[]; duplicateIdsInJournal: Set<string> } {
+  if (raw === undefined || raw === null) return { chronicle: [], duplicateIdsInJournal: new Set() };
+  if (!Array.isArray(raw)) {
+    warnings.push('chronicle invalid; restored empty chronicle');
+    return { chronicle: [], duplicateIdsInJournal: new Set() };
+  }
+  const out: JournalMemory[] = [];
+  const seenIds = new Set<string>();
+  const duplicateIdsInJournal = new Set<string>();
+  let droppedRows = 0;
+  let droppedNonRecordRows = 0;
+  for (const item of raw) {
+    const row = sanitizeChronicleRow(item);
+    if (row === null) {
+      if (isRecord(item)) droppedRows++;
+      else droppedNonRecordRows++;
+      continue;
+    }
+    if (seenIds.has(row.id)) {
+      droppedRows++;
+      warnings.push(`chronicle duplicate row id collapsed: ${row.id}`);
+      continue;
+    }
+    seenIds.add(row.id);
+    out.push(row);
+  }
+  // Cross-container duplicates: the chronicle copy is canonical; the journal
+  // copy is shed (the append helper keeps chronicle semantics — Deliverable 02 §4.4).
+  for (const id of seenIds) {
+    if (journalIdSet.has(id)) duplicateIdsInJournal.add(id);
+  }
+  // Cap enforcement (two-tier, never silent).
+  let guard = 0;
+  while (out.length > CHRONICLE_CAP && guard < CHRONICLE_CAP * 2) {
+    guard++;
+    let dropIdx = -1;
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (out[i].id.startsWith('mem_festival_')) {
+        dropIdx = i;
+        break;
+      }
+    }
+    if (dropIdx === -1) {
+      warnings.push(
+        `chronicle cap ${CHRONICLE_CAP} exceeded with no droppable repeatable-annual rows; rows kept whole (design-level alarm — report this save)`,
+      );
+      break;
+    }
+    const [removed] = out.splice(dropIdx, 1);
+    seenIds.delete(removed.id);
+    warnings.push(
+      `chronicle overflow: dropped repeatable-annual row ${removed.id} at cap ${CHRONICLE_CAP} (attendance survives in festivalAttended_* sideFlags)`,
+    );
+  }
+  if (droppedRows > 0) {
+    warnings.push(`chronicle rows with empty or malformed ids dropped on load (${droppedRows})`);
+  }
+  if (droppedNonRecordRows > 0) {
+    warnings.push(`chronicle rows with non-object shapes dropped on load (${droppedNonRecordRows})`);
+  }
+  return { chronicle: out, duplicateIdsInJournal };
+}
+
+/**
+ * Stage 2 / WS4 — sanitize the annual almanac (WorldState v14).
+ *
+ * Entries for years >= the currently-live year are rejected [F-14] (a
+ * hand-edited "future year" summary is not legitimate state); malformed
+ * entries are dropped + warned; the whole record is capped at 200 entries
+ * (keeping the NEWEST years — hand-edited bloat guard).
+ */
+const ALMANAC_ENTRY_CAP = 200;
+
+function sanitizeAlmanac(
+  raw: unknown,
+  currentDay: number,
+  warnings: string[],
+): Record<number, YearAlmanacSummary> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) {
+    warnings.push('almanac invalid; restored empty almanac');
+    return {};
+  }
+  const liveYear = Math.floor((Math.max(1, Math.floor(currentDay)) - 1) / 40) + 1;
+  const out: Record<number, YearAlmanacSummary> = {};
+  let dropped = 0;
+  let rejectedCurrentYear = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!/^(0|[1-9][0-9]*)$/.test(key)) {
+      dropped++;
+      continue;
+    }
+    const year = parseInt(key, 10);
+    if (!Number.isInteger(year) || year < 1) {
+      dropped++;
+      continue;
+    }
+    if (year >= liveYear) {
+      rejectedCurrentYear++;
+      continue;
+    }
+    if (!isRecord(value)) {
+      dropped++;
+      continue;
+    }
+    const festivals = Array.isArray(value.festivals)
+      ? Array.from(
+          new Set(
+            value.festivals.filter(
+              (f): f is string => typeof f === 'string' && f.length > 0,
+            ),
+          ),
+        ).slice(0, 4)
+      : [];
+    const projectsCompleted = Math.max(
+      0,
+      Math.floor(asFiniteNumber(value.projectsCompleted, 0)),
+    );
+    const entry: YearAlmanacSummary = {
+      year,
+      backfilled: asBoolean(value.backfilled, false),
+      festivals,
+      projectsCompleted,
+    };
+    if (isRecord(value.practiceEnd)) {
+      const practiceEnd: Record<string, number> = {};
+      for (const [pk, pv] of Object.entries(value.practiceEnd)) {
+        const n = asFiniteNumber(pv, -1);
+        if (n >= 0) practiceEnd[pk] = Math.floor(n);
+      }
+      entry.practiceEnd = practiceEnd;
+    }
+    if (isRecord(value.affinityEnd)) {
+      const affinityEnd: Record<string, number> = {};
+      for (const [ak, av] of Object.entries(value.affinityEnd)) {
+        if ((RESIDENT_ORDER as readonly string[]).includes(ak)) {
+          const n = asFiniteNumber(av, 0);
+          affinityEnd[ak] = Math.max(0, Math.min(100, Math.round(n)));
+        }
+      }
+      entry.affinityEnd = affinityEnd;
+    }
+    if (Array.isArray(value.favoriteNeighbors)) {
+      entry.favoriteNeighbors = Array.from(
+        new Set(
+          value.favoriteNeighbors.filter(
+            (r): r is ResidentId =>
+              typeof r === 'string' && (RESIDENT_ORDER as readonly string[]).includes(r),
+          ),
+        ),
+      ).slice(0, 2);
+    }
+    out[year] = entry;
+  }
+  // 200-entry cap: keep the NEWEST years (highest year integers).
+  const years = Object.keys(out)
+    .map((k) => parseInt(k, 10))
+    .sort((a, b) => b - a);
+  if (years.length > ALMANAC_ENTRY_CAP) {
+    for (const year of years.slice(ALMANAC_ENTRY_CAP)) {
+      delete out[year];
+    }
+    warnings.push(
+      `almanac capped at ${ALMANAC_ENTRY_CAP} entries; oldest ${years.length - ALMANAC_ENTRY_CAP} year(s) dropped on load`,
+    );
+  }
+  if (dropped > 0) {
+    warnings.push(`almanac malformed entries dropped on load (${dropped})`);
+  }
+  if (rejectedCurrentYear > 0) {
+    warnings.push(
+      `almanac entries naming the current or a future year rejected on load (${rejectedCurrentYear})`,
+    );
+  }
+  return out;
+}
+
+/** Stage 2 / WS5 — sanitize one biography tag (free-text ruling, F-20). */
+function sanitizeBiographyTag(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 48) return null;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  return trimmed;
+}
+
+/**
+ * Stage 2 / WS5 — sanitize the NPC biographies record (WorldState v14).
+ *
+ * Unknown resident keys drop + warned (sanitizeNpcMemories precedent). Tags
+ * are sanitized FREE TEXT (non-empty trimmed ≤ 48 chars, no control chars;
+ * malformed values drop + warned; unknown-but-well-formed values are accepted
+ * — display-only field, determinism comes from the fold ordering). Capacity
+ * is bounded by RESIDENT_ORDER (≤ 10) + the ≤ 6-tag cap.
+ */
+function sanitizeNpcBiographies(
+  raw: unknown,
+  warnings: string[],
+): Partial<Record<ResidentId, ResidentBiography>> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) {
+    warnings.push('npcBiographies invalid; restored empty biographies');
+    return {};
+  }
+  const out: Partial<Record<ResidentId, ResidentBiography>> = {};
+  let droppedUnknown = 0;
+  let droppedMalformed = 0;
+  let droppedTags = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!(RESIDENT_ORDER as readonly string[]).includes(key)) {
+      droppedUnknown++;
+      continue;
+    }
+    if (!isRecord(value)) {
+      droppedMalformed++;
+      continue;
+    }
+    const rawTags = Array.isArray(value.notableTags) ? value.notableTags : [];
+    const notableTags = rawTags
+      .map((t) => sanitizeBiographyTag(t))
+      .filter((t): t is string => t !== null)
+      .slice(0, 6);
+    droppedTags += rawTags.length - notableTags.length;
+    const firstMetRaw = value.firstMetDay;
+    const firstMetDay =
+      firstMetRaw === null
+        ? null
+        : typeof firstMetRaw === 'number' && Number.isFinite(firstMetRaw) && firstMetRaw >= 1
+        ? Math.floor(firstMetRaw)
+        : null;
+    const lastNotableRaw = value.lastNotableDay;
+    const lastNotableDay =
+      lastNotableRaw === null
+        ? null
+        : typeof lastNotableRaw === 'number' && Number.isFinite(lastNotableRaw) && lastNotableRaw >= 1
+        ? Math.floor(lastNotableRaw)
+        : null;
+    out[key as ResidentId] = {
+      firstMetDay,
+      notableTags,
+      lastNotableDay,
+      backfilled: asBoolean(value.backfilled, false),
+    };
+  }
+  if (droppedUnknown > 0) {
+    warnings.push(`npcBiographies entries naming unregistered residents dropped on load (${droppedUnknown})`);
+  }
+  if (droppedMalformed > 0) {
+    warnings.push(`npcBiographies malformed entries dropped on load (${droppedMalformed})`);
+  }
+  if (droppedTags > 0) {
+    warnings.push(`npcBiographies malformed tags dropped on load (${droppedTags})`);
   }
   return out;
 }
@@ -1535,6 +2072,19 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     warnings,
   );
 
+  // Stage 2 / WS4: the chronicle sanitizes with the journal ids in hand so
+  // cross-container duplicates resolve to the chronicle copy; the journal
+  // sanitizer then sheds its duplicate ids (a row lives in exactly one
+  // container) and applies the arrival-aware empty fallback [F-02].
+  const rawJournalIds = new Set<string>(
+    Array.isArray(candidate.memories)
+      ? (candidate.memories as Array<Record<string, unknown>>)
+          .filter((m) => isRecord(m) && typeof (m as Record<string, unknown>).id === 'string')
+          .map((m) => (m as Record<string, unknown>).id as string)
+      : [],
+  );
+  const chronicleResult = sanitizeChronicle(candidate.chronicle, rawJournalIds, warnings);
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     simSeed,
@@ -1561,7 +2111,18 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     sideFlags,
     storylines,
     flags,
-    memories: sanitizeMemories(candidate.memories, warnings),
+    memories: sanitizeMemoriesWithChronicleContext(candidate.memories, chronicleResult.chronicle, chronicleResult.duplicateIdsInJournal, warnings),
+    // Stage 2 / WorldState v14 — chronicle + almanac (WS4).
+    chronicle: chronicleResult.chronicle,
+    almanac: sanitizeAlmanac(candidate.almanac, day, warnings),
+    // Stage 2 / WorldState v14 — biographies (WS5): sanitized, then the
+    // reconcile re-fold of surviving rows runs additively (idempotent) so
+    // sanitize-time cap evictions keep their durable facts.
+    npcBiographies: (() => {
+      const bios = sanitizeNpcBiographies(candidate.npcBiographies, warnings);
+      foldNpcMemoriesIntoBiographies(npcMemories, bios);
+      return bios;
+    })(),
     npcMemories,
     mailboxUnread: asBoolean(candidate.mailboxUnread, true),
     dailyLettersRead,
@@ -1587,6 +2148,8 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     npcSocialGroups: sanitizeNpcSocialGroups(candidate.npcSocialGroups, warnings),
     // Gardening Expansion (v13) — sanitize the gardens map.
     gardens: sanitizeGardensState(candidate.gardens, warnings),
+    // Stage 2 / WorldState v14 — canonical collections (WS3).
+    collections: sanitizeCanonicalCollections(candidate.collections, warnings),
   };
 }
 
@@ -2704,6 +3267,268 @@ export function migrateV12ToV13(v12Raw: Record<string, unknown>): Record<string,
   };
 }
 
+/**
+ * Stage 2 — v13→v14: the four persisted WorldState fields (collections,
+ * chronicle, almanac, npcBiographies), the lrCompleted_* idempotency-guard
+ * backfill, and the one-time day-keyed sideFlags prune.
+ *
+ * NORMATIVE SEQUENCE (Deliverable 06 §4; Deliverable 02 §7):
+ *   1. defaults (?? preserve-if-present; manufacture nothing)
+ *   2. collections backfill (surviving mem_photo_first_* and mem_fish_first_*
+ *      rows, ∪ fish ingredientDiscovered flags — read PRE-MOVE where they live)
+ *   3. almanac backfill (years 1..currentYear-1; legacy-OR-year-keyed festival
+ *      read so Year 1 is not lost; empty years emitted; backfilled: true)
+ *   4. chronicle MOVE (classify surviving everyday rows; re-home day-ascending;
+ *      mem_arrival moves as a real row)
+ *   5. npcBiographies fold (surviving durable/permanent rows, importance ≥ 2;
+ *      firstMetDay folds from the earliest surviving row's createdDay —
+ *      recoverable v13 fact, preserved; backfilled: true marks provenance)
+ *   6. lrCompleted_* backfill (RC-3 RESOLUTION: scans memories ∪ CHRONICLE
+ *      POST-MOVE — the classification re-homes mem_lr_* and mem_inv_* rows into
+ *      the chronicle, so a memories-only scan would miss surviving rows and
+ *      cause one unintended reward re-grant. Registry-driven: each
+ *      SHARED_ACTIVITIES id checks its exact def.memoryId across both
+ *      containers; malformed rows are irrelevant; boolean writes are
+ *      idempotent under repetition)
+ *   7. one-time day-keyed sideFlags prune (the SHARED helper — runtime ≡
+ *      migration semantics; only needDone_* and gardenShare_*; entryDay <
+ *      world.day eligible; dailyLettersRead excluded structurally)
+ *   8. warnings plumbed through every step
+ *   (9. the CURRENT_SCHEMA_VERSION bump lands LAST in the same change — the
+ *   chain-tip guard pins it)
+ *
+ * Purity: spread-merge steps; the input object is never mutated; every step is
+ * deterministic and RNG-free; re-running the full chain on the output is
+ * byte-stable (the v14 chain-skip assertion pins it).
+ */
+export function migrateV13ToV14(v13Raw: Record<string, unknown>, warnings: string[] = []): Record<string, unknown> {
+  // ── Step 1: defaults (preserve-if-present) ──
+  const rawMemories = Array.isArray(v13Raw.memories) ? (v13Raw.memories as Array<Record<string, unknown>>) : [];
+  const day = Math.max(1, Math.floor(asFiniteNumber(v13Raw.day, 1)));
+  const currentYear = Math.floor((day - 1) / 40) + 1;
+
+  // ── Step 2: collections backfill (PRE-MOVE read) ──
+  const photoRegistry = new Set(PHOTO_SUBJECTS.map((s) => s.id));
+  const fishRegistry = new Set<string>(FISH_SPECIES_IDS as readonly string[]);
+  const collections: CanonicalCollections = {
+    photos: [],
+    fish: [],
+  };
+  const photoSeen = new Set<string>();
+  const fishSeen = new Set<string>();
+  let droppedCollectionIds = 0;
+  for (const item of rawMemories) {
+    const id = typeof item?.id === 'string' ? item.id : '';
+    if (id.startsWith('mem_photo_first_')) {
+      const subjectId = id.slice('mem_photo_first_'.length);
+      if (photoRegistry.has(subjectId)) {
+        if (!photoSeen.has(subjectId)) {
+          photoSeen.add(subjectId);
+          collections.photos.push(subjectId);
+        } else {
+          droppedCollectionIds++;
+        }
+      } else {
+        droppedCollectionIds++;
+      }
+    } else if (id.startsWith('mem_fish_first_')) {
+      const fishId = id.slice('mem_fish_first_'.length);
+      if (fishRegistry.has(fishId)) {
+        if (!fishSeen.has(fishId)) {
+          fishSeen.add(fishId);
+          collections.fish.push(fishId);
+        } else {
+          droppedCollectionIds++;
+        }
+      } else {
+        droppedCollectionIds++;
+      }
+    }
+  }
+  // Defensive copy: the lrCompleted_* backfill (step 6) writes markers into
+  // this record, so it must NEVER be the input's own object (purity — the
+  // caller's payload is left untouched; pinned by the migration determinism test).
+  const rawSideFlags: Record<string, unknown> = isRecord(v13Raw.sideFlags) ? { ...v13Raw.sideFlags } : {};
+  // Fish identity UNIONS with the eviction-immune ingredientDiscovered_<fish>
+  // sideFlags (Deliverable 02 §3 note 12 — documented redundancy).
+  for (const fishId of fishRegistry) {
+    if (!fishSeen.has(fishId) && Boolean(rawSideFlags[`ingredientDiscovered_${fishId}`])) {
+      fishSeen.add(fishId);
+      collections.fish.push(fishId);
+    }
+  }
+  collections.fish.sort();
+  if (droppedCollectionIds > 0) {
+    warnings.push(`collections backfill: ${droppedCollectionIds} unresolvable/evicted-row id(s) skipped (registry-validated)`);
+  }
+
+  // ── Step 3: almanac backfill (years 1..currentYear-1) ──
+  const almanac: Record<number, YearAlmanacSummary> = {};
+  if (isRecord(v13Raw.almanac)) {
+    // preserve-if-present (a hand-authored v13.5 payload may carry entries)
+    for (const [k, v] of Object.entries(v13Raw.almanac as Record<string, unknown>)) {
+      const y = parseInt(k, 10);
+      if (Number.isInteger(y) && y >= 1 && y < currentYear && isRecord(v)) {
+        almanac[y] = {
+          year: y,
+          backfilled: asBoolean(v.backfilled, true),
+          festivals: Array.isArray(v.festivals) ? (v.festivals as string[]).slice(0, 4) : [],
+          projectsCompleted: Math.max(0, Math.floor(asFiniteNumber(v.projectsCompleted, 0))),
+        };
+      }
+    }
+  }
+  for (let y = 1; y < currentYear; y++) {
+    if (almanac[y]) continue;
+    // Legacy-OR-year-keyed festival read (Year-1 saves are not lost — F-10).
+    const festFlags: Record<string, boolean | number | string> = {};
+    const sideFlagsTyped = rawSideFlags as Record<string, boolean | number | string>;
+    for (const fest of SEASONAL_FESTIVALS) {
+      if (hasAttendedFestivalInYear(sideFlagsTyped, fest.id, y)) {
+        festFlags[fest.id] = true;
+      }
+    }
+    almanac[y] = {
+      year: y,
+      backfilled: true,
+      festivals: Object.keys(festFlags),
+      projectsCompleted: 0,
+      // Snapshot fields omitted: pre-v14 per-year deltas genuinely do not
+      // exist anywhere (npcPerceptions holds only current clamped deltas).
+    };
+    warnings.push(`almanac backfill: year ${y} reconstructed from festival sideFlags (empty years are quiet, not missing)`);
+  }
+
+  // ── Step 4: chronicle MOVE (classify; re-home day-ascending) ──
+  const moved: JournalMemory[] = [];
+  const keptEveryday: JournalMemory[] = [];
+  const moveSeen = new Set<string>();
+  let droppedDuplicateIds = 0;
+  for (const item of rawMemories) {
+    const row = sanitizeChronicleRow(item);
+    if (row === null) {
+      warnings.push('v14 migration: malformed journal row dropped during the chronicle MOVE');
+      continue;
+    }
+    if (moveSeen.has(row.id)) {
+      // Keep-first duplicate collapse — never silent (doc 03 §7 posture: the
+      // equivalent sanitizer collapse warns too).
+      droppedDuplicateIds++;
+      continue;
+    }
+    moveSeen.add(row.id);
+    if (isChronicleRow(row.id)) {
+      moved.push(row);
+    } else {
+      keptEveryday.push(row);
+    }
+  }
+  if (droppedDuplicateIds > 0) {
+    warnings.push(`v14 migration: ${droppedDuplicateIds} duplicate journal row id(s) collapsed keep-first during the MOVE`);
+  }
+  // Append-ordered: sort by day ascending, stable within equal days.
+  moved.sort((a, b) => a.day - b.day);
+  warnings.push(`chronicle MOVE: ${moved.length} milestone row(s) re-homed from the bounded journal (day-ascending)`);
+
+  // Preserve-if-present chronicle (hand-authored v13.5 payloads), deduped.
+  const chronicle: JournalMemory[] = [];
+  if (Array.isArray(v13Raw.chronicle)) {
+    for (const item of v13Raw.chronicle) {
+      const row = sanitizeChronicleRow(item);
+      if (row && !moveSeen.has(row.id)) {
+        moveSeen.add(row.id);
+        chronicle.push(row);
+      }
+    }
+  }
+  chronicle.push(...moved);
+
+  // ── Step 5: npcBiographies fold ──
+  const rawNpcMemories = isRecord(v13Raw.npcMemories) ? v13Raw.npcMemories : {};
+  const npcBiographies: Partial<Record<ResidentId, ResidentBiography>> = {};
+  const foldSource = createEmptyNpcMemories();
+  for (const id of RESIDENT_ORDER) {
+    const list = rawNpcMemories[id];
+    foldSource[id] = Array.isArray(list) ? (list as NpcMemoryEntry[]).filter(isRecord).map((m) => m as NpcMemoryEntry) : [];
+  }
+  // Fold surviving durable/permanent rows (importance ≥ 2). firstMetDay folds
+  // from the earliest surviving row's createdDay — the v13 NpcMemoryEntry
+  // always carried createdDay, so the earliest-met fact IS recoverable and is
+  // preserved (player-progress retention). The v14-only disclosure is
+  // backfilled: true (pre-v14 provenance), not a null firstMetDay. The load
+  // sanitizer's additive re-fold reproduces the same value, keeping the full
+  // chain and this step consistent.
+  const foldIn: Partial<Record<ResidentId, ResidentBiography>> = {};
+  foldNpcMemoriesIntoBiographies(foldSource, foldIn);
+  for (const [id, bio] of Object.entries(foldIn)) {
+    npcBiographies[id as ResidentId] = { ...bio, backfilled: true };
+  }
+  // Preserve-if-present hand-authored biographies.
+  if (isRecord(v13Raw.npcBiographies)) {
+    for (const [k, v] of Object.entries(v13Raw.npcBiographies as Record<string, unknown>)) {
+      if ((RESIDENT_ORDER as readonly string[]).includes(k) && isRecord(v) && !npcBiographies[k as ResidentId]) {
+        npcBiographies[k as ResidentId] = {
+          firstMetDay: v.firstMetDay === null ? null : asFiniteNumber(v.firstMetDay, -1) >= 1 ? Math.floor(asFiniteNumber(v.firstMetDay, -1)) : null,
+          notableTags: Array.isArray(v.notableTags) ? (v.notableTags as string[]).slice(0, 6) : [],
+          lastNotableDay: asFiniteNumber(v.lastNotableDay, -1) >= 1 ? Math.floor(asFiniteNumber(v.lastNotableDay, -1)) : null,
+          backfilled: asBoolean(v.backfilled, true),
+        };
+      }
+    }
+  }
+
+  // ── Step 6: lrCompleted_* backfill (RC-3 — scans memories ∪ chronicle POST-MOVE ∪ RAW ids) ──
+  let backfilledCount = 0;
+  const rawChronicleIds = new Set<string>();
+  if (Array.isArray(v13Raw.chronicle)) {
+    // Raw hand-authored v13.5 chronicle ids: a MALFORMED row (missing
+    // title/summary) fails sanitizeChronicleRow and never reaches the
+    // chronicle array, but its ID is still completion evidence — closing the
+    // last theoretical re-grant hole (independent review finding).
+    for (const item of v13Raw.chronicle as Array<unknown>) {
+      if (isRecord(item) && typeof item.id === 'string') rawChronicleIds.add(item.id);
+    }
+  }
+  for (const def of Object.values(SHARED_ACTIVITIES)) {
+    const evidence =
+      keptEveryday.some((m) => m.id === def.memoryId) ||
+      chronicle.some((m) => m.id === def.memoryId) ||
+      rawChronicleIds.has(def.memoryId) ||
+      rawMemories.some((m) => m?.id === def.memoryId);
+    if (evidence && rawSideFlags[`lrCompleted_${def.id}`] !== true) {
+      rawSideFlags[`lrCompleted_${def.id}`] = true;
+      backfilledCount++;
+    }
+  }
+  if (backfilledCount > 0) {
+    warnings.push(`lrCompleted_* backfill: ${backfilledCount} completion marker(s) set from surviving shared-activity rows`);
+  }
+
+  // ── Step 7: one-time day-keyed sideFlags prune (the SHARED helper) ──
+  const sideFlagsForPrune: Record<string, boolean | number | string> = {};
+  for (const [k, v] of Object.entries(rawSideFlags)) {
+    if (typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string') {
+      sideFlagsForPrune[k] = v;
+    }
+  }
+  const pruneResult = pruneDayScopedSideFlags(sideFlagsForPrune, day);
+  if (pruneResult.prunedKeys.length > 0) {
+    warnings.push(`v14 migration: pruned ${pruneResult.prunedKeys.length} stale day-keyed sideFlag(s) (needDone_*/gardenShare_* only; dailyLettersRead untouched)`);
+  }
+
+  // ── Step 8: warnings plumbed; the schema stamp lands with the sanitizer pass ──
+  return {
+    ...v13Raw,
+    schemaVersion: 14,
+    collections,
+    chronicle,
+    almanac,
+    npcBiographies,
+    memories: keptEveryday,
+    sideFlags: pruneResult.record,
+  };
+}
+
 export function migrateWorldState(raw: unknown): MigrationResult {
   const warnings: string[] = [];
   const detected = detectSchemaVersion(raw);
@@ -2777,6 +3602,11 @@ export function migrateWorldState(raw: unknown): MigrationResult {
   if (version === 12) {
     working = migrateV12ToV13(working);
     version = 13;
+  }
+
+  if (version === 13) {
+    working = migrateV13ToV14(working, warnings);
+    version = 14;
   }
 
   if (version > CURRENT_SCHEMA_VERSION) {

@@ -38,8 +38,10 @@ import {
   computeWorldSaveRevision,
   createFreshWorldState,
   loadWorldState,
+  requestDurableStorage,
   resetWorldState,
   saveWorldState,
+  tombstoneCurrentSaveForImport,
 } from './game/storage';
 import { formatClock, getTimePhase } from './game/residents';
 import { advanceClockAndReconcile } from './game/invitations';
@@ -137,6 +139,7 @@ import {
 } from './game/mail';
 import { performPhotoAction } from './game/photography';
 import { PauseModal } from './components/PauseModal';
+import { countJournalMemories } from './game/chronicle';
 
 interface SceneErrorBoundaryProps {
   children: ReactNode;
@@ -263,7 +266,8 @@ export default function App() {
 
   const hasSavedProgress =
     worldSnapshot.day > 1 ||
-    worldSnapshot.memories.length > 1 ||
+    // Stage 2 / WS4 (F-19): progress heuristics aggregate BOTH containers.
+    countJournalMemories(worldSnapshot) > 1 ||
     worldSnapshot.dailyLettersRead.length > 0 ||
     worldSnapshot.bellRungCount > 0 ||
     Boolean(worldSnapshot.sideFlags?.decor_customized_once) ||
@@ -274,7 +278,7 @@ export default function App() {
 
   const [introTipDismissed, setIntroTipDismissed] = useState<boolean>(() =>
     initialLoaded.day > 1 ||
-    initialLoaded.memories.length > 1 ||
+    countJournalMemories(initialLoaded) > 1 ||
     initialLoaded.dailyLettersRead.length > 0 ||
     initialLoaded.bellRungCount > 0 ||
     Object.values(initialLoaded.residents).some((r) => r.met),
@@ -389,6 +393,13 @@ export default function App() {
   useEffect(() => {
     document.body.dataset.state = screenState;
   }, [screenState]);
+
+  // Stage 2 / WS7: one-shot best-effort durable-storage request. Never blocks,
+  // never nags — every unsupported/refused outcome degrades to the ordinary
+  // autosave. See requestDurableStorage in game/storage.
+  useEffect(() => {
+    void requestDurableStorage();
+  }, []);
 
   const commitWorld = useCallback((next: WorldState) => {
     const composed = composeEnvironmentState(next);
@@ -2246,6 +2257,34 @@ export default function App() {
         onOpenMailbox={() => {
           setScreenState('playing');
           setMailOpen(true);
+        }}
+        onImportSave={(nextState, summaryText) => {
+          // Stage 2 / WS7: apply the inspected import through the SAME commit
+          // path as every other world mutation (HUD, snapshot, player pose,
+          // save stamp, immediate autosave). Import is destructive to the
+          // current session: the previous stored save is tombstoned to the
+          // backup key BEFORE the overwrite (§5.16 ordering — a wrong import
+          // is recoverable), and a parked future-schema guard is cleared
+          // deliberately (an explicit file import is the same class of
+          // user-chosen overwrite as Start Fresh). Every transient surface
+          // that could reference the old world is closed first, mirroring the
+          // Return-to-Title cleanup while staying in play.
+          tombstoneCurrentSaveForImport();
+          commitWorld(nextState);
+          setDialogueSession(null);
+          setActivePropId(null);
+          setPropCard(null);
+          setJournalOpen(false);
+          setInventoryOpen(false);
+          setCottageStationMode(null);
+          setDecorateOpen(false);
+          setGreenhousePanelMode(null);
+          setGardenPanelGardenId(null);
+          setCommunityProjectsOpen(false);
+          setMailOpen(false);
+          setPhotoMode(null);
+          showToast(summaryText);
+          setScreenState('playing');
         }}
         onReturnToTitle={() => {
           setDialogueSession(null);

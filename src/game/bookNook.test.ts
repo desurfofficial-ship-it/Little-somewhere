@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { hasJournalMemory } from './chronicle';
 import assert from 'node:assert/strict';
 import {
   NOOK_BROWSE_MINUTES,
@@ -89,7 +90,7 @@ test('browseBookshelfAction reveals the featured book once per day and saves one
   assert.equal(res.nextWorld.nookState?.booksRead, 1);
   assert.equal(res.nextWorld.minuteOfDay, 480 + NOOK_BROWSE_MINUTES);
   assert.equal(res.memoryUnlockedTitle, 'The Ivy Letters');
-  assert.ok(res.nextWorld.memories.some((m) => m.id === 'mem_book_ivy_letters'));
+  assert.ok(hasJournalMemory(res.nextWorld, 'mem_book_ivy_letters'));
 
   // Second browse the same day: no clock advance, no new counter, no new memory
   const res2 = browseBookshelfAction(res.nextWorld);
@@ -106,6 +107,7 @@ test('browseBookshelfAction reveals the featured book once per day and saves one
     ...freshInsideNook(5, 480),
     nookState: { ...res.nextWorld.nookState, shelfBrowsedDay: 4 },
     memories: res.nextWorld.memories,
+    chronicle: res.nextWorld.chronicle,
   });
   assert.equal(revisit.nextWorld.nookState?.booksRead, 1);
   assert.equal(revisit.memoryUnlockedTitle, undefined);
@@ -255,7 +257,16 @@ test('v8 saves migrate to v9 with a fresh nookState and interior locations prese
   assert.ok(result.state.nookState);
   assert.equal(result.state.nookState.booksRead, 0);
   assert.ok(result.state.copperwheelState, 'chain hydrates the fresh copperwheelState');
-  assert.equal(result.warnings.length, 0);
+  // Stage 2 / v14: the chain emits exactly the designed MOVE notice (the
+  // starter mem_arrival row re-homes into the chronicle) — no repair warnings.
+  assert.equal(
+    result.warnings.filter((w) => w.includes('chronicle MOVE')).length,
+    1,
+  );
+  assert.equal(
+    result.warnings.filter((w) => !w.includes('chronicle MOVE')).length,
+    0,
+  );
 });
 
 test('sanitizeNookState repairs negative/missing fields and clamps booksRead to the shelf cycle', () => {

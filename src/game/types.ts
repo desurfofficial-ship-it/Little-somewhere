@@ -878,6 +878,60 @@ export interface NpcRelationAdjustment {
   tag?: string;
 }
 
+/**
+ * Stage 2 / WS3 — canonical collections (WorldState v14).
+ *
+ * Durable photo/fish collection identity, independent of the bounded daily
+ * journal (capped 96 — rows evict). Values are closed-registry ids
+ * (PHOTO_SUBJECTS / FISH_SPECIES_IDS), deduped keep-first; the sanitizer
+ * registry-validates every entry and warns on every drop. Bounded by the
+ * registries (15 + 5) — no overflow behavior exists or is needed.
+ */
+export interface CanonicalCollections {
+  photos: string[]; // PHOTO_SUBJECTS ids (≤15), deduped keep-first, registry-validated
+  fish: string[]; // FISH_SPECIES_IDS (≤5), deduped keep-first, registry-validated
+}
+
+/**
+ * Stage 2 / WS4 — one completed 40-day year's almanac summary (WorldState v14).
+ *
+ * Canonical, append-only per completed year; rolled at the single
+ * year-boundary seam inside advanceToNextDay as a pure recompute guarded by
+ * `!almanac[year]` (crash-retry safe). Snapshot fields are omitted for
+ * BACKFILLED years (pre-v14 per-year deltas genuinely do not exist anywhere —
+ * disclosed; Deliverable 02 §5.9). The sanitizer rejects entries whose year is
+ * >= the currently-live year [F-14] and caps the record at 200 entries.
+ */
+/**
+ * Stage 2 / WS5 — one resident's durable biography (WorldState v14).
+ *
+ * Canonical for first-met/tag facts that today vanish when the 18-day durable
+ * NPC-memory TTL or the 14-slot buffer evicts them. Display/identity-ONLY:
+ * biographies never feed relationship scoring, dialogue gates, gossip
+ * semantics, or any RNG stream. Tags are SANITIZED FREE TEXT (F-20 ruling —
+ * the vocabulary is open-ended: 126 literals + template families), not a
+ * closed registry; values are non-empty trimmed strings ≤ 48 chars with no
+ * control characters. Fold selection is RNG-free and deterministic.
+ */
+export interface ResidentBiography {
+  firstMetDay: number | null; // null when unrecoverable (pre-v14) — disclosed, honest
+  notableTags: string[]; // ≤6 distinct sanitized memory tags; keep-first merge order
+  lastNotableDay: number | null; // day of the most recent folded durable/permanent memory
+  backfilled: boolean;
+}
+
+export interface YearAlmanacSummary {
+  year: number; // completed year, 1-based integer
+  backfilled: boolean; // true for pre-v14 years reconstructed from sideFlags
+  festivals: string[]; // festival ids attended that year (≤4, registry ids)
+  projectsCompleted: number; // community projects completed during the year (0 when backfilled)
+  practiceEnd?: Record<string, number>; // lifetime everyday-practice counters at year end;
+  //   'friendship' max-clamped vs previous entry [F-11]; omitted when backfilled
+  affinityEnd?: Record<string, number>; // playerRelations affinity per resident at year end; omitted when backfilled
+  favoriteNeighbors?: ResidentId[]; // ≤2 residents by affinity delta > 0 vs previous entry;
+  //   RESIDENT_ORDER tiebreak; [] allowed [F-15]; omitted when backfilled
+}
+
 export interface WorldState {
   schemaVersion: number;
   // Milestone 3 Build 6 — Sunbeam Greenhouse shared growing corner (WorldState v7)
@@ -942,6 +996,22 @@ export interface WorldState {
   // The Sunbeam greenhouse stays on `greenhouseState` (grandfathered v7);
   // new gardens persist here. Empty default for v12 saves.
   gardens: Partial<Record<string, GardenState>>;
+  // Stage 2 / WorldState v14 — canonical collections. Durable photo/fish
+  // collection identity, independent of the bounded daily journal. Defaults
+  // { photos: [], fish: [] } on BOTH fresh and migrated paths.
+  collections: CanonicalCollections;
+  // Stage 2 / WorldState v14 — the milestone chronicle. Append-ordered
+  // (oldest at index 0), cap 512 (chronicle.ts CHRONICLE_CAP), canonical home
+  // for milestone rows classified by the authored table. Default [] on BOTH
+  // fresh and migrated paths — arrival is never manufactured [F-02].
+  chronicle: JournalMemory[];
+  // Stage 2 / WorldState v14 — the annual almanac. One entry per completed
+  // 40-day year, ≤200-entry sanitizer cap. Default {}.
+  almanac: Record<number, YearAlmanacSummary>;
+  // Stage 2 / WorldState v14 — bounded durable NPC biographies. Entries exist
+  // for residents with folded facts (≤10 residents × ~150 B, flat). Fresh
+  // worlds fold their seeded starter memories symmetrically with migration.
+  npcBiographies: Partial<Record<ResidentId, ResidentBiography>>;
 }
 
 /**

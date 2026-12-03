@@ -48,11 +48,13 @@ import {
   stepAlongWaypoints,
 } from './navigation';
 import {
+  LOCAL_WITNESS_RADIUS,
+  cloneNpcBiographies,
+  reconcileNpcBiographiesInPlace,
   cloneNpcMemories,
   collectWitnessesForPosition,
   computePlaceAffinityBias,
   createNpcMemoryEntry,
-  LOCAL_WITNESS_RADIUS,
   propagateEncounterGossipInPlace,
   recordNpcMemoryInPlace,
 } from './memories';
@@ -1659,6 +1661,7 @@ export function stepSimulationInPlace(
               detail: { placeName: encounterPlace, placeZoneId: encounterZoneId },
             }),
             world.day,
+            world.npcBiographies,
           );
         }
 
@@ -1692,6 +1695,7 @@ export function stepSimulationInPlace(
               detail: { placeName: encounterPlace, placeZoneId: encounterZoneId },
             }),
             world.day,
+            world.npcBiographies,
           );
         }
 
@@ -1734,6 +1738,9 @@ export function stepSimulation(
     // pure stepSimulation path and the in-place path share the same view
     // (twin-determinism when perceptions/groups are non-empty).
     npcPerceptions: cloneNpcPerceptions(world.npcPerceptions),
+    // Stage 2 / WS5: clone the biographies too — the fold hooks mutate entry
+    // objects; the pure path must never alias-mutate the input world's copies.
+    npcBiographies: cloneNpcBiographies(world.npcBiographies),
     npcSocialGroups: world.npcSocialGroups
       ? world.npcSocialGroups.map((g) => ({
           ...g,
@@ -1795,5 +1802,9 @@ export function stepSimulation(
     ),
   };
   stepSimulationInPlace(next, dtSeconds, options);
+  // Stage 2 / WS5: reconcile the biographies against the post-step memory
+  // buffers — the SAME additive fold the load-path sanitizer runs, so sim
+  // states and their save/load round trips stay byte-identical.
+  reconcileNpcBiographiesInPlace(next.npcMemories, next.npcBiographies);
   return next;
 }
