@@ -147,6 +147,67 @@ export const CURRENT_SCHEMA_VERSION = 13;
 export const DEFAULT_SIM_SEED = 18042;
 
 /**
+ * Stage 2 / WS6 — day-keyed sideFlags garbage collection (normative grammar,
+ * Deliverable 06 §4.1).
+ *
+ * Exactly two families are eligible for pruning:
+ *   `needDone_<residentId>_<day>`   (written via needFulfillmentKey, residentNeeds.ts)
+ *   `gardenShare_<residentId>_<day>` (written/read at gardens.ts)
+ * matched by EXACT family prefix. `<residentId>` draws from the 10-member
+ * ResidentId union (no member contains `_`), so the day is unambiguously the
+ * segment after the LAST underscore; it must parse as a canonical non-negative
+ * decimal integer (`/^(0|[1-9][0-9]*)$/` — `String(parseInt(suffix, 10)) ===
+ * suffix`). Keys with an empty, signed, decimal, leading-zero, or non-numeric
+ * suffix are malformed and are preserved untouched (never pruned, never
+ * rewritten).
+ *
+ * Boundary rule (single, unambiguous):
+ *   entryDay <  currentDay → eligible for pruning
+ *   entryDay === currentDay → preserve (current-day entries remain)
+ *   entryDay >  currentDay → preserve (future-dated entries remain)
+ * There is no `day <= world.day` pruning anywhere.
+ *
+ * The ONE shared helper serves both the runtime GC (advanceToNextDay) and the
+ * one-time v14 migration prune — runtime ≡ migration semantics cannot drift.
+ * Festival legacy keys (`festivalSpringBlossom`, …), year keys
+ * (`festivalAttended_<festivalId>_y<year>` — the y-prefixed segment cannot
+ * parse as a day), fishing/photography counters, `recipeFirstCooked_*`,
+ * `lrCompleted_*`, and every unrelated entry are preserved by construction;
+ * day-stamps live in VALUES, and this grammar never scans values.
+ * `dailyLettersRead` is a dedicated top-level number[] field (not a sideFlag
+ * at all) and is excluded from key-space GC structurally.
+ *
+ * Purity: operates on a clone and returns a NEW sideFlags record — the input
+ * record is never mutated (immutable-clone guarantee, mirrored on the
+ * npcMemories clone precedent in advanceToNextDay).
+ */
+export function pruneDayScopedSideFlags(
+  sideFlags: Record<string, boolean | number | string> | undefined,
+  currentDay: number,
+): { record: Record<string, boolean | number | string>; prunedKeys: string[] } {
+  const record: Record<string, boolean | number | string> = { ...(sideFlags ?? {}) };
+  const prunedKeys: string[] = [];
+  if (!Number.isFinite(currentDay) || currentDay < 1) {
+    return { record, prunedKeys };
+  }
+  const DAY_SUFFIX_RE = /^(0|[1-9][0-9]*)$/;
+  for (const key of Object.keys(record)) {
+    const isNeedDone = key.startsWith('needDone_');
+    const isGardenShare = key.startsWith('gardenShare_');
+    if (!isNeedDone && !isGardenShare) continue;
+    const lastUnderscore = key.lastIndexOf('_');
+    const suffix = key.slice(lastUnderscore + 1);
+    if (!DAY_SUFFIX_RE.test(suffix)) continue; // malformed → preserved untouched
+    const entryDay = parseInt(suffix, 10);
+    if (entryDay < currentDay) {
+      delete record[key];
+      prunedKeys.push(key);
+    }
+  }
+  return { record, prunedKeys };
+}
+
+/**
  * Bounded-retention cap for the user-facing journal-memory projection
  * (systemic-reliability doc 03 §1 J-1/J-2).
  *

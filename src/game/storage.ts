@@ -6,6 +6,7 @@ import {
   MigrationResult,
   createDefaultWorldState,
   migrateWorldState,
+  pruneDayScopedSideFlags,
   sanitizeWorldState,
 } from './migrations';
 import {
@@ -814,6 +815,14 @@ export function advanceToNextDay(state: WorldState): WorldState {
   const nextDay = state.day + 1;
   const nextNpcMemories = cloneNpcMemories(state.npcMemories);
   pruneExpiredNpcMemoriesInPlace(nextNpcMemories, nextDay);
+  // Stage 2 / WS6 — day-keyed sideFlags GC at the day-advance seam. Only
+  // needDone_*/gardenShare_* families with a canonical integer day suffix are
+  // eligible, and only when entryDay < the new current day (just-ended and
+  // older days; readers construct their keys from the live world.day, so the
+  // rolled-off keys are never read again). The same shared helper drives the
+  // one-time v14 migration prune — semantics cannot drift. Immutable clone:
+  // the input world's sideFlags record is never mutated.
+  const gcSideFlags = pruneDayScopedSideFlags(state.sideFlags, nextDay);
   const nextSeason = getSeasonForDay(nextDay).season;
   const wokeInsideCottage = state.playerLocation === 'cottage_interior';
   const wokeInsideGreenhouse = state.playerLocation === 'greenhouse_interior';
@@ -925,6 +934,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
     npcMemories: nextNpcMemories,
+    // Stage 2 / WS6: the GC'd sideFlags record (fresh clone; stale day keys removed).
+    sideFlags: gcSideFlags.record,
     npcRuntime: (() => {
       // Agent B P1: staggered wake — apply per-resident wake-minute offsets
       // AFTER createInitialNpcRuntime so late risers start at home instead of
