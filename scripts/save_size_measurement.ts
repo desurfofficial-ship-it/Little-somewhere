@@ -125,9 +125,10 @@ function driveTopicHistory(world: WorldState, sessionsTarget: number): WorldStat
   return next;
 }
 
-function runHighActivityScenario(): WorldState {
+function runHighActivityScenario(): { world: WorldState; checkpoints: Array<{ day: number; bytes: number }> } {
   let world = createFreshWorldState();
   const rng = mulberry32(18042);
+  const checkpoints: Array<{ day: number; bytes: number }> = [];
 
   // Real dialogue for topic-history fill (sessions interleaved across the year).
   world = driveTopicHistory(world, 60);
@@ -152,7 +153,6 @@ function runHighActivityScenario(): WorldState {
   }
 
   // Milestone rows through real play across the run.
-  const dayNotes: string[] = [];
   for (let day = 1; day <= 1000; day++) {
     // Festival attendance (Year 2+ full attendance; Year 1 as-is).
     const festival = getTodayFestival(day);
@@ -183,21 +183,22 @@ function runHighActivityScenario(): WorldState {
 
     world = advanceToNextDay(world);
 
+    // RC-1: every checkpoint is MEASURED on the exact production payload as
+    // the run progresses (not reconstructed afterwards).
     if (CHECKPOINTS.includes(day + 1)) {
-      dayNotes.push(`checkpoint day ${day + 1}`);
+      checkpoints.push({ day: day + 1, bytes: utf8Bytes(serializeWorldState(world)) });
     }
   }
-  return world;
+  return { world, checkpoints };
 }
 
 function runWorstInRulesScenario(): WorldState {
   // Scenario (c): everything (b) plus adversarial maxima — saturated
   // topicHistory, max perceptions, max festival attendance every year,
   // garden-share ceiling, ~200 chronicle rows. Every cap the rules allow.
-  let world = runHighActivityScenario();
+  const { world } = runHighActivityScenario();
   // Extra topicHistory saturation via additional real sessions.
-  world = driveTopicHistory(world, 200);
-  return world;
+  return driveTopicHistory(world, 200);
 }
 
 function main(): void {
@@ -206,7 +207,12 @@ function main(): void {
   console.log('');
 
   console.log('scenario (b) HIGH-ACTIVITY — the gated scenario (driving real pathways)…');
-  const high = runHighActivityScenario();
+  const { world: high, checkpoints } = runHighActivityScenario();
+  console.log('');
+  console.log('high-activity per-checkpoint measurements (UTF-8 bytes, exact production payload):');
+  for (const cp of checkpoints) {
+    console.log(`  day ${String(cp.day).padEnd(6)} ${String(cp.bytes).padStart(8)} B  (${cp.bytes < GATE_BYTES ? 'under' : 'OVER'} gate)`);
+  }
   const { rows, total: highTotal } = categoryBreakdown(sanitizeWorldState(high));
   console.log('');
   console.log('high-activity per-category breakdown (sums exactly to the total):');
