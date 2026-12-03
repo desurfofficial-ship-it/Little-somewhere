@@ -375,3 +375,238 @@ test('D-5 regression: shared activity completion does not increment favorsComple
     assert.equal(after, before, 'favorsCompleted unchanged by shared activity completion');
   }
 });
+
+// ── Stage 2 / WS2 — LR-EXP-01: repeat-completion affinity exploit (red-first) ──
+//
+// Spec of record: download/stage2-reconciliation/03-gameplay-integrity-and-chronicle-compatibility.md §1
+// (Deliverable 06 §5.1; authorization-review condition RC-3 companion tests live with the
+// migration backfill in save-integrity tests).
+//
+// The pre-fix completion guard relies ONLY on journal-memory presence
+// (activities.ts:574). `world.memories` is a capped-96 projection trimmed on
+// every save and load (migrations.ts sanitizeMemories), so once the
+// `mem_lr_*`/`mem_inv_*` row is evicted, the same shared activity can be
+// re-offered and re-completed, re-granting +6 affinity / +2 reliability every
+// time. The fix adds an eviction-immune `lrCompleted_<activityId>` sideFlag
+// joined into the same guard and written in the completion commit.
+
+import { serializeWorldState, deserializeWorldState } from './storage';
+import { SHARED_ACTIVITIES } from './activities';
+import { getBakeForDay } from './bakery';
+
+/**
+ * Force ≥96 newer journal rows through the REAL persistence choke point
+ * (serialize → deserialize — never a hand-sliced array), evicting older rows
+ * exactly the way ordinary multi-year play does.
+ */
+function evictMemoryRowsThroughRealChokePoint(world: WorldState): WorldState {
+  const filler: WorldState['memories'] = [];
+  for (let i = 0; i < 96; i++) {
+    filler.push({
+      id: `mem_garden_share_clara_${1000 + i}`,
+      day: 1000 + i,
+      phase: 'morning',
+      title: `Garden share filler ${i}`,
+      summary: 'Deterministic eviction filler row (garden-share shaped, day-keyed).',
+    });
+  }
+  const bloated: WorldState = { ...world, memories: [...filler, ...world.memories] };
+  const res = deserializeWorldState(serializeWorldState(bloated));
+  assert.equal(res.warnings.length, 0, 'round trip is clean');
+  return res.state;
+}
+
+test('LR-EXP-01 (Stage 2): completion survives journal eviction — re-completion is refused and grants nothing', () => {
+  // 1. Stage a live visit and complete it for real.
+  const staged = stageLiveNookReadingVisit();
+  const first = completeSharedActivity(staged, 'share_featured_reading');
+  assert.equal(first.ok, true, 'first completion succeeds');
+  const affinityBefore = first.world.playerRelations.nora.affinity;
+  const reliabilityBefore = first.world.playerRelations.nora.reliability;
+  assert.equal(affinityBefore, staged.playerRelations.nora.affinity + 6, '+6 affinity granted once');
+  assert.equal(reliabilityBefore, staged.playerRelations.nora.reliability + 2, '+2 reliability granted once');
+  assert.equal(
+    first.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    true,
+    'completion memory row present',
+  );
+  assert.equal(
+    first.world.sideFlags['lrCompleted_share_featured_reading'],
+    true,
+    'eviction-immune completion marker written',
+  );
+
+  // 2. Evict the memory row through the real serialize→deserialize choke point.
+  const evicted = evictMemoryRowsThroughRealChokePoint(first.world);
+  assert.equal(
+    evicted.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    false,
+    'precondition: the mem_lr row is genuinely evicted',
+  );
+
+  // 3. Advance ≥3 days so the invitation framework can re-offer.
+  let world = evicted;
+  for (let i = 0; i < 3; i++) world = { ...world, day: world.day + 1 };
+
+  // 4. Re-offer must be eligible (the exploit window is genuinely open).
+  const reoffer = offerInvitation(world, 'nora', 'share_featured_reading');
+  assert.equal(reoffer.ok, true, 're-offer eligible after eviction (exploit window open)');
+
+  // 5. Completion must be refused with nothing granted. The completion frame
+  // (accepted invite + occupant present) mirrors exactly what the real
+  // offer→accept→enter reducers produce; the guard sits after those checks.
+  const accepted = acceptInvitation(reoffer.world);
+  assert.equal(accepted.ok, true, 're-invitation accepted (staging)');
+  const reActive = accepted.world.invitations.active;
+  assert.ok(reActive, 're-offer produced an active invitation');
+  const entered: WorldState = {
+    ...accepted.world,
+    playerLocation: 'nook_interior',
+    occupancy: {
+      residentId: 'nora',
+      location: 'nook_interior',
+      stationId: 'staged_station',
+      localPos: { x: 0, z: 0 },
+      facing: 0,
+      invitationId: reActive.id,
+    },
+  };
+  const retry = completeSharedActivity(entered, 'share_featured_reading');
+  assert.equal(retry.ok, false, 're-completion refused after eviction');
+  assert.equal(retry.reason, 'already_completed', 'refusal reason is already_completed');
+  assert.equal(
+    retry.world.playerRelations.nora.affinity,
+    entered.playerRelations.nora.affinity,
+    'affinity NOT re-granted',
+  );
+  assert.equal(
+    retry.world.playerRelations.nora.reliability,
+    entered.playerRelations.nora.reliability,
+    'reliability NOT re-granted',
+  );
+  assert.equal(
+    retry.world.memories.some((m) => m.id === 'mem_lr_nora_featured_reading'),
+    false,
+    'no duplicate memory row re-unlocked',
+  );
+  assert.equal(
+    (retry.world.worldEvents ?? []).filter((e) => e.id.startsWith('ev_shared_share_featured_reading')).length,
+    (entered.worldEvents ?? []).filter((e) => e.id.startsWith('ev_shared_share_featured_reading')).length,
+    'no duplicate ev_shared_* world event',
+  );
+  assert.equal(
+    retry.world.invitations.history.filter((h) => h.activityId === 'share_featured_reading' && h.outcome === 'completed').length,
+    1,
+    'exactly one completed history row (no second archive)',
+  );
+
+  // 6. Durability: one extra save/load round-trip and the refusal persists.
+  const repersisted = deserializeWorldState(serializeWorldState(retry.world));
+  const retryAgain = completeSharedActivity(
+    { ...repersisted.state, occupancy: entered.occupancy, activeActivity: entered.activeActivity },
+    'share_featured_reading',
+  );
+  assert.equal(retryAgain.ok, false, 'refusal survives a full save/load round trip');
+});
+
+test('LR-EXP-01 control (Stage 2): a first completion with no prior row and no marker still succeeds', () => {
+  // The guard must not over-block: no memory row, no flag → completion allowed.
+  const world = createFreshWorldState();
+  assert.equal(
+    world.sideFlags['lrCompleted_share_featured_reading'],
+    undefined,
+    'precondition: fresh world carries no completion marker',
+  );
+  const staged = stageLiveNookReadingVisit();
+  const res = completeSharedActivity(staged, 'share_featured_reading');
+  assert.equal(res.ok, true, 'first-time completion still succeeds (no over-blocking)');
+});
+
+test('LR-EXP-01 six-def coverage (Stage 2): every SHARED_ACTIVITIES id refuses re-completion once its marker is set', () => {
+  // The marker grammar is per-activity-id: seeding lrCompleted_<id> must block
+  // that id at the idempotency guard while the invitation frame is live. The
+  // staged frame mirrors exactly what the real offer→accept→enter reducers
+  // produce (matching accepted invitation, live window, occupant/proximity
+  // preconditions) — the guard sits after those checks by design.
+  // Clara's pastry def requires a shareable bake that day — pick a day whose
+  // roster carries one (deterministic roster lookup).
+  let bakeDay = 1;
+  for (let d = 1; d <= 8; d++) {
+    if (getBakeForDay(d, 'spring').shareItemId) { bakeDay = d; break; }
+  }
+
+  for (const def of Object.values(SHARED_ACTIVITIES)) {
+    const day = def.requiresShareableBake ? bakeDay : 3;
+    const active = {
+      id: `inv_${def.id}`,
+      status: 'accepted' as const,
+      hostId: def.hostId,
+      activityId: def.id,
+      offeredDay: day,
+      expiresDay: day,
+      windowStartMinute: 540,
+      windowEndMinute: 900,
+    };
+    let world = createFreshWorldState();
+    world = {
+      ...world,
+      day,
+      minuteOfDay: 600,
+      sideFlags: { ...world.sideFlags, [`lrCompleted_${def.id}`]: true },
+      invitations: { active, history: [], lastOfferDayByHost: {} },
+      occupancy:
+        def.location === 'exterior'
+          ? null
+          : {
+              residentId: def.hostId,
+              location: def.location,
+              stationId: 'staged_station',
+              localPos: { x: 0, z: 0 },
+              facing: 0,
+              invitationId: active.id,
+            },
+      playerLocation: def.location === 'exterior' ? 'exterior' : (def.location as WorldState['playerLocation']),
+    };
+    if (def.location === 'exterior') {
+      // Exterior defs complete by proximity to the host's live position —
+      // stage the host 1 m from the player spawn.
+      const spawn = world.playerPos;
+      world = {
+        ...world,
+        npcRuntime: {
+          ...world.npcRuntime,
+          [def.hostId]: {
+            ...world.npcRuntime[def.hostId],
+            position: { x: spawn.x + 1, z: spawn.z },
+            targetPos: { x: spawn.x + 1, z: spawn.z },
+          },
+        },
+      };
+    }
+    const res = completeSharedActivity(world, def.id);
+    assert.equal(res.ok, false, `${def.id}: marker alone refuses completion at the guard`);
+    assert.equal(res.reason, 'already_completed', `${def.id}: refusal reason is already_completed`);
+  }
+});
+
+test('LR-EXP-01 pre-seeded-memory compatibility (Stage 2): a save carrying the memory row but no flag is still refused', () => {
+  // Legacy QA fixture shape: memory row present, marker absent (pre-Stage-2 save).
+  const staged = stageLiveNookReadingVisit();
+  const seeded: WorldState = {
+    ...staged,
+    memories: [
+      {
+        id: 'mem_lr_nora_featured_reading',
+        day: staged.day,
+        phase: 'morning',
+        title: 'Shared Pages by Lamplight',
+        summary: 'Pre-seeded row without any completion marker.',
+        residentId: 'nora',
+      },
+      ...staged.memories,
+    ],
+  };
+  const res = completeSharedActivity(seeded, 'share_featured_reading');
+  assert.equal(res.ok, false, 'memory-presence half of the guard still blocks');
+  assert.equal(res.reason, 'already_completed', 'refusal reason is already_completed');
+});
