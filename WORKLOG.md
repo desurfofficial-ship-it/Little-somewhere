@@ -2434,7 +2434,7 @@ Investigation (6 parallel workstreams) established that commit `d5da3e0` ("remov
 
 ### 3. Verification battery (exact, this branch)
 
-- `npm test` → **1,599 tests / 1,599 pass / 0 fail** (campaign added 83: WS2 +4, WS3 +14, WS4 +36 incl. the grep guard, WS4.5 +4, WS5 +9, WS6 +7, WS7 +4, v14 migration battery +16 — several replaced/extended legacy cases)
+- `npm test` → **1,610 tests / 1,610 pass / 0 fail** (campaign added 94 vs. the 1,516 baseline: WS2 +4, WS3 +14, WS4 +36 incl. the grep guard, WS4.5 +4, WS5 +9, WS6 +7, WS7 +4, v14 migration battery +16 — several replaced/extended legacy cases; corrected at review follow-up, the breakdown always summed to 94)
 - `npm run lint` (`tsc --noEmit`) → **0 errors**
 - `npm run build` → green (pre-existing chunk-size note only)
 - `npx tsx scripts/check_layer_boundaries.ts` → green (only the pre-existing sanctioned W5 `journal.ts` note)
