@@ -30,8 +30,15 @@ import { createFreshWorldState, advanceToNextDay, computeWorldSaveRevision } fro
 import { createNpcMemoryEntry, recordNpcMemoryInPlace } from './memories';
 import { RESIDENT_ORDER } from './residents';
 import { buildResidentDialogue } from './narrative';
-import { applyDialogueChoice, giveInventoryItemAction } from './actions';
+import {
+  applyDialogueChoice,
+  giveInventoryItemAction,
+  witnessSharedActivityCompletion,
+} from './actions';
 import { replyToLetterAction } from './mail';
+import { offerInvitation, acceptInvitation } from './invitations';
+import { enterNookAction } from './actions';
+import { completeSharedActivity } from './activities';
 import { migrateWorldState } from './migrations';
 import { getSeasonForDay, NEXT_DAY_WAKE_MINUTE } from './time';
 import { ResidentId, WorldState } from './types';
@@ -497,6 +504,18 @@ test('WP-A A4b: gift giving does NOT witness the pursuit beat', () => {
   );
 });
 
+test('WP-A A4b (review finding 4): the gift pin hardens — a fixture regression fails the test', () => {
+  const world = witnessTestWorld();
+  const session = buildResidentDialogue('nora', world, 'morning');
+  const gift = giveInventoryItemAction(world, 'nora', 'chamomile_blossom', session);
+  assert.equal(gift.ok, true, 'the fixture gift commits (no silent escape hatch)');
+  assert.equal(
+    gift.nextWorld.residentPursuits?.nora?.beatWitnessedDay,
+    undefined,
+    'the committed gift path never witnesses',
+  );
+});
+
 test('WP-A A4b: mail replies do NOT witness the pursuit beat', () => {
   const world = witnessTestWorld();
   const before = world.residentPursuits;
@@ -582,4 +601,116 @@ test('WP-A: a pursuit-record-only change dirties computeWorldSaveRevision (F-08 
 
   const revised3 = computeWorldSaveRevision({ ...world, residentPursuits: withBeat });
   assert.equal(revised2, revised3, 'identical pursuit records hash identically');
+});
+
+// ===========================================================================
+// Implementation-review findings 1, 2, 4 — witness-path completeness
+// ===========================================================================
+
+test('WP-A A4b (review finding 4): the gift pin hardens — a fixture regression fails the test', () => {
+  const world = witnessTestWorld();
+  const session = buildResidentDialogue('nora', world, 'morning');
+  const gift = giveInventoryItemAction(world, 'nora', 'chamomile_blossom', session);
+  assert.equal(gift.ok, true, 'the fixture gift commits (no silent escape hatch)');
+  assert.equal(
+    gift.nextWorld.residentPursuits?.nora?.beatWitnessedDay,
+    undefined,
+    'the committed gift path never witnesses',
+  );
+});
+
+test('WP-A A4b (review finding 1): a held-prop DELIVERY choice routed through dialogue does NOT witness', () => {
+  const world = witnessTestWorld();
+  // Give the player a held carryable prop so the delivery branch is live.
+  const worldWithProp: WorldState = {
+    ...world,
+    playerHeldItem: 'water_pail',
+    worldProps: {
+      ...world.worldProps,
+      water_pail: { ...world.worldProps.water_pail, holder: 'player', pos: { ...world.playerPos } },
+    },
+  };
+  const session = buildResidentDialogue('nora', worldWithProp, 'morning');
+  const choice = session.nodes.root.choices[0];
+  const deliveryChoice = {
+    ...choice,
+    id: 'deliver_water_pail_to_nora',
+    label: 'Share the water pail',
+    deliverHeldItem: 'water_pail' as const,
+  };
+  const after = applyDialogueChoice(worldWithProp, session, deliveryChoice).nextWorld;
+  assert.equal(
+    after.residents.nora.talkedToday,
+    true,
+    'sanity: the delivery committed through the everyday path',
+  );
+  assert.equal(
+    after.residentPursuits?.nora?.beatWitnessedDay,
+    undefined,
+    'the gift verb family never witnesses (exempted at the everyday commit)',
+  );
+});
+
+test('WP-A A4b (review finding 2): the shared-activity DIALOGUE completion witnesses the host', () => {
+  // Mirror of activities.test.ts's stageLiveNookReadingVisit fixture: a live
+  // accepted featured-reading invitation with Nora seated in the nook.
+  let world = witnessTestWorld();
+  world = {
+    ...world,
+    minuteOfDay: 540,
+    flags: { ...world.flags, foundPostcard: true },
+    residents: { ...world.residents, nora: { ...world.residents.nora, met: true, trust: 3 } },
+    playerRelations: {
+      ...world.playerRelations,
+      nora: { ...world.playerRelations.nora, affinity: 60, reliability: 40, negativeCount: 0 },
+    },
+  };
+  const offered = offerInvitation(world, 'nora', 'share_featured_reading');
+  assert.equal(offered.ok, true);
+  const accepted = acceptInvitation(offered.world);
+  assert.equal(accepted.ok, true);
+  const entered = enterNookAction(accepted.world);
+  world = entered.nextWorld;
+  const session = buildResidentDialogue('nora', world, 'morning');
+  const completeChoice = session.nodes.root.choices.find(
+    (c) => c.completeSharedActivityId === 'share_featured_reading',
+  );
+  assert.ok(completeChoice, 'the indoor dialogue presents the completion choice');
+  const after = applyDialogueChoice(world, session, completeChoice).nextWorld;
+  assert.equal(
+    after.residentPursuits?.nora?.beatWitnessedDay,
+    world.day,
+    'the shared-activity dialogue completion surface witnesses the host',
+  );
+});
+
+test('WP-A A4b (review finding 2): the shared-activity PROP-CARD surface witnesses via the shared wrapper', () => {
+  let world = witnessTestWorld();
+  world = {
+    ...world,
+    minuteOfDay: 540,
+    flags: { ...world.flags, foundPostcard: true },
+    residents: { ...world.residents, nora: { ...world.residents.nora, met: true, trust: 3 } },
+    playerRelations: {
+      ...world.playerRelations,
+      nora: { ...world.playerRelations.nora, affinity: 60, reliability: 40, negativeCount: 0 },
+    },
+  };
+  const offered = offerInvitation(world, 'nora', 'share_featured_reading');
+  assert.equal(offered.ok, true);
+  const accepted = acceptInvitation(offered.world);
+  assert.equal(accepted.ok, true);
+  const entered = enterNookAction(accepted.world);
+  world = entered.nextWorld;
+  const completion = completeSharedActivity(world, 'share_featured_reading');
+  assert.equal(completion.ok, true);
+  // App.tsx's prop-card commit path: completeSharedActivity → the wrapper.
+  const after = witnessSharedActivityCompletion(completion.world, 'share_featured_reading');
+  assert.equal(
+    after.residentPursuits?.nora?.beatWitnessedDay,
+    world.day,
+    'both completion surfaces witness identically (single-source wrapper)',
+  );
+  // Idempotent + no-op safety: unknown ids return the world untouched.
+  assert.equal(witnessSharedActivityCompletion(after, 'not_an_activity'), after);
 });

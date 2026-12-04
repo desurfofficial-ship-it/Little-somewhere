@@ -1534,8 +1534,13 @@ function sanitizeResidentPursuits(
     const stageStartedDay = Math.max(1, Math.floor(rawStarted));
     if (stage !== rawStage || stageStartedDay !== rawStarted) clamped++;
     const rawBeat = value.beatWitnessedDay;
+    const rawBeatValid =
+      typeof rawBeat === 'number' && Number.isFinite(rawBeat) && rawBeat >= 1;
+    // A beat from BEFORE the current stage began is stale (the evaluator's
+    // own guard rejects it); a hand-authored payload cannot smuggle it past
+    // the sanitizer either (implementation review finding 5) — drop it.
     const beatWitnessedDay =
-      typeof rawBeat === 'number' && Number.isFinite(rawBeat) && rawBeat >= 1
+      rawBeatValid && Math.floor(rawBeat) >= stageStartedDay
         ? Math.floor(rawBeat)
         : undefined;
     out[key as ResidentId] = beatWitnessedDay !== undefined

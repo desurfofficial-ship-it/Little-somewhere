@@ -54,7 +54,7 @@ import {
   getTimePhase,
 } from './time';
 import { createNpcMemoryEntry, recordNpcMemoryInPlace } from './memories';
-import { appendJournalMemoryRow } from './chronicle';
+import { appendJournalMemoryRow, yearOfDay } from './chronicle';
 import type { NpcMemoryEntry } from './types';
 
 /** 40-day years — mirrors chronicle.ts DAYS_PER_YEAR (10-day seasons × 4). */
@@ -401,7 +401,7 @@ export function evaluatePursuitStageTurns(input: PursuitSeamInput, nextDay: numb
     chronicle: input.chronicle,
     turns: [],
   };
-  if (yearOfDaySafe(safeNextDay) < 2) return result;
+  if (yearOfDay(safeNextDay) < 2) return result;
 
   let pursuits = input.residentPursuits;
   let npcMemories = input.npcMemories;
@@ -501,11 +501,6 @@ export function evaluatePursuitStageTurns(input: PursuitSeamInput, nextDay: numb
   result.memories = memories;
   result.chronicle = chronicle;
   return result;
-}
-
-/** Mirrors chronicle.ts yearOfDay (40-day years; day 1-40 = Year 1). */
-function yearOfDaySafe(day: number): number {
-  return Math.floor((Math.max(1, Math.floor(day)) - 1) / DAYS_PER_YEAR) + 1;
 }
 
 // ---------------------------------------------------------------------------

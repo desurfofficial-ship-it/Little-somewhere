@@ -246,6 +246,28 @@ export interface PropInteractionResult {
   subjectImageKey?: string;
 }
 
+/**
+ * Stage 4 WP-A (A4b, implementation review finding 2): the LR-3 dual-surface
+ * shared-activity completion. The DIALOGUE surface commits through
+ * applyDialogueChoice's completeSharedActivityId branch (which witnesses);
+ * the PROP-CARD surface (App.tsx interior stations) commits
+ * completeSharedActivity directly. This wrapper lets that surface witness
+ * the HOST's pursuit beat identically, so the same gameplay verb witnesses
+ * on both surfaces and cannot drift. Pure; no-op for unknown activity ids.
+ */
+export function witnessSharedActivityCompletion(world: WorldState, activityId: string): WorldState {
+  const def = getSharedActivityDef(activityId);
+  if (!def) return world;
+  return {
+    ...world,
+    residentPursuits: applyPursuitWitness(
+      world.residentPursuits ?? {},
+      def.hostId,
+      world.day,
+    ),
+  };
+}
+
 export function applyDialogueChoice(
   world: WorldState,
   session: DialogueSession,
@@ -412,13 +434,19 @@ export function applyDialogueChoice(
   // WITNESSES the resident's current pursuit stage beat. The hook lives at
   // the applyDialogueChoice commit points (this one and the shared-activity
   // spread above), NOT inside recordPlayerTalkAffinity — the gift path
-  // (giveGiftAction) and mail replies route through recordPlayerTalkAffinity
-  // outside applyDialogueChoice and must never witness (both pinned by test).
-  const nextResidentPursuits = applyPursuitWitness(
-    world.residentPursuits ?? {},
-    residentId,
-    world.day,
-  );
+  // (giveInventoryItemAction) and mail replies route through
+  // recordPlayerTalkAffinity outside applyDialogueChoice and must never
+  // witness (both pinned by test). Implementation review finding 1: a
+  // held-prop DELIVERY choice that routes through applyDialogueChoice
+  // (buildDynamicGiftChoice) IS the gift verb — exempted here so the whole
+  // gift family stays non-witnessing.
+  const nextResidentPursuits = choice.deliverHeldItem
+    ? (world.residentPursuits ?? {})
+    : applyPursuitWitness(
+        world.residentPursuits ?? {},
+        residentId,
+        world.day,
+      );
   const nextPlayerRelations = {
     ...(world.playerRelations ?? {}),
     [residentId]: nextPlayerRel,

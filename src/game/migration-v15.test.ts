@@ -26,9 +26,15 @@ import {
   exportWorldSaveEnvelope,
   inspectSaveImportPayload,
 } from './storage';
-import { createInitialResidentPursuits } from './residentPursuits';
+import {
+  applyPursuitWitness,
+  createInitialResidentPursuits,
+  evaluatePursuitStageTurns,
+} from './residentPursuits';
+import { buildResidentDialogue } from './narrative';
 import { RESIDENT_ORDER } from './residents';
 import { getSeasonForDay } from './time';
+import type { WorldState } from './types';
 
 // ── Fixture machinery ─────────────────────────────────────────────────────
 
@@ -204,4 +210,69 @@ test('WP-A guard: the migration chain is contiguous through the v15 tip (migrati
   const result = migrateWorldState(v14);
   assert.equal(result.migratedFromVersion, 14);
   assert.equal(result.state.schemaVersion, 15);
+});
+
+// ===========================================================================
+// Implementation-review findings 5 + 6 — sanitizer beat symmetry + row round-trip
+// ===========================================================================
+
+test('WP-A (review finding 5): a hand-authored STALE beat (older than stageStartedDay) drops in the sanitizer', () => {
+  const payload = makeV14Payload({ day: 50 });
+  payload.schemaVersion = 15;
+  payload.residentPursuits = {
+    pip: { stage: 1, stageStartedDay: 41, beatWitnessedDay: 3 }, // stale beat → dropped
+    sora: { stage: 1, stageStartedDay: 41, beatWitnessedDay: 44 }, // fresh beat → kept
+  };
+  const result = migrateWorldState(payload);
+  assert.deepEqual(result.state.residentPursuits.pip, { stage: 1, stageStartedDay: 41 }, 'stale beat dropped');
+  assert.deepEqual(result.state.residentPursuits.sora, { stage: 1, stageStartedDay: 41, beatWitnessedDay: 44 }, 'valid beat kept');
+});
+
+test('WP-A (review finding 6): a post-turn save round-trips and the echo still fires after reload', () => {
+  // Real seam turn → serialize (compact L1 wire) → deserialize → the echo
+  // topic is eligible and surfaces for the speaker.
+  const fresh = createFreshWorldState();
+  const witnessed = applyPursuitWitness(createInitialResidentPursuits(40), 'arthur', 40);
+  // Fixture: quiet Arthur's higher-band topics (quest band 100+ legitimately
+  // outranks the event_reaction echo) — the documented fixture discipline.
+  const quietFlags = {
+    ...fresh.flags,
+    heardBellMystery: true,
+    foundPostcard: true,
+    deliveredPostcard: true,
+    bellRestored: true,
+    claraArthurReconciled: true,
+  };
+  const worldAt40: WorldState = { ...fresh, day: 40, season: getSeasonForDay(40).season, flags: quietFlags, residentPursuits: witnessed };
+  const seam = evaluatePursuitStageTurns(
+    {
+      day: 40,
+      residentPursuits: witnessed,
+      npcMemories: worldAt40.npcMemories,
+      npcBiographies: worldAt40.npcBiographies,
+      memories: worldAt40.memories,
+      chronicle: worldAt40.chronicle,
+    },
+    41,
+  );
+  const world41: WorldState = {
+    ...worldAt40,
+    day: 41,
+    season: getSeasonForDay(41).season,
+    residentPursuits: seam.residentPursuits,
+    npcMemories: seam.npcMemories,
+    npcBiographies: seam.npcBiographies,
+    memories: seam.memories,
+    chronicle: seam.chronicle,
+  };
+  const wire = serializeWorldState(world41);
+  const reloaded = deserializeWorldState(wire).state;
+  assert.equal(reloaded.residentPursuits.arthur?.stage, 1, 'the pursuit record rides the wire');
+  const row = reloaded.npcMemories.arthur.find((m) => m.tag === 'pursuit_arthur_stage_1');
+  assert.ok(row, 'the echo-gate row survives the compact codec');
+  assert.equal(row.importance, 5);
+  assert.equal(row.retention, 'permanent');
+  assert.equal(row.mentionedToPlayer, false, 'the row is still unmentioned after reload');
+  const session = buildResidentDialogue('arthur', reloaded, 'afternoon');
+  assert.equal(session.topicId, 'everyday_pursuit_arthur_stage_1', 'the echo surfaces after a real save/reload');
 });
