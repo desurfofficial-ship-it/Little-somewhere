@@ -216,15 +216,19 @@ test('LR6-14: golden snapshot count + tail', () => {
     golden.topics.some((t: { id: string }) => t.id === 'everyday_resident_need'),
     'resident needs echo still registered',
   );
-  // Stage 3 (validation §9 #3): tail migrated to the last shared-visit echo
-  // topic; the seasonal-voice tail milestone is preserved by existence.
+  // Stage 3 (validation §9 #3): the last shared-visit echo topic is preserved by
+  // existence; Stage 4 WP-A migrated the tail pin to the last pursuit echo topic.
   assert.ok(
     golden.topics.some((t: { id: string }) => t.id === 'season_winter_early_lanterns'),
     'seasonal voice tail topic still registered',
   );
+  assert.ok(
+    golden.topics.some((t: { id: string }) => t.id === 'everyday_toby_sketching_echo'),
+    'Stage 3 shared-visit echo tail milestone still registered',
+  );
   assert.equal(
     golden.topics.at(-1)?.id,
-    'everyday_toby_sketching_echo',
-    'golden tail follows append-only registry order',
+    'everyday_pursuit_toby_stage_2',
+    'golden tail follows append-only registry order (Stage 4 WP-A pursuit echoes)',
   );
 });

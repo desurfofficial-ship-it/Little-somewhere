@@ -557,5 +557,6 @@ test('LR5-14: dawn sleep clears active Copperwheel session cleanly + both LR-3 &
   // Stage 3 (validation §9 #3): tail migrated to the last shared-visit echo
   // topic; the seasonal-voice tail milestone is preserved by existence.
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_toby_sketching_echo');
+  // Stage 4 WP-A: tail migrated to the last pursuit echo topic (append-only).
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_pursuit_toby_stage_2');
 });

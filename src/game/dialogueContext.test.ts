@@ -288,10 +288,12 @@ test('SF4-07: the echo topic is registered at the tail and golden-pinned (anti-f
   // the needs echo is pinned by existence above and stays contiguously before
   // the Rowan slice pool + seasonal voices.
   assert.ok(golden.topics.some((t) => t.id === 'everyday_resident_need'));
-  // Stage 3 (validation §9 #3): tail migrated to the last shared-visit echo
-  // topic; the seasonal-voice tail milestone is preserved by existence.
+  // Stage 3 (validation §9 #3): the last shared-visit echo topic is preserved
+  // by existence; Stage 4 WP-A migrated the tail pin to the last pursuit echo
+  // topic (append-only, 160 -> 180; see dialogue-topics-golden-justification.md).
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_toby_sketching_echo');
+  assert.ok(golden.topics.some((t) => t.id === 'everyday_toby_sketching_echo'));
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_pursuit_toby_stage_2');
 });
 
 // ---------------------------------------------------------------------------

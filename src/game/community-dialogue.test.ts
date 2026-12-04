@@ -352,8 +352,12 @@ test('SC-A-06: COMMUNITY_ECHO_TOPICS are contiguous, photo echoes follow at the 
   // ordering contract; the seasonal-voice tail milestone is preserved below.
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'),
     'seasonal voice tail topic still registered');
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_toby_sketching_echo',
-    'golden tail is the last shared-visit echo topic (appended at registry tail)');
+  // Stage 4 WP-A: tail migrated to the last pursuit echo topic; the Stage 3
+  // shared-visit echo tail milestone is preserved by existence (append-only).
+  assert.ok(golden.topics.some((t) => t.id === 'everyday_toby_sketching_echo'),
+    'Stage 3 shared-visit echo tail milestone still registered');
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_pursuit_toby_stage_2',
+    'golden tail is the last pursuit echo topic (appended at registry tail)');
 
   // Field-for-field pin on the three community echo topics (anti-fraud backstop).
   for (const expected of [
