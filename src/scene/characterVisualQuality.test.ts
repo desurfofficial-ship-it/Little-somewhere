@@ -86,7 +86,11 @@ test('draw-call budget: every cast rig stays within compact mesh budget and shar
   for (const { id, rig } of rigs) {
     const meshes = countMeshes(rig.root);
     const visible = countVisibleMeshes(rig.root);
-    assert.ok(meshes <= 48, `${id} total mesh count (${meshes}) must stay <= 48`);
+    // WP-B seasonal wardrobe adds exactly 3 pre-built HIDDEN accent meshes
+    // per rig (zero draw calls when hidden; draw-call budget unchanged) —
+    // the audit-verified as-built footprint of the wardrobe feature. The
+    // cast max is rowan at 51 (48 pre-WP-B + 3 hidden accent meshes).
+    assert.ok(meshes <= 51, `${id} total mesh count (${meshes}) must stay <= 51`);
     assert.ok(visible <= 43, `${id} spring-visible mesh count (${visible}) must stay <= 43`);
     // Left/right boots share one merged BufferGeometry instance per rig
     assert.equal(rig.leftBoot!.geometry, rig.rightBoot!.geometry, `${id} shares L/R boot geometry`);

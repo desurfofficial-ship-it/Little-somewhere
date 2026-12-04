@@ -289,12 +289,18 @@ export function computeWinterKnitTint(hex: string): string {
 }
 
 /**
- * Applies the season state to one rig's knit system (edge-triggered by the caller
- * on season changes only — never per frame). Winter: knitwear shifts to the
- * winter-dyed heather and the hand-knit neck warmer appears. Any other season:
- * authoring colors restored and the collar hides. Zero allocations.
+ * Applies the season state to one rig's wardrobe system (edge-triggered by the
+ * caller on season changes only — never per frame). Winter: knitwear shifts to
+ * the winter-dyed heather and the hand-knit neck warmer appears. Any other
+ * season: authoring colors restored, collar hidden, and exactly one seasonal
+ * accent (spring/summer/autumn) is shown and tinted. The write-set is total:
+ * every call writes collar visibility, all three accent visibilities, and all
+ * three accent material colors — rig state is a pure function of
+ * (rig, season), never of transition history. No scene-graph or material
+ * allocation happens here; the tint computation does allocate transient
+ * strings/numbers (F1/C2: the old "zero allocations" wording was inaccurate).
  */
-export function applyCharacterWinterTint(rig: CharacterRig, season: SeasonType): void {
+export function applyCharacterSeasonalWardrobe(rig: CharacterRig, season: SeasonType): void {
   if (!rig.knitMaterials || !rig.knitBaseColors) return;
   const winter = season === 'winter';
   for (let i = 0; i < rig.knitMaterials.length; i++) {
@@ -304,6 +310,25 @@ export function applyCharacterWinterTint(rig: CharacterRig, season: SeasonType):
   }
   if (rig.winterKnitCollar) {
     rig.winterKnitCollar.visible = winter;
+  }
+  const accents = rig.seasonalAccents;
+  if (accents) {
+    for (const kind of SEASONAL_ACCENT_KINDS) {
+      const group = accents[kind];
+      if (!group) continue;
+      const mat = group.userData.mat as THREE.MeshStandardMaterial | undefined;
+      if (mat) {
+        const accent = group.userData.accent as { base: string; anchor?: string } | undefined;
+        if (accent) {
+          mat.color.set(
+            season === kind
+              ? computeSeasonalYarnTint(accent.base, season, accent.anchor)
+              : accent.base,
+          );
+        }
+      }
+      group.visible = season === kind;
+    }
   }
 }
 
@@ -336,6 +361,216 @@ export function buildWinterKnitCollar(
   group.add(wrap, tail);
   group.visible = false;
   return { group, material };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// WP-B seasonal wardrobe (Stage 4): one coherent system grown from the winter
+// kit — three pre-built hidden accents (spring boutonniere, summer neck
+// ribbon, autumn side-drape) sharing module-level geometry, per-rig cloned
+// materials, and one exactly-one-visible gate beside the winter collar.
+// Spec of record: download/stage4-implementation/07 (reconstruction of the
+// audited original; winter behavior byte-identical by construction).
+// ════════════════════════════════════════════════════════════════════════════
+
+/** The three non-winter accent kinds, in transition-matrix order. */
+export const SEASONAL_ACCENT_KINDS = ['spring', 'summer', 'autumn'] as const;
+export type SeasonalAccentKind = (typeof SEASONAL_ACCENT_KINDS)[number];
+
+/**
+ * Seasonal yarn rules — the winter row reproduces `computeWinterKnitTint`'s
+ * constants exactly (pinned by test): hue blended 6% toward the 230° anchor
+ * along the SHORT circular path, saturation ×0.86, lightness ×0.84. Spring
+ * (blossom base) and summer (straw-gold base) take their identity hue from
+ * the resident's own coat yarn (the audited as-built anchor source); autumn
+ * tints the coat toward the rust anchor while deepening it. All nudges stay
+ * on the short path (blend 5-6% ≈ ≤9° for realistic deltas —
+ * identity-preserving, distinct coat anchors stay distinct).
+ */
+export const SEASONAL_YARN_RULES: Record<
+  SeasonType,
+  { anchorHue: number | null; blend: number; sMul: number; lMul: number; lClamp: number }
+> = {
+  winter: { anchorHue: 230 / 360, blend: 0.06, sMul: 0.86, lMul: 0.84, lClamp: 1 },
+  spring: { anchorHue: null, blend: 0.05, sMul: 0.95, lMul: 1.12, lClamp: 0.82 },
+  summer: { anchorHue: null, blend: 0.05, sMul: 0.9, lMul: 1.08, lClamp: 0.78 },
+  autumn: { anchorHue: 28 / 360, blend: 0.06, sMul: 0.92, lMul: 0.88, lClamp: 1 },
+};
+
+/**
+ * Seasonal companion of `computeWinterKnitTint` — same HSL discipline, one
+ * row per season. `anchorHex` supplies the identity hue for accent-anchored
+ * rules (summer). C3 hardening: an unknown season key (direct programmatic
+ * call) returns the input unchanged instead of throwing, and a missing
+ * anchor for an accent-anchored rule does the same. Pure + deterministic.
+ */
+export function computeSeasonalYarnTint(hex: string, season: SeasonType, anchorHex?: string): string {
+  const rule = SEASONAL_YARN_RULES[season];
+  if (!rule) return hex;
+  let anchorHue = rule.anchorHue;
+  if (anchorHue === null) {
+    if (!anchorHex) return hex;
+    const [ar, ag, ab] = hexToRgb(anchorHex);
+    anchorHue = rgbToHsl(ar, ag, ab)[0];
+  }
+  const [r, g, b] = hexToRgb(hex);
+  const [h, s, l] = rgbToHsl(r, g, b);
+  let delta = anchorHue - h;
+  while (delta > 0.5) delta -= 1;
+  while (delta < -0.5) delta += 1;
+  const outH = (h + delta * rule.blend + 1) % 1;
+  const outS = Math.min(1, s * rule.sMul);
+  const outL = Math.min(rule.lClamp, l * rule.lMul);
+  const [or, og, ob] = hslToRgb(outH, outS, outL);
+  return rgbToHex(or, og, ob);
+}
+
+// Lazy module-level geometry singletons — every rig in the village shares one
+// geometry per accent (the sharedRingGeo precedent); materials are per-rig
+// clones, never the shared palette cache.
+let springAccentGeo: THREE.BufferGeometry | null = null;
+let summerAccentGeo: THREE.BufferGeometry | null = null;
+let autumnAccentGeo: THREE.BufferGeometry | null = null;
+
+function getSpringAccentGeo(): THREE.BufferGeometry {
+  if (!springAccentGeo) {
+    // Left-shoulder boutonniere: stem + two leaves + blossom bead, merged.
+    const stem = new THREE.CapsuleGeometry(0.011, 0.05, 4, 6);
+    stem.rotateZ(-0.5);
+    stem.translate(-0.235, 0.665, 0.03);
+    const leafA = new THREE.SphereGeometry(0.02, 6, 5);
+    leafA.scale(1, 0.45, 0.7);
+    leafA.rotateZ(-1.1);
+    leafA.translate(-0.252, 0.668, 0.03);
+    const leafB = new THREE.SphereGeometry(0.017, 6, 5);
+    leafB.scale(1, 0.45, 0.7);
+    leafB.rotateZ(-0.2);
+    leafB.translate(-0.219, 0.678, 0.026);
+    const blossom = new THREE.SphereGeometry(0.028, 8, 6);
+    blossom.translate(-0.219, 0.695, 0.03);
+    springAccentGeo = safeMerge([stem, leafA, leafB, blossom]);
+  }
+  return springAccentGeo;
+}
+
+function getSummerAccentGeo(): THREE.BufferGeometry {
+  if (!summerAccentGeo) {
+    // Slim woven neck ribbon at the audit-pinned y 0.585, wrapped OUTSIDE the
+    // universal collar band (clearance constraint set pinned in
+    // seasonalWardrobe.test.ts): slim torus band + small knot, merged.
+    const band = new THREE.TorusGeometry(0.28, 0.012, 8, 20);
+    band.rotateX(Math.PI / 2);
+    band.translate(0, 0.585, 0);
+    const knot = new THREE.BoxGeometry(0.05, 0.018, 0.026);
+    knot.rotateY(0.32);
+    knot.translate(-0.1, 0.585, 0.263);
+    summerAccentGeo = safeMerge([band, knot]);
+  }
+  return summerAccentGeo;
+}
+
+function getAutumnAccentGeo(): THREE.BufferGeometry {
+  if (!autumnAccentGeo) {
+    // Asymmetric left-shoulder side-drape: shoulder wrap arc + hanging panel.
+    const arc = new THREE.TorusGeometry(0.262, 0.026, 8, 20, 2.0);
+    arc.rotateX(Math.PI / 2);
+    arc.rotateY(Math.PI - 1.0);
+    arc.translate(0, 0.63, 0);
+    const panel = new THREE.BoxGeometry(0.11, 0.3, 0.024);
+    panel.rotateZ(0.14);
+    panel.translate(-0.25, 0.47, -0.12);
+    autumnAccentGeo = safeMerge([arc, panel]);
+  }
+  return autumnAccentGeo;
+}
+
+const SUMMER_RIBBON_BASE = '#E5C97B';
+const SPRING_BLOSSOM_BASE = '#E8A7B7';
+
+/**
+ * Builds one pre-built hidden seasonal accent group beside the winter collar:
+ * exactly one merged mesh with one per-rig cloned material (the winter
+ * collar's construction — wool mapSet + clayWrap), hidden at build, parented
+ * by the caller to the rig's torso pivot. Identity yarns ride in userData:
+ * `base` is the tint source (spring: accentColor; summer: straw-gold;
+ * autumn: coatColor), `anchor` carries the summer accent hue.
+ */
+export function buildSeasonalAccent(
+  kind: SeasonalAccentKind,
+  palette: MaterialPalette,
+  appearance: ResidentAppearance,
+): { group: THREE.Group; material: THREE.MeshStandardMaterial } {
+  const base =
+    kind === 'spring'
+      ? SPRING_BLOSSOM_BASE
+      : kind === 'summer'
+        ? SUMMER_RIBBON_BASE
+        : appearance.coatColor;
+  const baseMat = palette.standard(base, 0.86, 0.01, { mapSet: 'wool', clayWrap: true });
+  const material = cloneMaterialWithShaderState(baseMat);
+  const group = new THREE.Group();
+  group.name = `seasonal_accent_${kind}`;
+  const mesh = new THREE.Mesh(
+    kind === 'spring' ? getSpringAccentGeo() : kind === 'summer' ? getSummerAccentGeo() : getAutumnAccentGeo(),
+    material,
+  );
+  group.add(mesh);
+  group.userData.kind = kind;
+  group.userData.mat = material;
+  // Identity yarns: spring/summer bases take their hue nudge from the
+  // resident's own COAT yarn (the audit's as-built one-liner — "tinted from
+  // the rig's own coat via computeSeasonalYarnTint" — and the design's
+  // identity test ("two residents with different coat colors build distinct
+  // accent material colors") both bind over R1 §7's design-stage
+  // "accentColor" wording; supersession recorded in spec 07). Autumn tints
+  // the coat itself toward rust (fixed anchor).
+  group.userData.accent =
+    kind === 'autumn' ? { base } : { base, anchor: appearance.coatColor };
+  group.visible = false;
+  return { group, material };
+}
+
+/**
+ * The rig's full seasonal accent set — three hidden groups added to the torso
+ * pivot beside the winter collar (animation-safe: static relative to the
+ * torso, like the collar). Structural coverage: every character rig flows
+ * through buildStorybookCharacter, so player, all ten residents, and the
+ * three interior occupants carry the wardrobe with no per-resident work.
+ */
+export function buildSeasonalAccents(
+  palette: MaterialPalette,
+  appearance: ResidentAppearance,
+): { spring: THREE.Group; summer: THREE.Group; autumn: THREE.Group } {
+  return {
+    spring: buildSeasonalAccent('spring', palette, appearance).group,
+    summer: buildSeasonalAccent('summer', palette, appearance).group,
+    autumn: buildSeasonalAccent('autumn', palette, appearance).group,
+  };
+}
+
+/**
+ * C4 — the canvas season-edge wiring as a pure, guard-free unit-testable
+ * helper: applies the seasonal wardrobe to every character-rig family
+ * (player, the three interior occupants, the resident loop) exactly as the
+ * canvas block did. The `lastKnitSeason` edge trigger stays in the canvas —
+ * this helper MUST NOT grow one. Falsy resident rigs are skipped before the
+ * applier runs; the applier's own knit guard keeps stub rigs no-throw.
+ */
+export interface SeasonalWardrobeTargets {
+  player: CharacterRig;
+  nookOccupant: CharacterRig;
+  bakeryOccupant: CharacterRig;
+  copperwheelOccupant: CharacterRig;
+  residents: Iterable<CharacterRig | undefined>;
+}
+
+export function applySeasonalWardrobeEdge(season: SeasonType, targets: SeasonalWardrobeTargets): void {
+  const families = [targets.player, targets.nookOccupant, targets.bakeryOccupant, targets.copperwheelOccupant];
+  for (const rig of families) {
+    if (rig) applyCharacterSeasonalWardrobe(rig, season);
+  }
+  for (const rig of targets.residents) {
+    if (rig) applyCharacterSeasonalWardrobe(rig, season);
+  }
 }
 
 /**
@@ -1303,6 +1538,10 @@ export function buildStorybookCharacter(
   }
   const winterCollar = buildWinterKnitCollar(palette, appearance);
   torsoPivot.add(winterCollar.group);
+  // WP-B seasonal wardrobe: three pre-built hidden accents beside the collar
+  // (shared geometry, per-rig cloned materials, exactly-one-visible applier).
+  const seasonalAccents = buildSeasonalAccents(palette, appearance);
+  torsoPivot.add(seasonalAccents.spring, seasonalAccents.summer, seasonalAccents.autumn);
 
   const knitMaterials: THREE.MeshStandardMaterial[] = [knitCoatMat, winterCollar.material];
   const knitBaseColors: string[] = [appearance.coatColor, appearance.coatColor];
@@ -1344,6 +1583,7 @@ export function buildStorybookCharacter(
     knitMaterials,
     knitBaseColors,
     winterKnitCollar: winterCollar.group,
+    seasonalAccents,
     eyeBindings: eyeBindings as [EyeGazeBinding, EyeGazeBinding],
     eyeGazeState: { x: 0, y: 0 },
     blushMeshes,

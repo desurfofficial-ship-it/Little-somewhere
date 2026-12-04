@@ -174,7 +174,7 @@ import {
 import {
   CharacterAnimationOptions,
   animateCharacterRig,
-  applyCharacterWinterTint,
+  applySeasonalWardrobeEdge,
   buildStorybookCharacter,
 } from './builders/characters';
 import {
@@ -2688,18 +2688,21 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       // Game Feel Feedback System: drain and dispatch pending feedback events.
       processFeedback(elapsed * 1000);
 
-      // Winter knit tinting — edge-triggered on season change only (never per frame):
-      // every neighbor's knitwear shifts to its winter-dyed heather and the hand-knit
-      // neck warmers appear; other seasons restore the authoring colors.
+      // Seasonal wardrobe — edge-triggered on season change only (never per frame):
+      // winter shifts every neighbor's knitwear to its winter-dyed heather and
+      // shows the hand-knit neck warmers; spring/summer/autumn restore the
+      // authoring colors and show exactly one seasonal accent per character
+      // (WP-B). The rig-family wiring lives in applySeasonalWardrobeEdge (C4,
+      // unit-tested); this block owns only the edge trigger.
       if (lastKnitSeason !== world.season) {
         lastKnitSeason = world.season;
-        applyCharacterWinterTint(playerRig, world.season);
-        applyCharacterWinterTint(nookOccupantRig, world.season);
-        applyCharacterWinterTint(bakeryOccupantRig, world.season);
-        applyCharacterWinterTint(copperwheelOccupantRig, world.season);
-        for (const rid of RESIDENT_ORDER) {
-          applyCharacterWinterTint(residentRigs[rid], world.season);
-        }
+        applySeasonalWardrobeEdge(world.season, {
+          player: playerRig,
+          nookOccupant: nookOccupantRig,
+          bakeryOccupant: bakeryOccupantRig,
+          copperwheelOccupant: copperwheelOccupantRig,
+          residents: RESIDENT_ORDER.map((rid) => residentRigs[rid]),
+        });
         // BUILD 02 seasonal surfaces (edge-triggered, zero per-frame cost):
         // benches grow their wool winter cushions in winter (Doc 05 §3.2).
         // BUILD 03 review HIGH-2: the meadow retint here was REMOVED — it ran on

@@ -137,6 +137,14 @@ export interface CharacterRig {
   knitBaseColors?: string[];
   /** Hand-knit neck warmer shown only during winter (tinted from the coat color). */
   winterKnitCollar?: THREE.Group;
+  /**
+   * WP-B seasonal wardrobe: three pre-built hidden accent groups (spring
+   * boutonniere, summer neck ribbon, autumn side-drape) parented to the torso
+   * pivot beside the winter collar. Exactly-one-visible by the seasonal
+   * applier — winter shows the collar only. Geometry is shared module-level;
+   * materials are per-rig clones (see characters.ts wardrobe section).
+   */
+  seasonalAccents?: { spring: THREE.Group; summer: THREE.Group; autumn: THREE.Group };
   // ---------------------------------------------------------------------
   // Character-quality program (Build CQ) — expression & seated-grounding kit.
   // All fields are optional with neutral defaults, so every existing rig and
