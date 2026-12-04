@@ -1098,8 +1098,9 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     exteriorRoot.add(greenhouseDoorway);
 
     // Exterior Hearth & Crumb porch dressing on the existing south door (M3 Build 7)
+    // WP-B1: follows the south wall from z -8.16 to -8.04 (core 6.0 deep, group at -11.0)
     const bakeryPorchDressing = buildHearthCrumbPorchDressing(palette, shadowTex);
-    bakeryPorchDressing.position.set(-12.4, 0, -8.16);
+    bakeryPorchDressing.position.set(-12.4, 0, -8.04);
     exteriorRoot.add(bakeryPorchDressing);
     const bakeryPorchLife = bakeryPorchDressing.userData.porchSeasonLife as PorchSeasonLife;
 

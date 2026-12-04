@@ -197,7 +197,7 @@ test('bakery shell tags: N/W full assembly + mounted props tagged, E/S curbs tag
   for (const proxy of rig.hitProxies) {
     assert.ok(!tagged.has(proxy), 'hit proxies are never shell-tagged');
   }
-  const floor = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 10.4, height: 0.06, depth: 7.7 });
+  const floor = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 9.6, height: 0.06, depth: 6.9 });
   assert.ok(floor && !tagged.has(floor), 'plank floor is never tagged');
   const chairSeat = findMeshByGeometry(rig.group, 'CylinderGeometry', {
     radiusTop: 0.19,

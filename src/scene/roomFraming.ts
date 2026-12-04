@@ -117,16 +117,19 @@ function interiorProfile(bounds: RoomBounds, wallHeight: number): RoomCameraProf
 /**
  * WP-A dimensional contract (R1): interior ceiling height per interior
  * location, in metres. The greenhouse's 4.4 value is its glass-volume framing
- * profile (the one documented R1 exception); every other room still uses the
- * legacy flat 2.85 slab until its WP-B package binds the ceiling to its
- * exterior eave height. Consumed by the profiles below and by
+ * profile (rule-as-written R1 exception). WP-B1 bound the bakery to its 2.75
+ * exterior eave; the remaining rooms keep the legacy flat 2.85 slab until
+ * their WP-B packages bind the ceiling to their eave height. Consumed by the
+ * profiles below and by
  * `src/scene/dimensionalContract.ts` — never inline duplicate literals.
  * The `satisfies` clause forces every future interior location (WP-C adds
  * woodshop_interior) to declare its ceiling explicitly.
  */
 export const INTERIOR_CEILING_HEIGHTS = {
   cottage_interior: 2.85,
-  bakery_interior: 2.85,
+  // WP-B1: the bakery ceiling binds to its 2.75 m exterior eave (R1 exception
+  // removed; bakeryInterior.ts wall height consumes the same binding).
+  bakery_interior: 2.75,
   nook_interior: 2.85,
   copperwheel_interior: 2.85,
   greenhouse_interior: 4.4,

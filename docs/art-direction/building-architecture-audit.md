@@ -385,3 +385,26 @@ Via the existing `perfProbe` (`?perf=1`, dev-only, zero per-frame allocations) a
 Identical rows prove WP-A added zero rendering cost (it adds data only). Environment disclosure: headless Chromium on SwiftShader software GL in the audit container; absolute frame times there are not representative of target devices. The recorded totals already sit above the roadmap's campaign ceilings (2,196 > 1,350 active draw calls; 419,095 > 400,000 triangles under this measurement context) — this is the pre-existing state the WP-B–WP-E campaign must reconcile, reported here honestly rather than adjusted. Per-package budgets from audit §9.3 remain the operative constraint for later packages.
 
 *WP-A complete: contract, tests, telemetry baseline, and this addendum implemented; all gates green (1,646/1,646 tests, tsc clean, production build green); independent adversarial review executed and its substantive findings resolved (provenance disambiguation, R3 re-anchored to live interactables + exit pins, greenhouse envelope geometry check + derived center, R1 ceiling compliance computed, registry counts corrected to 14/0). Awaiting WP-B1 authorization.*
+
+---
+
+## WP-B1 Addendum (2026-12-05) — Hearth & Crumb Bakery Reconciled
+
+**Scope**: bakery only (owner authorization 2026-12-05). The bakery's three dated exceptions (R1 ceiling, R2 ratio, R5 attic) are REMOVED; the registry now holds 11 transitional entries (3 R1, 4 R2, 4 R5) — WP-B2/B3/B4/B5/C each still own theirs.
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B1 | Post-WP-B1 |
+| --- | --- | --- |
+| Visible wall core | 6.4 x 5.2 (33.28 m2) | **8.0 x 6.0 (48.0 m2)**, eave 2.75 unchanged |
+| Interior room | 10.4 x 7.6 (79.04 m2), ceiling 2.85 | **9.6 x 6.8 (65.28 m2)**, ceiling **2.75 = eave** |
+| R2 enclosure | 2.375 (exception) | **1.36 — inside the band, no exception** |
+| R5 attic | vents promise, no representation | **implied** (ceiling hatch + folded ladder + cord; floor-space-free) |
+| R4 windows | pending-wp-b | **validated** (echo-paired: west kitchen 1.1, east bay 1.45, door 0) |
+| Plot (BOX_OBSTACLES) | 8.0 x 6.8 | **9.0 x 7.4** `[−17.1,−8.1] × [−14.8,−7.4]` |
+| R3 door approach / exit | 0.65 / 0.6 | **unchanged** (plot north edge held at −7.4) |
+| Perf (veteran save, plaza framing, 1440x900) | 1,832 draws / 379,172 tris | **1,824 draws / 376,242 tris** |
+
+**Documented deviation from Table 8**: the audit proposed a bakery-nook gap of 2.4 m (plot north edge −6.6). That would put Clara's home `(-9.0, -6.4)` and four west-lane walk targets inside inflated collision (closest clearance 0.2 m < the 0.38 m NPC radius), and resident schedules are out of scope for any building package. The gap therefore stays **3.2 m**; WP-B2 must size its own east growth against the same constraint. The plot is 9.0 x 7.4 instead of 8.8 x 7.2 for the same reason plus the plot-containment contract (structure within plot + 0.05 m on non-door sides), which the 8.0-wide core meets via a per-building 0.2 eave overhang and by absorbing the east wing as the glazed bay ("cafe wing becomes a true room").
+
+**Evidence**: `download/asset-qa/wp-b1-bakery/` (pre/post telemetry + pre/post captures at 1440x900 and 390x844); WORKLOG Entry 096; HANDOVER WP-B1 addendum.

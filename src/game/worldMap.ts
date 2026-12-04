@@ -71,8 +71,14 @@ export const PLAYER_DEFAULT_FACING = Math.PI * 0.75; // Facing northeast toward 
 export const BOX_OBSTACLES: BoxObstacle[] = [
   // Player Home (Willow Step Cottage)
   { id: 'player_cottage', minX: -18.2, maxX: -10.8, minZ: 6.8, maxZ: 13.2 },
-  // Hearth & Crumb Bakery
-  { id: 'bakery', minX: -16.4, maxX: -8.4, minZ: -14.2, maxZ: -7.4 },
+  // Hearth & Crumb Bakery — WP-B1 (2026-12-05): plot grows west/east/south with the
+  // 8.0 x 6.0 core (9.0 x 7.2 ≈ audit Table 8's 8.8 x 7.2). The NORTH edge is held
+  // at z -7.4 on purpose: Clara's home (-9.0, -6.4) and the west-lane walk targets
+  // sit in the shared bakery-nook gap, whose 3.2 m width is therefore preserved
+  // (the audit's 2.4 m target would put her home inside inflated collision, and
+  // NPC schedules are untouchable). Door approach (-12.4, -6.75) keeps its 0.65 m
+  // R3 band clearance without moving.
+  { id: 'bakery', minX: -17.1, maxX: -8.1, minZ: -14.8, maxZ: -7.4 },
   // Linden Book Nook
   { id: 'book_nook', minX: -19.2, maxX: -12.4, minZ: -4.2, maxZ: 2.2 },
   // Copperwheel Workshop

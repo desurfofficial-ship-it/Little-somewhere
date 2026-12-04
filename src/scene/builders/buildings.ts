@@ -49,9 +49,17 @@ export interface BuildingCoreDimensions {
  * `WILLOW_COTTAGE_CORE` (willowLaneDiorama.ts).
  */
 export const STORYBOOK_BUILDING_CORES = {
+  // WP-B1 (2026-12-05): the bakery core grows 6.4x5.2 -> 8.0x6.0 per the
+  // owner-approved reference audit Table 8 ("cafe wing becomes a true room").
+  // The east cafe wing mass is absorbed into this core as an articulated bay;
+  // the west bakehouse bump-out and north scullery lean-to re-anchor to the
+  // new faces. Plot: BOX_OBSTACLES['bakery'] -> 9.0 x 7.2 (north edge held at
+  // z -7.4: Clara's home and the west-lane walk targets sit in the shared
+  // bakery-nook gap, which therefore stays 3.2 m). Enclosure after the
+  // matching interior trim: 65.28 / 48.0 = 1.36 (inside the R2 band).
   bakery: {
-    width: 6.4,
-    depth: 5.2,
+    width: 8.0,
+    depth: 6.0,
     wallHeight: 2.75,
     doorSide: 'south',
     attic: { dormer: false, loftVents: true },
@@ -189,6 +197,16 @@ interface StorybookCottageBaseOpts {
   };
   chimneyOffset?: [number, number];
   /**
+   * Eave overhang in metres (default 0.46). Buildings on tight plots may reduce
+   * it so the roof envelope stays inside their collision footprint.
+   */
+  eaveOverhang?: number;
+  /**
+   * Facades whose recipe recessed window should be skipped (a building whose
+   * custom massing already glazes that facade — e.g. the bakery's east bay).
+   */
+  omitWindows?: BuildingDoorFacade[];
+  /**
    * Building-architecture audit Phase B — shared-core craft back-port (Willow Step
    * patterns promoted into the template). Every toggle defaults OFF so existing
    * buildings (incl. Copperwheel, owned by another agent) keep their current look
@@ -217,6 +235,97 @@ interface StorybookCottageBaseOpts {
   flowerColors?: readonly string[];
 }
 
+function addCuratedPlanterBlooms(
+  parent: THREE.Group,
+  ctx: BuildingBuildContext,
+  x: number,
+  y: number,
+  z: number,
+  rotY: number,
+  customFlowerColors?: readonly string[],
+): void {
+  // Merged multi-leaf rosettes + 5-petal cupped blossoms + warm golden eyes
+  // (1 leaf mesh + up to 4 petal color meshes + 1 center mesh = 6 meshes <= build02 limit).
+  const blooms = new THREE.Group();
+  blooms.position.set(x, y, z);
+  blooms.rotation.y = rotY;
+  const leafMat = ctx.palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
+  const centerMat = ctx.palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.54, 0.03);
+  const flowerColors =
+    customFlowerColors && customFlowerColors.length > 0
+      ? customFlowerColors.slice(0, 4)
+      : [
+          STORYBOOK_PALETTE.petalRose,
+          STORYBOOK_PALETTE.petalMarigold,
+          STORYBOOK_PALETTE.petalLavender,
+          STORYBOOK_PALETTE.petalCream,
+        ];
+  const leafGeos: THREE.BufferGeometry[] = [];
+  const centerGeos: THREE.BufferGeometry[] = [];
+  const petalGeos = new Map<string, THREE.BufferGeometry[]>();
+  for (let i = -2; i <= 2; i++) {
+    const tx = i * 0.21;
+    for (let l = 0; l < 4; l++) {
+      const la = (l / 4) * Math.PI * 2 + i * 0.9;
+      const leaf = new THREE.ConeGeometry(0.056, 0.17, 5);
+      leaf.scale(1.1, 1.0, 0.3);
+      leaf.rotateX(0.95);
+      leaf.rotateY(la);
+      leaf.translate(tx + Math.sin(la) * 0.065, 0.045, Math.cos(la) * 0.06);
+      leafGeos.push(leaf);
+    }
+    if (i % 2 === 0) {
+      const trail = new THREE.ConeGeometry(0.05, 0.16, 4);
+      trail.scale(1.05, 1.0, 0.26);
+      trail.rotateX(1.92);
+      trail.translate(tx, -0.04, 0.13);
+      leafGeos.push(trail);
+    }
+    for (let b = 0; b < 3; b++) {
+      const a = (b / 3) * Math.PI * 2 + i * 1.3;
+      const bx = tx + Math.cos(a) * 0.072;
+      const by = 0.165 + (b % 2) * 0.055;
+      const bz = 0.045 + Math.sin(a) * 0.055;
+      const colorHex = flowerColors[(i + b + 2) % flowerColors.length];
+      let arr = petalGeos.get(colorHex);
+      if (!arr) {
+        arr = [];
+        petalGeos.set(colorHex, arr);
+      }
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2 + b * 0.4;
+        const petal = new THREE.SphereGeometry(0.036, 5, 4);
+        petal.scale(1.0, 0.42, 1.32);
+        petal.rotateX(-0.34);
+        petal.rotateY(pa);
+        petal.translate(bx + Math.sin(pa) * 0.033, by, bz + Math.cos(pa) * 0.033);
+        arr.push(petal);
+      }
+      const eye = new THREE.SphereGeometry(0.024, 5, 4);
+      eye.scale(1, 0.72, 1);
+      eye.translate(bx, by + 0.012, bz);
+      centerGeos.push(eye);
+    }
+  }
+  const leaves = new THREE.Mesh(mergeGeometries(leafGeos)!, leafMat);
+  leaves.castShadow = true;
+  blooms.add(leaves);
+  for (const [colorHex, geos] of petalGeos) {
+    const petals = new THREE.Mesh(
+      mergeGeometries(geos)!,
+      ctx.palette.standard(colorHex, 0.6, 0.02),
+    );
+    blooms.add(petals);
+    for (const g of geos) g.dispose();
+  }
+  const centers = new THREE.Mesh(mergeGeometries(centerGeos)!, centerMat);
+  blooms.add(centers);
+  for (const g of leafGeos) if (g.dispose) g.dispose();
+  for (const g of centerGeos) g.dispose();
+  ctx.flowerGroups.push(blooms);
+  parent.add(blooms);
+}
+
 function addRecessedWindowWithPlanter(
   group: THREE.Group,
   ctx: BuildingBuildContext,
@@ -230,7 +339,7 @@ function addRecessedWindowWithPlanter(
   rotY: number,
   hasPlanter = true,
   customFlowerColors?: readonly string[],
-): void {
+): THREE.Group {
   const wg = new THREE.Group();
   wg.position.set(x, y, z);
   wg.rotation.y = rotY;
@@ -261,88 +370,11 @@ function addRecessedWindowWithPlanter(
     soil.position.set(0, -0.595, 0.23);
     wg.add(soil);
 
-    // Merged multi-leaf rosettes + 5-petal cupped blossoms + warm golden eyes
-    // (1 leaf mesh + up to 4 petal color meshes + 1 center mesh = 6 meshes <= build02 limit).
-    const blooms = new THREE.Group();
-    blooms.position.set(0, -0.58, 0.28);
-    const leafMat = ctx.palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
-    const centerMat = ctx.palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.54, 0.03);
-    const flowerColors =
-      customFlowerColors && customFlowerColors.length > 0
-        ? customFlowerColors.slice(0, 4)
-        : [
-            STORYBOOK_PALETTE.petalRose,
-            STORYBOOK_PALETTE.petalMarigold,
-            STORYBOOK_PALETTE.petalLavender,
-            STORYBOOK_PALETTE.petalCream,
-          ];
-    const leafGeos: THREE.BufferGeometry[] = [];
-    const centerGeos: THREE.BufferGeometry[] = [];
-    const petalGeos = new Map<string, THREE.BufferGeometry[]>();
-    for (let i = -2; i <= 2; i++) {
-      const tx = i * 0.21;
-      for (let l = 0; l < 4; l++) {
-        const la = (l / 4) * Math.PI * 2 + i * 0.9;
-        const leaf = new THREE.ConeGeometry(0.056, 0.17, 5);
-        leaf.scale(1.1, 1.0, 0.3);
-        leaf.rotateX(0.95);
-        leaf.rotateY(la);
-        leaf.translate(tx + Math.sin(la) * 0.065, 0.045, Math.cos(la) * 0.06);
-        leafGeos.push(leaf);
-      }
-      if (i % 2 === 0) {
-        const trail = new THREE.ConeGeometry(0.05, 0.16, 4);
-        trail.scale(1.05, 1.0, 0.26);
-        trail.rotateX(1.92);
-        trail.translate(tx, -0.04, 0.13);
-        leafGeos.push(trail);
-      }
-      for (let b = 0; b < 3; b++) {
-        const a = (b / 3) * Math.PI * 2 + i * 1.3;
-        const bx = tx + Math.cos(a) * 0.072;
-        const by = 0.165 + (b % 2) * 0.055;
-        const bz = 0.045 + Math.sin(a) * 0.055;
-        const colorHex = flowerColors[(i + b + 2) % flowerColors.length];
-        let arr = petalGeos.get(colorHex);
-        if (!arr) {
-          arr = [];
-          petalGeos.set(colorHex, arr);
-        }
-        for (let p = 0; p < 5; p++) {
-          const pa = (p / 5) * Math.PI * 2 + b * 0.4;
-          const petal = new THREE.SphereGeometry(0.036, 5, 4);
-          petal.scale(1.0, 0.42, 1.32);
-          petal.rotateX(-0.34);
-          petal.rotateY(pa);
-          petal.translate(bx + Math.sin(pa) * 0.033, by, bz + Math.cos(pa) * 0.033);
-          arr.push(petal);
-        }
-        const eye = new THREE.SphereGeometry(0.024, 5, 4);
-        eye.scale(1, 0.72, 1);
-        eye.translate(bx, by + 0.012, bz);
-        centerGeos.push(eye);
-      }
-    }
-    const leaves = new THREE.Mesh(mergeGeometries(leafGeos)!, leafMat);
-    leaves.castShadow = true;
-    blooms.add(leaves);
-    for (const [colorHex, geos] of petalGeos) {
-      const petals = new THREE.Mesh(
-        mergeGeometries(geos)!,
-        ctx.palette.standard(colorHex, 0.6, 0.02),
-      );
-      blooms.add(petals);
-      for (const g of geos) g.dispose();
-    }
-    const centers = new THREE.Mesh(mergeGeometries(centerGeos)!, centerMat);
-    blooms.add(centers);
-    for (const g of leafGeos) if (g.dispose) g.dispose();
-    for (const g of centerGeos) g.dispose();
-    ctx.flowerGroups.push(blooms);
-    wg.add(blooms);
+    addCuratedPlanterBlooms(wg, ctx, 0, -0.58, 0.28, 0, customFlowerColors);
   }
 
   group.add(wg);
+  return wg;
 }
 
 function buildStorybookCottageCore(
@@ -418,6 +450,21 @@ function buildStorybookCottageCore(
     envMapIntensity: 0.9, // glass family (Doc 06 §2.2)
   });
   windowMaterials.push(winMat);
+
+  /**
+   * WP-B1 R4 facade-window echo: machine-readable exterior glazing descriptor
+   * ({facade, coord, runLength}) stamped onto each recessed window group so
+   * dimensionalContract.test.ts can pair exterior glazing with interior window
+   * shafts by shared wall-line coordinates. Pure data — no visual effect.
+   */
+  const echoFacadeWindow = (
+    target: THREE.Object3D,
+    facade: BuildingDoorFacade,
+    coord: number,
+    runLength: number,
+  ) => {
+    target.userData.facadeWindow = { facade, coord, runLength };
+  };
 
   const lanternMat = new THREE.MeshStandardMaterial({
     color: '#FFE9AF',
@@ -496,7 +543,9 @@ function buildStorybookCottageCore(
   }
 
   // 4. Beveled Shingle Gable Roof + Ridge Cap + Cream Bargeboards
-  const overhang = 0.46;
+  // WP-B1: the eave overhang is per-building (default 0.46) so a wide core can
+  // keep its whole roof envelope inside its BOX_OBSTACLES plot (sceneCollisionContracts).
+  const overhang = opts.eaveOverhang ?? 0.46;
   const roofShape = new THREE.Shape();
   roofShape.moveTo(-(halfW + overhang), 0);
   roofShape.lineTo(halfW + overhang, 0);
@@ -746,23 +795,33 @@ function buildStorybookCottageCore(
   }
   group.add(doorGroup);
 
-  // Shuttered windows on non-door sides
-  if (opts.doorSide !== 'south') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, 0, 1.95, halfD + 0.05, 0, true, opts.flowerColors);
+  // Shuttered windows on non-door sides (each tagged with an R4 facade-window echo)
+  const omit = opts.omitWindows ?? [];
+  if (opts.doorSide !== 'south' && !omit.includes('north')) {
+    const northWin = addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, 0, 1.95, halfD + 0.05, 0, true, opts.flowerColors);
+    echoFacadeWindow(northWin, 'north', 0, width);
   }
-  if (opts.doorSide !== 'east') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, halfW + 0.05, 1.95, 0, Math.PI / 2, true, opts.flowerColors);
+  if (opts.doorSide !== 'east' && !omit.includes('east')) {
+    const eastWin = addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, halfW + 0.05, 1.95, 0, Math.PI / 2, true, opts.flowerColors);
+    echoFacadeWindow(eastWin, 'east', 0, depth);
   }
-  if (opts.doorSide !== 'west') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, -(halfW + 0.05), 1.95, 0, -Math.PI / 2, true, opts.flowerColors);
+  if (opts.doorSide !== 'west' && !omit.includes('west')) {
+    const westWin = addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, -(halfW + 0.05), 1.95, 0, -Math.PI / 2, true, opts.flowerColors);
+    echoFacadeWindow(westWin, 'west', 0, depth);
   }
+
+  // R4: the door-leaf window is the south-facade glazing the interior door
+  // window pairs with (same centered wall-line coordinate).
+  echoFacadeWindow(doorWindow, opts.doorSide, 0, opts.doorSide === 'east' || opts.doorSide === 'west' ? depth : width);
 
   return { group, doorGroup, lanternMat };
 }
 
 /**
- * 1. Hearth & Crumb Bakery at (-12.4, 0, -10.8) (BOX_OBSTACLES minX:-16.4, maxX:-8.4, minZ:-14.2, maxZ:-7.4).
- * Striped awning on timber posts, stone hearth oven bump-out, display shelf with sourdough loaves, & menu sign.
+ * 1. Hearth & Crumb Bakery at (-12.4, 0, -11.0) (BOX_OBSTACLES minX:-17.1, maxX:-8.1, minZ:-14.8, maxZ:-7.4).
+ * Striped awning on timber posts, stone hearth oven bump-out, east café bay with bow window,
+ * display shelf with sourdough loaves, & menu sign. WP-B1: core 8.0 x 6.0 — the former
+ * freestanding café wing is absorbed as the articulated east bay ("a true room").
  */
 export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex } = ctx;
@@ -778,6 +837,12 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
       roofCacheKey: 'bakery_terracotta_roof',
       awning: { colorA: '#CD6649', colorB: '#FAF2E3' },
       chimneyOffset: [-2.1, -0.9],
+      // WP-B1: 8.0-wide core — 0.2 eave (with the 0.1 roof bevel the envelope
+      // reaches halfW + 0.3 -> world east edge -8.0) keeps roof + bargeboards
+      // inside the plot's east edge; the recipe east window is omitted because
+      // the café bay glazes the east facade
+      eaveOverhang: 0.2,
+      omitWindows: ['east'],
       // Phase B core back-port: the bakery is the neighborhood's food hearth —
       // full Willow-pattern craft set + a tapered chimney worth photographing
       craft: {
@@ -791,26 +856,32 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
     },
     ctx,
   );
-  group.position.set(-12.4, 0, -10.8);
+  group.position.set(-12.4, 0, -11.0);
 
   const brickMat = palette.standard('#A85842', 0.86, 0.02);
   const stoneMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
   const loafMat = palette.standard('#D7944A', 0.82, 0.0);
   const cedarMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.74, 0.04);
 
-  // Exterior stone & brick bake-oven dome on west gable side
+  // Exterior stone & brick bake-oven dome on west gable side (WP-B1: follows the
+  // west wall from local x -3.2 to -4.0; same protrusion/embed read as built;
+  // x tuned so the bulging dome stays inside the plot's west edge)
   const ovenBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.35, 1.75), stoneMat);
-  ovenBase.position.set(-3.36, 0.68, -0.9);
+  ovenBase.position.set(-4.06, 0.68, -0.9);
   ovenBase.castShadow = true;
   const ovenDome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), brickMat);
-  ovenDome.position.set(-3.36, 1.32, -0.9);
+  ovenDome.position.set(-4.06, 1.32, -0.9);
   ovenDome.castShadow = true;
   const ovenPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 1.9, 8), brickMat);
-  ovenPipe.position.set(-3.36, 2.75, -0.9);
+  ovenPipe.position.set(-4.06, 2.75, -0.9);
   ovenPipe.castShadow = true;
   group.add(ovenBase, ovenDome, ovenPipe);
 
-  // East Café Parlor Wing (mirrors the indoor East Sunlit Café Zone) — strictly inside 'bakery' (local x <= 3.92)
+  // East Café Parlor Bay (WP-B1: the former freestanding wing is ABSORBED into the
+  // 8.0-wide core — "the café wing becomes a true room". The bay keeps the wing's
+  // public face: multi-pane bow window, timber flower box, blooms, and the
+  // cross-gable terracotta roof articulation, now protruding only 0.15 from the
+  // core's east wall so the indoor East Sunlit Café Zone sits inside real walls.)
   const cafeWallMat = palette.standard('#F5DFC2', 0.85, 0.01);
   const cafeTrimMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.74, 0.04);
   const cafeCreamMat = palette.standard(STORYBOOK_PALETTE.creamTrim, 0.78, 0.02);
@@ -830,62 +901,73 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   }
 
   const cafeWing = new THREE.Group();
-  cafeWing.position.set(3.2, 0, 0.15);
+  cafeWing.position.set(3.9, 0, 0.15);
   addStaticContactShadow(cafeWing, shadowTex, 1.4, 3.5, 0.42, 0.018);
-  const cafePlinth = new THREE.Mesh(boxAt(1.16, 0.46, 3.24, 0.06, 0.23, 0), stoneMat);
+  const cafePlinth = new THREE.Mesh(boxAt(0.5, 0.46, 3.24, 0, 0.23, 0), stoneMat);
   cafePlinth.castShadow = true;
   cafePlinth.receiveShadow = true;
-  const cafeBody = new THREE.Mesh(boxAt(1.06, 2.24, 3.08, 0.04, 1.58, 0), cafeWallMat);
+  const cafeBody = new THREE.Mesh(boxAt(0.34, 2.24, 3.08, 0.03, 1.58, 0), cafeWallMat);
   cafeBody.castShadow = true;
   cafeBody.receiveShadow = true;
-  const cafeSillBand = new THREE.Mesh(boxAt(1.14, 0.12, 3.16, 0.04, 0.56, 0), cafeTrimMat);
+  const cafeSillBand = new THREE.Mesh(boxAt(0.42, 0.12, 3.16, 0.03, 0.56, 0), cafeTrimMat);
   cafeWing.add(cafePlinth, cafeBody, cafeSillBand);
 
-  // Multi-pane café bow window on the east wall + timber flower box
-  const cafeWinFrame = new THREE.Mesh(boxAt(0.14, 1.24, 2.1, 0.58, 1.66, 0), cafeCreamMat);
-  const cafeWinGlass = new THREE.Mesh(boxAt(0.1, 1.06, 1.9, 0.61, 1.66, 0), cafeGlassMat);
-  const cafeWinBox = new THREE.Mesh(boxAt(0.24, 0.22, 2.18, 0.62, 1.02, 0), cafeTrimMat);
+  // Multi-pane café bow window on the bay's east face + timber flower box.
+  // R4: tagged with the facade-window echo — its wall-line coordinate (z 1.45)
+  // must equal the interior east bay shaft's coordinate.
+  const cafeWinFrame = new THREE.Mesh(boxAt(0.14, 1.24, 2.1, 0.17, 1.66, 0), cafeCreamMat);
+  const cafeWinGlass = new THREE.Mesh(boxAt(0.1, 1.06, 1.9, 0.2, 1.66, 0), cafeGlassMat);
+  cafeWinGlass.userData.facadeWindow = { facade: 'east', coord: 1.45, runLength: STORYBOOK_BUILDING_CORES.bakery.depth };
+  const cafeWinBox = new THREE.Mesh(boxAt(0.24, 0.22, 2.18, 0.21, 1.02, 0), cafeTrimMat);
   cafeWinBox.castShadow = true;
   cafeWing.add(cafeWinFrame, cafeWinGlass, cafeWinBox);
   for (const mz of [-0.62, 0, 0.62]) {
-    cafeWing.add(new THREE.Mesh(boxAt(0.12, 1.12, 0.06, 0.62, 1.66, mz), cafeCreamMat));
+    cafeWing.add(new THREE.Mesh(boxAt(0.12, 1.12, 0.06, 0.2, 1.66, mz), cafeCreamMat));
   }
   const cafeBlooms = ['#E8B84B', '#DF7E7A', '#F2E7CA'];
+  // WP-B1: the bay's timber flower box carries the district's curated window-box
+  // botanical program (the recipe east window's planter moved here with the wing
+  // absorption — the bay IS the bakery's east window now).
+  addCuratedPlanterBlooms(cafeWing, ctx, 0.21, 1.16, 0, Math.PI / 2, cafeBlooms);
   for (let fi = 0; fi < 5; fi++) {
     const fz = -0.82 + fi * 0.41;
     const bloom = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 7, 6),
       palette.standard(cafeBlooms[fi % cafeBlooms.length], 0.78, 0.0),
     );
-    bloom.position.set(0.65, 1.18, fz);
+    bloom.position.set(0.25, 1.18, fz);
     cafeWing.add(bloom);
   }
-  // Cross-gable terracotta roof running west-east cleanly inside local x <= 3.92
+  // Cross-gable terracotta roof articulation kept from the wing read
+  // (WP-B1: extrusion depth tightened so the cross-gable stays inside the plot's
+  // east edge — sceneCollisionContracts requires structure within plot + 0.05)
   const cafeRoofShape = new THREE.Shape();
   cafeRoofShape.moveTo(-1.66, 0);
   cafeRoofShape.lineTo(1.66, 0);
   cafeRoofShape.lineTo(0, 0.92);
   cafeRoofShape.closePath();
   const cafeRoofGeo = new THREE.ExtrudeGeometry(cafeRoofShape, {
-    depth: 1.24,
+    depth: 0.72,
     bevelEnabled: true,
     bevelThickness: 0.04,
     bevelSize: 0.04,
     bevelSegments: 1,
   });
-  cafeRoofGeo.translate(0, 0, -0.62);
+  cafeRoofGeo.translate(0, 0, -0.36);
   cafeRoofGeo.rotateY(Math.PI / 2);
   const cafeRoof = new THREE.Mesh(cafeRoofGeo, cafeRoofMat);
-  cafeRoof.position.set(0.06, 2.66, 0);
+  cafeRoof.position.set(0.02, 2.66, 0);
   cafeRoof.castShadow = true;
   cafeRoof.receiveShadow = true;
   cafeWing.add(cafeRoof);
-  cafeWing.add(new THREE.Mesh(boxAt(1.28, 0.14, 0.16, 0.06, 3.58, 0), cafeTrimMat));
+  cafeWing.add(new THREE.Mesh(boxAt(0.44, 0.14, 0.16, 0.02, 3.58, 0), cafeTrimMat));
   group.add(cafeWing);
 
-  // North Rear Scullery / Flour-Loft Lean-To (strictly inside local z >= -3.34)
+  // North Rear Scullery / Flour-Loft Lean-To (WP-B1: follows the north wall from
+  // local z -2.6 to -3.0; tilted roof reaches local z -3.78 = world -14.78, inside
+  // the grown plot's minZ -14.8)
   const northWing = new THREE.Group();
-  northWing.position.set(-0.25, 0, -2.85);
+  northWing.position.set(-0.25, 0, -3.25);
   const nPlinth = new THREE.Mesh(boxAt(4.2, 0.46, 0.92, 0, 0.23, 0), stoneMat);
   nPlinth.castShadow = true;
   nPlinth.receiveShadow = true;
@@ -900,10 +982,12 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   group.add(northWing);
 
   // Phase C — bakehouse bump-out wing (west bakehouse zone)
-  // neighborhood's only L-shaped massing. The wing extends the oven base southward
-  // along the west wall with its own small terracotta gable; a service door reads on
-  // the wing's south face. Stays inside 'bakery' (world x >= -16.4: wing reaches
-  // local x -3.85 = world -16.25) — no obstacle or interaction change.
+  // The wing extends the oven base southward along the west wall with its own small
+  // terracotta gable; a service door reads on the wing's south face. WP-B1: the wing
+  // follows the west wall from local x -3.2 to -4.0 (world x >= -17.11: wing roof
+  // reaches local x -4.71) and now also carries the west kitchen window (z 1.1) that pairs
+  // with the interior west shaft — the indoor window looks through the wing, not
+  // into blank wall. No obstacle or interaction change.
   const wingWallMat = palette.standard('#EFDCC0', 0.85, 0.01);
   const wingRoofMat = palette.get('bakery_wing_roof', { color: '#FFFFFF', roughness: 0.76, metalness: 0.03 });
   if (!wingRoofMat.map) {
@@ -917,7 +1001,7 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   wingMesh.castShadow = true;
   wingMesh.receiveShadow = true;
   const wing = new THREE.Group();
-  wing.position.set(-3.4, 0, 1.0);
+  wing.position.set(-4.05, 0, 1.0);
   wing.add(wingMesh);
   // Wing roof: mini gable, ridge along Z (matching the main roof's ridge direction)
   const wingRoofShape = new THREE.Shape();
@@ -949,11 +1033,18 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   wing.add(wingDoor, wingVent);
   // Timber lintel band tying the wing back into the main west wall
   wing.add(new THREE.Mesh(boxAt(0.98, 0.12, 1.86, 0, 2.1, 0, 0, 0, 0), cedarMat));
+  // WP-B1 R4: west kitchen window on the wing's west face (z 1.1) — pairs with the
+  // interior west shaft at the same wall-line coordinate.
+  const wingWinFrame = new THREE.Mesh(boxAt(0.12, 1.2, 0.98, -0.44, 1.72, 0.1), cafeCreamMat);
+  const wingWinGlass = new THREE.Mesh(boxAt(0.06, 1.02, 0.82, -0.47, 1.72, 0.1), cafeGlassMat);
+  wingWinGlass.userData.facadeWindow = { facade: 'west', coord: 1.1, runLength: STORYBOOK_BUILDING_CORES.bakery.depth };
+  const wingWinSill = new THREE.Mesh(boxAt(0.2, 0.08, 1.1, -0.42, 1.06, 0.1), stoneMat);
+  wing.add(wingWinFrame, wingWinGlass, wingWinSill);
   group.add(wing);
   addStaticContactShadow(wing, shadowTex, 1.6, 2.4, 0.42, 0.018);
   // Flour sacks + delivery crate parked between the oven base and the wing door
   const bakeYard = new THREE.Group();
-  bakeYard.position.set(-3.35, 0, -2.45);
+  bakeYard.position.set(-4.15, 0, -2.45);
   addStaticContactShadow(bakeYard, shadowTex, 1.5, 1.0, 0.4, 0.018);
   const flourSackMat = palette.standard('#F3EBDC', 0.92, 0.0);
   const sackA = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6), flourSackMat);
@@ -977,47 +1068,49 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   group.add(bakeYard);
 
   // Window display ledge with carved corbel supports (replaces the old floating shelf)
+  // WP-B1: follows the south wall from local z 2.6 to 3.0.
   const displayShelf = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 0.42), cedarMat);
-  displayShelf.position.set(-2.05, 1.38, 2.76);
+  displayShelf.position.set(-2.05, 1.38, 3.16);
   group.add(displayShelf);
   const corbels: THREE.BufferGeometry[] = [];
   for (const cx of [-2.55, -1.55]) {
-    corbels.push(boxAt(0.12, 0.3, 0.34, cx, 1.16, 2.72, 0, 0, 0.35));
-    corbels.push(boxAt(0.16, 0.1, 0.38, cx, 1.0, 2.74, 0, 0, 0));
+    corbels.push(boxAt(0.12, 0.3, 0.34, cx, 1.16, 3.12, 0, 0, 0.35));
+    corbels.push(boxAt(0.16, 0.1, 0.38, cx, 1.0, 3.14, 0, 0, 0));
   }
   group.add(new THREE.Mesh(mergeGeometries(corbels, false)!, palette.standard(STORYBOOK_PALETTE.cedarDark, 0.76, 0.04)));
   for (let i = 0; i < 3; i++) {
     const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.18, 4, 6), loafMat);
     loaf.rotation.z = Math.PI / 2;
-    loaf.position.set(-2.42 + i * 0.36, 1.54, 2.8);
+    loaf.position.set(-2.42 + i * 0.36, 1.54, 3.2);
     group.add(loaf);
   }
   // Second bread tier + a small chalk price card on the ledge front
   for (let i = 0; i < 2; i++) {
     const roll = new THREE.Mesh(new THREE.SphereGeometry(0.1, 7, 6), loafMat);
-    roll.position.set(-2.3 + i * 0.42, 1.72, 2.76);
+    roll.position.set(-2.3 + i * 0.42, 1.72, 3.16);
     roll.scale.set(1.1, 0.8, 0.9);
     group.add(roll);
   }
-  const priceCard = new THREE.Mesh(boxAt(0.18, 0.12, 0.02, -1.62, 1.3, 2.98), palette.standard('#F7F1E3', 0.9, 0.0));
+  const priceCard = new THREE.Mesh(boxAt(0.18, 0.12, 0.02, -1.62, 1.3, 3.38), palette.standard('#F7F1E3', 0.9, 0.0));
   priceCard.rotation.x = -0.15;
   group.add(priceCard);
 
   // Hanging bakery sign — bread board on an iron bracket, east of the awning span
+  // (WP-B1: bracket/board follow the south wall from z 2.94 to 3.34)
   const shopSign = new THREE.Group();
   shopSign.position.set(2.6, 0, 0);
   shopSign.add(
-    new THREE.Mesh(boxAt(0.05, 0.05, 0.42, 0, 2.98, 2.78, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
-    new THREE.Mesh(boxAt(0.05, 0.4, 0.05, 0, 2.8, 2.94, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
+    new THREE.Mesh(boxAt(0.05, 0.05, 0.42, 0, 2.98, 3.18, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
+    new THREE.Mesh(boxAt(0.05, 0.4, 0.05, 0, 2.8, 3.34, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
   );
-  const signBoard = new THREE.Mesh(boxAt(0.56, 0.38, 0.06, 0, 2.5, 2.94, 0, 0, 0), cedarMat);
+  const signBoard = new THREE.Mesh(boxAt(0.56, 0.38, 0.06, 0, 2.5, 3.34, 0, 0, 0), cedarMat);
   signBoard.castShadow = true;
   shopSign.add(signBoard);
   const signLoaves: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const signLoaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.12, 4, 6), loafMat);
     signLoaf.rotation.z = Math.PI / 2;
-    signLoaf.position.set(-0.15 + i * 0.15, 2.52, 2.97);
+    signLoaf.position.set(-0.15 + i * 0.15, 2.52, 3.37);
     shopSign.add(signLoaf);
     signLoaves.push(signLoaf);
   }
@@ -1025,15 +1118,15 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   // pendulum sway about the mount (breeze-scaled; the bracket stays rigid).
   hangToSwingPivot(
     shopSign,
-    new THREE.Vector3(0, 2.93, 2.94),
+    new THREE.Vector3(0, 2.93, 3.34),
     [signBoard, ...signLoaves],
     { ampX: 0.026, ampZ: 0.02, speed: 1.25, phase: 0 },
   );
   group.add(shopSign);
 
-  // Chalkboard menu A-frame next to porch steps
+  // Chalkboard menu A-frame next to porch steps (kept inside the plot's north edge)
   const chalkGroup = new THREE.Group();
-  chalkGroup.position.set(2.05, 0, 3.15);
+  chalkGroup.position.set(2.05, 0, 3.35);
   chalkGroup.rotation.y = -0.25;
   const boardA = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.08), cedarMat);
   boardA.position.set(0, 0.46, 0.1);

@@ -36,6 +36,9 @@ import {
 } from './builders/buildings';
 import { buildWillowStepCottage, WILLOW_COTTAGE_CORE } from './prototypes/willowLaneDiorama';
 import { INTERIOR_CEILING_HEIGHTS } from './roomFraming';
+import { buildHearthCrumbInterior } from './builders/bakeryInterior';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 /**
  * WP-A dimensional contract tests.
@@ -219,10 +222,11 @@ test('contract R1: greenhouse glass envelope matches its record, builder-local b
 // R2 — enclosure ratio
 // ---------------------------------------------------------------------------
 
-/** Authorization-time ratios from the owner-approved reference audit (2026-12-04). */
+/** Authorization-time ratios from the owner-approved reference audit (2026-12-04).
+ *  WP-B1 removed the bakery entry: its reconciled ratio 65.28/48.0 = 1.36 sits
+ *  inside the R2 band and is asserted by the generic in-band checks below. */
 const AUDITED_RATIOS: Record<string, number> = {
   willow_cottage: 3.075,
-  bakery: 2.375,
   book_nook: 2.707,
   copperwheel_cottage: 2.315,
   greenhouse: 2.289,
@@ -240,6 +244,12 @@ test('contract R2: computed enclosure ratios reproduce the audited authorization
       `${buildingId}: live ratio ${reading.ratio!.toFixed(4)} drifted from the audited ${audited}`,
     );
   }
+  // WP-B1: the bakery landed inside the band exactly where the audit planned it.
+  const bakery = byId.get('bakery')!;
+  assert.ok(bakery.ratio !== null);
+  assert.ok(Math.abs(bakery.ratio! - 1.36) < 0.002, `bakery ratio ${bakery.ratio!.toFixed(4)} must be the audit Table 8 target 1.36`);
+  assert.equal(bakery.inBand, true);
+  assert.equal(bakery.exceptionId, null, 'bakery must not carry an R2 exception anymore');
 });
 
 test('contract R2: every out-of-band interior carries a dated exception; woodshop stays exterior-only', () => {
@@ -285,10 +295,10 @@ test('contract R2: woodshop core area is measurable and ready for the WP-C inter
 test('contract R1: ceilings above their eave always carry a dated exception; compliant ceilings never do', () => {
   const readings = readCeilingCompliance();
   const byId = new Map(readings.map((r) => [r.buildingId, r]));
-  // The known transitional state: four legacy 2.85 slabs over their eaves.
+  // The known transitional state: three legacy 2.85 slabs over their eaves
+  // (WP-B1 removed the bakery entry — its ceiling now binds to the 2.75 eave).
   const expectedExceedances: Record<string, [number, number]> = {
     willow_cottage: [2.85, 2.52],
-    bakery: [2.85, 2.75],
     book_nook: [2.85, 2.58],
     copperwheel_cottage: [2.85, 2.62],
   };
@@ -299,6 +309,12 @@ test('contract R1: ceilings above their eave always carry a dated exception; com
     assert.equal(reading.eaveM, eave);
     assert.ok(reading.exceptionId, `${buildingId}: exceedance without a dated R1 exception`);
   }
+  // WP-B1: the bakery is R1-compliant — ceiling bound to its eave, no exception.
+  const bakery = byId.get('bakery')!;
+  assert.equal(bakery.ceilingM, 2.75);
+  assert.equal(bakery.eaveM, 2.75);
+  assert.equal(bakery.exceedsEave, false, 'bakery ceiling must equal its eave after WP-B1');
+  assert.equal(bakery.exceptionId, null, 'bakery must not carry an R1 exception anymore');
   for (const reading of readings) {
     if (reading.exceedsEave === false) {
       assert.equal(reading.exceptionId, null, `${reading.buildingId}: R1 compliant but still carries an exception — prune it`);
@@ -398,12 +414,72 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
 test('contract R4: window-mirroring status is registry-complete and honestly pending', () => {
   for (const record of DIMENSIONAL_CONTRACT_BUILDINGS) {
     assert.ok(record.windowMirroring.status === 'pending-wp-b' || record.windowMirroring.status === 'validated');
-    assert.equal(
-      record.windowMirroring.status,
-      'pending-wp-b',
-      `${record.id}: facade descriptors are not exported yet — a validated claim would be fabricated`,
-    );
+    if (record.id === 'bakery') {
+      // WP-B1 flipped the bakery to validated with real descriptors.
+      assert.equal(record.windowMirroring.status, 'validated');
+    } else {
+      assert.equal(
+        record.windowMirroring.status,
+        'pending-wp-b',
+        `${record.id}: facade descriptors are not exported yet — a validated claim would be fabricated`,
+      );
+    }
     assert.ok(record.windowMirroring.note.length > 10, `${record.id}: window note must explain the pending state`);
+  }
+});
+
+test('contract R4: bakery facade descriptors pair exterior glazing with interior shafts by wall-line coordinate', () => {
+  const ctx = buildContext();
+  try {
+    const exterior = buildStorybookBakery(ctx);
+    const interiorRig = buildHearthCrumbInterior(ctx.palette, new THREE.Texture(), { isSoftwareGl: false });
+    const collect = (root: THREE.Object3D, key: 'facadeWindow' | 'interiorWindowShaft') => {
+      const found: Array<{ facade: string; coord: number; runLength: number }> = [];
+      root.traverse((child) => {
+        const echo = child.userData?.[key];
+        if (echo) found.push(echo);
+      });
+      return found;
+    };
+    const exteriorGlazing = collect(exterior, 'facadeWindow');
+    const interiorShafts = collect(interiorRig.group, 'interiorWindowShaft');
+    assert.ok(exteriorGlazing.length >= 4, `expected >= 4 echoed exterior glazing descriptors, got ${exteriorGlazing.length}`);
+    assert.equal(interiorShafts.length, 3, 'interior west kitchen, east bay, and door window must all carry shaft echoes');
+    // Every interior shaft must find exterior glazing on the same facade at the
+    // same wall-line coordinate (within a hand-scale 5 cm tolerance).
+    for (const shaft of interiorShafts) {
+      const partner = exteriorGlazing.find(
+        (w) => w.facade === shaft.facade && Math.abs(w.coord - shaft.coord) <= 0.05,
+      );
+      assert.ok(partner, `interior ${shaft.facade} shaft at coord ${shaft.coord} has no exterior glazing partner`);
+    }
+    // The pairing claimed by the record must be the pairing the geometry shows.
+    const record = getDimensionalRecord('bakery')!;
+    assert.equal(record.windowMirroring.status, 'validated');
+    interiorRig.dispose();
+  } finally {
+    ctx.palette.disposeAll();
+  }
+});
+
+test('contract R5: the bakery loft-vent promise is acknowledged by a built implied-attic nook', () => {
+  const ctx = buildContext();
+  try {
+    const interiorRig = buildHearthCrumbInterior(ctx.palette, new THREE.Texture(), { isSoftwareGl: false });
+    let atticNook: THREE.Object3D | undefined;
+    interiorRig.group.traverse((child) => {
+      if (!atticNook && child.userData?.atticRepresentation === 'implied') atticNook = child;
+    });
+    assert.ok(atticNook, 'bakery interior must carry the implied-attic nook (bakery_attic_nook)');
+    assert.equal(atticNook!.name, 'bakery_attic_nook');
+    // Floor-space-free: every nook child hangs above the walkable head height.
+    const box = new THREE.Box3().setFromObject(atticNook!);
+    assert.ok(box.min.y >= 1.6, `attic nook must not occupy floor space (min y ${box.min.y.toFixed(2)})`);
+    const record = getDimensionalRecord('bakery')!;
+    assert.equal(record.attic.representation, 'implied');
+    interiorRig.dispose();
+  } finally {
+    ctx.palette.disposeAll();
   }
 });
 
@@ -493,13 +569,14 @@ test('contract registry: every exception is dated, justified, resolvable, and un
       assert.ok(exception.measuredEnclosureRatio !== undefined, `R2 exception ${key} must lock its measured ratio`);
     }
   }
-  // WP-A registry state: 14 transitional (4 R1 + 5 R2 + 5 R5), 0 standing.
+  // Registry state after WP-B1: 11 transitional (3 R1 + 4 R2 + 4 R5), 0 standing
+  // (the bakery's three entries were removed by its reconciliation package).
   // Updated deliberately — in the same change set — as WP-B/WP-C packages land.
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 14);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 11);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 0);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 4);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 5);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 5);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 3);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 4);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 4);
 });
 
 test('contract registry: full report is coherent', () => {
@@ -511,8 +588,8 @@ test('contract registry: full report is coherent', () => {
   assert.equal(report.doors.length, 6);
   assert.equal(report.ceilings.length, 6);
   assert.equal(report.attic.length, 6);
-  assert.equal(report.registry.exceptions, 14);
-  assert.equal(report.registry.transitionalExceptions, 14);
+  assert.equal(report.registry.exceptions, 11);
+  assert.equal(report.registry.transitionalExceptions, 11);
   assert.equal(report.registry.standingExceptions, 0);
 });
 
@@ -538,7 +615,9 @@ test('contract geometry: willow main mass agrees with WILLOW_COTTAGE_CORE', () =
   }
 });
 
-test('contract geometry: template core constants agree with the audit Table 5 values', () => {
+test('contract geometry: template core constants agree with the audited registry values', () => {
+  // Bakery is the WP-B1 reconciliation (reference audit Table 8: core 8.0 x 6.0);
+  // the other three rows still record their pre-reconciliation Table 5 state.
   assert.deepEqual(
     {
       bakery: [STORYBOOK_BUILDING_CORES.bakery.width, STORYBOOK_BUILDING_CORES.bakery.depth, STORYBOOK_BUILDING_CORES.bakery.wallHeight],
@@ -547,7 +626,7 @@ test('contract geometry: template core constants agree with the audit Table 5 va
       woodshop: [STORYBOOK_BUILDING_CORES.woodshop.width, STORYBOOK_BUILDING_CORES.woodshop.depth, STORYBOOK_BUILDING_CORES.woodshop.wallHeight],
     },
     {
-      bakery: [6.4, 5.2, 2.75],
+      bakery: [8.0, 6.0, 2.75],
       bookNook: [5.4, 5.2, 2.58],
       copperwheel: [6.2, 5.4, 2.62],
       woodshop: [5.6, 5.2, 2.48],
@@ -563,8 +642,36 @@ test('contract geometry: interior areas reproduce the audited room sizes', () =>
     ]),
   );
   assert.ok(Math.abs(areas.get('willow_cottage')! - 79.04) < 1e-9);
-  assert.ok(Math.abs(areas.get('bakery')! - 79.04) < 1e-9);
+  // WP-B1: the bakery room trimmed 10.4 x 7.6 -> 9.6 x 6.8 per audit Table 8.
+  assert.ok(Math.abs(areas.get('bakery')! - 65.28) < 1e-9);
   assert.ok(Math.abs(areas.get('book_nook')! - 76.0) < 1e-9);
   assert.ok(Math.abs(areas.get('copperwheel_cottage')! - 77.52) < 1e-9);
   assert.ok(Math.abs(areas.get('greenhouse')! - 77.52) < 1e-9);
+});
+
+test('contract census: every storybook building builder maps to a dimensional-contract record', () => {
+  // WP-B1 review resolution: a future exterior-only building could previously be
+  // added to the scene without contract coverage (independent-review finding).
+  // This census pins the NeighborhoodCanvas builder call sites against the
+  // contract registry, following the app-shell static-source-analysis pattern.
+  const canvasPath = fileURLToPath(new URL('./NeighborhoodCanvas.tsx', import.meta.url));
+  const source = readFileSync(canvasPath, 'utf8');
+  const callSites = new Set<string>();
+  const pattern = /build(?:Storybook(?:Bakery|BookNook|ArthurWorkshop|BarnabyWoodshop|Greenhouse)|WillowStepCottage)\(/g;
+  for (const match of source.matchAll(pattern)) {
+    callSites.add(match[0].replace('build', '').replace('Storybook', '').replace('(', ''));
+  }
+  const expected = new Set([
+    'Bakery',
+    'BookNook',
+    'ArthurWorkshop',
+    'BarnabyWoodshop',
+    'Greenhouse',
+    'WillowStepCottage',
+  ]);
+  assert.deepEqual(
+    [...callSites].sort(),
+    [...expected].sort(),
+    'NeighborhoodCanvas must build exactly the six storybook buildings — if a new building builder is wired into the scene, it MUST get a DIMENSIONAL_CONTRACT_BUILDINGS record in the same change',
+  );
 });
