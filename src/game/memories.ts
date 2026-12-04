@@ -837,6 +837,14 @@ export function canonicalizeBiographyTag(tag: string): string | null {
   if (trimmed.length === 0 || trimmed.length > 48) return null;
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  // Stage 4 WP-A (review finding 4, A4c): the machine-shaped pursuit echo
+  // gate key (`pursuit_<resident>_stage_<n>`) is NOT biography vocabulary —
+  // folded verbatim it would render as garbled machine text beside the new
+  // People-card pursuit line. Excluded from BOTH fold paths this helper
+  // serves (orderBatchTags + foldNpcMemoryIntoBiography); the load-side
+  // sanitizer (migrations.ts sanitizeBiographyTag) carries the mirrored
+  // exclusion so hand-authored payloads cannot reintroduce it.
+  if (trimmed.startsWith('pursuit_')) return null;
   return trimmed;
 }
 

@@ -28,6 +28,7 @@ import {
   ResidentActivityEntry,
   ResidentId,
   ResidentProgress,
+  ResidentPursuitState,
   SeasonType,
   SocialGroup,
   SocialGroupMembership,
@@ -153,8 +154,12 @@ import {
   createInitialCommunityProjectsState,
   sanitizeCommunityProjectsState,
 } from './community';
+import {
+  createInitialResidentPursuits,
+  MAX_PURSUIT_STAGE_INDEX,
+} from './residentPursuits';
 
-export const CURRENT_SCHEMA_VERSION = 14;
+export const CURRENT_SCHEMA_VERSION = 15;
 export const DEFAULT_SIM_SEED = 18042;
 
 /**
@@ -413,6 +418,11 @@ export function createDefaultWorldState(): WorldState {
     almanac: {},
     // Stage 2 / WorldState v14 — symmetric fresh fold (WS5).
     npcBiographies: freshBiographies,
+    // Stage 4 WP-A / WorldState v15 — all ten residents seed stage 0 at day 1
+    // so fresh and migrated shapes are identical (A6); the pursuit line
+    // renders for met residents from the first day (stage 0 continues the
+    // Year-1 lore honestly, nothing manufactured).
+    residentPursuits: createInitialResidentPursuits(1),
   };
 }
 
@@ -1484,6 +1494,67 @@ function sanitizeCanonicalCollections(
 }
 
 /**
+ * Stage 4 WP-A / WorldState v15 — sanitize the resident pursuits record.
+ *
+ * Absence (undefined/null) is a LEGAL v15 shape and returns {} SILENTLY —
+ * the evaluator's absent-entry default carries the same max(1, day) clamp
+ * the migrator backfills with, so a payload missing the field and a
+ * migrated v14 payload produce identical evaluator-visible state (review
+ * finding 5; shape-identity test in migration-v15.test.ts). Unknown resident
+ * keys drop + warn (sanitizeNpcMemories precedent); entries clamp to
+ * registry-valid values: stage 0..MAX_PURSUIT_STAGE_INDEX, day stamps ≥ 1,
+ * a stale/witnessed-day that fails the clamp drops (the evaluator's own
+ * beat < stageStartedDay guard is the second line of defense).
+ */
+function sanitizeResidentPursuits(
+  raw: unknown,
+  warnings: string[],
+): Partial<Record<ResidentId, ResidentPursuitState>> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) {
+    warnings.push('residentPursuits record invalid; restored empty pursuits');
+    return {};
+  }
+  const out: Partial<Record<ResidentId, ResidentPursuitState>> = {};
+  let droppedUnknown = 0;
+  let droppedMalformed = 0;
+  let clamped = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!(RESIDENT_ORDER as readonly string[]).includes(key)) {
+      droppedUnknown++;
+      continue;
+    }
+    if (!isRecord(value)) {
+      droppedMalformed++;
+      continue;
+    }
+    const rawStage = asFiniteNumber(value.stage, 0);
+    const stage = Math.max(0, Math.min(MAX_PURSUIT_STAGE_INDEX, Math.floor(rawStage)));
+    const rawStarted = asFiniteNumber(value.stageStartedDay, 1);
+    const stageStartedDay = Math.max(1, Math.floor(rawStarted));
+    if (stage !== rawStage || stageStartedDay !== rawStarted) clamped++;
+    const rawBeat = value.beatWitnessedDay;
+    const beatWitnessedDay =
+      typeof rawBeat === 'number' && Number.isFinite(rawBeat) && rawBeat >= 1
+        ? Math.floor(rawBeat)
+        : undefined;
+    out[key as ResidentId] = beatWitnessedDay !== undefined
+      ? { stage, stageStartedDay, beatWitnessedDay }
+      : { stage, stageStartedDay };
+  }
+  if (droppedUnknown > 0) {
+    warnings.push(`residentPursuits: ${droppedUnknown} unknown resident key(s) dropped on load (registry-validated)`);
+  }
+  if (droppedMalformed > 0) {
+    warnings.push(`residentPursuits: ${droppedMalformed} malformed entr(y/ies) dropped on load`);
+  }
+  if (clamped > 0) {
+    warnings.push(`residentPursuits: ${clamped} entr(y/ies) clamped to registry-valid values on load`);
+  }
+  return out;
+}
+
+/**
  * Stage 2 / WS4 — sanitize one chronicle/almanac journal-memory row.
  * Shared row validation for the chronicle (mirrors sanitizeMemories row
  * rules exactly — same JournalMemory shape, same closed phase set, same
@@ -1717,7 +1788,14 @@ function sanitizeBiographyTag(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > 48) return null;
+  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  // Stage 4 WP-A (review finding 4, A4c): the machine-shaped pursuit echo
+  // gate key (`pursuit_<resident>_stage_<n>`) is NOT biography vocabulary.
+  // It must never reach npcBiographies.notableTags — neither through the
+  // runtime fold (memories.ts canonicalizeBiographyTag carries the same
+  // exclusion) nor through a hand-authored payload on load.
+  if (trimmed.startsWith('pursuit_')) return null;
   return trimmed;
 }
 
@@ -2150,6 +2228,12 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     gardens: sanitizeGardensState(candidate.gardens, warnings),
     // Stage 2 / WorldState v14 — canonical collections (WS3).
     collections: sanitizeCanonicalCollections(candidate.collections, warnings),
+    // Stage 4 WP-A / WorldState v15 — resident pursuits. Absence is a LEGAL
+    // v15 shape and returns {} silently (review finding 5: the evaluator's
+    // absent-entry default carries the same clamp the migrator uses, so a
+    // payload missing the field and a migrated v14 payload are
+    // evaluator-identical).
+    residentPursuits: sanitizeResidentPursuits(candidate.residentPursuits, warnings),
   };
 }
 
@@ -3529,6 +3613,41 @@ export function migrateV13ToV14(v13Raw: Record<string, unknown>, warnings: strin
   };
 }
 
+/**
+ * Stage 4 WP-A — v14→v15 migration (the stage's one schema bump; protocol
+ * step order per docs/architecture/master-architecture/07 §2).
+ *
+ * Additive-only and preserve-if-present. NO data is read from the v14
+ * payload to construct pursuit state (immune to legacy-shape drift): all
+ * ten residents backfill to stage 0 with stageStartedDay = max(1, saveDay)
+ * — Year 2+ saves begin their new chapters at load, honestly, with no
+ * history manufactured. A hand-authored v14.5 payload that already carries
+ * a record-shaped `residentPursuits` is preserved verbatim; the sanitizer
+ * pass after the chain clamps every entry to registry-valid values.
+ *
+ * Purity: spread-merge; the input payload is never mutated; deterministic
+ * and RNG-free; re-running the chain on the output is byte-stable.
+ */
+export function migrateV14ToV15(v14Raw: Record<string, unknown>, warnings: string[] = []): Record<string, unknown> {
+  const day = Math.max(1, Math.floor(asFiniteNumber(v14Raw.day, 1)));
+  let residentPursuits: Record<string, unknown>;
+  if (isRecord(v14Raw.residentPursuits)) {
+    // Preserve-if-present (hand-authored v14.5 payloads); the sanitizer
+    // clamps entries to registry-valid values right after the chain.
+    residentPursuits = { ...v14Raw.residentPursuits };
+  } else {
+    residentPursuits = createInitialResidentPursuits(day) as Record<string, unknown>;
+    warnings.push(
+      `residentPursuits backfill: all ${Object.keys(residentPursuits).length} resident(s) seeded at stage 0, stageStartedDay ${day} (Year 2+ chapters begin at load; nothing manufactured)`,
+    );
+  }
+  return {
+    ...v14Raw,
+    schemaVersion: 15,
+    residentPursuits,
+  };
+}
+
 export function migrateWorldState(raw: unknown): MigrationResult {
   const warnings: string[] = [];
   const detected = detectSchemaVersion(raw);
@@ -3607,6 +3726,11 @@ export function migrateWorldState(raw: unknown): MigrationResult {
   if (version === 13) {
     working = migrateV13ToV14(working, warnings);
     version = 14;
+  }
+
+  if (version === 14) {
+    working = migrateV14ToV15(working, warnings);
+    version = 15;
   }
 
   if (version > CURRENT_SCHEMA_VERSION) {

@@ -21,6 +21,7 @@ import {
 } from './relationships';
 import { RESIDENTS, getTimePhase } from './residents';
 import { advanceToNextDay } from './storage';
+import { applyPursuitWitness } from './residentPursuits';
 import { isSeatOccupiedByNpc } from './playerController';
 import {
   PLAYER_DEFAULT_FACING,
@@ -297,6 +298,15 @@ export function applyDialogueChoice(
                 lastDialogueId: choice.nextNodeId,
               },
             },
+            // Stage 4 WP-A (A4b): shared-activity dialogue completion WITNESSES
+            // the resident's current pursuit stage beat (the second of the two
+            // commit points; the hook is deliberately NOT inside
+            // recordPlayerTalkAffinity, so gifts and mail replies never witness).
+            residentPursuits: applyPursuitWitness(
+              res.world.residentPursuits ?? {},
+              residentId,
+              world.day,
+            ),
           };
         })()
       : world; // Refusal: world unchanged, no topic history burned
@@ -398,6 +408,17 @@ export function applyDialogueChoice(
     ...world.residents,
     [residentId]: nextResidentProg,
   };
+  // Stage 4 WP-A (A4b, review finding 3 — corrected anchor): everyday talk
+  // WITNESSES the resident's current pursuit stage beat. The hook lives at
+  // the applyDialogueChoice commit points (this one and the shared-activity
+  // spread above), NOT inside recordPlayerTalkAffinity — the gift path
+  // (giveGiftAction) and mail replies route through recordPlayerTalkAffinity
+  // outside applyDialogueChoice and must never witness (both pinned by test).
+  const nextResidentPursuits = applyPursuitWitness(
+    world.residentPursuits ?? {},
+    residentId,
+    world.day,
+  );
   const nextPlayerRelations = {
     ...(world.playerRelations ?? {}),
     [residentId]: nextPlayerRel,
@@ -920,6 +941,9 @@ export function applyDialogueChoice(
     playerHeldItem: nextHeldItem,
     worldProps: nextWorldProps,
     residents: nextResidents,
+    // Stage 4 WP-A: the witnessed pursuit record (same reference when the
+    // beat was already stamped today — applyPursuitWitness is idempotent).
+    residentPursuits: nextResidentPursuits,
     npcRuntime: nextNpcRuntime,
     playerRelations: nextPlayerRelations,
     npcRelations: nextNpcRelations,
