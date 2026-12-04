@@ -76,7 +76,7 @@ export interface PhotoSubjectDef {
 }
 
 /**
- * The neighborhood's curated frameable subjects (13): one registry, four
+ * The neighborhood's curated frameable subjects (15): one registry, four
  * categories. Anchors mirror `worldMap.PROP_INTERACTABLES` positions exactly so
  * the panel's distance check lines up with the scene rig. Two of these
  * (`plaza_garlands`, `orchard_lanterns`) reuse a community-project venue as

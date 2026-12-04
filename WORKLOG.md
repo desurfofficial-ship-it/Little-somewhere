@@ -2440,7 +2440,7 @@ Investigation (6 parallel workstreams) established that commit `d5da3e0` ("remov
 - `npx tsx scripts/check_layer_boundaries.ts` → green (only the pre-existing sanctioned W5 `journal.ts` note)
 - `npx tsx scripts/save_size_measurement.ts` → exit 0 (gate PASS, five checkpoints, table above)
 - Migration integrity: twin-migration byte-identity + input purity, same-version chain-skip idempotence, v14 envelope export/import round trip, v13 envelope import with migration — all pinned in `migration-v14.test.ts`
-- **Browser QA**: not yet executed on this branch (see §5)
+- **Browser QA**: executed — headless smoke on the branch (boot clean, `schemaVersion: 14` autosave, Save Portability usable; Stage 2 final implementation report §8, 2026-12-03), then **re-executed at the merge commit `a1d0d9a` by the Stage 2 Gameplay Validation campaign** (2026-12-04): all six gameplay scenarios in a real browser, 6 PASS / 0 FAIL, plus a live v13→v14 import migration — see `download/stage2-validation/01-stage2-gameplay-validation-and-stage3-readiness.md` §4
 
 ### 4. Known limitations & disclosures
 
@@ -2462,3 +2462,67 @@ An independent reviewer (separate agent, read-only, not an implementer) examined
 Lower-severity findings also resolved: the MOVE duplicate-id collapse now warns with an exact count (doc 03 §7 posture); the RC-3 evidence scan additionally reads RAW hand-authored chronicle ids so a malformed v13.5 row can no longer leave a re-grant hole (new regression test); the eight `dbg_*` scratch probes were removed from `scripts/`; the grep-guard test now carries an explicit scope disclosure (method-style reads only; producer pass-through patterns verified site-by-site at review time); the campaign-start baseline figure corrected to 1,516 (this entry §0 above).
 
 Review observations accepted as documentation, not code changes: the grep-guard regex cannot detect non-method access shapes (disclosed in-test); `hasMemoryId`/`hasMemoryIdPrefix` in `cottageInterior.ts` are now caller-free (left in place — removal is an out-of-scope refactor; scene-side `hasMemoryId` helpers are generic utilities); a hand-authored chronicle merged with moved rows may yield non-day-ascending migration order (harmless — consumers sort by day; documented here as accepted).
+
+## Entry 101 — Stage 3 Campaign: Memory-Driven Living World (2026-12-04)
+
+- **Date**: 2026-12-04
+- **Status**: `Implemented → Tested → Reviewed (APPROVE)` on branch `feat/stage3-memory-driven-living-world` (atop the Stage 2 merge `a1d0d9a`); PR opened for the owner's merge decision
+- **Authority**: Stage 2 Gameplay Validation & Stage 3 Readiness report §9 (`download/stage2-validation/01-stage2-gameplay-validation-and-stage3-readiness.md`, now committed in-repo) — the campaign prompt's authoritative starting point; authorization per the Stage 3 campaign directive (implementation grounded in the §9 priorities; any materially new feature requires separate authorization)
+- **Baseline at campaign start**: Stage 2 merge `a1d0d9a` (PR #69), **1,610** tests green (re-executed by the validation campaign), `WorldState v14` at `migrations.ts` (`CURRENT_SCHEMA_VERSION = 14`)
+
+### 1. Scope reconciliation (recorded, not silently resolved)
+
+The campaign directive refers to "the nine priorities in §9"; the validation report's §9 contains **seven numbered entries** (the seventh bundling four ride-along items — 10 atomic items). Per the directive's own rule ("Retrieve their exact wording… Do not reconstruct"), the report text is authoritative; every atomic item is covered, so nothing is dropped under any counting. The authorization report (`download/stage3-implementation/01-implementation-authorization-report.md`) records the verbatim §9 list, the repository evidence per priority, workstream mapping, risks, acceptance criteria, and explicit exclusions (the roadmap's canonical Stage 3 contract — Sunday Market, plaza gatherings, `D-01`..`D-07`, `C-06`/`C-07` — remains PROPOSED and out of scope).
+
+### 2. Delivered workstreams
+
+- **WS-1 — Year in Review, the Almanac's read-side** (§9 #1 / V-1): new derive-only `deriveYearInReview` + `JournalYearInReview` in `journal.ts` (newest completed-year record strictly below the live year — exactly `almanac[year-1]` when the almanac is complete, newest-available keeps honest gaps understandable; registry-resolved festival labels only; resident-name resolution; backfilled honesty); rendered as the Discoveries "Year in Review" card in `JournalDrawer.tsx` (Collections card is the template), with an honest quiet line before the first record exists.
+- **WS-2 — biography line reaches the People card** (§9 #2 / V-2): the already-composed `biographyLine` (durable, sanitized, WS5-authored) renders in the met-resident card; nothing renders when no durable facts have folded. Zero engine change.
+- **WS-3 — the three missing shared-experience echoes** (§9 #3 / V-3): new `dialogue/everyday/sharedVisitEcho.ts` — topic ids `everyday_sora_teacart_echo` (Sora), `everyday_clara_pastry_echo` (Clara), `everyday_toby_sketching_echo` (Toby) — in the proven `everyday_shared_visit_echo` pattern (base 14 + SF-4 R1 boost ≤ 5 → 19 > 18 `event_gift_thanks`; `tags` array + `unmentionedOnly` + `maxDaysOld: 6` = `SHARED_ECHO_WINDOW_DAYS`; single warm choice with `markMemoryTagsMentioned`; engine's exact-eventId surfacing fallback retires the told memory). Registered at the append-only tail (`dialogue/index.ts`); golden regenerated **157 → 160** with written justification (`scripts/dialogue-topics-golden-justification.md`); tail pins migrated in five consumer tests per the established pattern; zero hyphens (`skills/cozy-character-dialogue/SKILL.md`). Toby's line names the Hollow Oak (his hosted venue) rather than reading `detail.placeName` (which records his homeName "Linden Loft") — firsthand truth, documented in the module header.
+- **WS-4 — accurate memory accounting** (§9 #4 / V-5): `countPlayerKnownNpcMemories` in `socialProfile.ts` (exact `isMemoryPlayerKnown` + `isMemoryExpired` predicates — the same filter the dialogue context and People notes rely on); PauseModal tiles now read **Day / Neighbors / Moments recorded (journal ∪ chronicle) / Word heard (player-known NPC memories)**, `grid-cols-2 sm:grid-cols-4` (2×2 at 390px, verified no overflow).
+- **WS-5 — player moments wired into the movement channel** (§9 #5 / V-4): `resolveDetailWithZone` in `memories.ts` — `createNpcMemoryEntry` fills `detail.placeZoneId` by exact display-name match against `LANDMARK_ZONES` (the same registry the consumer's zone ids come from; explicit producer values always win; unmatched venue names stay zone-less); `activities.ts` shared-activity completions set `placeZoneId` from the host's live runtime position. NO schema change — `placeZoneId` is a pre-existing optional `NpcMemoryDetail` field already preserved by the sanitizer and the L1 wire codec. Behavior-balance review: the channel is clamped ±30%, only re-evaluated at activity re-selection (26–90 min), new rows are warm/valence with moderate weight — verified by a deterministic completion→bias test.
+- **WS-6 — multi-year differentiation** (§9 #6): INVESTIGATION topic by its own §9 wording ("after 1–5 land"); deferred with a concrete design sketch in the final report (what a year-scoped reference needs, why `DialogueCondition` has no year term, and why implementing now would require either a condition-vocabulary extension or evidence Year-2 play cannot yet provide). No code — per §9's sequencing and the campaign's anti-filler rule.
+- **WS-7 — ride-along polish** (§9 #7): D-1 WORKLOG Entry 100 §3 stale browser-QA line corrected (executed 2026-12-03, re-executed 2026-12-04; evidence now committed in-repo at `download/stage2-validation/`); D-2 `photography.ts` comment 13→15 (registry length verified 15); D-4 `isMilestone` on `JournalMemoryItem` (O(chronicle) Set per drawer open) + subtle "Kept in the neighborhood record" bookmark marker on chronicle rows in the Memories tab; D-3 `inspectBackupSavePayload` (pure-read inspection of the tombstone backup) + preview-first "Restore previous save" in the pause panel, reusing the standard tombstone+commit import path (a recoverable swap; re-inspected per open; stale preview cleared after an in-modal import).
+
+### 3. Verification evidence
+
+- `npm test` → **1,625 tests / 1,625 pass / 0 fail** (baseline 1,610 + 15: sharedVisitEcho 6, journal Stage 3 block 4 + 2 review-hardening, memories placeZoneId 2, activities movement-channel 1)
+- `npm run lint` (`tsc --noEmit`) → **0 errors**
+- `npm run build` → green (pre-existing chunk-size note only)
+- `npx tsx scripts/check_layer_boundaries.ts` → green (only the pre-existing sanctioned W5 `journal.ts` note)
+- `npx tsx scripts/save_size_measurement.ts` → exit 0 (gate PASS: day-1000 high-activity 102,053 B < 256,000, 60.1% headroom, +571 B vs merge time from `placeZoneId` on future rows only; worst-in-rules 110,877 B reported)
+- Golden integrity: count 160, tail `everyday_toby_sketching_echo`, all prior tail milestones preserved as existence assertions; zero-hyphen scan green
+- **Browser gameplay validation** (`scripts/qa_stage3_evidence.sh`, headless Chromium 158, production build via `vite preview` on :4175, 1440×900 + 390×844; 15 screenshots in `download/asset-qa/stage3/`; **zero console errors across every scenario**):
+  - S1 Resident history: People card renders "You will remember: gazebo rift" on day 1 (fresh lore fold) — §9 #2 live.
+  - S2 Neighbourhood history: Year in Review quiet line (Year 1) AND the full backfilled Year-1 card in a crafted Year-2 world (honest copy + registry label "Spring Blossom Festival") — §9 #1 live.
+  - S3 Shared experiences: full Sora lifecycle (offer → accept → complete → toast "Memory saved: Chamomile and Slow Arpeggios") → the everyday echo surfaces on the return visit: "I keep thinking about the pause we shared at South Lantern Caravan. Two cups, one slow arpeggio…" → warm choice retires it — §9 #3 live, E2E.
+  - S4 Persistence: reload keeps the wire-form ledger, chronicle row, `lrCompleted_share_teacart_pause`, milestone marker (1 × "Kept in the neighborhood record"); Import Save → preview → Load Save → tombstone; "Restore previous save" preview → restore → toast, day 5→5 — §9 #7 D-3 live E2E.
+  - S5 Mobile: 390×844 overflow check exact (390=390); all four pause tiles present; new surfaces screenshot-swept.
+  - S6 Long-term: two in-UI bed rests (day 5→7); Sora's biography folds live (`shared_teacart_pause` + simulated-life tags, `backfilled: false`); People card shows bio line + "Shared together: Shared teacart pause."; completion row carries `placeZoneId: "square"` (WS-5 live); with the memory mentioned, the return visit surfaces an unrelated encounter echo — no teacart repeat.
+  - QA fixtures (documented in the script header): `pondStandStarted: true` parks Sora's pending storyline offer for the echo session (storyline offers live in a band that legitimately outranks everyday echoes — the same discipline as `encounterEcho.test.ts`'s quest-gate fixture); the bed-rest flow primes the cottage interior frame (equivalent to the `enterCottageAction` end state; the rest itself goes through the real UI card).
+
+### 4. Independent adversarial review (read-only, evidence-based)
+
+**Verdict: APPROVE.** 15 numbered findings: zero BLOCKING, zero HIGH; 1 MEDIUM + 2 LOW + 12 NOTE. All four follow-ups RESOLVED before delivery:
+1. (MEDIUM) WORKLOG D-1 cited an out-of-repo evidence path → the Stage 2 validation report is now committed in-repo (`download/stage2-validation/01-…md`), matching the repo's campaign-artifact precedent.
+2. (LOW) Unknown festival ids could render as technical text → `deriveYearInReview` now drops ids not in `SEASONAL_FESTIVALS` (+ regression test).
+3. (LOW) Stale backup preview after an in-modal import commit → preview cleared on Load Save (re-inspected per open; no corruption path existed).
+4. (NOTE) Total-input-safety on malformed almanac records → `Array.isArray` guard (+ regression test).
+The reviewer independently verified: scope compliance (schema still v14, `types.ts`/`migrations.ts` untouched), zero duplicate zone display names (name-match unambiguous), save-compatibility probes (empty/future-year/malformed almanac, missing biographies, double-restore, future-schema backup), the SF-4 arithmetic (68+14+5 = 19 > 18), non-omniscience (speaker-ledger-only gating), and assertion strength (no vacuous passes).
+
+### 5. Skill utilization matrix (AGENTS.md §6.2)
+
+| Skill | Available | Instructions inspected | Applicable | Applied | Evidence | Reason excluded or limitations |
+|---|---|---|---|---|---|---|
+| cozy-character-dialogue | Yes (local) | Yes | Relevant | Yes | `sharedVisitEcho.ts` authored to its voice fingerprints (Sora/Clara/Toby signature anchors, epistemic honesty), zero-hyphen rule enforced by `dialogueRegistry.test.ts` | — |
+| dream-loop | Yes (local) | Yes (governance read) | Not relevant | No | — | No 3D/scene/lighting/material work in this campaign; UI is derive-only text/typography on existing storybook surfaces |
+| polyhaven / earshot / mengto | Yes | Headers only | Not relevant | No | — | No assets, audio, or foreign design systems touched |
+
+### 6. Known limitations & disclosures (honest)
+
+- **WS-6 deferred** per §9's own sequencing ("after 1–5 land") and its investigation framing; the design sketch (year-scoped dialogue references against existing stores, no new persisted field) is in the final report for the next authorization decision.
+- **Echo mention-flag observation (live-only, disclosed)**: during the multi-day browser session the teacart echo re-surfaced once between campaign phases; controlled verification shows the guard working (`markMemoryTagsMentioned` → `mentionedToPlayer: true` persists → the return visit surfaces an unrelated encounter echo, never the teacart echo — pinned by `sharedVisitEcho.test.ts` and captured live as 06b). The transient re-surface involved a secondhand gossip copy of the shared-activity event (same `eventId`, landed in another resident's ledger — the gossip system working as designed); the exact write-order that left Sora's own row momentarily unmentioned in that session was not fully root-caused within this campaign and is recorded here as a P3 observation for any future echo-system work. The shipped code paths are unit-pinned and the final live state is correct.
+- **Almanac caps untouched**: cap-scale rendering (512 chronicle / 200 almanac) remains untested at full scale (cap binds ≈ Year 102; unchanged from the validation report's §10 posture).
+- **Device matrix**: desktop 1440×900 + 390×844 headless Chromium only; real-device iOS Safari storage grants remain owner-side (unchanged from Stage 2).
+
+*Campaign stop point: implementation, validation, review, and documentation complete; delivery awaits the owner's merge decision via the campaign PR.*
