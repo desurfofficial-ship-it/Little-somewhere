@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
-  applyCharacterWinterTint,
+  applyCharacterSeasonalWardrobe,
   buildStorybookCharacter,
   buildWinterKnitCollar,
   computeWinterKnitTint,
@@ -86,7 +86,7 @@ test('winter application shifts knit materials and shows the collar; spring rest
   const coatMat = rig.knitMaterials![0];
   const base = rig.knitBaseColors![0];
 
-  applyCharacterWinterTint(rig, 'winter' as SeasonType);
+  applyCharacterSeasonalWardrobe(rig, 'winter' as SeasonType);
   const winterHex = '#' + coatMat.color.getHexString();
   assert.ok(
     hexDistance(winterHex, computeWinterKnitTint(base)) <= 2,
@@ -95,7 +95,7 @@ test('winter application shifts knit materials and shows the collar; spring rest
   assert.ok(hexDistance(base, winterHex) > 14, 'winter coat color must be visibly distinct');
   assert.equal(rig.winterKnitCollar!.visible, true, 'winter collar appears in winter');
 
-  applyCharacterWinterTint(rig, 'spring' as SeasonType);
+  applyCharacterSeasonalWardrobe(rig, 'spring' as SeasonType);
   assert.ok(
     hexDistance('#' + coatMat.color.getHexString(), base) <= 2,
     'authoring coat color restored (±1 rounding from sRGB↔linear is imperceptible)',
@@ -104,7 +104,7 @@ test('winter application shifts knit materials and shows the collar; spring rest
 
   // All other seasons restore too (summer/autumn/winter/spring round-trip)
   for (const season of ['summer', 'autumn', 'winter', 'spring'] as SeasonType[]) {
-    applyCharacterWinterTint(rig, season);
+    applyCharacterSeasonalWardrobe(rig, season);
     if (season !== 'winter') {
       assert.ok(hexDistance('#' + coatMat.color.getHexString(), base) <= 2);
       assert.equal(rig.winterKnitCollar!.visible, false);
@@ -122,7 +122,7 @@ test('knit materials are per-rig clones — the shared palette cache is never mu
   const cacheCoatMat = palette.standard(appearanceA.coatColor, 0.78, 0.02);
   const cacheAccentMat = palette.standard(appearanceA.accentColor, 0.74, 0.04);
 
-  applyCharacterWinterTint(rigA, 'winter' as SeasonType);
+  applyCharacterSeasonalWardrobe(rigA, 'winter' as SeasonType);
   // Rig A's clone shifted...
   const aCoat = '#' + rigA.knitMaterials![0].color.getHexString();
   assert.ok(hexDistance(aCoat, computeWinterKnitTint(appearanceA.coatColor)) <= 2);
