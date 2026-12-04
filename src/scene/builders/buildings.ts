@@ -7,6 +7,98 @@ import {
 import { addStaticContactShadow } from '../contactShadows';
 import { registerAmbientSwinger } from '../ambientSway';
 
+// ---------------------------------------------------------------------------
+// WP-A dimensional contract — authoritative exterior dimensions (2026-12-05).
+//
+// These exported constants are the single source for the visible exterior
+// wall-core dimensions and door facades consumed by
+// `src/scene/dimensionalContract.ts`. The builders below read them in place;
+// never inline duplicate dimensional literals — extend this record instead.
+// The values are byte-identical to the pre-WP-A inline literals; the
+// extraction changes no geometry (docs/art-direction/building-architecture-audit.md,
+// WP-A addendum).
+// ---------------------------------------------------------------------------
+
+/** Exterior door leaf height in metres (R1 metric grammar: 1 world unit = 1 m). */
+export const DOOR_LEAF_HEIGHT_M = 1.92;
+
+/** Facade a building's exterior door faces. */
+export type BuildingDoorFacade = 'north' | 'south' | 'east' | 'west';
+
+/** Visible exterior wall-core envelope of a cottage-core template building. */
+export interface BuildingCoreDimensions {
+  /** Core mass width along world X (metres). */
+  readonly width: number;
+  /** Core mass depth along world Z (metres). */
+  readonly depth: number;
+  /** Exterior eave height (metres) — the R1 interior-ceiling binding target. */
+  readonly wallHeight: number;
+  /** Facade the exterior door faces. */
+  readonly doorSide: BuildingDoorFacade;
+  /**
+   * R5 attic truth-telling: exterior roof elements that promise enclosed
+   * attic volume to the viewer (ridge dormer and/or gable loft vents).
+   */
+  readonly attic: { readonly dormer: boolean; readonly loftVents: boolean };
+}
+
+/**
+ * Visible wall-core envelope + door facade + attic promises of the four
+ * cottage-core template buildings. The greenhouse's glass envelope lives in
+ * `GREENHOUSE_GLASS_ENVELOPE`; the Willow Step Cottage's custom mass lives in
+ * `WILLOW_COTTAGE_CORE` (willowLaneDiorama.ts).
+ */
+export const STORYBOOK_BUILDING_CORES = {
+  bakery: {
+    width: 6.4,
+    depth: 5.2,
+    wallHeight: 2.75,
+    doorSide: 'south',
+    attic: { dormer: false, loftVents: true },
+  },
+  bookNook: {
+    width: 5.4,
+    depth: 5.2,
+    wallHeight: 2.58,
+    doorSide: 'east',
+    // dormer: the custom North Loft Ridge Dormer built inside
+    // buildStorybookBookNook (tagged atticDormer) — the core craft flag stays
+    // OFF so the recipe dormer is not doubled.
+    attic: { dormer: true, loftVents: true },
+  },
+  copperwheel: {
+    width: 6.2,
+    depth: 5.4,
+    wallHeight: 2.62,
+    doorSide: 'south',
+    // dormer: the custom North Horology Ridge Dormer built inside
+    // buildStorybookArthurWorkshop (tagged atticDormer) — the core craft flag
+    // stays OFF so the recipe dormer is not doubled.
+    attic: { dormer: true, loftVents: true },
+  },
+  woodshop: {
+    width: 5.6,
+    depth: 5.2,
+    wallHeight: 2.48,
+    doorSide: 'west',
+    attic: { dormer: true, loftVents: true },
+  },
+} as const satisfies Record<string, BuildingCoreDimensions>;
+
+/**
+ * Sunbeam Greenhouse visible glass envelope in builder-local coordinates
+ * (the greenhouse has no cottage-core mass; the R2 enclosure metric counts
+ * its glass fully). `doorFacade` is the scene-side door declaration consumed
+ * by the dimensional contract.
+ */
+export const GREENHOUSE_GLASS_ENVELOPE = {
+  westX: -2.805,
+  eastX: 3.285,
+  northZ: -2.84,
+  southZ: 2.72,
+  doorFacade: 'west',
+} as const;
+
 /**
  * BUILD 04 AM-3: re-parent a hanging sign assembly under a pivot group placed at
  * its bracket mount, so the registered swing rotates the board about the ironwork
@@ -357,6 +449,16 @@ function buildStorybookCottageCore(
   body.position.y = 0.5 + wallHeight / 2;
   body.castShadow = true;
   body.receiveShadow = true;
+  // WP-A dimensional contract: machine-readable core envelope echo so the
+  // contract test can verify the declared constants against the built
+  // geometry (dimensionalContract.test.ts). Pure data — no visual effect.
+  body.userData.exteriorWallCore = {
+    width,
+    depth,
+    wallHeight,
+    doorSide: opts.doorSide,
+    attic: { dormer: opts.craft?.dormer === true, loftVents: opts.craft?.loftVents === true },
+  };
   group.add(body);
 
   if (opts.craft?.sillBand) {
@@ -569,7 +671,7 @@ function buildStorybookCottageCore(
   const doorGroup = new THREE.Group();
   const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.12, 0.18), trimMat);
   doorFrame.position.y = 1.06;
-  const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.92, 0.22), doorMat);
+  const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.08, DOOR_LEAF_HEIGHT_M, 0.22), doorMat);
   doorLeaf.position.y = 0.98;
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), brassMat);
   knob.position.set(0.32, 0.96, 0.14);
@@ -666,19 +768,25 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 6.4,
-      depth: 5.2,
-      wallHeight: 2.75,
+      width: STORYBOOK_BUILDING_CORES.bakery.width,
+      depth: STORYBOOK_BUILDING_CORES.bakery.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.bakery.wallHeight,
       wallColor: '#F5DFC2',
       trimColor: STORYBOOK_PALETTE.cedarDark,
-      doorSide: 'south',
+      doorSide: STORYBOOK_BUILDING_CORES.bakery.doorSide,
       roofTex: ctx.terracottaRoofTex,
       roofCacheKey: 'bakery_terracotta_roof',
       awning: { colorA: '#CD6649', colorB: '#FAF2E3' },
       chimneyOffset: [-2.1, -0.9],
       // Phase B core back-port: the bakery is the neighborhood's food hearth —
       // full Willow-pattern craft set + a tapered chimney worth photographing
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.bakery.attic.loftVents,
+        taperedChimney: true,
+      },
       flowerColors: ['#E8B84B', '#F2E7CA', '#DF7E7A'],
     },
     ctx,
@@ -998,19 +1106,24 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 5.4,
-      depth: 5.2,
-      wallHeight: 2.58,
+      width: STORYBOOK_BUILDING_CORES.bookNook.width,
+      depth: STORYBOOK_BUILDING_CORES.bookNook.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.bookNook.wallHeight,
       wallColor: '#E8DEC9',
       trimColor: '#5D4438',
-      doorSide: 'east',
+      doorSide: STORYBOOK_BUILDING_CORES.bookNook.doorSide,
       roofTex: ctx.sageRoofTex,
       roofCacheKey: 'booknook_sage_roof',
       awning: { colorA: '#7A5463', colorB: '#F2E7D3' },
       chimneyOffset: [-1.4, 1.2],
       // Phase B core back-port: sill band + quoins close the "recolor clone" gap;
       // box chimney kept for stack-shape variety on the lane
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.bookNook.attic.loftVents,
+      },
       flowerColors: ['#A08CD6', '#DF7E7A', '#F2E7CA'],
     },
     ctx,
@@ -1255,6 +1368,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   // 6. North Loft Ridge Dormer (tucked inside roof slope so z stays inside -3.15)
   const nookDormer = new THREE.Group();
   nookDormer.position.set(0.75, 3.22, -2.05);
+  // WP-A dimensional contract: tag the custom dormer as an R5 attic promise so
+  // the contract test can verify it against the declared record. Pure data.
+  nookDormer.userData.atticDormer = true;
   const ndBody = new THREE.Mesh(boxAt(1.0, 0.72, 0.86, 0, 0.3, 0), wallCreamMat);
   ndBody.castShadow = true;
   const ndFace = new THREE.Mesh(boxAt(0.74, 0.44, 0.08, 0, 0.34, -0.44), creamMat);
@@ -1288,12 +1404,12 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const { palette } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 6.2,
-      depth: 5.4,
-      wallHeight: 2.62,
+      width: STORYBOOK_BUILDING_CORES.copperwheel.width,
+      depth: STORYBOOK_BUILDING_CORES.copperwheel.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.copperwheel.wallHeight,
       wallColor: '#E1DFD5',
       trimColor: '#564940',
-      doorSide: 'south',
+      doorSide: STORYBOOK_BUILDING_CORES.copperwheel.doorSide,
       roofTex: ctx.slateRoofTex,
       roofCacheKey: 'arthur_slate_roof',
       chimneyOffset: [1.8, -1.1],
@@ -1301,7 +1417,13 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
       // set lands here at last — sill band, quoins, bargeboards, loft vents and
       // the tapered chimney join the clockwork identity, and the workshop oriel
       // below adds the massing break that ends the "cream box + triangle" read.
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.copperwheel.attic.loftVents,
+        taperedChimney: true,
+      },
       flowerColors: ['#6F92C4', '#E8B84B', '#F2E7CA'],
     },
     ctx,
@@ -1505,6 +1627,9 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   // North Horology Ridge Dormer (tucked inside roof slope so local z >= -3.18)
   const cwDormer = new THREE.Group();
   cwDormer.position.set(-0.65, 3.28, -2.12);
+  // WP-A dimensional contract: tag the custom dormer as an R5 attic promise so
+  // the contract test can verify it against the declared record. Pure data.
+  cwDormer.userData.atticDormer = true;
   const cwdBody = new THREE.Mesh(boxAt(1.08, 0.74, 0.9, 0, 0.32, 0), cwWallMat);
   cwdBody.castShadow = true;
   const cwdTrim = new THREE.Mesh(boxAt(0.8, 0.46, 0.08, 0, 0.36, -0.46), cwCreamMat);
@@ -1538,12 +1663,12 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
   const { palette, shadowTex } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 5.6,
-      depth: 5.2,
-      wallHeight: 2.48,
+      width: STORYBOOK_BUILDING_CORES.woodshop.width,
+      depth: STORYBOOK_BUILDING_CORES.woodshop.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.woodshop.wallHeight,
       wallColor: '#E7D5BD',
       trimColor: STORYBOOK_PALETTE.cedarDark,
-      doorSide: 'west',
+      doorSide: STORYBOOK_BUILDING_CORES.woodshop.doorSide,
       // Phase B/C: terracotta roof breaks the sage-twin pairing with the gazebo
       // lane read; full craft set + tapered chimney give the maker's yard its stack
       roofTex: ctx.terracottaRoofTex,
@@ -1551,7 +1676,14 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
       chimneyOffset: [1.4, 1.0],
       // BUILD 02 (Doc 05 §2.2): + the ridge dormer — the workbench gable gains
       // its second roof element, ending the shared gable-prism read.
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true, dormer: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.woodshop.attic.loftVents,
+        taperedChimney: true,
+        dormer: STORYBOOK_BUILDING_CORES.woodshop.attic.dormer,
+      },
       flowerColors: ['#E8B84B', '#C86446', '#F2E7CA'],
     },
     ctx,
@@ -1861,12 +1993,11 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   // Enlarged Victorian Conservatory envelope (strictly within local [-3.5..+3.5]):
   // West face pinned at x = -2.805 so the doorway at world (11.53, 3.2) connects cleanly;
   // East wall extends to x = +3.285 (width 6.09, cx = +0.24), North/South span [-2.84..+2.72] (depth 5.56, cz = -0.06).
-  const cx = 0.24;
-  const cz = -0.06;
-  const westX = -2.805;
-  const eastX = 3.285;
-  const northZ = -2.84;
-  const southZ = 2.72;
+  // Envelope faces come from the exported GREENHOUSE_GLASS_ENVELOPE contract record;
+  // the center is DERIVED from the envelope so an envelope edit can never desync it.
+  const { westX, eastX, northZ, southZ } = GREENHOUSE_GLASS_ENVELOPE;
+  const cx = (westX + eastX) / 2;
+  const cz = (northZ + southZ) / 2;
   const glassW = eastX - westX;
   const glassD = southZ - northZ;
   const halfRoofW = 3.12;
@@ -1880,11 +2011,19 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     { h: 0.3, y: 0.49, w: glassW + 0.02, d: glassD + 0.04, mat: darkStoneMat },
     { h: 0.24, y: 0.76, w: glassW + 0.1, d: glassD + 0.12, mat: stoneMat },
   ];
+  let dwarfIndex = 0;
   for (const c of dwarfCourses) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(c.w, c.h, c.d), c.mat);
     mesh.position.set(cx, c.y, cz);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    if (dwarfIndex === 0) {
+      // WP-A dimensional contract: tag the lowest dwarf course so the contract
+      // test can verify the built glass envelope against GREENHOUSE_GLASS_ENVELOPE.
+      // Pure data — no visual effect.
+      mesh.userData.exteriorGlassEnvelope = { width: c.w, depth: c.d, centerX: cx, centerZ: cz };
+    }
+    dwarfIndex += 1;
     group.add(mesh);
   }
   const copingBase = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.22, 0.08, glassD + 0.24), curbMat);

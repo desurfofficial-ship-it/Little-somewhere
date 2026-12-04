@@ -322,3 +322,66 @@ Fair question, and the honest answer is *half-yes*: **no one who built the Pond,
 Then proceed B → C → D → E → F as scheduled above. This ordering removes both structural-defect-class violations first, rescues the two weakest identity stories next, and defers all game-contract risk to isolated, test-gated passes — while keeping every collision footprint, interaction position, and the entire dialogue/save contract untouched.
 
 *Audit complete. No code was modified in the production of this document.*
+
+---
+
+## WP-A Addendum (2026-12-05) — The Architectural Dimensional Contract Is Live
+
+**Authorization**: WP-A only (Option 3, per-building hybrid, approved by the owner 2026-12-05). This addendum documents the implemented contract; it changes no building geometry, no plot, no collision volume, and no visual asset. The Pinecone Woodshop still has no interior; the five enlarged interiors remain out of band under dated exceptions until their WP-B packages land.
+
+**Provenance note**: this repository contains TWO audit documents that must not be conflated. The in-repo `docs/art-direction/building-architecture-audit.md` above (2026-11-20) is the PRE-expansion audit — its §7.1 tables record the small pre-779bb07 interiors and must NOT be read as the current state. All rule, table, and section citations in the contract code comments (R1–R5, Table 5 dimension registry, Table 8 per-building reconciliation targets, Table 9 woodshop specification, §10.1 risk-mitigation discipline) refer to the owner-approved **reference audit of 2026-12-04** (*LITTLE SOMEWHERE — Architectural Audit and Design Proposal*, delivered to the owner alongside the WP-A authorization; it lives outside the repository). When WP-B packages land, the post-reconciliation state recorded there becomes the new baseline.
+
+### A.1 The contract module
+
+`src/scene/dimensionalContract.ts` (pure data + pure math, no three.js objects) declares the R1–R5 rules and assembles one `BuildingDimensionalRecord` per building. **Every measurement is imported from the authoritative source the builders and the simulation already use** — the module copies no dimensional value:
+
+| Measurement | Authoritative source |
+| --- | --- |
+| Plots | `BOX_OBSTACLES` rows (`src/game/worldMap.ts`), read live by id |
+| Interior room bounds | `BAKERY_BOUNDS` / `NOOK_BOUNDS` / `COTTAGE_BOUNDS` / `COPPERWHEEL_BOUNDS` / `GREENHOUSE_BOUNDS` (`src/game/*.ts`) |
+| Visible exterior wall cores | `STORYBOOK_BUILDING_CORES` (`src/scene/builders/buildings.ts`), `WILLOW_COTTAGE_CORE` (`src/scene/prototypes/willowLaneDiorama.ts`), `GREENHOUSE_GLASS_ENVELOPE` (`buildings.ts`) |
+| Interior ceilings | `INTERIOR_CEILING_HEIGHTS` (`src/scene/roomFraming.ts`) — the camera profiles consume the same record |
+| Door spawns & exterior approach points | `*_DOOR_SPAWN` / `*_DOOR_POS` / `COTTAGE_PORCH_EXIT_POS` (`src/game/*.ts`) |
+| Door leaf height | `DOOR_LEAF_HEIGHT_M = 1.92` (`buildings.ts`, used by the built door leaf) |
+
+The extraction into exported constants was byte-identical: the builders consume the same numbers they did before WP-A (verified by the full suite, the plot-containment contract, and identical pre/post telemetry rows). `buildStorybookCottageCore` and `buildWillowStepCottage` stamp a machine-readable `userData.exteriorWallCore` echo on their core body meshes, and the custom Nook/Copperwheel ridge dormers carry `userData.atticDormer`, so `src/scene/dimensionalContract.test.ts` can verify **declared constants against built geometry** — the anti-drift guarantee. Two compile-time guards make the contract un-bypassable: `INTERIOR_LOCATION_TO_BUILDING` (every new interior `PlayerLocation` fails compilation until its record, ceiling, and exception status exist) and the `woodshop_interior` absence guard (fails compilation the moment WP-C adds the location, forcing a deliberate contract update).
+
+### A.2 The rules as validated (R1–R5)
+
+- **R1 unit grammar**: 1 world unit = 1 m everywhere; exterior door leaf 1.92 m; metre-scale sanity bounds assert plots (4–20 m), cores (2–16 m), interiors (4–20 m), eaves (2–4.6 m), ceilings (2–6 m). The greenhouse's 4.4 m glass-volume framing is rule-as-written (its envelope has no masonry eave — `wallHeight: null` in its record). The legacy flat 2.85 m slab on cottage/bakery/nook/copperwheel violates the per-building ceiling-to-eave binding today; the contract COMPUTES this (readCeilingCompliance(): ceiling vs eave per building) and every exceedance must carry a dated R1 exception resolved by that building's WP-B package, while a compliant ceiling with a leftover exception also fails (stale-exception detection). No duplicate unit system exists.
+- **R2 enclosure ratio** (interior area / visible core area, band 1.00–1.40): meaningful only with explicit per-building core definitions, which the records declare (`coreBasis`). Greenhouse glass counts fully (rule-as-written); the Willow core is its main mass (porch and wings excluded); the nook bay is excluded from the core but its WP-B2 target ratio (~162%) is pre-accepted as the shop-with-bay exception. Live ratios reproduce the audit exactly — Willow 3.075, Bakery 2.375, Nook 2.707, Copperwheel 2.315, Greenhouse 2.289 — and every out-of-band interior carries a dated R2 exception whose recorded ratio is **drift-locked** (if the live ratio moves, the test fails before any WP-B package can silently inherit a different starting state). The woodshop record has no interior ratio (null) until WP-C.
+- **R3 door contract**: all five interior spawn facades match their exterior door facades (east/east for cottage and nook; south/south for bakery and Copperwheel; west/west for greenhouse), derived from the DOOR_SPAWN constants via `facadeOfSpawn()`. R3 distinguishes two datums. The **entry approach** is the live `PROP_INTERACTABLES` door row the player actually walks to (`player_door`, `bakery_door`, `nook_door`, `copperwheel_door`, `greenhouse_door`): all five sit inside the 0.3–0.7 m band today (cottage 0.5, bakery 0.65, nook 0.60, Copperwheel 0.65, greenhouse 0.65), so no R3 exception exists. The **exit re-entry points** (`*_PORCH_EXIT_POS`, where the player appears after leaving a room) are pinned for drift (cottage 1.0, bakery 0.6, nook 0.85, Copperwheel 0.6, greenhouse 0.9) but deliberately carry no band obligation — they stand clear of porch structure by design. The legacy `*_DOOR_POS` constants are unused by gameplay and are NOT contract data (cleanup is left to a future package). The woodshop has no door flow until WP-C.
+- **R4 window mirroring**: no machine-readable facade descriptors exist yet, so every record is honestly marked `pending-wp-b` (a `validated` claim today would be fabricated). The contract ships the wall-fraction vocabulary (`wallFraction`, `exteriorWallFractionFromInterior` — identity mapping until a segmented facade overrides it) and requires each WP-B/WP-C package to export exterior-glazing and interior-shaft descriptors as wall fractions, at which point this registry flips per building and the correspondence test asserts it. No artificial windows are created or implied by this rule.
+- **R5 attic truth-telling**: exterior attic promises are declared data (`attic: { dormer, loftVents }`) cross-checked against the built scene. Today: Willow dormer; Nook custom loft dormer + vents; Copperwheel custom horology dormer + vents; Woodshop recipe dormer + vents; Bakery vents; Greenhouse none (its ridge monitor is ventilation architecture, not a gable attic). All five existing interiors are flat slabs (`representation: 'none'`), so every promising building carries a dated R5 exception resolved by its own package (implied representation, e.g. hatch/ladder nook/curtained storage, or exterior adjustment — R5 forbids neither and mandates no new windows).
+
+### A.3 Exception registry discipline
+
+`DIMENSIONAL_CONTRACT_EXCEPTIONS` is **dated, per-building, per-rule, and shrink-only**: 14 transitional entries (4 × R1 ceiling, 5 × R2 ratio, 5 × R5 attic, each naming its authorized resolving package WP-B1…B5/WP-C) and 0 standing entries (the contract test asserts the exact per-rule counts and the registry total, updated deliberately in the same change set as packages land). The contract test enforces: real justifications, ISO dates, no duplicates, resolving packages within the authorized set, R2 ratios drift-locked, R1 ceiling-vs-eave computed with stale-exception detection, in-band buildings must NOT carry exceptions, and exception-free buildings must be in band. WP-E requires the transitional list empty or expiring. **An allowlist entry is a debt marker, not an escape hatch** — WP-B packages remove their entries; nothing else may add one without owner authorization.
+
+### A.4 How future packages validate
+
+Every WP-B/WP-C package MUST:
+
+1. Run `npm test` — the dimensional contract suite (`src/scene/dimensionalContract.test.ts`) is part of the default suite (`src/scene/*.test.ts`).
+2. Remove its building's R1/R2/R5 exception entries in the same change set that reconciles the building; the R2 ratio must land inside 1.00–1.40 (or the pre-accepted nook/copperwheel targets documented in their exception reasons).
+3. Keep the R3 door pins green: if a plot moves, the approach point moves with it inside the 0.3–0.7 m band (the Willow porch exception stays).
+4. Export facade window descriptors (wall fractions) and flip its `windowMirroring` status to `validated` in the same change set.
+5. Update `WILLOW_COTTAGE_CORE` / `STORYBOOK_BUILDING_CORES` / `GREENHOUSE_GLASS_ENVELOPE` — never re-inline literals — and keep the `userData.exteriorWallCore` echo honest; the built-geometry cross-check fails if declaration and geometry diverge (the greenhouse's conservatory center is DERIVED from its envelope faces, so an envelope edit cannot desync the massing; its dwarf wall is Box3-verified against the envelope). Known documented limitation: the `loftVents` attic promise echoes the craft flag (the declared promise), not a vent-mesh census.
+6. Record before/after `?perf=1` telemetry rows (existing `perfProbe` infrastructure) under `download/asset-qa/<package>/` and keep the campaign ceilings (1,350 active draw calls / 400k triangles) under review per the master roadmap.
+
+### A.5 Extending the contract without duplication
+
+New building → add its core to the existing constants record (or an equally exported one), add its plot in `worldMap.ts`, add its record to `DIMENSIONAL_CONTRACT_BUILDINGS`, add its interior location to `INTERIOR_LOCATION_TO_BUILDING` (compile-enforced) and a ceiling entry to `INTERIOR_CEILING_HEIGHTS` (compile-enforced). New rule → extend the record interface and add a reader + test, following the R1–R5 pattern (import, don't copy; pin, don't estimate; exceptions dated or the test fails). New interior room → the woodshop compile guard demonstrates the flow: adding the location breaks compilation until the contract acknowledges it deliberately.
+
+### A.6 WP-A telemetry baseline (recorded evidence, not estimates)
+
+Via the existing `perfProbe` (`?perf=1`, dev-only, zero per-frame allocations) and the established veteran-save protocol, recorded in `download/asset-qa/wp-a-dimensional-contract/baseline-perf.jsonl`:
+
+| Row | Draw calls | Triangles | Geometries | Page errors |
+| --- | --- | --- | --- | --- |
+| Pre-change (779bb07, WP-A stashed) | 2,196 | 419,095 | 1,987 | 0 |
+| Post-change (779bb07 + WP-A) | 2,196 | 419,095 | 1,987 | 0 |
+
+Identical rows prove WP-A added zero rendering cost (it adds data only). Environment disclosure: headless Chromium on SwiftShader software GL in the audit container; absolute frame times there are not representative of target devices. The recorded totals already sit above the roadmap's campaign ceilings (2,196 > 1,350 active draw calls; 419,095 > 400,000 triangles under this measurement context) — this is the pre-existing state the WP-B–WP-E campaign must reconcile, reported here honestly rather than adjusted. Per-package budgets from audit §9.3 remain the operative constraint for later packages.
+
+*WP-A complete: contract, tests, telemetry baseline, and this addendum implemented; all gates green (1,646/1,646 tests, tsc clean, production build green); independent adversarial review executed and its substantive findings resolved (provenance disambiguation, R3 re-anchored to live interactables + exit pins, greenhouse envelope geometry check + derived center, R1 ceiling compliance computed, registry counts corrected to 14/0). Awaiting WP-B1 authorization.*

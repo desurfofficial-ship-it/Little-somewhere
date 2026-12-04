@@ -164,6 +164,30 @@ function makeCloverPatch(palette: MaterialPalette, radius = 0.24, count = 4): TH
  * 1. HERO BUILDING PROTOTYPE: Willow Step Cottage
  * Fits cleanly inside BOX_OBSTACLES['player_cottage'] (7.4 x 6.4 centered at (-14.5, 10.0)).
  */
+
+// ---------------------------------------------------------------------------
+// WP-A dimensional contract — authoritative Willow Step Cottage exterior
+// dimensions (2026-12-05). Hoisted from buildWillowStepCottage's function
+// locals so `src/scene/dimensionalContract.ts` can consume the same values
+// the builder uses. Values are byte-identical to the pre-WP-A locals; the
+// hoist changes no geometry. The main mass is the visible wall core; the
+// covered east porch (+1.86..+3.34 local) and auxiliary wings are excluded
+// from the core by definition (docs/art-direction/building-architecture-audit.md,
+// WP-A addendum).
+// ---------------------------------------------------------------------------
+export const WILLOW_COTTAGE_CORE = {
+  /** Main-mass center along world X in builder-local coordinates. */
+  wallCenterX: -0.66,
+  /** Core mass width along world X (metres). */
+  wallW: 5.04,
+  /** Core mass depth along world Z (metres). */
+  wallD: 5.1,
+  /** Exterior eave height (metres) — the R1 interior-ceiling binding target. */
+  wallH: 2.52,
+  /** Facade the exterior door faces (the covered east porch). */
+  doorFacade: 'east',
+} as const;
+
 export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCottageRig {
   const { palette, shadowTex, terracottaRoofTex, windowMaterials, lanternMaterials, flowerGroups } = ctx;
   const group = new THREE.Group();
@@ -213,10 +237,8 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
   addStaticContactShadow(group, shadowTex, 8.9, 7.6, 0.52, 0.016);
 
   // Main cottage mass widened to x ∈ [-3.18, +1.86] and z ∈ [-2.55, +2.55] while preserving +1.86..+3.34 East porch
-  const wallCenterX = -0.66;
-  const wallW = 5.04;
-  const wallD = 5.1;
-  const wallH = 2.52;
+  // Mass dims come from the exported WILLOW_COTTAGE_CORE contract record.
+  const { wallCenterX, wallW, wallD, wallH } = WILLOW_COTTAGE_CORE;
   const plinthH = 0.44;
 
   // 1. Stepped stone foundation plinth
@@ -245,6 +267,16 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
   body.position.set(wallCenterX, plinthH + wallH / 2, 0);
   body.castShadow = true;
   body.receiveShadow = true;
+  // WP-A dimensional contract: machine-readable core envelope echo so the
+  // contract test can verify the declared constants against the built
+  // geometry (dimensionalContract.test.ts). Pure data — no visual effect.
+  body.userData.exteriorWallCore = {
+    width: wallW,
+    depth: wallD,
+    wallHeight: wallH,
+    doorSide: WILLOW_COTTAGE_CORE.doorFacade,
+    attic: { dormer: true, loftVents: false },
+  };
   group.add(body);
 
   const sillBand = new THREE.Mesh(

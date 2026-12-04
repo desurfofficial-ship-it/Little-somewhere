@@ -22,6 +22,9 @@ import { NOOK_BOUNDS } from '../game/bookNook';
 import { COPPERWHEEL_BOUNDS } from '../game/copperwheel';
 import { GREENHOUSE_BOUNDS } from '../game/greenhouse';
 
+/** Interior member of PlayerLocation (WP-A dimensional contract helper type). */
+type InteriorLocationId = Exclude<PlayerLocation, 'exterior'>;
+
 /** World-unit zoom limits for the raw zoom target (wheel / HUD / pinch / QA). */
 export const ZOOM_MIN = 0.55;
 export const ZOOM_MAX = 1.75;
@@ -111,11 +114,29 @@ function interiorProfile(bounds: RoomBounds, wallHeight: number): RoomCameraProf
   };
 }
 
-const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, 2.85);
-const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, 2.85);
-const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, 2.85);
-const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, 2.85);
-const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, 4.4);
+/**
+ * WP-A dimensional contract (R1): interior ceiling height per interior
+ * location, in metres. The greenhouse's 4.4 value is its glass-volume framing
+ * profile (the one documented R1 exception); every other room still uses the
+ * legacy flat 2.85 slab until its WP-B package binds the ceiling to its
+ * exterior eave height. Consumed by the profiles below and by
+ * `src/scene/dimensionalContract.ts` — never inline duplicate literals.
+ * The `satisfies` clause forces every future interior location (WP-C adds
+ * woodshop_interior) to declare its ceiling explicitly.
+ */
+export const INTERIOR_CEILING_HEIGHTS = {
+  cottage_interior: 2.85,
+  bakery_interior: 2.85,
+  nook_interior: 2.85,
+  copperwheel_interior: 2.85,
+  greenhouse_interior: 4.4,
+} as const satisfies Record<InteriorLocationId, number>;
+
+const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, INTERIOR_CEILING_HEIGHTS.cottage_interior);
+const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, INTERIOR_CEILING_HEIGHTS.bakery_interior);
+const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, INTERIOR_CEILING_HEIGHTS.nook_interior);
+const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, INTERIOR_CEILING_HEIGHTS.copperwheel_interior);
+const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, INTERIOR_CEILING_HEIGHTS.greenhouse_interior);
 
 const INTERIOR_LOCATIONS: ReadonlySet<PlayerLocation> = new Set<PlayerLocation>([
   'cottage_interior',

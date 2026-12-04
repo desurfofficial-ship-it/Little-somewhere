@@ -2553,3 +2553,24 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
   - `npm run lint` (`tsc --noEmit`): **0 errors**.
   - Production build (`compile_applet` + `lint_applet`): verified green after final edits.
   - Headless Chromium / Playwright was unavailable in this container, so live desktop (`1440×900`) and mobile (`390×844`) screenshot verification remains unrun in this environment.
+
+---
+
+## Entry 095 — WP-A Architectural Dimensional Contract Foundation (Option 3 authorized)
+- **Date**: 2026-12-05
+- **Status**: Completed & Verified (`npm test` 1,645/1,645, `tsc --noEmit` 0 errors, production build green, independent adversarial review pending in this container)
+- **Authorization**: WP-A ONLY (owner, 2026-12-05). No building dimension, plot, collision boundary, appearance, schedule, schema, or dependency changed. WP-B1..B5/WP-C remain gated.
+- **Summary**:
+  - Established the live baseline: HEAD `779bb07` = tip of `main` (0 commits since the audit), clean working tree, 1,626/1,626 tests, tsc clean, production build green — the audit baseline matches the repository exactly.
+  - Extracted the exterior dimensional literals into single-source exported constants consumed in place by the same builders (byte-identical values, zero geometry change): `STORYBOOK_BUILDING_CORES` + `GREENHOUSE_GLASS_ENVELOPE` + `DOOR_LEAF_HEIGHT_M` (`src/scene/builders/buildings.ts`), `WILLOW_COTTAGE_CORE` (`src/scene/prototypes/willowLaneDiorama.ts`), `INTERIOR_CEILING_HEIGHTS` (`src/scene/roomFraming.ts`, consumed by the camera profiles; `satisfies` clause forces ceilings for future interiors). Core body meshes carry a `userData.exteriorWallCore` echo; the custom Nook/Copperwheel ridge dormers carry `userData.atticDormer`.
+  - New `src/scene/dimensionalContract.ts`: R1–R5 rules as constants + one record per building assembled from imported authoritative data (plots read live from `BOX_OBSTACLES`; interior bounds, door spawns, approach points imported from `src/game/*.ts`) — no dimensional value is duplicated. Compile-time guards: `INTERIOR_LOCATION_TO_BUILDING` forces every new interior location to declare its record/ceiling/exception; the `woodshop_interior` absence guard breaks compilation the moment WP-C adds the location.
+  - New `src/scene/dimensionalContract.test.ts` (20 tests): built-geometry cross-check of every declared core constant (echo vs actual BoxGeometry parameters) + greenhouse dwarf-wall Box3 check against `GREENHOUSE_GLASS_ENVELOPE`; R2 ratios reproduce the reference-audit values (3.075/2.375/2.707/2.315/2.289) with drift-locked dated exceptions; R1 ceiling-vs-eave computed with stale-exception detection; R3 spawn-facade agreement (5/5), LIVE entry interactables (`PROP_INTERACTABLES`) all inside the 0.3-0.7 band (0.5/0.65/0.6/0.65/0.65), and exit re-entry points (`*_PORCH_EXIT_POS`) pinned (1.0/0.6/0.85/0.6/0.9) without band obligation; R4 honestly `pending-wp-b` with wall-fraction vocabulary; R5 attic promises cross-checked against built dormers/vents; registry integrity (dated, justified, shrink-only, exact counts).
+  - Dated exception registry (14 transitional, 0 standing): 4 × R1 legacy 2.85 slabs, 5 × R2 out-of-band interiors (Option 3 authorized), 5 × R5 attic promises. Entries name their authorized resolving packages (WP-B1..B5, WP-C). All five LIVE door entries already sit inside the R3 band, so no R3 exception exists; exit re-entry points are pinned as drift tripwires, not obligations.
+  - Performance baseline recorded via the EXISTING `perfProbe` (`?perf=1`, veteran save, plaza hero framing, 1440×900, SwiftShader): pre-change and post-change rows report identical draw-call/triangle/geometry/texture/program counts (2,196 draw calls / 419,095 triangles / 1,987 geometries / 35 textures / 59 programs, 0 console errors) — WP-A adds zero rendering cost (frame timing varies run-to-run on shared container resources). Rows: `download/asset-qa/wp-a-dimensional-contract/baseline-perf.jsonl`. Roadmap-ceiling exceedance (2,196 > 1,350; 419,095 > 400k under this context) is the pre-existing state, reported honestly.
+  - Documentation: WP-A addendum appended to `docs/art-direction/building-architecture-audit.md` (rules, measurement derivation, exception discipline, per-package validation steps, extension protocol).
+- **Verification**:
+  - `npm test`: **1,646 / 1,646 passed** (1,626 baseline + 20 contract tests), 0 failures.
+  - `npm run lint` (`tsc --noEmit`): **0 errors**.
+  - Production build: green (vite build ~1.0 s).
+  - Determinism/saves: no schema, storage-key, or simulation-logic change; existing save compatibility untouched.
+  - Live perf capture: 0 page errors on desktop viewport; mobile capture not re-run (no visual/UI change — WP-A is data-only).
