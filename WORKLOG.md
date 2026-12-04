@@ -2575,3 +2575,24 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 - **Device matrix**: desktop 1440×900 + 390×844 headless Chromium only (unchanged posture from Stages 1-3).
 
 *WP-A stop point: implementation, verification, both review gates, evidence, and documentation complete. Next package: WP-B (seasonal wardrobe accents) per the campaign's sequential-execution rule.*
+
+## Entry 103 — Stage 4 Integration Session: C7 Preservation Archive & Live-State Reconciliation (2026-12-05, re-created)
+
+**Branch:** `feat/stage4-wpa-resident-pursuits` (documentation-only commit on top of the audited WP-A tip `a2b5a25`). **Purpose:** execute audit correction C7 and record the integration sessions' actual live-Git findings before any push. Re-created after a second sandbox rebuild lost the first archive commit (`756b70d`) before it could be pushed; manifest and disclosure identical.
+
+### 1. Live-state reconciliation (Phase A of the integration mission)
+
+- `origin/main` re-fetched: `779bb07` ("feat(game): enlarge interior spaces", parent `d9d6ff4`) — **matches the audit's integration base exactly**; `gh-pages` deploy tag `build-779bb07051d5` corroborates. No further upstream advance.
+- `feat/stage4-wpa-resident-pursuits` = `a2b5a25` — **matches the audit's WP-A record exactly**: 5 commits (`a6c5864`, `fb542f1`, `b3fb747`, `8896ebf`, `a2b5a25`) on `d9d6ff4`, 33 files, +3,602/−45. No unrelated commits. Reflog intact.
+- The WORKLOG conflict condition C1 anticipated is **confirmed live**: upstream `779bb07` appended duplicate "Entry 093"/"Entry 094" (interior enlargement) after Entry 101; this branch appended Entry 102 after Entry 101 → append/append conflict on merge; the audited resolution (keep both sides, renumber the upstream duplicates to 104/105) remains applicable.
+- **WP-B branch loss (material divergence, disclosed):** `feat/stage4-wpb-seasonal-wardrobe` (`92d6107`, `dbc59d0`, `3acb137` on `a2b5a25`) and the integration candidate `35b3517` do not exist in this environment's Git state — no ref, no objects, no reflog entries, no dangling commits (fsck), no bundle, never pushed to origin (authenticated GitHub commits-API returns 422 for all four hashes; 79 branches contain no stage4/WP-B ref; 0 forks). The audit's WP-B conclusions (§3, Tables 3/4/5) stand as records; the branch is re-implemented under the authorised WP-B recovery campaign — the first attempt at that re-implementation is also lost to the second rebuild and is re-created there.
+
+### 2. C7 executed (this commit)
+
+- Archived the disk-only campaign records (`download/stage4-implementation/01–04,06`, `download/stage4-investigation/01`), the Stage 4 Integration Audit report PDF (`download/stage4-integration-audit/`), the audit's QA batteries and report generator (`scripts/audit/`), the integration-tree paired perf rows, and the six WP-A browser-evidence PNGs (`download/asset-qa/stage4-wpa/`). Manifest, exclusions, and the branch-status disclosure: `download/stage4-integration-audit/README.md`.
+- The WP-B visual sets (`download/asset-qa/stage4-wpb/` 35 MB, `download/asset-qa/stage4-integration/` 9 MB) remain disk-only by decision (WP-B is not part of this merge; see README) — they must land with WP-B itself.
+- No production source files touched by this entry; documentation and evidence only.
+
+### 3. Write-path disclosure (honest)
+
+- The first integration session held no GitHub write credentials; the session that re-created this entry does, and the WP-A branch push + PR + merge now proceed under that standing authorisation. Nothing is force-pushed; the WP-A branch tip history beyond `a2b5a25` is documentation-only plus the main-integration merge commit.

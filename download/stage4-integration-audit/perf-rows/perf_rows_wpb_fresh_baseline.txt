@@ -1,0 +1,4 @@
+BEFORE desktop 1440x900: "{\"draws\":1262,\"tris\":299684,\"geo\":1173,\"prog\":47}"
+AFTER  desktop 1440x900: "{\"draws\":1269,\"tris\":302156,\"geo\":1174,\"prog\":47}"
+BEFORE mobile 390x844:  "{\"draws\":605,\"tris\":194937,\"geo\":559,\"prog\":40}"
+AFTER  mobile 390x844:  "{\"draws\":608,\"tris\":196161,\"geo\":560,\"prog\":40}"
