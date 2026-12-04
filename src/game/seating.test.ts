@@ -263,9 +263,9 @@ test('isLocationPointWalkable routes each location to its own grid', () => {
     true,
   );
   assert.equal(
-    isInteriorPointWalkable(bakerySeat.approachPos.x, bakerySeat.approachPos.z, 0.42),
+    isInteriorPointWalkable(cwSeat.approachPos.x, cwSeat.approachPos.z, 0.42),
     false,
-    'cottage-only check must reject the bakery approach (the original bug)',
+    'cottage-only check must reject the copperwheel approach (partition blocks it in cottage)',
   );
 
   // Greenhouse dispatch mirrors the greenhouse grid across its room

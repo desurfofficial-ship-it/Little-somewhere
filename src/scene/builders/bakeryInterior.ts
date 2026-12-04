@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BAKERY_BOUNDS, BAKERY_INTERACTABLES, getBakeForDay } from '../../game/bakery';
+import { BAKERY_BOUNDS, BAKERY_INTERACTABLES, BAKERY_SEAT_SPOTS, getBakeForDay } from '../../game/bakery';
 import { TimePhase, WorldState } from '../../game/types';
 import { getSeasonForDay } from '../../game/time';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
@@ -171,39 +171,44 @@ export function buildHearthCrumbInterior(
   const hitProxyMat = trackMat(new THREE.MeshBasicMaterial({ visible: false }));
 
   // Warm ember light inside the oven + dusk lantern fallback light
-  const ovenEmberLight = new THREE.PointLight('#FF9C4A', 0.85, 6.5, 1.8);
-  ovenEmberLight.position.set(-1.9, 1.0, -2.0);
+  const ovenEmberLight = new THREE.PointLight('#FF9C4A', 0.95, 11.5, 1.7);
+  ovenEmberLight.position.set(-3.9, 1.05, -2.6);
   group.add(ovenEmberLight);
-  // The dusk lantern light pools warm light across the counter + café table from
-  // a center-room position. (A Dream Loop experiment co-locating it with the
-  // door-lantern mesh was reverted — the lantern prop is too small to read as
-  // the source at gameplay distance, and the move dimmed the room center.)
-  const lanternLight = new THREE.PointLight('#FFD9A0', 0, 7.0, 1.8);
-  lanternLight.position.set(0.6, 2.2, 0.6);
+  const lanternLight = new THREE.PointLight('#FFD9A0', 0, 12.5, 1.6);
+  lanternLight.position.set(1.6, 2.4, 0.8);
   group.add(lanternLight);
 
   // ---------------------------------------------------------------------
-  // 1. Foundation plinth, plank floor & door mat
+  // 1. Foundation plinth, zoned bakehouse/café flooring & door mat
   // ---------------------------------------------------------------------
-  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.5, 0.24, 5.2)), darkStoneMat);
+  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.7, 0.24, 8.0)), darkStoneMat);
   plinth.position.set(0, -0.15, 0);
   plinth.receiveShadow = true;
   group.add(plinth);
 
-  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.2, 0.06, 4.9)), floorPlankMat);
+  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.4, 0.06, 7.7)), floorPlankMat);
   floorDeck.position.set(0, -0.02, 0);
   floorDeck.receiveShadow = true;
   group.add(floorDeck);
 
-  // Warm hearthstone inlays around the oven walk-up for handcrafted floor rhythm
-  const stoneGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 7));
+  // Bakehouse hearth apron (NW stone flagstones) vs East Café Parlor warm wood inlay
+  const cafeFloorMat = palette.standard('#C9A574', 0.78, 0.03, { mapSet: 'timber-light' });
+  const cafeFloorInlay = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.95, 0.012, 7.3)), cafeFloorMat);
+  cafeFloorInlay.position.set(3.65, 0.007, 0);
+  cafeFloorInlay.receiveShadow = true;
+  group.add(cafeFloorInlay);
+  const thresholdBrass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.016, 3.8)), brassMat);
+  thresholdBrass.position.set(2.2, 0.009, -1.7);
+  group.add(thresholdBrass);
+
+  const stoneGeo = trackGeo(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 7));
   const stoneSpots: Array<[number, number, number]> = [
-    [-1.5, -1.0, 1.0],
-    [-0.5, -0.5, 0.9],
-    [1.0, -0.9, 0.85],
-    [-2.0, 0.9, 0.9],
-    [0.6, 0.2, 1.05],
-    [1.6, 0.4, 0.8],
+    [-4.1, -1.5, 1.05],
+    [-2.6, -1.2, 0.92],
+    [-1.5, -2.7, 0.88],
+    [-3.0, 0.4, 0.95],
+    [0.8, 0.1, 1.05],
+    [2.8, -0.4, 0.9],
   ];
   for (const [sx, sz, s] of stoneSpots) {
     const stone = new THREE.Mesh(stoneGeo, limestoneMat);
@@ -213,90 +218,78 @@ export function buildHearthCrumbInterior(
     group.add(stone);
   }
 
-  const doorMatMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.1, 0.025, 0.6)), mossMat);
-  doorMatMesh.position.set(0, 0.015, 1.9);
+  const doorMatMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.25, 0.025, 0.65)), mossMat);
+  doorMatMesh.position.set(0, 0.015, 3.22);
   doorMatMesh.receiveShadow = true;
   group.add(doorMatMesh);
 
   // ---------------------------------------------------------------------
   // 2. Room shell: tall north/west walls, cutaway south/east wainscot
   // ---------------------------------------------------------------------
-  // Overhaul Phase 3 (E-6): shell tags for the yaw-aware cutaway (mirrors the
-  // cottage builder). The full north/west assembly (+ its mounted props,
-  // windows and wall doors) hides when the camera rotates to that side; the
-  // low east/south wainscot curbs never hide. Floors, furniture and curb-side
-  // dressing (headers, corner posts, ceiling beam, south door group) stay
-  // untagged so they always render.
   const tagShell = (obj: THREE.Object3D, side: 'N' | 'E' | 'S' | 'W', full: boolean) => {
     obj.userData.shellSide = side;
     obj.userData.shellFull = full;
   };
-  const wallHeight = 2.55;
-  // North wall (z = -2.4) — chimney breast carries the bake oven
-  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.1, wallHeight, 0.16)), plasterMat);
-  northWall.position.set(0, 0.8 + wallHeight / 2, -2.42);
+  const wallHeight = 2.85;
+  // North wall (z = -3.8) — chimney breast anchors the hearth oven
+  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.5, wallHeight, 0.16)), plasterMat);
+  northWall.position.set(0, 0.8 + wallHeight / 2, -3.82);
   group.add(northWall);
   tagShell(northWall, 'N', true);
-  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.1, 0.72, 0.18)), cedarWarmMat);
-  northWainscot.position.set(0, 0.42, -2.4);
+  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.5, 0.72, 0.18)), cedarWarmMat);
+  northWainscot.position.set(0, 0.42, -3.8);
   northWainscot.castShadow = true;
   group.add(northWainscot);
   tagShell(northWainscot, 'N', true);
-  // Chimney breast above the oven
-  const chimneyBreast = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 2.4, 0.34)), darkStoneMat);
-  chimneyBreast.position.set(-1.9, 1.9, -2.32);
+  const chimneyBreast = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.7, 2.75, 0.36)), darkStoneMat);
+  chimneyBreast.position.set(-3.8, 2.05, -3.72);
   chimneyBreast.castShadow = true;
   group.add(chimneyBreast);
   tagShell(chimneyBreast, 'N', true);
-  const mantle = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.6, 0.12, 0.44)), cedarDarkMat);
-  mantle.position.set(-1.9, 1.06, -2.24);
+  const mantle = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.9, 0.13, 0.46)), cedarDarkMat);
+  mantle.position.set(-3.8, 1.18, -3.64);
   mantle.castShadow = true;
   group.add(mantle);
   tagShell(mantle, 'N', true);
-  // Mantle keepsakes: small jar, tiny potted herb, flour tin
   const mantleJar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 8)), ceramicMat);
-  mantleJar.position.set(-2.5, 1.2, -2.24);
+  mantleJar.position.set(-4.5, 1.33, -3.64);
   group.add(mantleJar);
   tagShell(mantleJar, 'N', true);
   const mantlePot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 8)), terracottaMat);
-  mantlePot.position.set(-1.9, 1.17, -2.24);
+  mantlePot.position.set(-3.8, 1.3, -3.64);
   group.add(mantlePot);
   tagShell(mantlePot, 'N', true);
   const mantleHerb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.07, 7, 6)), mossMat);
-  mantleHerb.position.set(-1.9, 1.28, -2.24);
+  mantleHerb.position.set(-3.8, 1.41, -3.64);
   group.add(mantleHerb);
   tagShell(mantleHerb, 'N', true);
 
-  // West wall (x = -3.0) with a tall kitchen window (z -0.4..1.0)
-  const westWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, wallHeight, 4.9)), plasterMat);
-  westWall.position.set(-3.02, 0.8 + wallHeight / 2, 0);
+  // West wall (x = -5.2) with scullery door (north-west) + tall kitchen window (south-west)
+  const westWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, wallHeight, 7.7)), plasterMat);
+  westWall.position.set(-5.22, 0.8 + wallHeight / 2, 0);
   group.add(westWall);
   tagShell(westWall, 'W', true);
-  const westWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 4.9)), cedarWarmMat);
-  westWainscot.position.set(-3.0, 0.42, 0);
+  const westWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 7.7)), cedarWarmMat);
+  westWainscot.position.set(-5.2, 0.42, 0);
   westWainscot.castShadow = true;
   group.add(westWainscot);
   tagShell(westWainscot, 'W', true);
-  const westWindow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 1.0, 1.3)), windowGlassMat);
-  westWindow.position.set(-3.04, 1.75, 0.25);
+  const westWindow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 1.05, 1.6)), windowGlassMat);
+  westWindow.position.set(-5.24, 1.85, 1.1);
   group.add(westWindow);
   tagShell(westWindow, 'W', true);
-  const westWindowTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 1.14, 1.44)), creamMat);
-  westWindowTrim.position.set(-3.02, 1.75, 0.25);
+  const westWindowTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 1.2, 1.76)), creamMat);
+  westWindowTrim.position.set(-5.22, 1.85, 1.1);
   group.add(westWindowTrim);
   tagShell(westWindowTrim, 'W', true);
-  const westSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.08, 1.5)), limestoneMat);
-  westSill.position.set(-2.98, 1.2, 0.25);
+  const westSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.08, 1.82)), limestoneMat);
+  westSill.position.set(-5.18, 1.28, 1.1);
   group.add(westSill);
   tagShell(westSill, 'W', true);
 
-  // Phase B implied-space architecture (audit §7.3): a closed BAKEHOUSE door on the
-  // west wall's free south segment — the interior answer to the exterior bake-oven
-  // bump-out on the west gable, so the working wing the outside promises reads inside.
-  // Wall-mounted visual only: no obstacle, interactable, or bounds change.
   const bakehouseDoor = new THREE.Group();
-  bakehouseDoor.position.set(-2.92, 0, 1.72);
-  bakehouseDoor.rotation.y = -Math.PI / 2; // leaf faces east into the shop
+  bakehouseDoor.position.set(-5.12, 0, -1.55);
+  bakehouseDoor.rotation.y = -Math.PI / 2;
   for (const fz of [-0.53, 0.53]) {
     const post = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 2.18, 0.16)), cedarDarkMat);
     post.position.set(0, 1.09, fz);
@@ -323,83 +316,107 @@ export function buildHearthCrumbInterior(
   bakehouseDoor.add(bhThreshold);
   group.add(bakehouseDoor);
   tagShell(bakehouseDoor, 'W', true);
-  // Bread-peel paddle mounted flat above the bakehouse lintel (no-text signage read)
   const peelHandle = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 0.05, 0.9)), cedarWarmMat);
-  peelHandle.position.set(-2.96, 2.62, 1.72);
+  peelHandle.position.set(-5.16, 2.62, -1.55);
   const peelBoard = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 0.34, 0.5)), cedarWarmMat);
-  peelBoard.position.set(-2.96, 2.42, 1.28);
+  peelBoard.position.set(-5.16, 2.42, -1.99);
   peelBoard.rotation.x = -0.25;
   group.add(peelHandle, peelBoard);
   tagShell(peelHandle, 'W', true);
   tagShell(peelBoard, 'W', true);
 
-  // East wall (x = +3.0) — cutaway dwarf wainscot + low glass so the camera reads in
-  const eastWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 4.9)), cedarWarmMat);
-  eastWainscot.position.set(3.0, 0.42, 0);
-  eastWainscot.castShadow = true;
-  group.add(eastWainscot);
-  tagShell(eastWainscot, 'E', false);
-  const eastHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.7, 4.9)), plasterMat);
-  eastHeader.position.set(3.02, 2.85, 0);
+  // East wall (x = +5.2) — cutaway dwarf wainscot + sunlit café bay alcove
+  const eastWainscotNorth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 2.85)), cedarWarmMat);
+  eastWainscotNorth.position.set(5.2, 0.42, -2.38);
+  eastWainscotNorth.castShadow = true;
+  group.add(eastWainscotNorth);
+  tagShell(eastWainscotNorth, 'E', false);
+  const eastWainscotSouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 2.85)), cedarWarmMat);
+  eastWainscotSouth.position.set(5.2, 0.42, 2.38);
+  eastWainscotSouth.castShadow = true;
+  group.add(eastWainscotSouth);
+  tagShell(eastWainscotSouth, 'E', false);
+  const eastHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.72, 7.7)), plasterMat);
+  eastHeader.position.set(5.22, 3.08, 0);
   group.add(eastHeader);
 
-  // South wall (z = +2.4) — cutaway dwarf + header with the centered door opening
-  const southWainscotWest = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.2, 0.72, 0.18)), cedarWarmMat);
-  southWainscotWest.position.set(-1.9, 0.42, 2.4);
+  // East sunlit café bay projection (matches exterior east café window)
+  const eastCafeBay = new THREE.Group();
+  eastCafeBay.position.set(5.24, 0, 1.45);
+  const baySill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.08, 1.65)), limestoneMat);
+  baySill.position.set(0.06, 0.76, 0);
+  eastCafeBay.add(baySill);
+  const bayGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 0.55, 1.5)), windowGlassMat);
+  bayGlass.position.set(0.14, 1.06, 0);
+  eastCafeBay.add(bayGlass);
+  for (const bz of [-0.76, 0, 0.76]) {
+    const mullion = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 0.62, 0.07)), creamMat);
+    mullion.position.set(0.14, 1.06, bz);
+    eastCafeBay.add(mullion);
+  }
+  group.add(eastCafeBay);
+  tagShell(eastCafeBay, 'E', false);
+
+  // South wall (z = +3.8) — cutaway dwarf + header with centered door opening
+  const southWainscotWest = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.4, 0.72, 0.18)), cedarWarmMat);
+  southWainscotWest.position.set(-3.0, 0.42, 3.8);
   southWainscotWest.castShadow = true;
   group.add(southWainscotWest);
   tagShell(southWainscotWest, 'S', false);
-  const southWainscotEast = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.2, 0.72, 0.18)), cedarWarmMat);
-  southWainscotEast.position.set(1.9, 0.42, 2.4);
+  const southWainscotEast = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.4, 0.72, 0.18)), cedarWarmMat);
+  southWainscotEast.position.set(3.0, 0.42, 3.8);
   southWainscotEast.castShadow = true;
   group.add(southWainscotEast);
   tagShell(southWainscotEast, 'S', false);
-  const southHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.1, 0.8, 0.2)), plasterMat);
-  southHeader.position.set(0, 2.8, 2.42);
+  const southHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.5, 0.8, 0.2)), plasterMat);
+  southHeader.position.set(0, 3.04, 3.82);
   group.add(southHeader);
   const southHeaderBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.16, 0.24)), cedarDarkMat);
-  southHeaderBeam.position.set(0, 2.32, 2.4);
+  southHeaderBeam.position.set(0, 2.32, 3.8);
   group.add(southHeaderBeam);
 
   // Corner posts
-  const postGeo = trackGeo(new THREE.BoxGeometry(0.16, 2.7, 0.16));
+  const postGeo = trackGeo(new THREE.BoxGeometry(0.18, 2.95, 0.18));
   const cornerPosts: Array<[number, number]> = [
-    [-2.94, -2.36],
-    [2.94, -2.36],
-    [-2.94, 2.36],
-    [2.94, 2.36],
+    [-5.12, -3.74],
+    [5.12, -3.74],
+    [-5.12, 3.74],
+    [5.12, 3.74],
   ];
   for (const [px, pz] of cornerPosts) {
     const post = new THREE.Mesh(postGeo, cedarWarmMat);
-    post.position.set(px, 1.4, pz);
+    post.position.set(px, 1.5, pz);
     post.castShadow = true;
     group.add(post);
   }
-  // Ceiling beam with hanging utensils & dried herbs
-  const ceilingBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.6, 0.12, 0.18)), cedarDarkMat);
-  ceilingBeam.position.set(0.2, 2.42, 0.4);
+  // Main bakehouse beam + zone crossbeam with hanging pans & dried herbs
+  const ceilingBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.1, 0.12, 0.18)), cedarDarkMat);
+  ceilingBeam.position.set(0, 2.66, 0.25);
   group.add(ceilingBeam);
-  const hookRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.3, 0.04, 0.04)), brassMat);
-  hookRail.position.set(1.7, 2.28, 0.4);
+  const ceilingBeamZone = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.14, 7.5)), cedarDarkMat);
+  ceilingBeamZone.position.set(2.3, 2.66, 0);
+  group.add(ceilingBeamZone);
+  const hookRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.04, 0.04)), brassMat);
+  hookRail.position.set(0.2, 2.52, 0.25);
   group.add(hookRail);
   const panGeo = trackGeo(new THREE.CylinderGeometry(0.13, 0.11, 0.05, 10));
   for (const [px, mat] of [
-    [1.4, copperMat],
-    [1.72, copperMat],
-    [2.04, ironMat],
+    [-0.25, copperMat],
+    [0.15, copperMat],
+    [0.55, ironMat],
   ] as Array<[number, THREE.Material]>) {
     const pan = new THREE.Mesh(panGeo, mat);
-    pan.position.set(px, 2.14, 0.4);
+    pan.position.set(px, 2.38, 0.25);
     pan.rotation.x = 0.12;
     group.add(pan);
     const hook = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.028, 0.008, 5, 8)), ironMat);
-    hook.position.set(px, 2.24, 0.4);
+    hook.position.set(px, 2.48, 0.25);
     group.add(hook);
   }
   const driedHerbGeo = trackGeo(new THREE.ConeGeometry(0.05, 0.28, 6));
-  for (const hx of [-1.0, 0.3]) {
+  for (const hx of [-2.4, -1.0, 3.4]) {
     const bundle = new THREE.Mesh(driedHerbGeo, mossMat);
-    bundle.position.set(hx, 2.28, 0.4);
+    bundle.position.set(hx, 2.52, 0.25);
     bundle.rotation.x = Math.PI;
     group.add(bundle);
   }
@@ -408,55 +425,52 @@ export function buildHearthCrumbInterior(
   // 3. Brick dome bake oven (north-west) — mirrors bakery_oven obstacle
   // ---------------------------------------------------------------------
   const ovenGroup = new THREE.Group();
-  ovenGroup.position.set(-2.04, 0, -1.93); // center of the bakery_oven collision box
-  addStaticContactShadow(ovenGroup, shadowTex, 1.9, 1.0, 0.42, 0.018);
+  ovenGroup.position.set(-3.9, 0, -3.08);
+  addStaticContactShadow(ovenGroup, shadowTex, 2.5, 1.35, 0.44, 0.018);
 
-  const ovenBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.62, 0.62, 0.82)), darkStoneMat);
-  ovenBase.position.y = 0.31;
+  const ovenBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.2, 0.66, 1.1)), darkStoneMat);
+  ovenBase.position.y = 0.33;
   ovenBase.castShadow = true;
   ovenGroup.add(ovenBase);
-  const hearthSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.72, 0.09, 0.9)), limestoneMat);
-  hearthSlab.position.y = 0.68;
+  const hearthSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.34, 0.1, 1.2)), limestoneMat);
+  hearthSlab.position.y = 0.71;
   ovenGroup.add(hearthSlab);
   const dome = new THREE.Mesh(
     trackGeo(new THREE.SphereGeometry(0.72, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.55)),
     brickMat,
   );
-  dome.position.y = 0.73;
-  dome.scale.set(1.12, 1.0, 0.92);
+  dome.position.set(-0.15, 0.76, -0.05);
+  dome.scale.set(1.24, 1.08, 0.96);
   dome.castShadow = true;
   ovenGroup.add(dome);
-  const flue = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.14, 0.17, 1.5, 8)), brickMat);
-  flue.position.set(-0.3, 1.85, -0.18);
+  const flue = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.19, 1.65, 8)), brickMat);
+  flue.position.set(-0.4, 1.95, -0.2);
   ovenGroup.add(flue);
-  // Iron oven mouth with glowing ember bed
-  const ovenMouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.5, 0.34, 0.1)), ironMat);
-  ovenMouth.position.set(-0.15, 0.52, 0.36);
+  const ovenMouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.56, 0.36, 0.12)), ironMat);
+  ovenMouth.position.set(-0.2, 0.55, 0.5);
   ovenGroup.add(ovenMouth);
-  const emberBed = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.38, 0.16, 0.06)), emberMat);
-  emberBed.position.set(-0.15, 0.44, 0.4);
+  const emberBed = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.18, 0.06)), emberMat);
+  emberBed.position.set(-0.2, 0.46, 0.54);
   ovenGroup.add(emberBed);
-  // Long-handled peel leaning against the oven's east side
-  const peelShaft = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.025, 0.03, 1.7, 6)), cedarWarmMat);
-  peelShaft.position.set(0.6, 0.85, 0.18);
-  peelShaft.rotation.z = -0.5;
+  const peelShaft = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.025, 0.03, 1.8, 6)), cedarWarmMat);
+  peelShaft.position.set(0.85, 0.9, 0.22);
+  peelShaft.rotation.z = -0.45;
   ovenGroup.add(peelShaft);
-  const peelBlade = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.3, 0.02, 0.24)), brassMat);
-  peelBlade.position.set(0.32, 1.55, 0.18);
-  peelBlade.rotation.z = -0.5;
+  const peelBlade = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.02, 0.26)), brassMat);
+  peelBlade.position.set(0.54, 1.66, 0.22);
+  peelBlade.rotation.z = -0.45;
   ovenGroup.add(peelBlade);
-  // Kindling box + split logs at the base
-  const woodBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.44, 0.3, 0.34)), cedarDarkMat);
-  woodBox.position.set(0.62, 0.15, 0.1);
+  const woodBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.54, 0.34, 0.42)), cedarDarkMat);
+  woodBox.position.set(0.88, 0.17, 0.18);
   ovenGroup.add(woodBox);
-  const logGeo = trackGeo(new THREE.CylinderGeometry(0.045, 0.045, 0.4, 6));
+  const logGeo = trackGeo(new THREE.CylinderGeometry(0.048, 0.048, 0.46, 6));
   for (const [lx, lr] of [
-    [-0.06, 0.4],
-    [0.06, 0.9],
+    [-0.08, 0.4],
+    [0.08, 0.9],
     [0.0, 1.5],
   ] as Array<[number, number]>) {
     const log = new THREE.Mesh(logGeo, cedarDarkMat);
-    log.position.set(0.62 + lx, 0.36, 0.1);
+    log.position.set(0.88 + lx, 0.4, 0.18);
     log.rotation.x = Math.PI / 2;
     log.rotation.z = lr;
     ovenGroup.add(log);
@@ -465,42 +479,41 @@ export function buildHearthCrumbInterior(
   group.add(ovenGroup);
 
   // ---------------------------------------------------------------------
-  // 4. Service counter with loaf display (west wall) — mirrors bakery_counter
+  // 4. Long service counter with pastry hood & loaf display — mirrors bakery_counter
   // ---------------------------------------------------------------------
   const counterGroup = new THREE.Group();
-  counterGroup.position.set(-2.55, 0, 0.78); // center of the bakery_counter collision box
-  addStaticContactShadow(counterGroup, shadowTex, 1.0, 3.1, 0.4, 0.018);
+  counterGroup.position.set(-4.32, 0, 1.58);
+  addStaticContactShadow(counterGroup, shadowTex, 1.65, 4.35, 0.42, 0.018);
 
-  const counterTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.72, 0.08, 3.1)), cedarWarmMat);
-  counterTop.position.y = 0.92;
+  const counterTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.95, 0.08, 4.25)), cedarWarmMat);
+  counterTop.position.set(0.35, 0.92, 0);
   counterTop.castShadow = true;
   counterGroup.add(counterTop);
-  const counterFront = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.52, 3.0)), cedarDarkMat);
-  counterFront.position.set(0.34, 0.62, 0);
+  const counterFront = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.07, 0.86, 4.12)), cedarDarkMat);
+  counterFront.position.set(0.79, 0.45, 0);
   counterGroup.add(counterFront);
-  for (const cz of [-1.42, 1.42]) {
+  for (const cz of [-1.98, 0.0, 1.98]) {
     const leg = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 0.9, 0.12)), cedarDarkMat);
-    leg.position.set(0.0, 0.45, cz);
+    leg.position.set(-0.05, 0.45, cz);
     counterGroup.add(leg);
   }
-  const counterLower = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.6, 0.05, 2.9)), cedarWarmMat);
-  counterLower.position.y = 0.32;
+  const counterLower = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.82, 0.05, 4.05)), cedarWarmMat);
+  counterLower.position.set(0.35, 0.3, 0);
   counterGroup.add(counterLower);
+  // Back work-side pastry rack hugging the west wall behind the counter
+  const backCredenza = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.5, 0.86, 3.8)), cedarDarkMat);
+  backCredenza.position.set(-0.55, 0.43, 0);
+  counterGroup.add(backCredenza);
 
-  // Loaf display shelf on the counter — four loaves in a varied bake-day row
-  // (hidden on oven-rest days). Dream Loop bake-story contract: the row now reads
-  // as a real bakery display (sourdough / rye / brioche / sourdough) with subtle
-  // scale asymmetry per the Handcrafted Imperfection rule, instead of four
-  // identical capsules sharing one material.
+  // Four-loaf bakery display row + brass-rimmed glass pastry hood
   const counterLoafGroup = new THREE.Group();
   const loafGeo = trackGeo(new THREE.CapsuleGeometry(0.1, 0.16, 4, 7));
   const loafSpots: Array<[number, number]> = [
-    [-0.5, 0.0],
-    [-0.15, 0.3],
-    [0.2, -0.28],
-    [0.42, 0.12],
+    [0.16, -0.78],
+    [0.44, -0.25],
+    [0.2, 0.3],
+    [0.46, 0.84],
   ];
-  // [sourdough, rye, brioche, sourdough] — house specialty flanks the variety
   const loafMats = [loafMat, loafRyeMat, loafBriocheMat, loafMat];
   const loafScales: Array<[number, number, number]> = [
     [1.0, 1.0, 1.0],
@@ -519,138 +532,175 @@ export function buildHearthCrumbInterior(
   }
   counterGroup.add(counterLoafGroup);
 
-  // Brass service bell + folded cloth on the counter
+  const hoodGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.62, 0.34, 1.85)), windowGlassMat);
+  hoodGlass.position.set(0.34, 1.13, 0.02);
+  counterGroup.add(hoodGlass);
+  const hoodTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.64, 0.04, 1.88)), brassMat);
+  hoodTrim.position.set(0.34, 1.31, 0.02);
+  counterGroup.add(hoodTrim);
+
+  // Brass service bell + folded cloth on north/south ends of the long counter
   const bellBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.07, 0.08, 0.03, 9)), brassMat);
-  bellBase.position.set(-0.1, 0.98, -0.72);
+  bellBase.position.set(0.45, 0.98, -1.45);
   counterGroup.add(bellBase);
   const bellDome = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.55)), brassMat);
-  bellDome.position.set(-0.1, 1.0, -0.72);
+  bellDome.position.set(0.45, 1.0, -1.45);
   counterGroup.add(bellDome);
-  const counterCloth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.2, 0.02, 0.24)), linenRedMat);
-  counterCloth.position.set(0.15, 0.97, 0.62);
+  const counterCloth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.02, 0.3)), linenRedMat);
+  counterCloth.position.set(0.42, 0.97, 1.45);
   counterGroup.add(counterCloth);
 
-  // Flour sacks tucked beneath the counter
-  const sackGeo = trackGeo(new THREE.SphereGeometry(0.17, 8, 6));
+  const sackGeo = trackGeo(new THREE.SphereGeometry(0.18, 8, 6));
   for (const [sx, sz, s] of [
-    [-0.05, -0.5, 1.0],
-    [0.05, 0.05, 0.85],
+    [0.2, -1.1, 1.0],
+    [0.3, 1.1, 0.88],
   ] as Array<[number, number, number]>) {
     const sack = new THREE.Mesh(sackGeo, flourMat);
     sack.position.set(sx, 0.28, sz);
-    sack.scale.set(0.8, s, 0.9);
+    sack.scale.set(0.85, s, 0.95);
     counterGroup.add(sack);
   }
 
-  // Wall chalk slate announcing today's bake
-  const slate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.4, 0.5, 0.05)), slateMat);
-  slate.position.set(-0.28, 1.7, -0.72);
-  slate.rotation.x = -0.06;
+  // Wall chalk slate behind the counter
+  const slate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 0.54, 0.46)), slateMat);
+  slate.position.set(-0.82, 1.75, -1.55);
   counterGroup.add(slate);
-  const slateFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.48, 0.58, 0.04)), cedarWarmMat);
-  slateFrame.position.set(-0.28, 1.7, -0.75);
+  const slateFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 0.62, 0.54)), cedarWarmMat);
+  slateFrame.position.set(-0.84, 1.75, -1.55);
   counterGroup.add(slateFrame);
-  const chalkLine = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.02, 0.01)), linenMat);
-  chalkLine.position.set(-0.28, 1.78, -0.71);
+  const chalkLine = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.01, 0.02, 0.28)), linenMat);
+  chalkLine.position.set(-0.79, 1.84, -1.55);
   counterGroup.add(chalkLine);
-  const chalkLine2 = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.02, 0.01)), linenMat);
-  chalkLine2.position.set(-0.28, 1.7, -0.71);
+  const chalkLine2 = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.01, 0.02, 0.2)), linenMat);
+  chalkLine2.position.set(-0.79, 1.76, -1.55);
   counterGroup.add(chalkLine2);
 
   group.add(counterGroup);
 
   // ---------------------------------------------------------------------
-  // 5. Flour-dusted prep table (north-east) — mirrors bakery_prep obstacle
+  // 5. Freestanding kneading island (center-north) — mirrors bakery_prep
   // ---------------------------------------------------------------------
   const prepGroup = new THREE.Group();
-  prepGroup.position.set(1.83, 0, -1.95); // center of the bakery_prep collision box
-  addStaticContactShadow(prepGroup, shadowTex, 1.7, 1.0, 0.42, 0.018);
+  prepGroup.position.set(-0.28, 0, -1.6);
+  addStaticContactShadow(prepGroup, shadowTex, 1.65, 1.15, 0.42, 0.018);
 
-  const prepTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.09, 0.76)), cedarWarmMat);
+  const prepTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.4, 0.09, 0.92)), cedarWarmMat);
   prepTop.position.y = 0.86;
   prepTop.castShadow = true;
   prepGroup.add(prepTop);
-  // Flour dusting layer on the tabletop
-  const flourDust = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.36, 0.012, 0.64)), flourMat);
+  const flourDust = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.26, 0.012, 0.78)), flourMat);
   flourDust.position.y = 0.92;
   prepGroup.add(flourDust);
-  for (const lx of [-0.62, 0.62]) {
-    const leg = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.11, 0.86, 0.11)), cedarDarkMat);
-    leg.position.set(lx, 0.43, 0);
+  const prepShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.22, 0.05, 0.74)), cedarDarkMat);
+  prepShelf.position.y = 0.28;
+  prepGroup.add(prepShelf);
+  for (const [lx, lz] of [
+    [-0.56, -0.34],
+    [0.56, -0.34],
+    [-0.56, 0.34],
+    [0.56, 0.34],
+  ] as Array<[number, number]>) {
+    const leg = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 0.86, 0.1)), cedarDarkMat);
+    leg.position.set(lx, 0.43, lz);
     prepGroup.add(leg);
   }
 
-  // Soft dough mound mid-proof
   const doughMound = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.14, 9, 7)), flourMat);
-  doughMound.position.set(-0.3, 0.99, 0.02);
+  doughMound.position.set(-0.26, 0.99, 0.02);
   doughMound.scale.set(1.15, 0.6, 1.0);
   prepGroup.add(doughMound);
-  // Rolling pin resting beside it
   const pinBody = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8)), cedarWarmMat);
   pinBody.rotation.x = Math.PI / 2;
   pinBody.rotation.z = 0.18;
-  pinBody.position.set(0.18, 0.96, 0.16);
+  pinBody.position.set(0.18, 0.96, 0.18);
   prepGroup.add(pinBody);
   const pinHandleGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.02, 0.08, 6));
   const pinHandleA = new THREE.Mesh(pinHandleGeo, cedarDarkMat);
-  pinHandleA.position.set(0.11, 0.965, 0.32);
+  pinHandleA.position.set(0.11, 0.965, 0.34);
   pinHandleA.rotation.x = Math.PI / 2;
   prepGroup.add(pinHandleA);
   const pinHandleB = new THREE.Mesh(pinHandleGeo, cedarDarkMat);
-  pinHandleB.position.set(0.25, 0.965, -0.02);
+  pinHandleB.position.set(0.25, 0.965, 0.0);
   pinHandleB.rotation.x = Math.PI / 2;
   prepGroup.add(pinHandleB);
-  // Stoneware flour jar + linen cloth over the rising basket
   const flourJar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.09, 0.08, 0.2, 9)), ceramicMat);
-  flourJar.position.set(0.55, 1.0, -0.14);
+  flourJar.position.set(0.5, 1.0, -0.18);
   prepGroup.add(flourJar);
   const proofBasket = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.13, 0.14, 9)), cedarDarkMat);
-  proofBasket.position.set(-0.55, 0.95, -0.2);
+  proofBasket.position.set(-0.48, 0.95, -0.22);
   prepGroup.add(proofBasket);
   const proofCloth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.3, 0.015, 0.3)), linenMat);
-  proofCloth.position.set(-0.55, 1.03, -0.2);
+  proofCloth.position.set(-0.48, 1.03, -0.22);
   proofCloth.rotation.y = 0.3;
   prepGroup.add(proofCloth);
 
   group.add(prepGroup);
 
   // ---------------------------------------------------------------------
-  // 6. Recipe notes shelf + copper pans (east wall) — bakery_notes station
+  // 5b. Glazed oak bakehouse-to-café partition screen — mirrors bakery_partition
+  // ---------------------------------------------------------------------
+  const partitionGroup = new THREE.Group();
+  partitionGroup.position.set(2.3, 0, -2.52);
+  addStaticContactShadow(partitionGroup, shadowTex, 0.55, 2.55, 0.42, 0.018);
+
+  const partBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.98, 2.48)), cedarWarmMat);
+  partBase.position.y = 0.49;
+  partBase.castShadow = true;
+  partitionGroup.add(partBase);
+  const partGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 1.15, 2.3)), windowGlassMat);
+  partGlass.position.y = 1.62;
+  partitionGroup.add(partGlass);
+  const partCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.3, 0.1, 2.54)), cedarDarkMat);
+  partCap.position.y = 2.24;
+  partitionGroup.add(partCap);
+  for (const pz of [-1.2, 0.0, 1.2]) {
+    const post = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.2, 2.66, 0.18)), cedarDarkMat);
+    post.position.set(0, 1.33, pz);
+    post.castShadow = true;
+    partitionGroup.add(post);
+  }
+  const partRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.08, 2.48)), cedarDarkMat);
+  partRail.position.y = 1.02;
+  partitionGroup.add(partRail);
+  group.add(partitionGroup);
+
+  // ---------------------------------------------------------------------
+  // 6. Recipe notes shelf (north-east café alcove) — bakery_notes station
   // ---------------------------------------------------------------------
   const notesGroup = new THREE.Group();
-  notesGroup.position.set(2.88, 0, 0.2);
+  notesGroup.position.set(3.85, 0, -3.62);
 
-  const noteShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.34, 0.05, 0.9)), cedarWarmMat);
-  noteShelf.position.set(-0.06, 1.5, 0);
+  const noteShelf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.05, 0.05, 0.36)), cedarWarmMat);
+  noteShelf.position.set(0, 1.5, 0);
   notesGroup.add(noteShelf);
-  const noteShelfBrace = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 0.22, 0.7)), cedarDarkMat);
-  noteShelfBrace.position.set(-0.14, 1.38, 0);
+  const noteShelfBrace = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.85, 0.22, 0.1)), cedarDarkMat);
+  noteShelfBrace.position.set(0, 1.38, -0.08);
   notesGroup.add(noteShelfBrace);
-  // Two oilcloth notebooks + a folded recipe card
-  const bookGeo = trackGeo(new THREE.BoxGeometry(0.2, 0.05, 0.26));
+  const bookGeo = trackGeo(new THREE.BoxGeometry(0.26, 0.05, 0.2));
   const bookA = new THREE.Mesh(bookGeo, linenRedMat);
-  bookA.position.set(-0.06, 1.55, -0.22);
+  bookA.position.set(-0.26, 1.55, 0);
   bookA.rotation.y = 0.2;
   notesGroup.add(bookA);
   const bookB = new THREE.Mesh(bookGeo, linenMat);
-  bookB.position.set(-0.06, 1.55, 0.06);
+  bookB.position.set(0.06, 1.55, 0);
   bookB.rotation.y = -0.12;
   notesGroup.add(bookB);
-  const recipeCard = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 0.012, 0.2)), flourMat);
-  recipeCard.position.set(-0.06, 1.53, 0.32);
+  const recipeCard = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.2, 0.012, 0.14)), flourMat);
+  recipeCard.position.set(0.36, 1.53, 0);
   recipeCard.rotation.y = 0.5;
   notesGroup.add(recipeCard);
 
   group.add(notesGroup);
+  tagShell(notesGroup, 'N', true);
 
   // ---------------------------------------------------------------------
-  // 7. Round café table with chairs (south-east) — mirrors bakery_table obstacle
+  // 7. Sunlit café bay table & settle (east parlor) — mirrors bakery_table
   // ---------------------------------------------------------------------
   const cafeGroup = new THREE.Group();
-  cafeGroup.position.set(1.35, 0, 1.45);
-  addStaticContactShadow(cafeGroup, shadowTex, 1.7, 1.7, 0.4, 0.018);
+  cafeGroup.position.set(3.55, 0, 1.45);
+  addStaticContactShadow(cafeGroup, shadowTex, 1.9, 1.75, 0.4, 0.018);
 
-  const tableTop = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.58, 0.6, 0.07, 14)), cedarWarmMat);
+  const tableTop = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.6, 0.62, 0.07, 14)), cedarWarmMat);
   tableTop.position.y = 0.78;
   tableTop.castShadow = true;
   cafeGroup.add(tableTop);
@@ -661,7 +711,6 @@ export function buildHearthCrumbInterior(
   tableFoot.position.y = 0.04;
   cafeGroup.add(tableFoot);
 
-  // Teacup + tiny vase on the table
   const cafeCup = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.04, 0.07, 9)), ceramicMat);
   cafeCup.position.set(-0.16, 0.85, 0.1);
   cafeGroup.add(cafeCup);
@@ -675,7 +724,7 @@ export function buildHearthCrumbInterior(
   cafeSprig.position.set(0.14, 0.97, -0.12);
   cafeGroup.add(cafeSprig);
 
-  // Bentwood chair (the interactive café seat) at the table's west side
+  // Interactive guest bentwood chair at world (2.78, 0, 1.45)
   const chairWest = new THREE.Group();
   const chairSeat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.19, 0.17, 0.05, 10)), cedarWarmMat);
   chairSeat.position.y = 0.46;
@@ -696,64 +745,59 @@ export function buildHearthCrumbInterior(
     cleg.position.set(lx, 0.23, lz);
     chairWest.add(cleg);
   }
-  chairWest.position.set(-0.62, 0, 0.0);
+  chairWest.position.set(-0.77, 0, 0.0);
   chairWest.rotation.y = 0.15;
   cafeGroup.add(chairWest);
 
-  // Second chair across the table (east side, decorative counterweight)
   const chairEast = chairWest.clone();
-  chairEast.position.set(0.62, 0, -0.02);
+  chairEast.position.set(0.75, 0, -0.02);
   chairEast.rotation.y = Math.PI - 0.15;
   cafeGroup.add(chairEast);
 
-  // Small checkered cloth runner over the tabletop edge
   const cafeRunner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.5, 0.014, 0.34)), linenRedMat);
   cafeRunner.position.set(0.02, 0.82, 0.02);
   cafeRunner.rotation.y = 0.2;
   cafeGroup.add(cafeRunner);
 
-  // Window-settle nook filling the café corner to the east wall — the visual
-  // body of the extended bakery_table footprint (collision maxX 3.0). The old
-  // table-east sliver is now a seated nook: bench + cushion + potted herb.
+  // East window-settle bench against the café bay wall
   const settleGroup = new THREE.Group();
-  settleGroup.position.set(2.72, 0, 1.45);
-  addStaticContactShadow(settleGroup, shadowTex, 0.55, 1.2, 0.4, 0.016);
+  settleGroup.position.set(4.92, 0, 1.45);
+  addStaticContactShadow(settleGroup, shadowTex, 0.55, 1.25, 0.4, 0.016);
 
-  const settleSeat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.44, 0.06, 1.1)), cedarWarmMat);
+  const settleSeat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.44, 0.06, 1.15)), cedarWarmMat);
   settleSeat.position.y = 0.44;
   settleSeat.castShadow = true;
   settleGroup.add(settleSeat);
-  const settleBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.4, 0.4, 1.02)), cedarDarkMat);
+  const settleBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.4, 0.4, 1.08)), cedarDarkMat);
   settleBase.position.y = 0.2;
   settleGroup.add(settleBase);
-  const settleBack = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 0.62, 1.1)), cedarWarmMat);
+  const settleBack = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 0.62, 1.15)), cedarWarmMat);
   settleBack.position.set(0.18, 0.72, 0);
   settleGroup.add(settleBack);
-  const settleCushion = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.36, 0.05, 0.96)), linenRedMat);
+  const settleCushion = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.36, 0.05, 1.0)), linenRedMat);
   settleCushion.position.y = 0.49;
   settleGroup.add(settleCushion);
   const settlePlant = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.09, 0.07, 0.14, 8)), terracottaMat);
-  settlePlant.position.set(-0.02, 0.87, 0.38);
+  settlePlant.position.set(-0.02, 0.87, 0.4);
   settleGroup.add(settlePlant);
   const settleHerb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 6, 5)), mossMat);
-  settleHerb.position.set(-0.02, 0.99, 0.38);
+  settleHerb.position.set(-0.02, 0.99, 0.4);
   settleGroup.add(settleHerb);
   const settlePlant2 = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.07, 0.06, 0.11, 8)), ceramicMat);
-  settlePlant2.position.set(0.0, 0.84, -0.36);
+  settlePlant2.position.set(0.0, 0.84, -0.38);
   settleGroup.add(settlePlant2);
   const settleHerb2 = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 6, 5)), mossMat);
-  settleHerb2.position.set(0.0, 0.94, -0.36);
+  settleHerb2.position.set(0.0, 0.94, -0.38);
   settleGroup.add(settleHerb2);
 
   group.add(settleGroup);
-
   group.add(cafeGroup);
 
   // ---------------------------------------------------------------------
   // 8. Interior door (south wall) + wall lantern
   // ---------------------------------------------------------------------
   const doorGroup = new THREE.Group();
-  doorGroup.position.set(0, 0, 2.32);
+  doorGroup.position.set(0, 0, 3.72);
   const doorPanel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.06, 1.92, 0.09)), doorMat);
   doorPanel.position.set(0, 0.97, 0);
   doorPanel.castShadow = true;
@@ -785,20 +829,20 @@ export function buildHearthCrumbInterior(
   // ---------------------------------------------------------------------
   // 9. Morning window shaft & drifting flour-dust motes (atmosphere layer)
   // ---------------------------------------------------------------------
-  const shaftGeo = trackGeo(new THREE.PlaneGeometry(1.5, 3.3));
+  const shaftGeo = trackGeo(new THREE.PlaneGeometry(1.7, 3.6));
   const shaftA = new THREE.Mesh(shaftGeo, shaftMat);
-  shaftA.position.set(-1.9, 1.7, -0.2);
+  shaftA.position.set(-3.9, 1.75, 1.1);
   shaftA.rotation.y = Math.PI / 2.3;
   shaftA.rotation.x = 0.14;
   group.add(shaftA);
 
-  const MOTE_COUNT = 22;
+  const MOTE_COUNT = 26;
   const moteGeo = trackGeo(new THREE.BufferGeometry());
   const moteBase = new Float32Array(MOTE_COUNT * 3);
   for (let i = 0; i < MOTE_COUNT; i++) {
-    moteBase[i * 3] = -2.4 + (i % 11) * 0.42;
-    moteBase[i * 3 + 1] = 0.5 + ((i * 7) % 14) * 0.13;
-    moteBase[i * 3 + 2] = -1.6 + ((i * 5) % 15) * 0.22;
+    moteBase[i * 3] = -4.2 + (i % 11) * 0.78;
+    moteBase[i * 3 + 1] = 0.5 + ((i * 7) % 14) * 0.14;
+    moteBase[i * 3 + 2] = -2.8 + ((i * 5) % 15) * 0.4;
   }
   moteGeo.setAttribute('position', new THREE.BufferAttribute(moteBase.slice(), 3));
   const motes = new THREE.Points(moteGeo, moteMat);
@@ -812,7 +856,7 @@ export function buildHearthCrumbInterior(
   const steamPuffs: THREE.Mesh[] = [];
   for (let i = 0; i < 5; i++) {
     const puff = new THREE.Mesh(steamPuffGeo, steamMat);
-    puff.position.set(-0.15, 0.75, 0.4);
+    puff.position.set(-0.2, 0.78, 0.54);
     puff.visible = false;
     bakeSteamGroup.add(puff);
     steamPuffs.push(puff);
@@ -821,10 +865,7 @@ export function buildHearthCrumbInterior(
   ovenGroup.add(bakeSteamGroup);
 
   // ---------------------------------------------------------------------
-  // 10.5 Pass 22 "Seasons of the Crumb" — per-season dressing, all built
-  //      hidden and gated by world.season in update(). Every piece hugs a
-  //      wall / sill / beam plane or sits at y ≤ 0.2 so the walkable floor,
-  //      obstacle table, interactables and the café seat read unchanged.
+  // 10.5 Pass 22 "Seasons of the Crumb" — anchored to expanded zones
   // ---------------------------------------------------------------------
   const seasonLife = {
     spring: new THREE.Group(),
@@ -841,7 +882,7 @@ export function buildHearthCrumbInterior(
   {
     const swag = new THREE.Group();
     swag.name = 'winter_swag';
-    swag.position.set(0, 2.3, 2.38);
+    swag.position.set(0, 2.3, 3.74);
     for (const [tx, ty, ts] of [
       [-0.62, -0.03, 0.8],
       [-0.31, -0.1, 1.0],
@@ -871,21 +912,13 @@ export function buildHearthCrumbInterior(
     swag.add(bellYoke, bellBody);
     seasonLife.winter.add(swag);
 
-    // Knit wool runner draped on the service counter's customer face
-    // (counter group origin is (-2.55, 0, 0.2); its front face sits at x ≈ -2.18)
+    // Knit wool runner draped on the service counter's customer face (2 meshes)
     const runner = new THREE.Group();
     runner.name = 'winter_counter_runner';
-    runner.position.set(-2.55, 0, 0.2);
-    // BUILD 02 (Doc 05 §4.2.2): the winter counter runner graduates from 9
-    // interleaved slabs to a woven-edge extrusion — one linen body whose face
-    // profile carries a scalloped hem (sculpted drape, no cloth sim) + ONE
-    // merged red band mesh. Mesh count 9 → 2; the fabric family weave
-    // roughness now wraps a shaped silhouette.
-    // Face profile in shape space: shape x = runner length (world z, 1.42),
-    // shape y = runner height (world y, 0.4); extrusion depth = thickness (world x).
+    runner.position.set(-4.32, 0, 1.58);
     const runnerProfile = new THREE.Shape();
     const hemY = -0.2;
-    runnerProfile.moveTo(-0.71, hemY + 0.09); // scalloped hem rises across the bottom edge
+    runnerProfile.moveTo(-0.71, hemY + 0.09);
     const hemW = 1.42 / 6;
     for (let h = 0; h < 6; h++) {
       const x0 = -0.71 + h * hemW;
@@ -901,9 +934,9 @@ export function buildHearthCrumbInterior(
       bevelSize: 0.006,
       bevelSegments: 1,
     }));
-    runnerGeo.rotateY(Math.PI / 2); // face length → world Z; thickness → world X
+    runnerGeo.rotateY(Math.PI / 2);
     const runnerBody = new THREE.Mesh(runnerGeo, linenMat);
-    runnerBody.position.set(0.3575, 0.58, 0); // thickness centered on the old 0.38 slab
+    runnerBody.position.set(0.81, 0.58, 0);
     runner.add(runnerBody);
     const bandGeos: THREE.BufferGeometry[] = [];
     for (const rz of [-0.15, -0.05, 0.05, 0.15]) {
@@ -912,15 +945,15 @@ export function buildHearthCrumbInterior(
       bandGeos.push(band);
     }
     const bands = new THREE.Mesh(trackGeo(mergeGeometries(bandGeos)!), linenRedMat);
-    bands.position.set(0.382, 0.58, 0);
+    bands.position.set(0.835, 0.58, 0);
     runner.add(bands);
     for (const g of bandGeos) g.dispose();
     seasonLife.winter.add(runner);
 
-    // Mince pie cooling on the west windowsill
+    // Mince pie cooling on the west kitchen windowsill
     const sillPie = new THREE.Group();
     sillPie.name = 'winter_sill_pie';
-    sillPie.position.set(-2.94, 1.245, 0.62);
+    sillPie.position.set(-5.14, 1.325, 1.52);
     const plate = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.095, 0.085, 0.02, 10)), ceramicMat);
     plate.position.y = 0.01;
     const pie = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.062, 0.055, 0.05, 9)), loafDeepMat);
@@ -931,31 +964,31 @@ export function buildHearthCrumbInterior(
     latticeB.position.set(0, 0.075, 0);
     sillPie.add(plate, pie, latticeA, latticeB);
     seasonLife.winter.add(sillPie);
-    tagShell(sillPie, 'W', true); // sits on the tagged west sill — hides with it
+    tagShell(sillPie, 'W', true);
 
     // Frost tracery wedges at the west window corners
     const frost = new THREE.Group();
     frost.name = 'winter_frost_wedges';
     for (const [fy, fz, r] of [
-      [2.13, -0.26, 0.55],
-      [2.13, 0.76, -0.55],
-      [1.37, -0.26, -0.5],
-      [1.37, 0.76, 0.5],
+      [2.24, 0.46, 0.55],
+      [2.24, 1.74, -0.55],
+      [1.46, 0.46, -0.5],
+      [1.46, 1.74, 0.5],
     ] as Array<[number, number, number]>) {
       const wedge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.02, 0.2, 0.3)), frostMat);
-      wedge.position.set(-3.0, fy, fz);
+      wedge.position.set(-5.18, fy, fz);
       wedge.rotation.z = r;
       frost.add(wedge);
     }
     seasonLife.winter.add(frost);
-    tagShell(frost, 'W', true); // hugs the tagged west window glass
+    tagShell(frost, 'W', true);
   }
 
   // — Spring: blossom-branch jug on the west windowsill —
   {
     const jug = new THREE.Group();
     jug.name = 'spring_sill_jug';
-    jug.position.set(-2.94, 1.245, -0.14);
+    jug.position.set(-5.14, 1.325, 0.7);
     const body = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.042, 0.12, 8)), ceramicMat);
     body.position.y = 0.06;
     jug.add(body);
@@ -974,7 +1007,7 @@ export function buildHearthCrumbInterior(
       jug.add(bloom);
     }
     seasonLife.spring.add(jug);
-    tagShell(jug, 'W', true); // sits on the tagged west sill — hides with it
+    tagShell(jug, 'W', true);
   }
 
   // — Summer: two basil & mint pots on the west windowsill —
@@ -982,43 +1015,43 @@ export function buildHearthCrumbInterior(
     const herbs = new THREE.Group();
     herbs.name = 'summer_sill_herbs';
     for (const [hz, hs] of [
-      [1.05, 1.0],
-      [0.5, 0.85],
+      [1.76, 1.0],
+      [1.24, 0.85],
     ] as Array<[number, number]>) {
       const pot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.052, 0.042, 0.09, 8)), terracottaMat);
-      pot.position.set(-2.94, 1.245 + 0.045, hz);
+      pot.position.set(-5.14, 1.325 + 0.045, hz);
       herbs.add(pot);
       const tuft = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.05, 6, 5)), mossMat);
-      tuft.position.set(-2.94, 1.245 + 0.115, hz);
+      tuft.position.set(-5.14, 1.325 + 0.115, hz);
       tuft.scale.set(1, hs, 1);
       herbs.add(tuft);
     }
     seasonLife.summer.add(herbs);
-    tagShell(herbs, 'W', true); // sits on the tagged west sill — hides with it
+    tagShell(herbs, 'W', true);
   }
 
   // — Autumn: dried-leaf garland on the ceiling beam + harvest basket hugging the east wall —
   {
     const garland = new THREE.Group();
     garland.name = 'autumn_beam_garland';
-    for (let i = 0; i < 8; i++) {
-      const gx = -1.8 + i * 0.62;
+    for (let i = 0; i < 9; i++) {
+      const gx = -3.8 + i * 0.95;
       const leaf = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(0.085, 0.012, 0.12)),
         i % 2 === 0 ? leafAutumnMat : leafRustMat,
       );
-      leaf.position.set(gx, 2.33 - (i % 3) * 0.015, 0.4);
+      leaf.position.set(gx, 2.54 - (i % 3) * 0.015, 0.25);
       leaf.rotation.y = (i * 1.9) % Math.PI;
       garland.add(leaf);
       const stem = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.014, 0.05, 0.02)), cedarWarmMat);
-      stem.position.set(gx, 2.365, 0.4);
+      stem.position.set(gx, 2.58, 0.25);
       garland.add(stem);
     }
     seasonLife.autumn.add(garland);
 
     const basket = new THREE.Group();
     basket.name = 'autumn_harvest_basket';
-    basket.position.set(2.7, 0, 0.95);
+    basket.position.set(4.85, 0, -0.55);
     const bin = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.17, 0.14, 0.14, 9)), cedarDarkMat);
     bin.position.y = 0.07;
     basket.add(bin);
@@ -1065,11 +1098,11 @@ export function buildHearthCrumbInterior(
     group.add(proxy);
     hitProxies.push(proxy);
   }
-  // Café-chair seat proxy (targetKind seat, mirrors cottage indoor stool proxies)
   const seatProxyGeo = trackGeo(new THREE.BoxGeometry(0.56, 0.9, 0.56));
   const seatProxy = new THREE.Mesh(seatProxyGeo, hitProxyMat);
-  seatProxy.position.set(0.73, 0.6, 1.45);
-  seatProxy.userData = { targetKind: 'seat', targetId: 'bakery_seat_cafe_west' };
+  const seat = BAKERY_SEAT_SPOTS[0];
+  seatProxy.position.set(seat.seatPos.x, 0.6, seat.seatPos.z);
+  seatProxy.userData = { targetKind: 'seat', targetId: seat.id };
   group.add(seatProxy);
   hitProxies.push(seatProxy);
 

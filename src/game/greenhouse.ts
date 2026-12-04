@@ -25,10 +25,10 @@ import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
  * (enforced by tests on both sides).
  */
 export const GREENHOUSE_BOUNDS = {
-  minX: -3.02,
-  maxX: 3.02,
-  minZ: -2.62,
-  maxZ: 2.62,
+  minX: -5.1,
+  maxX: 5.1,
+  minZ: -3.8,
+  maxZ: 3.8,
 } as const;
 
 /** Exterior door approach spot (world coordinates) just outside the greenhouse west wall. */
@@ -36,15 +36,17 @@ export const GREENHOUSE_DOOR_POS: Vec2 = { x: 10.15, z: 3.2 };
 export const GREENHOUSE_PORCH_EXIT_POS: Vec2 = { x: 9.9, z: 3.2 };
 export const GREENHOUSE_PORCH_EXIT_FACING = Math.PI * 0.5; // Facing east toward the glasshouse door
 
-// Building-audit Phase A door-side reconciliation: the interior door moved from the east
-// glass wall to the west glass wall (opening z 0.9..2.1) so the door the player walks to
-// outside (west, world (11.53, 3.2)) is the door they step through inside. The spawn sits
-// just east of the door mat (-2.15, 1.5); facing +π/2 looks east into the room.
-export const GREENHOUSE_DOOR_SPAWN: Vec2 = { x: -2.3, z: 1.5 };
+// Building-audit Phase A door-side reconciliation: the interior door sits in the west
+// glass wall (opening z 0.9..2.1) so the door the player walks to outside (west, world
+// (11.53, 3.2)) is the door they step through inside. Spawn sits inside the enlarged
+// 10.2 x 7.6 m conservatory just east of the mat (-4.25, 1.5); facing +π/2 looks east.
+export const GREENHOUSE_DOOR_SPAWN: Vec2 = { x: -4.25, z: 1.5 };
 export const GREENHOUSE_DOOR_DEFAULT_FACING = Math.PI * 0.5; // Facing inward east into the room
 
+export type GreenhouseObstacleId = GreenhouseInteractableId | 'greenhouse_partition';
+
 export interface GreenhouseInteriorBoxObstacle {
-  id: GreenhouseInteractableId;
+  id: GreenhouseObstacleId;
   minX: number;
   maxX: number;
   minZ: number;
@@ -52,16 +54,16 @@ export interface GreenhouseInteriorBoxObstacle {
 }
 
 export const GREENHOUSE_INTERIOR_OBSTACLES: readonly GreenhouseInteriorBoxObstacle[] = [
-  // Cedar potting bench along the north-west wall
-  { id: 'greenhouse_potting', minX: -2.9, maxX: -0.95, minZ: -2.58, maxZ: -1.72 },
-  // Long growing shelf with the four shared plots along the east wall
-  // (Phase A door-side reconciliation: mirrored from the west wall so the
-  //  shelf light follows the taller east glass)
-  { id: 'greenhouse_shelf', minX: 2.28, maxX: 2.98, minZ: -1.25, maxZ: 1.35 },
-  // Rain barrel + copper watering can station in the north-east corner
-  { id: 'greenhouse_water', minX: 1.6, maxX: 2.55, minZ: -2.58, maxZ: -1.78 },
-  // Mina's oak worktable against the south wall
-  { id: 'greenhouse_table', minX: -0.95, maxX: 1.15, minZ: 1.72, maxZ: 2.58 },
+  // Cedar potting bench & seed drawers in the north-west potting hall
+  { id: 'greenhouse_potting', minX: -4.95, maxX: -2.05, minZ: -3.72, maxZ: -2.72 },
+  // Central cedar conservatory lattice & archway trellis separating potting hall from east glass atrium
+  { id: 'greenhouse_partition', minX: -1.05, maxX: -0.78, minZ: -3.75, maxZ: -1.35 },
+  // Long propagation shelf with four shared terracotta pots along the east glass wall
+  { id: 'greenhouse_shelf', minX: 4.18, maxX: 5.05, minZ: -2.25, maxZ: 2.25 },
+  // Stone rain cistern + copper watering station in the north-east conservatory bay
+  { id: 'greenhouse_water', minX: 2.35, maxX: 3.65, minZ: -3.72, maxZ: -2.72 },
+  // Mina's botanical worktable & field notes against the south glass wall
+  { id: 'greenhouse_table', minX: -1.45, maxX: 1.45, minZ: 2.75, maxZ: 3.72 },
 ];
 
 export interface GreenhouseInteractable {
@@ -79,9 +81,9 @@ export const GREENHOUSE_INTERACTABLES: readonly GreenhouseInteractable[] = [
   {
     id: 'greenhouse_door',
     name: 'Glasshouse Door',
-    x: -2.5,
+    x: -4.35,
     z: 1.5,
-    focusX: -3.1,
+    focusX: -5.08,
     focusZ: 1.5,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
@@ -89,42 +91,40 @@ export const GREENHOUSE_INTERACTABLES: readonly GreenhouseInteractable[] = [
   {
     id: 'greenhouse_potting',
     name: 'Potting Bench & Seed Drawers',
-    x: -1.5,
-    z: -1.1,
-    focusX: -1.9,
-    focusZ: -2.45,
+    x: -3.5,
+    z: -2.0,
+    focusX: -3.5,
+    focusZ: -3.22,
     interactRadius: 1.85,
     actionLabel: 'Sow Seeds in a Pot',
   },
   {
     id: 'greenhouse_shelf',
     name: 'Growing Shelf',
-    x: 1.7,
-    z: 0.1,
-    focusX: 2.85,
-    focusZ: 0.1,
+    x: 3.45,
+    z: 0.0,
+    focusX: 4.65,
+    focusZ: 0.0,
     interactRadius: 1.9,
     actionLabel: 'Check Growing Pots',
   },
   {
     id: 'greenhouse_water',
-    name: 'Rain Barrel & Watering Can',
-    // Stand spot sits west of the mirrored east shelf's walkability padding
-    // (shelf minX 2.28 - 0.42 radius = 1.86)
-    x: 1.7,
-    z: -1.15,
-    focusX: 2.05,
-    focusZ: -2.4,
-    interactRadius: 1.8,
+    name: 'Rain Cistern & Watering Can',
+    x: 2.85,
+    z: -2.0,
+    focusX: 3.0,
+    focusZ: -3.22,
+    interactRadius: 1.85,
     actionLabel: 'Water the Pots',
   },
   {
     id: 'greenhouse_table',
     name: 'Mina’s Worktable & Field Notes',
     x: 0.1,
-    z: 1.1,
+    z: 2.05,
     focusX: 0.1,
-    focusZ: 2.4,
+    focusZ: 3.22,
     interactRadius: 1.85,
     actionLabel: 'Read Mina’s Planting Notes',
   },
@@ -380,12 +380,14 @@ export function resolveGreenhouseInteriorMovement(
 }
 
 const GREENHOUSE_HUBS: readonly Vec2[] = [
-  { x: 0.2, z: 0.0 }, // Central open aisle between bench, table, shelf, and barrel
-  { x: -1.15, z: -0.75 }, // West aisle between the potting bench and the door wall
-  { x: 1.35, z: -0.5 }, // East aisle near the growing shelf and barrel corner
-  { x: 0.35, z: -1.6 }, // North passage between bench and barrel
-  { x: 0.5, z: 1.05 }, // South passage above the worktable
-  { x: -1.5, z: 1.35 }, // South-west pocket by the new door
+  { x: -3.2, z: 1.5 }, // West entrance & lobby
+  { x: -3.2, z: -0.65 }, // North-west potting lounge aisle
+  { x: -1.9, z: -0.2 }, // West conservatory passage south of lattice partition
+  { x: 0.1, z: -0.45 }, // Central sunlit conservatory atrium
+  { x: 0.1, z: 1.55 }, // South botanical study passage above Mina's worktable
+  { x: 2.35, z: -0.85 }, // North-east propagation & cistern junction
+  { x: 2.75, z: 1.25 }, // South-east conservatory walkway
+  { x: 1.15, z: -2.0 }, // North-east conservatory alcove beside cistern
 ];
 
 /**
@@ -406,7 +408,7 @@ export function computeGreenhouseWaypoints(from: Vec2, to: Vec2, actorRadius = I
 }
 
 /** In-room stand positions for each plot pot on the growing shelf (visual positions live in the rig). */
-export const GREENHOUSE_PLOT_SHELF_Z: readonly number[] = [-0.9, -0.3, 0.5, 1.1];
+export const GREENHOUSE_PLOT_SHELF_Z: readonly number[] = [-1.5, -0.5, 0.5, 1.5];
 
 export function selectBestGreenhouseTarget(world: WorldState): InteractiveTarget | null {
   let bestTarget: InteractiveTarget | null = null;

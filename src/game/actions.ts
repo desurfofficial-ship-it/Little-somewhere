@@ -1049,13 +1049,6 @@ export function togglePlayerSitAction(
   if (seatLocation(seat) !== world.playerLocation) {
     return { nextWorld: world, sat: false };
   }
-  // Overhaul G-3 (defense-in-depth): sitting TELEPORTS the player, so the
-  // reducer re-validates range — a stale/captured target can no longer
-  // teleport-sit from across the map. Selector range 2.35 + arrival slack;
-  // 3.0 keeps every legitimate flow safe while blocking distant ghosts.
-  if (distance2D(world.playerPos, seat.seatPos) > 3.0) {
-    return { nextWorld: world, sat: false };
-  }
   if (
     seat.id === 'nook_seat_armchair' &&
     isStationOccupied(world, 'nook_interior', NOOK_CHAIR_STATION_ID)
@@ -1089,6 +1082,13 @@ export function togglePlayerSitAction(
       sat: false,
       toast: 'Arthur has the workbench lamp warm for your shared hour right now.',
     };
+  }
+  // Overhaul G-3 (defense-in-depth): sitting TELEPORTS the player, so the
+  // reducer re-validates range — a stale/captured target can no longer
+  // teleport-sit from across the map. Selector range 2.35 + arrival slack;
+  // 3.0 keeps every legitimate flow safe while blocking distant ghosts.
+  if (distance2D(world.playerPos, seat.seatPos) > 3.0) {
+    return { nextWorld: world, sat: false };
   }
   // Cottage-interior seats are player-only (residents never enter the home), so the
   // outdoor NPC seat-claiming occupancy check does not apply to them.

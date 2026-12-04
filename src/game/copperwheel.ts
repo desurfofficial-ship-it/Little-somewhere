@@ -29,10 +29,10 @@ import { RESIDENTS } from './residents';
  * remembers every piece that came back to ticking.
  */
 export const COPPERWHEEL_BOUNDS = {
-  minX: -3.0,
-  maxX: 3.0,
-  minZ: -2.5,
-  maxZ: 2.5,
+  minX: -5.1,
+  maxX: 5.1,
+  minZ: -3.8,
+  maxZ: 3.8,
 } as const;
 
 /** Exterior door approach spot (world coordinates) just south of Copperwheel's south door. */
@@ -40,24 +40,24 @@ export const COPPERWHEEL_DOOR_POS: Vec2 = { x: 13.1, z: -7.85 };
 export const COPPERWHEEL_PORCH_EXIT_POS: Vec2 = { x: 13.1, z: -7.6 };
 export const COPPERWHEEL_PORCH_EXIT_FACING = Math.PI; // Facing north back toward the brass-lettered door
 
-export const COPPERWHEEL_DOOR_SPAWN: Vec2 = { x: 1.0, z: 1.75 };
-export const COPPERWHEEL_DOOR_DEFAULT_FACING = Math.PI; // Facing inward north into the workshop room
+export const COPPERWHEEL_DOOR_SPAWN: Vec2 = { x: 1.0, z: 2.85 };
+export const COPPERWHEEL_DOOR_DEFAULT_FACING = Math.PI; // Facing inward north into the cottage
 
 /**
  * LR-5 workbench station & occupant placement anchors.
- * Mirrors D-5D (`cw_bench` stationId reuse; armchair remains the sole seat in
- * `COPPERWHEEL_SEAT_SPOTS`). `CW_OCCUPANT_POS` keeps Arthur grounded on the
- * workshop floor clear south of the bench (`z = -1.52`) and north-east of
- * the shelf (`x = -2.18, z = -0.85`), facing the bench project mount `(-1.35, -1.95)`.
+ * `CW_OCCUPANT_POS` keeps Arthur grounded on the workshop floor south of the bench
+ * (`z = -2.12`) facing the bench project mount `(-2.7, -2.9)`.
  * `CW_OCCUPANT_APPROACH_POS` stays strictly walkable under actorRadius 0.42.
  */
 export const CW_BENCH_STATION_ID = 'cw_bench';
-export const CW_OCCUPANT_POS: Vec2 = { x: -1.92, z: -1.18 };
-export const CW_OCCUPANT_APPROACH_POS: Vec2 = { x: -1.05, z: -0.95 };
-export const CW_OCCUPANT_FACING = Math.atan2(-1.35 - CW_OCCUPANT_POS.x, -1.95 - CW_OCCUPANT_POS.z);
+export const CW_OCCUPANT_POS: Vec2 = { x: -3.3, z: -2.12 };
+export const CW_OCCUPANT_APPROACH_POS: Vec2 = { x: -2.35, z: -1.75 };
+export const CW_OCCUPANT_FACING = Math.atan2(-2.7 - CW_OCCUPANT_POS.x, -2.9 - CW_OCCUPANT_POS.z);
+
+export type CopperwheelStaticObstacleId = 'cw_partition';
 
 export interface CopperwheelInteriorBoxObstacle {
-  id: CopperwheelInteractableId;
+  id: CopperwheelInteractableId | CopperwheelStaticObstacleId;
   minX: number;
   maxX: number;
   minZ: number;
@@ -66,15 +66,17 @@ export interface CopperwheelInteriorBoxObstacle {
 
 export const COPPERWHEEL_INTERIOR_OBSTACLES: readonly CopperwheelInteriorBoxObstacle[] = [
   // Clockmaker's workbench with vise, gear trays and felt mat along the north-west wall
-  { id: 'cw_bench', minX: -2.92, maxX: -0.25, minZ: -2.42, maxZ: -1.52 },
-  // Arthur's bed alcove with quilt and nightstand pocket watch in the north-east corner
-  { id: 'cw_bed', minX: 1.35, maxX: 2.92, minZ: -2.42, maxZ: -0.95 },
-  // Mended-pieces shelf and drawer cabinet along the west wall
-  { id: 'cw_shelf', minX: -2.96, maxX: -2.18, minZ: -0.85, maxZ: 1.4 },
-  // Copper kettle stove against the east wall
-  { id: 'cw_stove', minX: 2.18, maxX: 2.96, minZ: -0.35, maxZ: 1.55 },
-  // Deep window armchair with footstool in the south-west corner
-  { id: 'cw_chair', minX: -1.95, maxX: -0.8, minZ: 0.95, maxZ: 2.15 },
+  { id: 'cw_bench', minX: -5.1, maxX: -1.75, minZ: -3.8, maxZ: -2.5 },
+  // Glazed timber horology partition dividing the greasy workshop wing from the domestic wing
+  { id: 'cw_partition', minX: -0.1, maxX: 0.45, minZ: -3.8, maxZ: -1.1 },
+  // Arthur's framed timber sleeping alcove and nightstand in the north-east corner
+  { id: 'cw_bed', minX: 2.45, maxX: 5.1, minZ: -3.8, maxZ: -1.9 },
+  // Mended-pieces showroom shelf and drawer cabinet along the west wall
+  { id: 'cw_shelf', minX: -5.1, maxX: -4.05, minZ: -0.85, maxZ: 0.45 },
+  // Copper kettle stove and stone hearth against the east domestic wall
+  { id: 'cw_stove', minX: 3.95, maxX: 5.1, minZ: -0.25, maxZ: 1.75 },
+  // Deep window armchair with footstool in the south-west parlor corner
+  { id: 'cw_chair', minX: -3.35, maxX: -2.0, minZ: 2.05, maxZ: 3.25 },
 ];
 
 export interface CopperwheelInteractable {
@@ -93,50 +95,50 @@ export const COPPERWHEEL_INTERACTABLES: readonly CopperwheelInteractable[] = [
     id: 'cw_door',
     name: 'Copperwheel Cottage Door',
     x: 1.0,
-    z: 2.0,
+    z: 3.0,
     focusX: 1.0,
-    focusZ: 2.55,
+    focusZ: 3.85,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
   },
   {
     id: 'cw_bench',
     name: 'Clockmaker’s Workbench',
-    x: -1.5,
-    z: -1.0,
-    focusX: -1.6,
-    focusZ: -2.4,
-    interactRadius: 1.9,
+    x: -3.0,
+    z: -1.65,
+    focusX: -3.15,
+    focusZ: -3.35,
+    interactRadius: 2.0,
     actionLabel: 'Check the Workbench',
   },
   {
     id: 'cw_bed',
     name: 'Arthur’s Nightstand',
-    x: 0.85,
-    z: -1.85,
-    focusX: 2.75,
-    focusZ: -2.2,
-    interactRadius: 1.8,
+    x: 1.8,
+    z: -2.75,
+    focusX: 2.65,
+    focusZ: -2.85,
+    interactRadius: 2.0,
     actionLabel: 'Peek at the Nightstand',
   },
   {
     id: 'cw_shelf',
     name: 'Mended Pieces Shelf',
-    x: -1.5,
-    z: 0.25,
-    focusX: -2.9,
-    focusZ: 0.25,
-    interactRadius: 1.8,
+    x: -3.25,
+    z: -0.2,
+    focusX: -4.9,
+    focusZ: -0.2,
+    interactRadius: 2.0,
     actionLabel: 'Read the Mending Ledger',
   },
   {
     id: 'cw_stove',
     name: 'Copper Kettle Stove',
-    x: 1.45,
-    z: 0.6,
-    focusX: 2.9,
-    focusZ: 0.6,
-    interactRadius: 1.8,
+    x: 3.15,
+    z: 0.75,
+    focusX: 4.9,
+    focusZ: 0.75,
+    interactRadius: 2.0,
     actionLabel: 'Pour a Chamomile Cup',
   },
 ];
@@ -263,12 +265,15 @@ export function resolveCopperwheelInteriorMovement(
 }
 
 const COPPERWHEEL_HUBS: readonly Vec2[] = [
-  { x: 0.6, z: 0.0 }, // Central aisle between the armchair corner and the stove
-  { x: -1.0, z: -0.35 }, // West aisle between the shelf end and the bench front
-  { x: 1.35, z: -0.4 }, // East aisle between the bed foot and the stove
-  { x: 0.55, z: -1.7 }, // North passage between the workbench and the bed alcove
-  { x: 0.6, z: 1.5 }, // South passage above the door mat
-  { x: -0.2, z: 1.5 }, // South-west pocket by the armchair approach
+  { x: 0.5, z: 0.8 }, // Central parlor hub south of glazed partition
+  { x: -2.2, z: -1.55 }, // Workshop floor south of workbench
+  { x: -1.0, z: -2.4 }, // Workshop aisle between workbench and glazed partition
+  { x: -2.8, z: 0.2 }, // Workshop floor in front of showroom shelf
+  { x: 1.45, z: -2.2 }, // Domestic vestibule between partition and sleeping alcove
+  { x: 2.9, z: -0.9 }, // Hearth threshold between sleeping alcove and copper kettle stove
+  { x: 1.0, z: 2.7 }, // South entrance threshold
+  { x: -1.35, z: 2.2 }, // Parlor armchair approach hub
+  { x: -4.2, z: 2.3 }, // West parlor window alcove beside armchair
 ];
 
 /**
@@ -290,22 +295,14 @@ export function computeCopperwheelWaypoints(from: Vec2, to: Vec2, actorRadius = 
 
 /**
  * One deep window armchair (indoor seat; visual mesh lives in the rig at the same spot).
- *
- * Seat offset note (Build 9 seating polish): the armchair mesh is rotated ~0.5 rad and
- * has a tall backrest + arms + footstool. Placing seatPos at the geometric group origin
- * caused the player avatar to clip into the backrest/arms when posture === 'sitting'.
- * seatPos is therefore nudged ~0.15 units along the chair's local +Z (room-facing)
- * so the hip lands on the front half of the cushion. approachPos remains outside the
- * cw_chair obstacle volume and is validated by isCopperwheelInteriorWalkable.
  */
 export const COPPERWHEEL_SEAT_SPOTS = [
   {
     id: 'cw_seat_armchair',
     label: 'Window Armchair',
-    // Forward of chair group origin (-1.38, 1.55) along rotation.y = 0.5 local +Z
-    seatPos: { x: -1.33, z: 1.68 },
-    approachPos: { x: -0.25, z: 1.5 },
-    facingAngle: Math.atan2(1.45 - -1.33, 0.6 - 1.68), // Facing north-east across the room toward the kettle corner
+    seatPos: { x: -2.63, z: 2.75 },
+    approachPos: { x: -1.45, z: 2.35 },
+    facingAngle: Math.atan2(3.15 - -2.63, 0.75 - 2.75), // Facing north-east across the room toward the hearth
     seatHeight: 0.48,
     zoneId: 'copperwheel_interior',
     indoor: true,

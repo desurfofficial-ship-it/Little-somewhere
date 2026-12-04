@@ -17,10 +17,10 @@ import {
  */
 
 export const NOOK_CHAIR_STATION_ID = 'nook_chair';
-export const NOOK_OCCUPANT_POS: Vec2 = { x: -0.9, z: 1.65 };
-export const NOOK_OCCUPANT_APPROACH_POS: Vec2 = { x: -0.9, z: 0.55 };
-/** Seated facing forward (+Z out of the nook armchair toward the center of the room). */
-export const NOOK_OCCUPANT_FACING = 0.15;
+export const NOOK_OCCUPANT_POS: Vec2 = { x: -2.68, z: 2.55 };
+export const NOOK_OCCUPANT_APPROACH_POS: Vec2 = { x: -2.68, z: 1.25 };
+/** Seated facing forward-east out of the parlor armchair toward the tea sanctuary. */
+export const NOOK_OCCUPANT_FACING = 0.25;
 
 export function createInitialOccupancy(): InteriorOccupant | null {
   return null;

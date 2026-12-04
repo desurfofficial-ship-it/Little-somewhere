@@ -209,14 +209,14 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
   });
   lanternMaterials.push(porchLanternMat);
 
-  // Soft AO shadow skirt covering cottage + covered porch (effective in software GL too)
-  addStaticContactShadow(group, shadowTex, 8.6, 7.2, 0.52, 0.016);
+  // Soft AO shadow skirt covering enlarged L-wing cottage + covered porch
+  addStaticContactShadow(group, shadowTex, 8.9, 7.6, 0.52, 0.016);
 
-  // Main cottage mass shifted slightly west (-0.65) to house a true 1.45m East covered porch
-  const wallCenterX = -0.65;
-  const wallW = 5.0;
-  const wallD = 4.9;
-  const wallH = 2.45;
+  // Main cottage mass widened to x ∈ [-3.18, +1.86] and z ∈ [-2.55, +2.55] while preserving +1.86..+3.34 East porch
+  const wallCenterX = -0.66;
+  const wallW = 5.04;
+  const wallD = 5.1;
+  const wallH = 2.52;
   const plinthH = 0.44;
 
   // 1. Stepped stone foundation plinth
@@ -279,9 +279,9 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
 
   // 3. Beveled pitched gable roof (ridge along Z so terracotta slope faces East courtyard)
   const roofBaseY = plinthH + wallH - 0.04;
-  const roofH = 1.98;
-  const overhangX = 0.44;
-  const overhangZ = 0.44;
+  const roofH = 2.02;
+  const overhangX = 0.38;
+  const overhangZ = 0.36;
   const gableShape = new THREE.Shape();
   gableShape.moveTo(-(halfW + overhangX), 0);
   gableShape.lineTo(halfW + overhangX, 0);
@@ -836,22 +836,104 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
   // West wall window
   addStorybookWindow(wallCenterX - halfW - 0.02, 1.72, 0, -Math.PI / 2, true, true);
 
-  // 8. South-Eave Story Vignette (Inside collision footprint z <= 3.12):
+  // 7b. North Kitchen & Pantry Cross-Wing (cleanly inside x ∈ [-2.95..+0.65], z ∈ [-3.14..-2.15])
+  const wingCenterX = -1.15;
+  const wingCenterZ = -2.5;
+  const wingW = 3.1;
+  const wingD = 0.7;
+  const wingH = 2.38;
+  const wingFoot = new THREE.Mesh(
+    new THREE.BoxGeometry(wingW + 0.36, 0.22, wingD + 0.32),
+    darkStoneMat,
+  );
+  wingFoot.position.set(wingCenterX, 0.11, wingCenterZ);
+  wingFoot.receiveShadow = true;
+  const wingPlinth = new THREE.Mesh(
+    new THREE.BoxGeometry(wingW + 0.2, 0.24, wingD + 0.18),
+    stoneMat,
+  );
+  wingPlinth.position.set(wingCenterX, 0.32, wingCenterZ);
+  const wingBody = new THREE.Mesh(
+    new THREE.BoxGeometry(wingW, wingH, wingD),
+    plasterMat,
+  );
+  wingBody.position.set(wingCenterX, plinthH + wingH / 2, wingCenterZ);
+  wingBody.castShadow = true;
+  wingBody.receiveShadow = true;
+  const wingSill = new THREE.Mesh(
+    new THREE.BoxGeometry(wingW + 0.12, 0.12, wingD + 0.12),
+    cedarDarkMat,
+  );
+  wingSill.position.set(wingCenterX, plinthH + 0.05, wingCenterZ);
+  group.add(wingFoot, wingPlinth, wingBody, wingSill);
+
+  for (const sx of [-1, 1]) {
+    const wPost = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, wingH + 0.06, 0.18),
+      cedarDarkMat,
+    );
+    wPost.position.set(wingCenterX + sx * (wingW / 2), plinthH + wingH / 2, wingCenterZ - wingD / 2);
+    group.add(wPost);
+  }
+
+  const wingRoofBaseY = plinthH + wingH - 0.04;
+  const wingRoofH = 1.24;
+  const wingRoofShape = new THREE.Shape();
+  wingRoofShape.moveTo(-(wingW / 2 + 0.24), 0);
+  wingRoofShape.lineTo(wingW / 2 + 0.24, 0);
+  wingRoofShape.lineTo(0, wingRoofH);
+  wingRoofShape.closePath();
+  const wingRoofGeo = new THREE.ExtrudeGeometry(wingRoofShape, {
+    depth: wingD + 0.34,
+    bevelEnabled: true,
+    bevelThickness: 0.06,
+    bevelSize: 0.06,
+    bevelSegments: 2,
+  });
+  wingRoofGeo.translate(0, 0, -(wingD + 0.34) / 2);
+  const wingRoof = new THREE.Mesh(wingRoofGeo, roofMat);
+  wingRoof.position.set(wingCenterX, wingRoofBaseY, wingCenterZ);
+  wingRoof.castShadow = true;
+  group.add(wingRoof);
+
+  const wingInfillShape = new THREE.Shape();
+  wingInfillShape.moveTo(-wingW / 2, 0);
+  wingInfillShape.lineTo(wingW / 2, 0);
+  wingInfillShape.lineTo(0, wingRoofH - 0.1);
+  wingInfillShape.closePath();
+  const wingInfillGeo = new THREE.ExtrudeGeometry(wingInfillShape, {
+    depth: wingD - 0.02,
+    bevelEnabled: false,
+  });
+  wingInfillGeo.translate(0, 0, -(wingD - 0.02) / 2);
+  const wingInfill = new THREE.Mesh(wingInfillGeo, plasterMat);
+  wingInfill.position.set(wingCenterX, wingRoofBaseY + 0.02, wingCenterZ);
+  const wingRidge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.16, wingD + 0.44),
+    cedarDarkMat,
+  );
+  wingRidge.position.set(wingCenterX, wingRoofBaseY + wingRoofH + 0.04, wingCenterZ);
+  group.add(wingInfill, wingRidge);
+
+  // Kitchen north pantry window (withFlowerBox = false to keep exactly 3 flower-box groups)
+  addStorybookWindow(wingCenterX, 1.72, wingCenterZ - wingD / 2 - 0.02, Math.PI, true, false);
+
+  // 8. South-Eave Story Vignette (Inside collision footprint z <= 3.16):
   // Stacked firewood rack + cedar rainwater barrel + flowerbed border
   const woodRack = new THREE.Group();
-  woodRack.position.set(wallCenterX - 1.55, 0, halfD + 0.42);
-  const rackBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.44), cedarDarkMat);
+  woodRack.position.set(wallCenterX - 1.55, 0, halfD + 0.34);
+  const rackBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.4), cedarDarkMat);
   rackBase.position.y = 0.04;
   woodRack.add(rackBase);
   const logBarkMat = palette.standard(STORYBOOK_PALETTE.oakBark, 0.88, 0.0);
   const logCutMat = palette.standard('#DFC69D', 0.84, 0.0);
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 4 - row; col++) {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.44, 7), logBarkMat);
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.086, 0.4, 7), logBarkMat);
       log.rotation.x = Math.PI / 2;
       log.position.set(-0.34 + row * 0.11 + col * 0.22, 0.16 + row * 0.14, 0);
-      const cut = new THREE.Mesh(new THREE.CircleGeometry(0.072, 7), logCutMat);
-      cut.position.set(log.position.x, log.position.y, 0.225);
+      const cut = new THREE.Mesh(new THREE.CircleGeometry(0.07, 7), logCutMat);
+      cut.position.set(log.position.x, log.position.y, 0.205);
       woodRack.add(log, cut);
     }
   }
@@ -859,21 +941,21 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
 
   // Cedar rainwater barrel by South-East wall corner
   const barrel = new THREE.Group();
-  barrel.position.set(wallCenterX + 2.02, 0, halfD + 0.38);
-  const barrelBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.72, 10), cedarWarmMat);
+  barrel.position.set(wallCenterX + 2.02, 0, halfD + 0.3);
+  const barrelBody = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.72, 10), cedarWarmMat);
   barrelBody.position.y = 0.36;
   barrelBody.castShadow = true;
-  const hoopTop = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.022, 6, 12), ironMat);
+  const hoopTop = new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.022, 6, 12), ironMat);
   hoopTop.rotation.x = Math.PI / 2;
   hoopTop.position.y = 0.56;
   const hoopBot = hoopTop.clone();
   hoopBot.position.y = 0.18;
-  const barrelRim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 10), cedarDarkMat);
+  const barrelRim = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.04, 10), cedarDarkMat);
   barrelRim.position.y = 0.71;
   barrel.add(barrelBody, hoopTop, hoopBot, barrelRim);
   group.add(barrel);
 
-  // Cottage south stone-edged garden strip (z = halfD + 0.38 = +2.83, comfortably inside z <= 3.2)
+  // Cottage south stone-edged garden strip (inside z <= 3.16)
   const gardenColors = [
     STORYBOOK_PALETTE.petalLavender,
     STORYBOOK_PALETTE.petalMarigold,
@@ -882,7 +964,7 @@ export function buildWillowStepCottage(ctx: WillowPrototypeContext): WillowCotta
   ];
   for (let i = 0; i < 6; i++) {
     const fx = wallCenterX - 0.35 + i * 0.4;
-    const fz = halfD + 0.34 + ((i % 2) * 0.12);
+    const fz = halfD + 0.28 + ((i % 2) * 0.1);
     const tuft = makeFlowerTuft(palette, gardenColors[i % gardenColors.length], 0.92 + (i % 2) * 0.15);
     tuft.position.set(fx, 0, fz);
     tuft.rotation.y = i * 0.9;

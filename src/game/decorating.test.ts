@@ -148,7 +148,7 @@ test('runtime reading_corner obstacle clears all cottage furniture/seats/door an
   }
 
   // Movement stops at corner bench when placed, yet passes when corner is open
-  const startOutsideCorner = { x: -2.38, z: -1.25 };
+  const startOutsideCorner = { x: -3.55, z: -1.92 };
   let motion = createInitialPlayerMotion(startOutsideCorner, 'cottage_interior');
   let blockedPos = { ...startOutsideCorner };
   for (let i = 0; i < 30; i++) {
@@ -223,8 +223,8 @@ test('indoor tap-walk helpers respect runtime reading_corner obstacle when place
   const cornerBox = getActiveDecorCornerObstacle(withBench);
   assert.ok(cornerBox);
 
-  const cornerSampleX = -2.7;
-  const cornerSampleZ = -1.22;
+  const cornerSampleX = -4.65;
+  const cornerSampleZ = -1.92;
 
   // Open corner allows walking directly to the sample spot
   assert.equal(isLocationPointWalkable('cottage_interior', cornerSampleX, cornerSampleZ, 0.42, null), true);
@@ -248,8 +248,8 @@ test('indoor tap-walk helpers respect runtime reading_corner obstacle when place
   // Waypoint routing around a segment crossing the corner obstacle
   const waypoints = computeLocationWaypoints(
     'cottage_interior',
-    { x: -2.9, z: -2.0 },
-    { x: -2.5, z: -0.2 },
+    { x: -4.65, z: -0.95 },
+    { x: -3.65, z: -2.0 },
     0.42,
     cornerBox,
   );

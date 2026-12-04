@@ -36,8 +36,8 @@ test('greenhouse interior 3D rig exposes one hit proxy per station and stays ins
 
   const box = new THREE.Box3().setFromObject(rig.group);
   assert.ok(box.min.y >= -0.35 && box.max.y <= 4.6, `Bounds y: ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}`);
-  assert.ok(box.min.x <= -2.9 && box.max.x >= 2.9, 'Glasshouse shell spans interior width');
-  assert.ok(box.min.z <= -2.5 && box.max.z >= 2.5, 'Glasshouse shell spans interior depth');
+  assert.ok(box.min.x <= -5.0 && box.max.x >= 5.0, 'Glasshouse shell spans interior width');
+  assert.ok(box.min.z <= -3.7 && box.max.z >= 3.7, 'Glasshouse shell spans interior depth');
 
   rig.dispose();
   palette.disposeAll();
@@ -171,9 +171,9 @@ test('greenhouse atmosphere: glass daylight shafts brighten by day, lantern warm
     rig.update(base, 'golden', t * 0.1 + 10);
     for (let i = 0; i < arr.length; i += 3) {
       assert.ok(Number.isFinite(arr[i]) && Number.isFinite(arr[i + 1]) && Number.isFinite(arr[i + 2]));
-      assert.ok(arr[i] > -3.1 && arr[i] < 3.1, `Mote x out of band: ${arr[i]}`);
-      assert.ok(arr[i + 1] > 0.2 && arr[i + 1] < 3.0, `Mote y out of band: ${arr[i + 1]}`);
-      assert.ok(arr[i + 2] > -2.6 && arr[i + 2] < 2.6, `Mote z out of band: ${arr[i + 2]}`);
+      assert.ok(arr[i] > -4.6 && arr[i] < 4.5, `Mote x out of band: ${arr[i]}`);
+      assert.ok(arr[i + 1] > 0.2 && arr[i + 1] < 3.1, `Mote y out of band: ${arr[i + 1]}`);
+      assert.ok(arr[i + 2] > -3.2 && arr[i + 2] < 3.2, `Mote z out of band: ${arr[i + 2]}`);
     }
   }
 

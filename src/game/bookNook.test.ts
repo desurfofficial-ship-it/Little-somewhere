@@ -201,7 +201,7 @@ test('nook hub waypoints route around furniture between door spawn and every sta
 test('selectBestNookTarget prefers facing-aligned stations and offers the armchair nearby', () => {
   const nearShelf = {
     ...freshInsideNook(),
-    playerPos: { x: -0.6, z: -1.0 },
+    playerPos: { x: -0.4, z: -2.1 },
     playerFacing: Math.PI, // facing north toward the shelf focus
   };
   const shelfTarget = selectBestNookTarget(nearShelf);
@@ -211,8 +211,8 @@ test('selectBestNookTarget prefers facing-aligned stations and offers the armcha
 
   const nearSeat = {
     ...freshInsideNook(),
-    playerPos: { x: -0.9, z: 0.55 },
-    playerFacing: Math.PI, // facing south toward the armchair
+    playerPos: { ...NOOK_SEAT_SPOTS[0].approachPos },
+    playerFacing: 0, // facing south toward the armchair
   };
   const seatTarget = selectBestNookTarget(nearSeat);
   assert.ok(seatTarget, 'seat/prop target within radius near the armchair');
@@ -232,14 +232,14 @@ test('reading armchair is indoor, approachable, and never collides with other se
 
 test('resolveNookInteriorMovement slides along walls instead of sticking', () => {
   const blocked = resolveNookInteriorMovement(
-    { x: -0.6, z: -1.2 },
-    { x: -0.6, z: -2.0 }, // into the bookshelf obstacle
+    { x: -0.4, z: -2.48 },
+    { x: -0.4, z: -3.2 }, // straight north into the bookshelf obstacle
     0.42,
   );
-  assert.deepEqual(blocked, { x: -0.6, z: -1.2 });
+  assert.deepEqual(blocked, { x: -0.4, z: -2.48 });
   const slide = resolveNookInteriorMovement(
-    { x: -0.6, z: -1.2 },
-    { x: 1.8, z: -2.0 },
+    { x: -0.4, z: -2.48 },
+    { x: 2.0, z: -3.2 },
     0.42,
   );
   assert.equal(isNookInteriorWalkable(slide.x, slide.z, 0.42), true);

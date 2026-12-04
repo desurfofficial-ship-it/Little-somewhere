@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { BAKERY_INTERACTABLES } from '../game/bakery';
+import { BAKERY_INTERACTABLES, BAKERY_SEAT_SPOTS } from '../game/bakery';
 import { createFreshWorldState } from '../game/storage';
 import { MaterialPalette } from './materials';
 import { buildHearthCrumbInterior } from './builders/bakeryInterior';
@@ -60,14 +60,14 @@ test('bakery winter: swag, counter runner, sill pie and frost wedges all exist, 
 
   // All winter pieces sit inside the bakery room volume (no leak through walls)
   const box = new THREE.Box3().setFromObject(winter);
-  assert.ok(box.min.x >= -3.15 && box.max.x <= 3.15, `winter x span ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}`);
-  assert.ok(box.min.z >= -2.55 && box.max.z <= 2.55, `winter z span ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)}`);
+  assert.ok(box.min.x >= -5.3 && box.max.x <= 5.3, `winter x span ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}`);
+  assert.ok(box.min.z >= -3.9 && box.max.z <= 3.9, `winter z span ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)}`);
   assert.ok(box.min.y >= 0.2 && box.max.y <= 4.3, `winter y span ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}`);
 
   // The counter runner hangs on the counter's customer face (x east of the counter top)
   const runner = winter.children.find((c) => c.name === 'winter_counter_runner')!;
   const runnerBox = new THREE.Box3().setFromObject(runner);
-  assert.ok(runnerBox.min.x > -2.5 && runnerBox.max.x < -1.9, 'runner drapes on the counter front');
+  assert.ok(runnerBox.min.x > -3.7 && runnerBox.max.x < -3.3, 'runner drapes on the counter front');
 
   rig.dispose();
   palette.disposeAll();
@@ -82,7 +82,7 @@ test('bakery seasonal floor pieces keep station walk-ups and the café seat clea
   // interactable focus + the café seat; furniture-top / wall / beam pieces are exempt by height.
   const keepOuts: Array<[number, number]> = [
     ...BAKERY_INTERACTABLES.map((p) => [p.focusX, p.focusZ] as [number, number]),
-    [0.73, 1.45], // bakery_seat_cafe_west world position
+    [BAKERY_SEAT_SPOTS[0].seatPos.x, BAKERY_SEAT_SPOTS[0].seatPos.z],
   ];
   for (const season of SEASONS) {
     rig.update(worldInSeason(base, season), 'morning', 1.0);

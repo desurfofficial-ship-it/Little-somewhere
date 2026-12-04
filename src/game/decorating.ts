@@ -825,10 +825,10 @@ export function getActiveDecorCornerObstacle(
   if (cornerId === 'empty') return null;
   return {
     id: 'decor_reading_corner',
-    minX: -3.45,
-    maxX: -2.76,
-    minZ: -1.54,
-    maxZ: -0.96,
+    minX: -5.12,
+    maxX: -4.24,
+    minZ: -2.28,
+    maxZ: -1.56,
   };
 }
 

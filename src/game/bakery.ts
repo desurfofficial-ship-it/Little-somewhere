@@ -25,10 +25,10 @@ import { getSeasonalBake, type SeasonalBakeDef } from './seasonalRotation';
  * rituals here are helping, tasting, and sharing. No currency, no management loop.
  */
 export const BAKERY_BOUNDS = {
-  minX: -3.0,
-  maxX: 3.0,
-  minZ: -2.4,
-  maxZ: 2.4,
+  minX: -5.2,
+  maxX: 5.2,
+  minZ: -3.8,
+  maxZ: 3.8,
 } as const;
 
 /** Exterior door approach spot (world coordinates) just south of the bakery's porch door. */
@@ -36,11 +36,13 @@ export const BAKERY_DOOR_POS: Vec2 = { x: -12.4, z: -7.05 };
 export const BAKERY_PORCH_EXIT_POS: Vec2 = { x: -12.4, z: -6.8 };
 export const BAKERY_PORCH_EXIT_FACING = Math.PI; // Facing north back toward the warm doorway
 
-export const BAKERY_DOOR_SPAWN: Vec2 = { x: 0.0, z: 1.5 };
-export const BAKERY_DOOR_DEFAULT_FACING = Math.PI; // Facing inward north into the kitchen
+export const BAKERY_DOOR_SPAWN: Vec2 = { x: 0.0, z: 2.85 };
+export const BAKERY_DOOR_DEFAULT_FACING = Math.PI; // Facing inward north into the bakehouse
+
+export type BakeryStaticObstacleId = 'bakery_partition';
 
 export interface BakeryInteriorBoxObstacle {
-  id: BakeryInteractableId;
+  id: BakeryInteractableId | BakeryStaticObstacleId;
   minX: number;
   maxX: number;
   minZ: number;
@@ -48,22 +50,16 @@ export interface BakeryInteriorBoxObstacle {
 }
 
 export const BAKERY_INTERIOR_OBSTACLES: readonly BakeryInteriorBoxObstacle[] = [
-  // Brick dome bake oven with hearthstone ledge along the north-west wall.
-  // East edge pulled back to -1.15 so the north passage keeps a 1.36 m clear
-  // walk band at z=-1.7 (spatial-comfort contract: secondary paths ≥ 1.2 m).
-  { id: 'bakery_oven', minX: -2.92, maxX: -1.15, minZ: -2.36, maxZ: -1.5 },
-  // Cedar service counter with loaf display along the west wall, now running
-  // through to the south wall (maxZ 2.4) — seals the counter-end scrape slot.
-  { id: 'bakery_counter', minX: -2.96, maxX: -2.2, minZ: -0.85, maxZ: 2.4 },
-  // Flour-dusted prep table along the north-east wall; west edge pulled to 1.05
-  // to share the widened north passage with the oven.
-  { id: 'bakery_prep', minX: 1.05, maxX: 2.6, minZ: -2.36, maxZ: -1.55 },
-  // Round café table with two bentwood chairs near the south-east corner, with
-  // the window-settle nook filling the corner to the east wall (maxX 3.0) —
-  // seals the table-east sliver and keeps the host seat ≥ 0.95 m from any
-  // walkable floor. West edge at 0.9 keeps the 0.8 m turning disc at the
-  // central aisle clear of the inflated edge.
-  { id: 'bakery_table', minX: 0.9, maxX: 3.0, minZ: 0.85, maxZ: 2.05 },
+  // Grand brick dome bake oven with stone hearth base along the north-west wall (sealed NW)
+  { id: 'bakery_oven', minX: -5.2, maxX: -2.6, minZ: -3.8, maxZ: -2.35 },
+  // Cedar service counter along the west retail zone, sealed to south wall (maxZ 3.8)
+  { id: 'bakery_counter', minX: -5.2, maxX: -3.45, minZ: -0.65, maxZ: 3.8 },
+  // Freestanding flour-dusted bakehouse kneading island in the open north-center theater
+  { id: 'bakery_prep', minX: -1.0, maxX: 0.45, minZ: -2.15, maxZ: -1.05 },
+  // Half-height glazed oak baker's rail partition framing the sunlit East Café Wing (sealed N wall)
+  { id: 'bakery_partition', minX: 2.05, maxX: 2.55, minZ: -3.8, maxZ: -1.25 },
+  // East Café round table + window settle nook sealed flush to East wall (maxX 5.2), clear south aisle
+  { id: 'bakery_table', minX: 2.95, maxX: 5.2, minZ: 0.75, maxZ: 2.15 },
 ];
 
 export interface BakeryInteractable {
@@ -82,66 +78,60 @@ export const BAKERY_INTERACTABLES: readonly BakeryInteractable[] = [
     id: 'bakery_door',
     name: 'Bakery Porch Door',
     x: 0.0,
-    z: 1.95,
+    z: 3.0,
     focusX: 0.0,
-    focusZ: 2.5,
+    focusZ: 3.85,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
   },
   {
     id: 'bakery_oven',
     name: 'Brick Dome Bake Oven',
-    x: -1.5,
-    z: -0.85,
-    focusX: -1.9,
-    focusZ: -2.3,
-    interactRadius: 1.85,
+    x: -3.8,
+    z: -1.65,
+    focusX: -3.9,
+    focusZ: -3.45,
+    interactRadius: 2.0,
     actionLabel: 'Check the Morning Bake',
   },
   {
     id: 'bakery_counter',
     name: 'Service Counter & Loaf Shelf',
-    x: -1.5,
-    z: 0.2,
-    focusX: -2.9,
-    focusZ: 0.2,
-    interactRadius: 1.9,
+    x: -2.65,
+    z: 1.4,
+    focusX: -4.2,
+    focusZ: 1.4,
+    interactRadius: 2.0,
     actionLabel: 'Share the Morning Loaf',
   },
   {
     id: 'bakery_prep',
-    name: 'Flour-Dusted Prep Table',
-    x: 1.5,
-    z: -0.9,
-    focusX: 1.7,
-    focusZ: -2.3,
-    interactRadius: 1.85,
+    name: 'Flour-Dusted Prep Island',
+    x: -0.25,
+    z: -0.35,
+    focusX: -0.25,
+    focusZ: -1.6,
+    interactRadius: 2.0,
     actionLabel: 'Help Knead Dough',
   },
   {
     id: 'bakery_notes',
     name: 'Clara’s Recipe Notes Shelf',
-    x: 2.2,
-    z: 0.2,
-    focusX: 2.95,
-    focusZ: 0.2,
-    interactRadius: 1.7,
+    x: 3.85,
+    z: -2.65,
+    focusX: 3.85,
+    focusZ: -3.75,
+    interactRadius: 1.9,
     actionLabel: 'Read Clara’s Recipe Notes',
   },
   {
-    // LR-3 card anchor (doc 05 §6.3): when the café station is claimed by a
-    // live accepted pastry invite this card offers the shared session; when
-    // free it is a flavor fixture of the table. Stand spot sits on the west
-    // approach aisle (the old table-center suggestion was inside the
-    // furniture footprint — confirmed against walkability and moved). The
-    // click proxy auto-generates at the focus point.
     id: 'bakery_cafe_table',
     name: 'Café Corner Table',
-    x: 0.1,
+    x: 1.95,
     z: 1.45,
-    focusX: 1.35,
+    focusX: 3.55,
     focusZ: 1.45,
-    interactRadius: 1.9,
+    interactRadius: 2.0,
     actionLabel: 'View the Café Corner',
   },
 ];
@@ -284,13 +274,14 @@ export function resolveBakeryInteriorMovement(
 }
 
 const BAKERY_HUBS: readonly Vec2[] = [
-  { x: -0.35, z: 0.35 }, // Central aisle between counter and café table (turning-disc center)
-  { x: -1.5, z: -0.6 }, // West aisle between counter and oven corner
-  { x: 1.5, z: -0.75 }, // East aisle between prep table and notes shelf
-  { x: 0.0, z: -1.35 }, // North passage below the oven / prep gap
-  { x: -0.45, z: 1.6 }, // South passage beside the door mat
-  { x: 2.1, z: -0.2 }, // East-aisle pocket by the notes shelf (below the café corner)
-  { x: -0.5, z: -1.0 }, // North-passage west mouth, where the oven z-range ends
+  { x: -1.2, z: 0.8 }, // Central customer plaza (turning-disc center)
+  { x: -2.0, z: -1.5 }, // West bakehouse aisle between oven and counter
+  { x: -0.25, z: -2.95 }, // North bakehouse passage behind kneading island
+  { x: 1.25, z: -1.5 }, // Passage between kneading island and café partition
+  { x: 1.95, z: 0.0 }, // Open café wing threshold south of partition
+  { x: 3.85, z: -1.4 }, // East café nook south of recipe notes alcove
+  { x: 0.0, z: 2.7 }, // South entrance doorway threshold
+  { x: 3.7, z: 2.95 }, // South-east wrap-around café walkway
 ];
 
 /**
@@ -315,9 +306,9 @@ export const BAKERY_SEAT_SPOTS = [
   {
     id: 'bakery_seat_cafe_west',
     label: 'Café Corner Chair',
-    seatPos: { x: 0.73, z: 1.45 },
-    approachPos: { x: -0.2, z: 1.4 },
-    facingAngle: Math.atan2(1.35 - 0.73, 1.45 - 1.45), // Facing east across the café table
+    seatPos: { x: 2.78, z: 1.45 },
+    approachPos: { x: 1.95, z: 1.45 },
+    facingAngle: Math.atan2(3.55 - 2.78, 1.45 - 1.45), // Facing east across the café table
     seatHeight: 0.46,
     zoneId: 'bakery_interior',
     indoor: true,

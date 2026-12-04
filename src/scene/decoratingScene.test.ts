@@ -75,11 +75,23 @@ test('cottage interior decor rig defaults hidden on fresh save and swaps cleanly
   assert.equal(rig.decorRig.northArtVariants.woven_tapestry.visible, true);
   assert.equal(rig.decorRig.curtainVariants.fairy_ivy_drape.visible, true);
 
-  // Bound invariants stay cleanly inside the cottage diorama enclosure
   const box = new THREE.Box3().setFromObject(rig.group);
   assert.ok(box.min.y >= -0.35 && box.max.y <= 3.6, `Interior box height escaped bounds: ${box.max.y}`);
-  assert.ok(box.min.x >= -4.2 && box.max.x <= 4.2);
-  assert.ok(box.min.z >= -3.5 && box.max.z <= 3.5);
+  assert.ok(box.min.x >= -5.85 && box.max.x <= 5.85);
+  assert.ok(box.min.z >= -4.2 && box.max.z <= 4.2);
+
+  const visibleBox = new THREE.Box3();
+  const childBox = new THREE.Box3();
+  const proxySet = new Set<THREE.Object3D>(rig.hitProxies);
+  rig.group.updateMatrixWorld(true);
+  rig.group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.visible || proxySet.has(m)) return;
+    childBox.setFromObject(m);
+    visibleBox.union(childBox);
+  });
+  assert.ok(visibleBox.min.x >= -5.6 && visibleBox.max.x <= 5.6);
+  assert.ok(visibleBox.min.z >= -4.2 && visibleBox.max.z <= 4.2);
 
   // Dynamic cutaway collects shell tags cleanly on decorated wall/ceiling groups
   const shells = collectShellSides(rig.group);

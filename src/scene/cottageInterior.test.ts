@@ -29,8 +29,8 @@ test('cottage interior 3D rig exposes all 7 cottage hit proxies + 2 indoor seat 
 
   const box = new THREE.Box3().setFromObject(rig.group);
   assert.ok(box.min.y >= -0.35 && box.max.y <= 3.6, 'Interior geometry stays within diorama height bounds');
-  assert.ok(box.min.x <= -3.4 && box.max.x >= 3.4, 'Interior floor/walls span cottage width');
-  assert.ok(box.min.z <= -2.6 && box.max.z >= 2.6, 'Interior floor/walls span cottage depth');
+  assert.ok(box.min.x <= -5.2 && box.max.x >= 5.2, 'Interior floor/walls span cottage width');
+  assert.ok(box.min.z <= -3.8 && box.max.z >= 3.8, 'Interior floor/walls span cottage depth');
 
   rig.dispose();
   palette.disposeAll();
@@ -137,9 +137,9 @@ test('cottage interior atmosphere layer: hearth light responds to hearthLit, mot
     rig.update(base, 'morning', t * 0.1 + 10);
     for (let i = 0; i < arr.length; i += 3) {
       assert.ok(Number.isFinite(arr[i]) && Number.isFinite(arr[i + 1]) && Number.isFinite(arr[i + 2]));
-      assert.ok(arr[i] > -3.7 && arr[i] < -1.3, `Mote x out of band: ${arr[i]}`);
+      assert.ok(arr[i] > -5.3 && arr[i] < -2.9, `Mote x out of band: ${arr[i]}`);
       assert.ok(arr[i + 1] > 0.1 && arr[i + 1] < 2.2, `Mote y out of band: ${arr[i + 1]}`);
-      assert.ok(arr[i + 2] > -0.8 && arr[i + 2] < 0.8, `Mote z out of band: ${arr[i + 2]}`);
+      assert.ok(arr[i + 2] > -1.3 && arr[i + 2] < 0.3, `Mote z out of band: ${arr[i + 2]}`);
     }
   }
 
@@ -204,7 +204,7 @@ test('R5 Pass 16: the hearth wall keeps the seasons — rack, sock, jug and herb
   rig.group.updateMatrixWorld(true);
   const rackBox = new THREE.Box3().setFromObject(rig.seasonLife.hearthAutumn);
   assert.ok(
-    rackBox.min.x > -3.2 && rackBox.max.x < -2.0,
+    rackBox.min.x > -4.5 && rackBox.max.x < -3.5,
     `Autumn rack sits on the flue face (x ${rackBox.min.x.toFixed(2)}..${rackBox.max.x.toFixed(2)})`,
   );
   assert.ok(rackBox.min.y > 1.55, 'Rack hangs clear of the mantel surface');
@@ -220,7 +220,7 @@ test('R5 Pass 16: the hearth wall keeps the seasons — rack, sock, jug and herb
     sockBox.min.y > 1.2 && sockBox.max.y < 1.75,
     `Sock hangs from the mantel edge (y ${sockBox.min.y.toFixed(2)}..${sockBox.max.y.toFixed(2)})`,
   );
-  assert.ok(sockBox.max.x < -1.3, 'Sock stays on the chimney mantel zone');
+  assert.ok(sockBox.max.x < -2.5, 'Sock stays on the chimney mantel zone');
 
   // The seasonal hearth dressing never inflates the diorama envelope
   const box = new THREE.Box3().setFromObject(rig.group);
@@ -304,8 +304,8 @@ test('cottage interior hearth-wall life: mantel candle glows at dusk and the rig
   rig.group.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       const p = obj.position;
-      if (p.x > 2.9 && p.x < 3.4 && p.z > -0.7 && p.z < 0.2 && p.y < 0.25) bootMeshes++;
-      if (p.x > 2.3 && p.x < 3.0 && p.z < -2.55 && p.y > 1.25 && p.y < 1.55) hatMeshes++;
+      if (p.x > 4.6 && p.x < 5.0 && p.z > -0.7 && p.z < 0.2 && p.y < 0.25) bootMeshes++;
+      if (p.x > 3.5 && p.x < 4.2 && p.z < -3.5 && p.y > 1.25 && p.y < 1.55) hatMeshes++;
     }
   });
   assert.ok(bootMeshes >= 4, `Garden boots dress the door recess (got ${bootMeshes})`);
@@ -467,11 +467,11 @@ test('Pass 13: the home remembers — lived progress reveals each memento at its
       `${label} out of footprint: (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`,
     );
   };
-  inBox(m.greenhouseCutting, -3.6, -3.3, 0.55, 0.9, 'Greenhouse cutting (west sill end)');
-  inBox(m.orchardHoney, 0.25, 2.35, -2.68, -1.88, 'Orchard honey (sideboard)');
-  inBox(m.bakeryCard, -3.45, -0.95, -2.68, -1.68, 'Bakery card (hearth mantel)');
-  inBox(m.nookBook, -3.42, -1.55, 0.85, 2.55, "Nook book (bed quilt)");
-  inBox(m.teaCaddy, -0.45, 0.95, 0.35, 1.65, 'Tea caddy (oak table)');
+  inBox(m.greenhouseCutting, -5.3, -4.9, 0.1, 0.45, 'Greenhouse cutting (west sill end)');
+  inBox(m.orchardHoney, 1.32, 3.38, -3.7, -3.0, 'Orchard honey (sideboard)');
+  inBox(m.bakeryCard, -4.55, -2.75, -3.72, -2.72, 'Bakery card (hearth mantel)');
+  inBox(m.nookBook, -4.85, -3.25, 1.95, 3.45, 'Nook book (bed quilt)');
+  inBox(m.teaCaddy, -0.2, 1.1, -0.1, 1.2, 'Tea caddy (oak table)');
 
   // The diorama envelope still holds with all mementos visible
   const box = new THREE.Box3().setFromObject(rig.group);
@@ -561,11 +561,11 @@ test('QA-FINAL D-1: wall-mounted dressing hides with its wall (no floating props
   // assembly INCLUDING its mounted dressing (spot-check the clock + pendant).
   const findByNamePosition = (y: number, z: number) =>
     shells.find((s) => Math.abs(s.mesh.position.y - y) < 0.3 && Math.abs(s.mesh.position.z - z) < 0.3);
-  const clock = findByNamePosition(2.26, -2.6);
+  const clock = findByNamePosition(2.26, -3.75);
   assert.ok(clock && clock.side === 'N' && clock.full, 'clock is tagged N full');
   applyShellCutaway(shells, Math.PI);
   assert.ok(!clock.mesh.visible, 'clock hides with the north wall');
-  const westWall = west.find((s) => s.mesh.position.y > 1 && Math.abs(s.mesh.position.x - -3.59) < 0.05);
+  const westWall = west.find((s) => s.mesh.position.y > 1 && Math.abs(s.mesh.position.x - -5.29) < 0.05);
   assert.ok(westWall, 'west wall shell present');
   assert.ok(westWall.mesh.visible, 'west wall stays visible at north yaw');
   applyShellCutaway(shells, AUTHORED_YAW);
