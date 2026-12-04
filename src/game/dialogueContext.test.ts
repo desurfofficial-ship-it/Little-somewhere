@@ -287,8 +287,11 @@ test('SF4-07: the echo topic is registered at the tail and golden-pinned (anti-f
   // Seasons That Live (C-02): tail migrated to the last seasonal voice topic;
   // the needs echo is pinned by existence above and stays contiguously before
   // the Rowan slice pool + seasonal voices.
-  assert.ok(golden.topics.some((g) => g.id === 'everyday_resident_need'));
-  assert.equal(golden.topics.at(-1)!.id, 'season_winter_early_lanterns');
+  assert.ok(golden.topics.some((t) => t.id === 'everyday_resident_need'));
+  // Stage 3 (validation §9 #3): tail migrated to the last shared-visit echo
+  // topic; the seasonal-voice tail milestone is preserved by existence.
+  assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_toby_sketching_echo');
 });
 
 // ---------------------------------------------------------------------------

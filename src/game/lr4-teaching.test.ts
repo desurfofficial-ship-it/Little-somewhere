@@ -338,7 +338,10 @@ test('LR4-04: Nora teaching topic stays hidden before grant, surfaces immediatel
   assert.ok(golden.topics.some((t) => t.id === 'everyday_perception_toby_guarded_toward_sora'));
   // Seasons That Live (C-02): tail migrated to the last seasonal voice topic.
   assert.ok(golden.topics.some((t) => t.id === 'everyday_resident_need'));
-  assert.equal(golden.topics.at(-1)?.id, 'season_winter_early_lanterns');
+  // Stage 3 (validation §9 #3): tail migrated to the last shared-visit echo
+  // topic; the seasonal-voice tail milestone is preserved by existence.
+  assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_toby_sketching_echo');
 });
 
 test('LR4-05: sanitizer strips unknown knowledge ids with warning, dedupes valid ids, and preserves schema v13', () => {

@@ -280,3 +280,30 @@ Both flag gates use `flagsTrue` (StoryFlags on `world.flags`) — the flagContai
 - Golden tail id remains `season_winter_early_lanterns` (all five tail-pin consumers keep passing).
 - Zero-hyphen rule: the registry dash scan (dialogueRegistry.test.ts) covers all 12 new topics across 4 seasons x 4 phases and passes.
 - Zero schema bump: all 4 new milestone flags ride the sanitizer-safe open `sideFlags` record; the invitations ride the registry-driven invitation state.
+
+---
+
+## Stage 3 — Memory-Driven Living World: +3 shared-experience echoes (2026-12-04)
+
+- **Campaign**: Stage 3 Implementation (branch `feat/stage3-memory-driven-living-world`), implementing validation report §9 priority #3 (finding V-3: shared-experience echo coverage was 3/6).
+- **Regeneration**: `157 → 160` topics (`scripts/dialogue-topics-golden.json`, generator `scripts/generate_dialogue_golden.ts`).
+- **Verification basis**: full battery green on the branch (see Stage 3 final report for exact counts), `tsc --noEmit` clean, build green.
+
+### What changed and why it is behaviorally justified
+
+Three topics were added in ONE bounded slice, closing the echo gap the Stage 2 Gameplay Validation campaign identified: Sora, Clara, and Toby had no everyday conversational afterlife for their shared activities, while Nora, Arthur, and Barnaby did.
+
+| id | resident | gate (`requiresNpcMemory`, array form) | source activity |
+|---|---|---|---|
+| `everyday_sora_teacart_echo` | sora | `tags: ['shared_teacart_pause']`, `unmentionedOnly`, `maxDaysOld: 6` | `share_teacart_pause` (LR-7) |
+| `everyday_clara_pastry_echo` | clara | `tags: ['shared_morning_pastry']`, `unmentionedOnly`, `maxDaysOld: 6` | `share_morning_pastry` (LR-3) |
+| `everyday_toby_sketching_echo` | toby | `tags: ['shared_sketching_hour']`, `unmentionedOnly`, `maxDaysOld: 6` | `share_sketching_hour` (LR-8) |
+
+All three reuse Nora's proven `everyday_shared_visit_echo` shape exactly (category `event_reaction`, priority 14 — base 14 + SF-4 R1 boost ≤ 5 = 19, above `event_gift_thanks`' 18, below the band ceiling; `notSeenToday: true`; single warm choice with `trustDelta: 1`, `setEmotion: 'happy'`, and `markMemoryTagsMentioned` as the belt-and-suspenders retirement path). The engine's general `requiresNpcMemory.unmentionedOnly` surfacing fallback retires exactly the surfaced memory, so the acknowledgement never repeats indefinitely. Each topic is resident-scoped, so the three never compete with each other. Zero hyphens per `skills/cozy-character-dialogue/SKILL.md`; provenance is strictly firsthand (each speaker hosted the activity). Registered at the END of `DIALOGUE_TOPICS` (new module `src/game/dialogue/everyday/sharedVisitEcho.ts`) per the append-only tail rule. End-to-end gating/retention behavior is pinned in `src/game/sharedVisitEcho.test.ts`.
+
+### Integrity statement
+
+- The 157 pre-existing entries are content-identical field-for-field (id, residentId, category, priority, historyScope, condition); no existing position shifted (pure tail append).
+- Golden tail id is now `everyday_toby_sketching_echo`; the prior seasonal-voice tail milestone (`season_winter_early_lanterns`) remains pinned in `src/game/community-dialogue.test.ts` (pin migrated per the established append-only pattern).
+- Zero-hyphen rule: the registry dash scan (dialogueRegistry.test.ts) covers all 3 new topics and passes.
+- Zero schema bump: dialogue content only; no condition vocabulary, no persisted state, no new flags.
