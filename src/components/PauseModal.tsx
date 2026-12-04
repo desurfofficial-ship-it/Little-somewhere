@@ -1,12 +1,14 @@
-import React, { useRef, useState } from 'react';
-import { Camera, Clock, Download, Mail, Upload, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, Clock, Download, History, Mail, Upload, Volume2, VolumeX } from 'lucide-react';
 import { RESIDENT_ORDER } from '../game/residents';
 import {
   exportWorldSaveEnvelope,
+  inspectBackupSavePayload,
   inspectSaveImportPayload,
   type SaveImportInspection,
 } from '../game/storage';
 import { countJournalMemories } from '../game/chronicle';
+import { countPlayerKnownNpcMemories } from '../game/socialProfile';
 import { getSeasonLabel } from '../game/environment';
 import { WorldState } from '../game/types';
 import { useDialogA11y } from './useDialogA11y';
@@ -57,10 +59,23 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   const [resetArmed, setResetArmed] = useState<boolean>(false);
   const [importPreview, setImportPreview] = useState<SaveImportInspection | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  // Stage 3 ride-along D-3 (validation §9 #7): the tombstone backup preview,
+  // inspected fresh on every pause open (pure read; null when no backup
+  // exists). Cleared on close so a stale preview can never outlive its save.
+  const [backupPreview, setBackupPreview] = useState<SaveImportInspection | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // UI/UX program (WP3): shared focus kit for the pause surface.
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(dialogRef, open);
+
+  useEffect(() => {
+    if (!open) {
+      setBackupPreview(null);
+      return;
+    }
+    const result = inspectBackupSavePayload();
+    setBackupPreview(result && result.ok ? result : null);
+  }, [open]);
 
   if (!open) return null;
 
@@ -124,7 +139,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           Your neighborhood progress is saved automatically.
         </p>
 
-        <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
+        {/* Stage 3 (validation §9 #4 / V-5): accurate memory accounting. The
+            old single "Memories" tile counted journal ∪ chronicle only; the
+            resident-relationship ledger (NPC memories the player can know)
+            was counted nowhere. Two clearly named tiles now separate the
+            two stores: moments recorded vs word heard. */}
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
           <div className="p-3 rounded-xl bg-linen-deep border border-parchment">
             <div className="font-mono-nums text-xl font-bold text-espresso">{world.day}</div>
             <div className="text-xs text-espresso-muted">Day</div>
@@ -137,7 +157,11 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           </div>
           <div className="p-3 rounded-xl bg-linen-deep border border-parchment">
             <div className="font-mono-nums text-xl font-bold text-espresso">{countJournalMemories(world)}</div>
-            <div className="text-xs text-espresso-muted">Memories</div>
+            <div className="text-xs text-espresso-muted">Moments recorded</div>
+          </div>
+          <div className="p-3 rounded-xl bg-linen-deep border border-parchment">
+            <div className="font-mono-nums text-xl font-bold text-espresso">{countPlayerKnownNpcMemories(world)}</div>
+            <div className="text-xs text-espresso-muted">Word heard</div>
           </div>
         </div>
 
@@ -235,6 +259,11 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                       const summary = `Loaded Day ${importPreview.day} save (${getSeasonLabel(importPreview.season)}).`;
                       const loadedState = importPreview.state;
                       setImportPreview(null);
+                      // Review finding 3: the commit below tombstones the current
+                      // save into the backup slot, so the stale restore preview
+                      // must go too — it would otherwise describe the previous
+                      // snapshot. It is re-inspected on the next pause open.
+                      setBackupPreview(null);
                       setSaveMessage(null);
                       onImportSave(loadedState, summary);
                     }}
@@ -248,6 +277,44 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                     className="min-h-[44px] px-3 py-2 rounded-xl bg-linen-deep border border-stone-line text-xs font-semibold text-espresso cursor-pointer transition-colors"
                   >
                     Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            {/* Stage 3 ride-along D-3 (validation §9 #7): read-side restore of
+                the tombstone backup the game writes before every load repair
+                and every import. Preview-first, same confirm discipline as
+                Import Save; the restore goes through the same tombstone +
+                commit path, so the pre-restore state becomes the new backup
+                (a recoverable swap, never a destructive leap). */}
+            {backupPreview && !importPreview && (
+              <div className="p-2.5 rounded-xl bg-linen border border-stone-line space-y-2">
+                <p className="text-xs text-espresso leading-snug">
+                  A previous save from <strong>Day {backupPreview.day}</strong>{' '}
+                  ({getSeasonLabel(backupPreview.season)}) · {backupPreview.metCount} neighbors ·{' '}
+                  {backupPreview.memoriesCount} memories is kept safe. Restore it?
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const summary = `Restored the previous save (Day ${backupPreview.day}, ${getSeasonLabel(backupPreview.season)}).`;
+                      const loadedState = backupPreview.state;
+                      setBackupPreview(null);
+                      setSaveMessage(null);
+                      onImportSave(loadedState, summary);
+                    }}
+                    className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-stone-line bg-linen hover:bg-linen-deep text-xs font-semibold text-espresso cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <History className="w-3.5 h-3.5 text-sage" aria-hidden="true" />
+                    <span>Restore previous save</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBackupPreview(null)}
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-linen-deep border border-stone-line text-xs font-semibold text-espresso cursor-pointer transition-colors"
+                  >
+                    Dismiss
                   </button>
                 </div>
               </div>

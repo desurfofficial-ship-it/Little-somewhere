@@ -51,6 +51,7 @@ import { BOOK_NOOK_TOPICS } from './interiors/bookNook';
 import { COPPERWHEEL_TOPICS } from './interiors/copperwheel';
 import { WILDS_TOPICS } from './interiors/wilds';
 import { INVITATION_TOPICS } from './invitations';
+import { SHARED_VISIT_ECHO_TOPICS } from './everyday/sharedVisitEcho';
 
 export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...BELL_QUEST_TOPICS, // 5 topics
@@ -145,4 +146,11 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // color; ordinary topics are never season-gated. Appended at the registry
   // tail per the append-only ordering contract.
   ...SEASON_TOPICS,
+  // Stage 3 — Memory-Driven Living World (validation report §9 #3 / V-3): the
+  // three missing shared-experience echoes (Sora tea cart, Clara morning
+  // pastry, Toby sketching hour) in the proven everyday/reflections pattern.
+  // Appended at the registry tail per the append-only ordering contract;
+  // golden snapshot regenerated 157 → 160 with written justification in
+  // scripts/dialogue-topics-golden-justification.md.
+  ...SHARED_VISIT_ECHO_TOPICS,
 ];

@@ -20,7 +20,7 @@ import { getResidentAvailableQuestCue } from './narrative';
 import { PERSONAL_ITEMS, PERSONAL_ITEM_MAP, HEARTH_RECIPES, getOwnedKeepsakeItems, recipeFirstCookedKey } from './inventory';
 import { PHOTO_SUBJECTS } from './photography';
 import { FISH_SPECIES_IDS } from './fishing';
-import { journalMemoryUnion, countJournalMemoriesByPrefix } from './chronicle';
+import { journalMemoryUnion, countJournalMemoriesByPrefix, yearOfDay } from './chronicle';
 import { EXPLORATION_DISCOVERIES } from './exploration';
 import { KNOWN_KNOWLEDGE_IDS, getSharedActivityDef } from './activities';
 import {
@@ -56,11 +56,12 @@ import {
   countSentPostcards,
   derivePostalDeskView,
 } from './mail';
-import { deriveSeasonalJournalInfo, getTodayFestival, getFestivalYear, hasAttendedFestivalInYear } from './seasonalRotation';
+import { deriveSeasonalJournalInfo, getTodayFestival, getFestivalYear, hasAttendedFestivalInYear, SEASONAL_FESTIVALS } from './seasonalRotation';
 import {
   EnvironmentalState,
   JournalMemory,
   NpcMemoryEntry,
+  YearAlmanacSummary,
   PersonalItemId,
   RelationshipTier,
   ResidentId,
@@ -92,6 +93,13 @@ export interface JournalMemoryItem {
   residentId?: ResidentId;
   residentName?: string;
   isLegacySide: boolean;
+  /**
+   * Stage 3 ride-along D-4 (validation §9 #7): true when this row lives in the
+   * durable milestone chronicle (survives everyday-journal eviction). Read-side
+   * only; lets the Memories tab render a subtle milestone marker without
+   * exposing container internals.
+   */
+  isMilestone: boolean;
   isNew: boolean;
 }
 
@@ -341,6 +349,8 @@ export interface PocketJournalView {
   dailyPractices: JournalPracticeCard;
   communityProjects: JournalCommunityCard;
   collections: JournalCollections;
+  /** Stage 3 (validation §9 #1): the Almanac's read-side — Year in Review card. */
+  yearInReview: JournalYearInReview | null;
   /** Gameplay Evolution: today's resident needs (derive-only). */
   needs: JournalNeedsCard;
   /** Seasonal Rotation (C-04): seasonal gameplay info for the Discoveries tab. */
@@ -837,9 +847,13 @@ function buildEmergentThreads(
 }
 
 function buildMemoriesList(
+  world: WorldState,
   memories: readonly JournalMemory[],
   seenKeys: ReadonlySet<string>,
 ): JournalMemoryItem[] {
+  // Stage 3 D-4: one O(chronicle) pass per journal build (drawer-open cadence,
+  // never per frame) so milestone rows can carry their durable marker.
+  const chronicleIds = new Set(world.chronicle.map((row) => row.id));
   return memories.map((mem) => {
     const entryKey = `mem_${mem.id}`;
     const residentName =
@@ -857,6 +871,7 @@ function buildMemoriesList(
       ...(mem.residentId ? { residentId: mem.residentId } : {}),
       ...(residentName ? { residentName } : {}),
       isLegacySide: mem.id.startsWith('mem_side_'),
+      isMilestone: chronicleIds.has(mem.id),
       isNew: !seenKeys.has(entryKey),
     };
   });
@@ -1346,7 +1361,7 @@ export function buildPocketJournalView(
   // Stage 2 / WS4: the Memories tab projects the TWO-CONTAINER union —
   // everyday journal rows (newest-first) + milestone chronicle rows — so
   // milestone rows remain visible after the MOVE (F-03 consumer #10).
-  const memories = buildMemoriesList(journalMemoryUnion(world), seenKeys);
+  const memories = buildMemoriesList(world, journalMemoryUnion(world), seenKeys);
   const people = buildPeopleList(
     world,
     phase,
@@ -1480,6 +1495,7 @@ export function buildPocketJournalView(
     dailyPractices,
     communityProjects,
     collections: deriveCollections(world),
+    yearInReview: deriveYearInReview(world),
     needs: (() => {
       // P0 fix: hide specific item/reason for unmet needs — only reveal through dialogue.
       const derivedNeeds = deriveResidentNeeds(world);
@@ -1582,6 +1598,61 @@ export function deriveCollections(world: WorldState): JournalCollections {
   ];
 
   return { rows };
+}
+
+/**
+ * Stage 3 (Memory-Driven Living World, validation report §9 #1) — the
+ * Almanac's read-side projection for the Discoveries "Year in Review" card.
+ *
+ * Derive-only: reads the already-computed, already-capped, already-sanitized
+ * `world.almanac` record and composes player-meaningful labels (festival
+ * display names, resident names). Never mutates, never persists, no new
+ * flags — the card is pure derivation, exactly like the Collections card
+ * it is modeled on.
+ *
+ * Selection: the NEWEST year record strictly below the current live year
+ * (`yearOfDay(world.day)`). When the almanac is complete this is exactly
+ * `almanac[year-1]` per validation §9 #1; the newest-below rule additionally
+ * keeps honest gaps understandable (a v14 save may legitimately lack a year
+ * entry until its own play crosses the seam — validation §10, residual 2).
+ * Returns null when no completed-year record exists (Year 1 in progress or
+ * first v14 year not yet rolled) — the UI renders an honest quiet card.
+ */
+export interface JournalYearInReview {
+  year: number;
+  backfilled: boolean;
+  festivalLabels: string[];
+  projectsCompleted: number;
+  favoriteNeighborNames: string[];
+}
+
+export function deriveYearInReview(world: WorldState): JournalYearInReview | null {
+  const currentYear = yearOfDay(world.day);
+  const almanac = world.almanac ?? {};
+  let best: YearAlmanacSummary | null = null;
+  for (const key of Object.keys(almanac)) {
+    const year = Number(key);
+    if (!Number.isFinite(year) || year >= currentYear) continue;
+    const entry = almanac[year];
+    if (!entry) continue;
+    if (!best || entry.year > best.year) best = entry;
+  }
+  if (!best) return null;
+  const festivalLabelById = new Map(SEASONAL_FESTIVALS.map((f) => [f.id, f.name]));
+  return {
+    year: best.year,
+    backfilled: best.backfilled,
+    // Registry-resolved labels only (review finding 2): the sanitizer validates
+    // festival entries as non-empty strings, not registry ids, so an unknown id
+    // is dropped here rather than rendered as technical text to the player.
+    festivalLabels: (Array.isArray(best.festivals) ? best.festivals : [])
+      .filter((id) => festivalLabelById.has(id))
+      .map((id) => festivalLabelById.get(id) ?? id),
+    projectsCompleted: best.projectsCompleted,
+    favoriteNeighborNames: (best.favoriteNeighbors ?? []).map(
+      (id) => RESIDENTS[id]?.name ?? id,
+    ),
+  };
 }
 
 /**

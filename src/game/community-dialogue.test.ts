@@ -347,8 +347,13 @@ test('SC-A-06: COMMUNITY_ECHO_TOPICS are contiguous, photo echoes follow at the 
   // at the tail; the needs echo remains pinned contiguously before them.
   assert.ok(golden.topics.some((t) => t.id === 'everyday_resident_need'),
     'resident needs echo topic still registered');
-  assert.equal(golden.topics.at(-1)!.id, 'season_winter_early_lanterns',
-    'golden tail is the last seasonal voice topic (appended at registry tail)');
+  // Stage 3 (validation report §9 #3 / V-3) appended the three missing
+  // shared-experience echoes after the seasonal voices, per the append-only
+  // ordering contract; the seasonal-voice tail milestone is preserved below.
+  assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'),
+    'seasonal voice tail topic still registered');
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_toby_sketching_echo',
+    'golden tail is the last shared-visit echo topic (appended at registry tail)');
 
   // Field-for-field pin on the three community echo topics (anti-fraud backstop).
   for (const expected of [

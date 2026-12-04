@@ -1,5 +1,5 @@
 {
- "count": 157,
+ "count": 160,
  "topics": [
   {
    "index": 0,
@@ -2503,6 +2503,60 @@
      "winter"
     ],
     "minTier": "acquaintance",
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 157,
+   "id": "everyday_sora_teacart_echo",
+   "residentId": "sora",
+   "category": "event_reaction",
+   "priority": 14,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "shared_teacart_pause"
+     ],
+     "unmentionedOnly": true,
+     "maxDaysOld": 6
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 158,
+   "id": "everyday_clara_pastry_echo",
+   "residentId": "clara",
+   "category": "event_reaction",
+   "priority": 14,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "shared_morning_pastry"
+     ],
+     "unmentionedOnly": true,
+     "maxDaysOld": 6
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 159,
+   "id": "everyday_toby_sketching_echo",
+   "residentId": "toby",
+   "category": "event_reaction",
+   "priority": 14,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "shared_sketching_hour"
+     ],
+     "unmentionedOnly": true,
+     "maxDaysOld": 6
+    },
     "notSeenToday": true
    }
   }

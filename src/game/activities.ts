@@ -10,7 +10,7 @@ import {
   CW_OCCUPANT_POS,
   getProjectForDay,
 } from './copperwheel';
-import { distance2D } from './worldMap';
+import { distance2D, getLandmarkAt } from './worldMap';
 import {
   JournalMemory,
   PlayerLocation,
@@ -619,6 +619,14 @@ export function completeSharedActivity(
   // Host-only firsthand NPC memory (LR2-13: no direct write onto any other resident)
   const nextNpcMemories = cloneNpcMemories(nextWorld.npcMemories);
   const evId = `ev_shared_${def.id}_d${world.day}_${Math.round(world.minuteOfDay)}`;
+  // Stage 3 (validation report §9 #5 / finding V-4): wire player moments into
+  // the movement channel. The host's live runtime position is the honest
+  // shared spot (seated occupant indoors, live anchor outdoors — the same
+  // source the exterior proximity gate reads), so the completion memory
+  // carries `detail.placeZoneId` and the place-affinity consumer reacts to
+  // where the player shared tea, pastry, or a sketch. One O(1) landmark
+  // lookup per completion; deterministic; no RNG.
+  const hostSharedPos = world.npcRuntime[def.hostId]?.position;
   recordNpcMemoryInPlace(
     nextNpcMemories,
     def.hostId,
@@ -639,6 +647,7 @@ export function completeSharedActivity(
       emotionalWeight: 82,
       detail: {
         placeName: RESIDENTS[def.hostId].homeName,
+        ...(hostSharedPos ? { placeZoneId: getLandmarkAt(hostSharedPos).id } : {}),
       },
     }),
     world.day,

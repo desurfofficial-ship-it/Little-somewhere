@@ -355,6 +355,30 @@ export function tombstoneCurrentSaveForImport(): boolean {
   }
 }
 
+/**
+ * Stage 3 ride-along D-3 (validation report §9 #7): read-side access to the
+ * tombstone backup this module writes before every load repair and every
+ * import (tombstone-before-rewrite posture; validation §5 proofs 3-4).
+ *
+ * Pure read: inspects the stored backup payload with the exact validator the
+ * Import flow uses (`inspectSaveImportPayload`) and returns the preview
+ * WITHOUT touching localStorage — the caller owns the preview-first confirm
+ * and reuses the standard import commit path (tombstone + commitWorld), so a
+ * restore swaps safely: the pre-restore state becomes the new backup.
+ * Returns null when no backup exists (a first-ever session, or one whose
+ * repairs/imports never tombstoned).
+ */
+export function inspectBackupSavePayload(): SaveImportResult | null {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return null;
+  }
+  const raw = window.localStorage.getItem(STORAGE_BACKUP_KEY);
+  if (!raw) {
+    return null;
+  }
+  return inspectSaveImportPayload(raw);
+}
+
 function mixHash(h: number, str: string): number {
   let out = h >>> 0;
   for (let i = 0; i < str.length; i++) {
