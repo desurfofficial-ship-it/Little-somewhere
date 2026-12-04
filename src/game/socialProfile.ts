@@ -91,6 +91,29 @@ export function isMemoryPlayerKnown(entry: NpcMemoryEntry): boolean {
   );
 }
 
+/**
+ * Stage 3 (validation report §9 #4 / finding V-5): the player-facing size of
+ * the residents' "word heard" ledger — the number of NPC memory rows the
+ * player can actually KNOW about (player-known provenance, unexpired), across
+ * all residents. Uses the exact predicate the dialogue context assembly and
+ * the People notes surface rely on (`isMemoryPlayerKnown` + `isMemoryExpired`),
+ * so the pause panel's count and the player-visible surfaces never disagree.
+ * Pure derivation over the bounded per-resident ledgers (≤14 each); called at
+ * pause-panel render cadence, never per frame.
+ */
+export function countPlayerKnownNpcMemories(world: WorldState): number {
+  let count = 0;
+  const ledger = world.npcMemories ?? {};
+  for (const mems of Object.values(ledger)) {
+    for (const mem of mems) {
+      if (isMemoryExpired(mem, world.day)) continue;
+      if (!isMemoryPlayerKnown(mem)) continue;
+      count += 1;
+    }
+  }
+  return count;
+}
+
 // ---------------------------------------------------------------------------
 // Familiarity — the "how well do we actually know each other" dimension
 // ---------------------------------------------------------------------------
