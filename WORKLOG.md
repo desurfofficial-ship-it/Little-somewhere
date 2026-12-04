@@ -2558,7 +2558,7 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 
 ## Entry 095 — WP-A Architectural Dimensional Contract Foundation (Option 3 authorized)
 - **Date**: 2026-12-05
-- **Status**: Completed & Verified (`npm test` 1,645/1,645, `tsc --noEmit` 0 errors, production build green, independent adversarial review pending in this container)
+- **Status**: Completed & Verified (`npm test` 1,646/1,646, `tsc --noEmit` 0 errors, production build green, independent adversarial review executed: PASS WITH FINDINGS, 0 blocking — see HANDOVER WP-A addendum)
 - **Authorization**: WP-A ONLY (owner, 2026-12-05). No building dimension, plot, collision boundary, appearance, schedule, schema, or dependency changed. WP-B1..B5/WP-C remain gated.
 - **Summary**:
   - Established the live baseline: HEAD `779bb07` = tip of `main` (0 commits since the audit), clean working tree, 1,626/1,626 tests, tsc clean, production build green — the audit baseline matches the repository exactly.
