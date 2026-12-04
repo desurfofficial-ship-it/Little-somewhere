@@ -11,7 +11,7 @@ Every top-level field on `WorldState` (`src/game/types.ts:737-790`), with the ve
 
 | Field | Since | Owning subsystem (defines) | Mutating subsystems (grep) | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `schemaVersion` | v1 | persistence (`migrations.ts`) | migrations, storage | `CURRENT_SCHEMA_VERSION = 11` |
+| `schemaVersion` | v1 | persistence (`migrations.ts`) | migrations, storage | `CURRENT_SCHEMA_VERSION = 15` (Stage 4 WP-A; tip verified by `migrations-guard.test.ts`) |
 | `simSeed` | v2 | persistence (`migrations.ts:DEFAULT_SIM_SEED`) | migrations | Determinism seed |
 | `regionId` | v2 | world (`worldMap.ts:DEFAULT_REGION_ID`) | — | Region scope |
 | `day`, `minuteOfDay`, `season`, `weather` | v1/v2 | core (`time.ts`), env (`environment.ts:rollWeatherForDay`) | simulation (clock), storage (day rollover) | Season is derived (calendar-locked) |
@@ -41,6 +41,7 @@ Every top-level field on `WorldState` (`src/game/types.ts:737-790`), with the ve
 | `nookState` | **v9** | interiors/bookNook (`bookNook.ts`) | actions | `booksRead` read cross-subsystem (W15) |
 | `copperwheelState` | **v10** | interiors/copperwheel (`copperwheel.ts`) | actions | `windingSessions` read by journal + progressionVisuals (NOT cottageInterior — HANDOVER claim inaccurate, doc 09 §1-c) |
 | `invitations`, `occupancy`, `teaching`, `activeActivity` | **v11** | lr (`invitations.ts`, `occupancy.ts`, `activities.ts`) | invitations, occupancy, activities, actions, simulation | LR-1/LR-2 foundation |
+| `residentPursuits` (`Partial<Record<ResidentId, ResidentPursuitState>>`) | **v15** | sim/persistence (`residentPursuits.ts` registry + `evaluatePursuitStageTurns`) | residentPursuits (reducer + witness), storage (seam), actions (witness), migrations (sanitizer), journal (derive) | Stage 4 WP-A — Year 2+ pursuit chapters; zero-RNG seam reducer; `pursuit_` tags excluded from biography folds on ALL paths (v12-v14 fields are registered in their own campaign records: Stage 1 seasonal rhythm, Stage 2 WS3-WS6, Stage 3 validation-§9) |
 
 **`DialogueSession`** (`types.ts:972-985`) is runtime-only — **not persisted**. Verified by absence in `computeWorldSaveRevision` (`storage.ts:145-498`).
 
