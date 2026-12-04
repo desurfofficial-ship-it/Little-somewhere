@@ -2529,7 +2529,75 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 
 ---
 
-## Entry 093 — Multi-Zone Interior Enlargement & Exterior Architectural Wings (Book Nook, Bakery, Copperwheel)
+## Entry 102 — Stage 4 WP-A: Year 2+ Resident Pursuit Chapters — WorldState v15 (2026-12-04)
+
+**Branch:** `feat/stage4-wpa-resident-pursuits` (5 commits on `d9d6ff4`, PR pending owner merge decision). **Spec of record:** `download/stage4-implementation/02-wp-a-investigation-design-and-schema-proposal.md` (revision R1). **Schema decision:** Alternative A (v15) executed per the owner's campaign authorization; the stage's one bump, per protocol §2 steps 1-10.
+
+### 1. Delivered
+
+- **Schema v15** (additive): `ResidentPursuitState {stage, stageStartedDay, beatWitnessedDay?}` + `WorldState.residentPursuits`; `migrateV14ToV15` (backfill all ten residents at stage 0 / `stageStartedDay = max(1, saveDay)`, preserve-if-present, warns); `sanitizeResidentPursuits` (absence = legal `{}` per review finding 5; clamps to registry-valid values; stale beats drop); chain step + guard-clean tip 15; fresh default seeds stage 0 at day 1 (fresh ≡ migrated shapes, A6); fingerprint fragment (protocol step 6).
+- **NEW `residentPursuits.ts`**: authored registry (10 pursuits — 3 season cadence: arthur/mina/clara; 7 year: barnaby/jun/nora/pip/rowan/sora/toby — continuing shipped lore; ongoing-practice final stages per Principle A); `evaluatePursuitStageTurns` (pure, Year-2 gate `yearOfDay >= 2` per finding 1, period-index advance past `stageStartedDay`, witnessed beat required, RESIDENT_ORDER composition); `applyPursuitWitness` (idempotent per day); `derivePursuitLine`.
+- **Seam** (storage.ts): pursuit evaluation beside the almanac roll inside `advanceToNextDay` (the only production day-writer); zero-turn seams preserve input references (allocation-free hot path).
+- **Witness verb** (actions.ts): both `applyDialogueChoice` commit points witness; gifts (`giveInventoryItemAction`, held-prop delivery choices) and mail replies (`replyToLetterAction`) deliberately never witness (A4b, pinned ×5).
+- **Biography fold exclusion** (memories.ts + migrations.ts): `pursuit_` gate keys never reach `npcBiographies.notableTags` on any path (A4c, finding 4).
+- **Chronicle**: `mem_pursuit_` classification family (A5, golden producer scan stays exhaustive).
+- **Read-side**: People-card pursuit line (journal.ts derive + JournalDrawer.tsx render; qualitative, season-neutral, no numbers).
+- **NEW `dialogue/everyday/pursuitEcho.ts`**: 20 authored stage-turn echoes (RESIDENT_ORDER × stage order, append-only tail), gated on the speaker's own PERMANENT stage-turn row (`unmentionedOnly`, NO window), priority 14 shared-visit arithmetic, single warm choice retiring exactly the surfaced memory; golden 160 → 180 (pure tail append, 0 drifted pre-existing entries; justification entry written).
+- **NEW tests** ×66 total (59 + 7 review-fix pins): `residentPursuits.test.ts` (27), `migration-v15.test.ts` (14), `pursuitEcho.test.ts` (25); schema-tip pins migrated in v14/lr5/lr6/lr7/lr8; tail pins + 7 negative-index slices migrated in dialogueContext/community-dialogue/lr4/stage3-baseline.
+- **QA fixture + browser evidence**: `scripts/make_wpa_qa_save.ts pursuit_y2` (Year-2 world crafted through the REAL reducer) + `scripts/qa_wpa_evidence.sh` (headless Chromium against the production preview, the `qa_stage3_evidence.sh` workflow reused); 6 screenshots in `download/asset-qa/stage4-wpa/`.
+
+### 2. Verification evidence
+
+- `npm test` → **1,691 tests / 1,691 pass / 0 fail** (Stage 3 baseline 1,625 + 66)
+- `npm run lint` (`tsc --noEmit`) → **0 errors**; `npm run build` → green; `npx tsx scripts/check_layer_boundaries.ts` → green (100 game / 98 scene / 17 component files; only the pre-existing sanctioned W5 note)
+- `npx tsx scripts/save_size_measurement.ts` → gate PASS (day-1000 high-activity **103,360 B < 256,000**, 59.6% headroom, +1,307 B vs Stage 3 from the pursuit record + echo rows; worst-in-rules 112,870 B reported)
+- `npx tsx scripts/longrun_stress.ts --quick` → `F_deterministic_replay` **byte-identical=true**; one HARD violation `[B_twin_continuity] reload_divergence` — **verified PRE-EXISTING at baseline `d9d6ff4`** via a temporary baseline worktree (identical signature); independently corroborated by the implementation reviewer (45-day advanceToNextDay world round-trips serialize→deserialize byte-identically; WP-A's wire additions are round-trip-pinned). Logged as a separate pre-existing finding, not a WP-A regression.
+- **Browser gameplay validation** (1440×900 + 390×844, zero console errors): People-card pursuit lines render for the turned Year-2 cast (desktop + mobile); the Arthur stage-1 echo fires on meeting ("The bench clock finally sits on my workbench…"), the warm choice retires exactly it, and the next talk surfaces an unrelated topic — never the echo; the chronicle milestone ("Arthur began the bench clock restoration") renders in the Memories tab with the "Kept in the neighborhood record" marker.
+
+### 3. Independent adversarial reviews (both gates)
+
+- **Design review** (§11.B, before implementation): APPROVE-WITH-FINDINGS — findings 1-5 + 6 resolved in revision R1 (report 03; Year-2 gate, importance-5 echo rows, corrected witness anchors, biography-fold exclusion, absence semantics, test gaps).
+- **Implementation review** (§11.F, after verification): APPROVE-WITH-FINDINGS — 2 MEDIUM + 2 LOW + 3 NOTE, **all resolved** in commit `8896ebf`: held-prop delivery choices exempt from witnessing (gift verb family consistency, pinned); LR-3 dual-surface completion now witnesses identically via the new single-source `witnessSharedActivityCompletion` wrapper (App.tsx prop-card path, pinned both surfaces); shared `yearOfDay` import (no duplicated time math); gift-pin escape hatch hardened; sanitizer stale-beat drop symmetric with the evaluator guard; post-turn save → reload → echo-still-fires round-trip pin; the reviewer's own live experiment confirmed the round-trip byte-identity backing finding 7.
+
+### 4. Skill utilization matrix (AGENTS.md §6.2)
+
+| Skill | Applicable | Applied | Evidence |
+|---|---|---|---|
+| cozy-character-dialogue | Relevant | Yes | 30 registry labels + 20 echo topics authored to the voice fingerprints (swap-test anchors per resident), zero-hyphen rule green, final-stage copy strictly ongoing-practice (finding 10 note) |
+| dream-loop | Partial | No | No scene/3D/material work in WP-A; re-assessment deferred to WP-B's design gate (wardrobe touches CharacterRig materials) |
+| polyhaven / earshot / mengto | Not relevant | No | No assets, audio, or foreign design systems in scope |
+
+### 5. Known limitations & disclosures (honest)
+
+- **Pre-existing `B_twin_continuity` reload divergence** (longrun_stress --quick) exists at baseline and is NOT caused by WP-A; it needs its own root-cause slice (suspect: harness checkpoint semantics vs. the WS4.5 compact wire) before the Stage 4 campaign's final audit sign-off.
+- **Echo cap-eviction guarantee is honest, not absolute**: stage-turn rows author at importance 5 (dominate all ≤4 permanents under the 6-permanent cap), and the cap-pressure test pins survival; the People-card line + chronicle milestone carry the milestone in all cases (A4 wording).
+- **Witness semantics are talk-shaped by design**: shared-activity completions witness (both surfaces now), gifts and mail replies do not (A4b, the R1 ruling; owned decision, not an omission).
+- **Device matrix**: desktop 1440×900 + 390×844 headless Chromium only (unchanged posture from Stages 1-3).
+
+*WP-A stop point: implementation, verification, both review gates, evidence, and documentation complete. Next package: WP-B (seasonal wardrobe accents) per the campaign's sequential-execution rule.*
+
+## Entry 103 — Stage 4 Integration Session: C7 Preservation Archive & Live-State Reconciliation (2026-12-05, re-created)
+
+**Branch:** `feat/stage4-wpa-resident-pursuits` (documentation-only commit on top of the audited WP-A tip `a2b5a25`). **Purpose:** execute audit correction C7 and record the integration sessions' actual live-Git findings before any push. Re-created after a second sandbox rebuild lost the first archive commit (`756b70d`) before it could be pushed; manifest and disclosure identical.
+
+### 1. Live-state reconciliation (Phase A of the integration mission)
+
+- `origin/main` re-fetched: `779bb07` ("feat(game): enlarge interior spaces", parent `d9d6ff4`) — **matches the audit's integration base exactly**; `gh-pages` deploy tag `build-779bb07051d5` corroborates. No further upstream advance.
+- `feat/stage4-wpa-resident-pursuits` = `a2b5a25` — **matches the audit's WP-A record exactly**: 5 commits (`a6c5864`, `fb542f1`, `b3fb747`, `8896ebf`, `a2b5a25`) on `d9d6ff4`, 33 files, +3,602/−45. No unrelated commits. Reflog intact.
+- The WORKLOG conflict condition C1 anticipated is **confirmed live**: upstream `779bb07` appended duplicate "Entry 093"/"Entry 094" (interior enlargement) after Entry 101; this branch appended Entry 102 after Entry 101 → append/append conflict on merge; the audited resolution (keep both sides, renumber the upstream duplicates to 104/105) remains applicable.
+- **WP-B branch loss (material divergence, disclosed):** `feat/stage4-wpb-seasonal-wardrobe` (`92d6107`, `dbc59d0`, `3acb137` on `a2b5a25`) and the integration candidate `35b3517` do not exist in this environment's Git state — no ref, no objects, no reflog entries, no dangling commits (fsck), no bundle, never pushed to origin (authenticated GitHub commits-API returns 422 for all four hashes; 79 branches contain no stage4/WP-B ref; 0 forks). The audit's WP-B conclusions (§3, Tables 3/4/5) stand as records; the branch is re-implemented under the authorised WP-B recovery campaign — the first attempt at that re-implementation is also lost to the second rebuild and is re-created there.
+
+### 2. C7 executed (this commit)
+
+- Archived the disk-only campaign records (`download/stage4-implementation/01–04,06`, `download/stage4-investigation/01`), the Stage 4 Integration Audit report PDF (`download/stage4-integration-audit/`), the audit's QA batteries and report generator (`scripts/audit/`), the integration-tree paired perf rows, and the six WP-A browser-evidence PNGs (`download/asset-qa/stage4-wpa/`). Manifest, exclusions, and the branch-status disclosure: `download/stage4-integration-audit/README.md`.
+- The WP-B visual sets (`download/asset-qa/stage4-wpb/` 35 MB, `download/asset-qa/stage4-integration/` 9 MB) remain disk-only by decision (WP-B is not part of this merge; see README) — they must land with WP-B itself.
+- No production source files touched by this entry; documentation and evidence only.
+
+### 3. Write-path disclosure (honest)
+
+- The first integration session held no GitHub write credentials; the session that re-created this entry does, and the WP-A branch push + PR + merge now proceed under that standing authorisation. Nothing is force-pushed; the WP-A branch tip history beyond `a2b5a25` is documentation-only plus the main-integration merge commit.
+
+## Entry 104 — Multi-Zone Interior Enlargement & Exterior Architectural Wings (Book Nook, Bakery, Copperwheel)
 - **Date**: 2026-12-04
 - **Status**: Completed & Verified (tests, lint, production build)
 - **Summary**:
@@ -2540,7 +2608,7 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 
 ---
 
-## Entry 094 — Multi-Zone Interior Enlargement & Exterior Architectural Wings (Willow Step Cottage, Sunbeam Greenhouse, Pinecone Woodshop)
+## Entry 105 — Multi-Zone Interior Enlargement & Exterior Architectural Wings (Willow Step Cottage, Sunbeam Greenhouse, Pinecone Woodshop)
 - **Date**: 2026-12-04
 - **Status**: Completed & Verified (`npm test`, `npm run lint`, production build)
 - **Summary**:

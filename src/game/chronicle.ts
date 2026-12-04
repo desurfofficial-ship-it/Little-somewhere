@@ -77,6 +77,7 @@ const CHRONICLE_PREFIXES: readonly string[] = [
   'mem_cw_', // Copperwheel Cottage firsts, notes, and admired projects
   'mem_book_', // bookshelf one-time reads
   'mem_community_', // community project completion rows
+  'mem_pursuit_', // Stage 4 WP-A — resident pursuit stage-turn milestones (dedupe-safe; one per stage turn)
 ];
 
 /**

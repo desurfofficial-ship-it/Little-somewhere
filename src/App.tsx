@@ -46,6 +46,7 @@ import {
 import { formatClock, getTimePhase } from './game/residents';
 import { advanceClockAndReconcile } from './game/invitations';
 import { completeSharedActivity, getSharedActivityDef } from './game/activities';
+import { witnessSharedActivityCompletion } from './game/actions';
 import { buildMorningWakeLine, buildResidentDialogue } from './game/narrative';
 import { countJournalUnread, deriveNextHint, loadJournalReadKeys, type JournalTabId } from './game/journal';
 import {
@@ -1313,7 +1314,10 @@ export default function App() {
           live?.status === 'accepted' ? live.activityId : actionType;
         const res = completeSharedActivity(worldRef.current, activityId);
         if (res.ok) {
-          commitWorld(res.world);
+          // Stage 4 WP-A (A4b, review finding 2): the prop-card completion
+          // surface witnesses the host's pursuit beat identically to the
+          // dialogue surface (single-source wrapper in actions.ts).
+          commitWorld(witnessSharedActivityCompletion(res.world, activityId));
           // Session pulse at the completed venue's station (def-driven; the
           // nook keeps its historic pulse point for identical feel).
           const completedDef = getSharedActivityDef(activityId);

@@ -857,6 +857,17 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                               {person.biographyLine}
                             </p>
                           )}
+
+                          {/* Stage 4 WP-A: the pursuit line — the resident's CURRENT
+                             authored pursuit stage (residentPursuits, v15), derived
+                             in journal.ts. Qualitative and season-neutral, never
+                             numeric; renders for met residents so a returning player
+                             can see what changed in Year 2+ without any counter. */}
+                          {person.pursuitLine && (
+                            <p className="text-xs text-umber italic leading-relaxed">
+                              {person.pursuitLine}
+                            </p>
+                          )}
                         </>
                       )}
                     </div>

@@ -52,6 +52,7 @@ import { COPPERWHEEL_TOPICS } from './interiors/copperwheel';
 import { WILDS_TOPICS } from './interiors/wilds';
 import { INVITATION_TOPICS } from './invitations';
 import { SHARED_VISIT_ECHO_TOPICS } from './everyday/sharedVisitEcho';
+import { PURSUIT_ECHO_TOPICS } from './everyday/pursuitEcho';
 
 export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...BELL_QUEST_TOPICS, // 5 topics
@@ -153,4 +154,12 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // golden snapshot regenerated 157 → 160 with written justification in
   // scripts/dialogue-topics-golden-justification.md.
   ...SHARED_VISIT_ECHO_TOPICS,
+  // Stage 4 WP-A — Year 2+ resident pursuit chapters (WorldState v15): the
+  // twenty pursuit stage-turn echoes (10 residents × 2 turns, RESIDENT_ORDER
+  // × stage order) in the same proven reflections pattern, gated on the
+  // speaker's own PERMANENT stage-turn memory row (no maxDaysOld window).
+  // Appended at the registry tail per the append-only ordering contract;
+  // golden snapshot regenerated 160 → 180 with written justification in
+  // scripts/dialogue-topics-golden-justification.md.
+  ...PURSUIT_ECHO_TOPICS,
 ];

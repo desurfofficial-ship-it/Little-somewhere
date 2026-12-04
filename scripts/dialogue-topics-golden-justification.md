@@ -307,3 +307,38 @@ All three reuse Nora's proven `everyday_shared_visit_echo` shape exactly (catego
 - Golden tail id is now `everyday_toby_sketching_echo`; the prior seasonal-voice tail milestone (`season_winter_early_lanterns`) remains pinned in `src/game/community-dialogue.test.ts` (pin migrated per the established append-only pattern).
 - Zero-hyphen rule: the registry dash scan (dialogueRegistry.test.ts) covers all 3 new topics and passes.
 - Zero schema bump: dialogue content only; no condition vocabulary, no persisted state, no new flags.
+
+---
+
+# Golden Snapshot Regeneration — Stage 4 WP-A Pursuit Echoes (160 → 180 Topics)
+
+- **Date**: 2026-12-04
+- **Regeneration**: `160 → 180` topics (`scripts/dialogue-topics-golden.json`) on branch `feat/stage4-wpa-resident-pursuits` (baseline `d9d6ff4`, PR #70 main).
+- **Generator**: `scripts/regen_dialogue_golden.ts` (committed alongside; deterministic dump of `DIALOGUE_TOPICS` metadata in registry order, byte-compatible formatting `JSON.stringify(..., null, 1)`).
+- **Verification basis**: full battery green on the branch (1,659 tests + this slice's suites), `tsc --noEmit` clean, build green.
+
+## What changed and why it is behaviorally justified
+
+Twenty topics were added in ONE bounded slice — Stage 4 WP-A's pursuit stage-turn echoes (spec of record: `download/stage4-implementation/02-wp-a-investigation-design-and-schema-proposal.md`, R1). Each pursuit stage turn (evaluated only inside `advanceToNextDay`, Year 2+ only, witnessed-beat required) writes ONE permanent speaker-side memory row tagged `pursuit_<resident>_stage_<n>` at importance 5; each topic gates on exactly that tag with `unmentionedOnly` and NO `maxDaysOld` window (permanent rows — a returning player hears about the turn whenever the next conversation happens, honestly phrased season-neutral).
+
+| resident | stage 1 gate | stage 2 gate | content |
+|---|---|---|---|
+| arthur (season) | `pursuit_arthur_stage_1` | `pursuit_arthur_stage_2` | bench clock restoration → the clock joins the plaza |
+| barnaby (year) | `pursuit_barnaby_stage_1` | `pursuit_barnaby_stage_2` | quiet repair roster → a neat year of upkeep |
+| clara (season) | `pursuit_clara_stage_1` | `pursuit_clara_stage_2` | seasonal bake test → the rotation settles in |
+| jun (year) | `pursuit_jun_stage_1` | `pursuit_jun_stage_2` | steadier route rhythm → the ledger's first closed year |
+| mina (season) | `pursuit_mina_stage_1` | `pursuit_mina_stage_2` | heirloom bed pairing → the variety takes root |
+| nora (year) | `pursuit_nora_stage_1` | `pursuit_nora_stage_2` | margin chronicle → the annotated almanac shelved |
+| pip (year) | `pursuit_pip_stage_1` | `pursuit_pip_stage_2` | collecting stories → issue two on the bakery counter |
+| rowan (year) | `pursuit_rowan_stage_1` | `pursuit_rowan_stage_2` | grafting north boughs → the grafts settle in |
+| sora (year) | `pursuit_sora_stage_1` | `pursuit_sora_stage_2` | dusk melodies → the songbook bound and shelved |
+| toby (year) | `pursuit_toby_stage_1` | `pursuit_toby_stage_2` | four season sketchbook → the book full and kept |
+
+All twenty reuse the proven shared-visit echo shape exactly (category `event_reaction`, priority 14 — base 14 + SF-4 R1 boost ≤ 5 = 19, above `event_gift_thanks`' 18, below the band ceiling; `notSeenToday: true`; single warm choice with `trustDelta: 1`, `setEmotion: 'happy'`, and `markMemoryTagsMentioned` as the belt-and-suspenders retirement path; the engine's general `requiresNpcMemory.unmentionedOnly` surfacing fallback retires exactly the surfaced memory). Each topic is resident-scoped, so the twenty never compete with each other. Zero hyphens per `skills/cozy-character-dialogue/SKILL.md`; provenance is strictly firsthand (each speaker turns their OWN pursuit — the reducer writes the speaker's row). Final-stage copy describes ongoing practice only, never future content (review finding 10 note). Registered at the END of `DIALOGUE_TOPICS` (new module `src/game/dialogue/everyday/pursuitEcho.ts`, RESIDENT_ORDER × stage order) per the append-only tail rule. End-to-end gating/retirement behavior is pinned in `src/game/pursuitEcho.test.ts`.
+
+## Integrity statement
+
+- The 160 pre-existing entries are content-identical field-for-field (id, residentId, category, priority, historyScope, condition) — verified programmatically against the `d9d6ff4` snapshot (0 drifted entries); pure tail append.
+- Golden tail id is now `everyday_pursuit_toby_stage_2` (RESIDENT_ORDER's last resident × last stage); the prior milestones (`season_winter_early_lanterns`, `everyday_toby_sketching_echo`) remain pinned by existence in `dialogueContext.test.ts` / `community-dialogue.test.ts` / `lr4-teaching.test.ts` / `lr6-barnaby.test.ts` (pins migrated per the established append-only pattern in `scripts/migrate_tail_pins.py`).
+- Zero-hyphen rule: the registry dash scan (`dialogueRegistry.test.ts`) covers all 20 new topics and passes.
+- The schema side of this slice (v15) is separate dialogue-neutral state; no condition vocabulary was added or changed (the echo gate reuses `requiresNpcMemory` array form verbatim).

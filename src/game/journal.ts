@@ -30,6 +30,7 @@ import {
   deriveResidentChapter,
 } from './emergentStories';
 import { isInvitationLive } from './invitations';
+import { derivePursuitLine } from './residentPursuits';
 import { describePlacedFlower } from './cottage';
 import { createInitialGreenhouseState, summarizeGreenhousePlots } from './greenhouse';
 import { createInitialBakeryState, getBakeForDay } from './bakery';
@@ -184,6 +185,13 @@ export interface JournalPersonCard {
    * gossip, or RNG. Absent/empty when nothing durable has been folded yet.
    */
   biographyLine?: string;
+  /**
+   * Stage 4 WP-A: the derived pursuit line — the resident's CURRENT authored
+   * pursuit stage label (residentPursuits, v15). Qualitative, season-neutral,
+   * never numeric (Pillar 6). Derive-only, never persisted UI state; shown
+   * for met residents so a returning player can see what changed in Year 2+.
+   */
+  pursuitLine?: string;
   isNew: boolean;
 }
 
@@ -1010,6 +1018,10 @@ function buildPeopleList(
       bio && bio.notableTags.length > 0
         ? `You will remember: ${bio.notableTags.map((t) => t.replace(/_/g, ' ')).join(', ')}`
         : undefined;
+    // Stage 4 WP-A: the derived pursuit line (A3) — the CURRENT authored
+    // stage label, shown for met residents. Qualitative, season-neutral, no
+    // numbers; derive-only so it can never drift from the registry.
+    const pursuitLine = derivePursuitLine(world, id);
 
     return {
       id,
@@ -1032,6 +1044,7 @@ function buildPeopleList(
       discoveredConnections,
       bondLines,
       ...(biographyLine ? { biographyLine } : {}),
+      ...(pursuitLine ? { pursuitLine } : {}),
       isNew,
     };
   });

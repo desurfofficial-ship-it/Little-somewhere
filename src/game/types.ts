@@ -932,6 +932,22 @@ export interface YearAlmanacSummary {
   //   RESIDENT_ORDER tiebreak; [] allowed [F-15]; omitted when backfilled
 }
 
+// Stage 4 WP-A — Year 2+ resident pursuits (WorldState v15). Compact
+// per-resident growth record, exactly the shape LIFELONG-WORLD-DESIGN §5.2
+// prescribes ("compact per-resident lifeChapters / pursuitStage records …
+// rather than dozens of scattered sideFlags"). The pursuit id is NOT
+// persisted — it derives from the PURSUITS registry (one pursuit per
+// resident), so a future 11th resident needs no migration (absent-entry
+// default covers it).
+export interface ResidentPursuitState {
+  /** Index into the resident's authored pursuit stages (0 = Year-1 baseline). */
+  stage: number;
+  /** In-game day the current stage began (≥ 1). Never decreases. */
+  stageStartedDay: number;
+  /** Last in-game day the player talked with the resident during the current stage. */
+  beatWitnessedDay?: number;
+}
+
 export interface WorldState {
   schemaVersion: number;
   // Milestone 3 Build 6 — Sunbeam Greenhouse shared growing corner (WorldState v7)
@@ -1012,6 +1028,10 @@ export interface WorldState {
   // for residents with folded facts (≤10 residents × ~150 B, flat). Fresh
   // worlds fold their seeded starter memories symmetrically with migration.
   npcBiographies: Partial<Record<ResidentId, ResidentBiography>>;
+  // Stage 4 WP-A / WorldState v15 — Year 2+ resident pursuit chapters. Empty
+  // default on BOTH fresh and migrated paths; stage turns evaluate only at
+  // the advanceToNextDay seam from Year 2 on (no turn can fire before day 41).
+  residentPursuits: Partial<Record<ResidentId, ResidentPursuitState>>;
 }
 
 /**

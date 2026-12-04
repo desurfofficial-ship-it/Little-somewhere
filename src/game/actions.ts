@@ -21,6 +21,7 @@ import {
 } from './relationships';
 import { RESIDENTS, getTimePhase } from './residents';
 import { advanceToNextDay } from './storage';
+import { applyPursuitWitness } from './residentPursuits';
 import { isSeatOccupiedByNpc } from './playerController';
 import {
   PLAYER_DEFAULT_FACING,
@@ -245,6 +246,28 @@ export interface PropInteractionResult {
   subjectImageKey?: string;
 }
 
+/**
+ * Stage 4 WP-A (A4b, implementation review finding 2): the LR-3 dual-surface
+ * shared-activity completion. The DIALOGUE surface commits through
+ * applyDialogueChoice's completeSharedActivityId branch (which witnesses);
+ * the PROP-CARD surface (App.tsx interior stations) commits
+ * completeSharedActivity directly. This wrapper lets that surface witness
+ * the HOST's pursuit beat identically, so the same gameplay verb witnesses
+ * on both surfaces and cannot drift. Pure; no-op for unknown activity ids.
+ */
+export function witnessSharedActivityCompletion(world: WorldState, activityId: string): WorldState {
+  const def = getSharedActivityDef(activityId);
+  if (!def) return world;
+  return {
+    ...world,
+    residentPursuits: applyPursuitWitness(
+      world.residentPursuits ?? {},
+      def.hostId,
+      world.day,
+    ),
+  };
+}
+
 export function applyDialogueChoice(
   world: WorldState,
   session: DialogueSession,
@@ -297,6 +320,15 @@ export function applyDialogueChoice(
                 lastDialogueId: choice.nextNodeId,
               },
             },
+            // Stage 4 WP-A (A4b): shared-activity dialogue completion WITNESSES
+            // the resident's current pursuit stage beat (the second of the two
+            // commit points; the hook is deliberately NOT inside
+            // recordPlayerTalkAffinity, so gifts and mail replies never witness).
+            residentPursuits: applyPursuitWitness(
+              res.world.residentPursuits ?? {},
+              residentId,
+              world.day,
+            ),
           };
         })()
       : world; // Refusal: world unchanged, no topic history burned
@@ -398,6 +430,23 @@ export function applyDialogueChoice(
     ...world.residents,
     [residentId]: nextResidentProg,
   };
+  // Stage 4 WP-A (A4b, review finding 3 — corrected anchor): everyday talk
+  // WITNESSES the resident's current pursuit stage beat. The hook lives at
+  // the applyDialogueChoice commit points (this one and the shared-activity
+  // spread above), NOT inside recordPlayerTalkAffinity — the gift path
+  // (giveInventoryItemAction) and mail replies route through
+  // recordPlayerTalkAffinity outside applyDialogueChoice and must never
+  // witness (both pinned by test). Implementation review finding 1: a
+  // held-prop DELIVERY choice that routes through applyDialogueChoice
+  // (buildDynamicGiftChoice) IS the gift verb — exempted here so the whole
+  // gift family stays non-witnessing.
+  const nextResidentPursuits = choice.deliverHeldItem
+    ? (world.residentPursuits ?? {})
+    : applyPursuitWitness(
+        world.residentPursuits ?? {},
+        residentId,
+        world.day,
+      );
   const nextPlayerRelations = {
     ...(world.playerRelations ?? {}),
     [residentId]: nextPlayerRel,
@@ -920,6 +969,9 @@ export function applyDialogueChoice(
     playerHeldItem: nextHeldItem,
     worldProps: nextWorldProps,
     residents: nextResidents,
+    // Stage 4 WP-A: the witnessed pursuit record (same reference when the
+    // beat was already stamped today — applyPursuitWitness is idempotent).
+    residentPursuits: nextResidentPursuits,
     npcRuntime: nextNpcRuntime,
     playerRelations: nextPlayerRelations,
     npcRelations: nextNpcRelations,

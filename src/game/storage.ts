@@ -42,6 +42,7 @@ import {
 import { reconcileLivingRelationshipsOnDayAdvance } from './invitations';
 import { driftNpcPerceptionsInPlace, reconcileSocialGroupsInPlace, cloneNpcPerceptions } from './perceptions';
 import { cloneGardens, advanceAllGardensNightlyGrowthInPlace } from './gardens';
+import { evaluatePursuitStageTurns } from './residentPursuits';
 import { WorldState } from './types';
 import { JOURNAL_READ_STORAGE_KEY } from './journal';
 
@@ -572,6 +573,22 @@ export function computeWorldSaveRevision(state: WorldState): string {
     for (const t of bio.notableTags) pushStr(t);
   }
 
+  // Stage 4 WP-A (F-08 precedent, protocol step 6): resident pursuits
+  // participate in the fingerprint — a pursuit-record-only change must dirty
+  // the autosave exactly like the almanac/collections/biographies fragments.
+  // Prophylactic in production (pursuit writes co-occur with hashed npcMemories
+  // and chronicle changes), but the discipline is pinned by test.
+  const pursuitKeys = Object.keys(state.residentPursuits ?? {}).sort();
+  pushNum(pursuitKeys.length);
+  for (const pk of pursuitKeys) {
+    const p = (state.residentPursuits ?? {})[pk as keyof WorldState['residentPursuits']];
+    if (!p) continue;
+    pushStr(pk);
+    pushNum(p.stage);
+    pushNum(p.stageStartedDay);
+    pushNum(p.beatWitnessedDay ?? -1);
+  }
+
   const residentKeys = Object.keys(state.residents).sort();
   pushNum(residentKeys.length);
   for (let i = 0; i < residentKeys.length; i++) {
@@ -1025,6 +1042,23 @@ export function advanceToNextDay(state: WorldState): WorldState {
       deriveEverydayPracticeProfile(state).practices.map((p) => [p.id, p.count] as const),
     ),
   );
+  // Stage 4 WP-A — the PURSUIT STAGE-TURN evaluation at the same single seam,
+  // beside the almanac roll (the exact Stage-2 seam pattern). Pure reducer;
+  // Year-2+ gated inside (no turn can fire before day 41); writes speaker
+  // memory rows into the ALREADY-PRUNED nextNpcMemories clone and chronicle
+  // milestone rows through the classification table. Allocates only when a
+  // turn actually fires (rare, ≤10/year) — the hot path is unchanged.
+  const pursuitSeam = evaluatePursuitStageTurns(
+    {
+      day: state.day,
+      residentPursuits: state.residentPursuits ?? {},
+      npcMemories: nextNpcMemories,
+      npcBiographies: nextNpcBiographies,
+      memories: state.memories,
+      chronicle: state.chronicle ?? [],
+    },
+    nextDay,
+  );
   const nextSeason = getSeasonForDay(nextDay).season;
   const wokeInsideCottage = state.playerLocation === 'cottage_interior';
   const wokeInsideGreenhouse = state.playerLocation === 'greenhouse_interior';
@@ -1135,9 +1169,15 @@ export function advanceToNextDay(state: WorldState): WorldState {
     worldProps: nextWorldProps,
     residents: nextResidents,
     playerRelations: nextPlayerRelations,
-    npcMemories: nextNpcMemories,
-    // Stage 2 / WS5: the folded biographies (fresh clone; evicted rows' facts kept).
-    npcBiographies: nextNpcBiographies,
+    // Stage 4 WP-A: the pursuit seam result (unchanged reference unless a
+    // stage turned; the speaker rows already live in nextNpcMemories).
+    residentPursuits: pursuitSeam.residentPursuits,
+    npcMemories: pursuitSeam.npcMemories,
+    memories: pursuitSeam.memories,
+    chronicle: pursuitSeam.chronicle,
+    // Stage 2 / WS5: the folded biographies (fresh clone; evicted rows' facts
+    // kept — including any row the pursuit cap pressure evicted this seam).
+    npcBiographies: pursuitSeam.npcBiographies,
     // Stage 2 / WS6: the GC'd sideFlags record (fresh clone; stale day keys removed).
     sideFlags: gcSideFlags.record,
     // Stage 2 / WS4: the rolled almanac (unchanged reference unless a year completed).
