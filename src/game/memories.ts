@@ -28,7 +28,7 @@ import {
 } from './relationships';
 import { hashSeed, mulberry32 } from './rng';
 import { clampMinuteOfDay, DEFAULT_START_MINUTE } from './time';
-import { distance2D } from './worldMap';
+import { distance2D, LANDMARK_ZONES } from './worldMap';
 
 // Initial tunable constants for Phase 3 (bounded memory & controlled gossip)
 export const MAX_NPC_MEMORIES_PER_RESIDENT = 14;
@@ -205,6 +205,38 @@ export interface CreateNpcMemoryParams {
   detail?: NpcMemoryDetail;
 }
 
+/**
+ * Stage 3 (validation report §9 #5 / finding V-4) — wire player moments into
+ * the movement channel. The place-affinity consumer
+ * (`computePlaceAffinityBias`, fed by `getLandmarkAt(target).id` in the
+ * activity selector) only reacts to rows whose `detail.placeZoneId` matches a
+ * landmark zone. NPC↔NPC encounter writers have always populated it;
+ * player-centric producers set only the display `placeName`. This central
+ * resolution closes that gap at the ONE factory every producer passes through:
+ * an exact display-name match against the `LANDMARK_ZONES` registry (the same
+ * registry the consumer's zone ids come from) fills `placeZoneId` when the
+ * producer did not supply one.
+ *
+ * Determinism: pure string equality against a static registry, O(14) once per
+ * memory creation (a rare, non-frame event). No RNG. Producers that know a
+ * more precise zone (encounter rows, shared-activity completion) keep
+ * precedence — an explicitly supplied `placeZoneId` is never overridden.
+ * Names outside the registry ("South Lantern Caravan", "Hollow Oak Root") stay
+ * zone-less here by design; their writers set the zone explicitly where a
+ * live position is available.
+ */
+function resolveDetailWithZone(
+  detail: NpcMemoryDetail | undefined,
+): NpcMemoryDetail | undefined {
+  if (!detail || Object.keys(detail).length === 0) return undefined;
+  if (detail.placeZoneId || typeof detail.placeName !== 'string') {
+    return { ...detail };
+  }
+  const zone = LANDMARK_ZONES.find((z) => z.name === detail.placeName);
+  if (!zone) return { ...detail };
+  return { ...detail, placeZoneId: zone.id };
+}
+
 export function createNpcMemoryEntry(params: CreateNpcMemoryParams): NpcMemoryEntry {
   const provenance = params.provenance ?? 'firsthand';
   const sourceKind =
@@ -236,6 +268,8 @@ export function createNpcMemoryEntry(params: CreateNpcMemoryParams): NpcMemoryEn
     ),
   );
 
+  const detail = resolveDetailWithZone(params.detail);
+
   return {
     id: params.id,
     eventId: params.eventId ?? params.id,
@@ -262,7 +296,7 @@ export function createNpcMemoryEntry(params: CreateNpcMemoryParams): NpcMemoryEn
     emotionalWeight: Math.max(0, Math.min(100, Math.round(params.emotionalWeight ?? 55))),
     mentionedToPlayer: Boolean(params.mentionedToPlayer),
     sharedCount: Math.max(0, Math.floor(params.sharedCount ?? 0)),
-    ...(params.detail && Object.keys(params.detail).length > 0 ? { detail: { ...params.detail } } : {}),
+    ...(detail ? { detail } : {}),
   };
 }
 

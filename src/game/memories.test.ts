@@ -552,3 +552,88 @@ test('ADV-1 Finding 4: gossip transfer of an acousticOnly bell memory round-trip
   const reloaded = deserializeWorldState(serializeWorldState(world)).state;
   assert.deepEqual(reloaded.npcMemories, world.npcMemories, 'gossip-transferred bell memory round-trips byte-identical');
 });
+
+// ===========================================================================
+// Stage 3 (validation report §9 #5 / finding V-4): placeZoneId central
+// resolution — the movement channel hears about player moments.
+// ===========================================================================
+
+test('Stage 3: createNpcMemoryEntry resolves placeZoneId from the landmark registry for player-centric rows', () => {
+  const base = {
+    tag: 'player_gift',
+    category: 'interaction' as const,
+    subjectPlayer: true,
+    subjectResidents: ['clara' as const],
+    provenance: 'firsthand' as const,
+    createdDay: 3,
+    createdMinute: 600,
+  };
+
+  // Exact landmark display name → zone id filled (the producer's placeName
+  // came from getLandmarkAt().name, so the match is exact by construction).
+  const gazebo = createNpcMemoryEntry({
+    ...base,
+    id: 'zone_resolve_gazebo',
+    eventId: 'zone_resolve_gazebo',
+    detail: { placeName: 'Old Bell Gazebo' },
+  });
+  assert.equal(gazebo.detail?.placeZoneId, 'gazebo');
+  assert.equal(gazebo.detail?.placeName, 'Old Bell Gazebo');
+
+  // A venue name outside the registry stays zone-less; its writers set the
+  // zone explicitly where a live position is available (activities.ts).
+  const caravan = createNpcMemoryEntry({
+    ...base,
+    id: 'zone_resolve_caravan',
+    eventId: 'zone_resolve_caravan',
+    detail: { placeName: 'South Lantern Caravan' },
+  });
+  assert.equal(caravan.detail?.placeZoneId, undefined);
+  assert.equal(caravan.detail?.placeName, 'South Lantern Caravan');
+
+  // Explicit producer knowledge always wins — the factory never overrides.
+  const explicit = createNpcMemoryEntry({
+    ...base,
+    id: 'zone_resolve_explicit',
+    eventId: 'zone_resolve_explicit',
+    detail: { placeName: 'Old Bell Gazebo', placeZoneId: 'pond' },
+  });
+  assert.equal(explicit.detail?.placeZoneId, 'pond');
+
+  // No detail at all → no zone field materializes (legacy row shape intact).
+  const bare = createNpcMemoryEntry({
+    ...base,
+    id: 'zone_resolve_bare',
+    eventId: 'zone_resolve_bare',
+  });
+  assert.equal(bare.detail, undefined);
+});
+
+test('Stage 3: resolved placeZoneId round-trips the save wire form (L1 codec keeps the field)', () => {
+  const world = withInitializedMemories(createFreshWorldState());
+  recordNpcMemoryInPlace(
+    world.npcMemories,
+    'clara',
+    createNpcMemoryEntry({
+      id: 'zone_roundtrip_gift',
+      eventId: 'zone_roundtrip_gift',
+      tag: 'player_gift',
+      category: 'interaction',
+      subjectPlayer: true,
+      subjectResidents: ['clara'],
+      provenance: 'firsthand',
+      createdDay: world.day,
+      createdMinute: 600,
+      detail: { placeName: 'Old Bell Gazebo' },
+    }),
+    world.day,
+  );
+  const reloaded = deserializeWorldState(serializeWorldState(world)).state;
+  const row = reloaded.npcMemories.clara.find((m) => m.id === 'zone_roundtrip_gift');
+  assert.ok(row, 'memory survives the save round trip');
+  assert.equal(
+    row!.detail?.placeZoneId,
+    'gazebo',
+    'the L1 compact wire codec preserves the resolved placeZoneId',
+  );
+});

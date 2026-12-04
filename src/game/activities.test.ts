@@ -22,7 +22,7 @@ import { buildResidentDialogue } from './narrative';
 import { selectBestNookTarget } from './bookNook';
 import { getTimePhase, RESIDENT_ORDER } from './residents';
 import { getNpcPairKey } from './relationships';
-import { GOSSIP_MIN_AFFINITY, propagateEncounterGossipInPlace } from './memories';
+import { GOSSIP_MIN_AFFINITY, computePlaceAffinityBias, propagateEncounterGossipInPlace } from './memories';
 import { WorldState } from './types';
 
 function stageLiveNookReadingVisit(overrides?: {
@@ -648,4 +648,32 @@ test('LR-EXP-01 pre-seeded-memory compatibility (Stage 2): a save carrying the m
   const res = completeSharedActivity(seeded, 'share_featured_reading');
   assert.equal(res.ok, false, 'memory-presence half of the guard still blocks');
   assert.equal(res.reason, 'already_completed', 'refusal reason is already_completed');
+});
+
+// ===========================================================================
+// Stage 3 (validation report §9 #5 / finding V-4): wire player moments into
+// the movement channel — the shared-activity completion memory carries
+// `detail.placeZoneId`, so the place-affinity consumer reacts to where the
+// player shared a moment.
+// ===========================================================================
+
+test('Stage 3: shared-activity completion wires the movement channel (host memory carries placeZoneId, bias reacts)', () => {
+  const staged = stageLiveNookReadingVisit();
+  const res = completeSharedActivity(staged, 'share_featured_reading');
+  assert.equal(res.ok, true, 'shared reading completes cleanly');
+
+  const noraMem = res.world.npcMemories.nora.find((m) => m.tag === 'shared_featured_reading');
+  assert.ok(noraMem, 'host firsthand memory recorded');
+  // The seated host's live position resolves the landmark zone.
+  assert.equal(
+    noraMem!.detail?.placeZoneId,
+    'book_nook',
+    `zone resolved from the seated host position (got ${noraMem!.detail?.placeZoneId})`,
+  );
+
+  // The consumer side (S1): the warm shared visit now biases Nora toward the
+  // zone where the player shared it — the strongest "the world reacts to you"
+  // lever, finally hearing about player moments.
+  const bias = computePlaceAffinityBias(res.world.npcMemories.nora, 'book_nook', res.world.day);
+  assert.ok(bias > 0, `warm shared visit biases Nora toward the nook zone (got ${bias})`);
 });
