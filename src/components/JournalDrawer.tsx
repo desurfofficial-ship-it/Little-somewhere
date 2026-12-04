@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  Bookmark,
   CalendarHeart,
   Check,
   Clock,
@@ -684,6 +685,14 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                       <p className="text-sm text-[#4A3C32] mt-1.5 leading-relaxed">
                         {mem.summary}
                       </p>
+                      {/* Stage 3 ride-along D-4 (validation §9 #7): subtle milestone
+                         marker for rows kept in the durable chronicle. */}
+                      {mem.isMilestone && (
+                        <p className="text-[11px] text-honey-deep mt-1.5 flex items-center gap-1">
+                          <Bookmark className="w-3 h-3" aria-hidden="true" />
+                          Kept in the neighborhood record
+                        </p>
+                      )}
                     </article>
                   ))}
                 </div>
@@ -835,6 +844,17 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                           {person.bondLines.length > 0 && (
                             <p className="text-xs text-espresso-muted italic leading-snug">
                               {person.bondLines.join(' ')}
+                            </p>
+                          )}
+
+                          {/* Stage 3 (validation §9 #2): the durable biography line —
+                             composed in journal.ts from world.npcBiographies (WS5).
+                             Renders nothing when no durable facts have folded yet;
+                             the string is the already-authored display distillation,
+                             never raw tags or identifiers. */}
+                          {person.biographyLine && (
+                            <p className="text-xs text-sage-deep leading-relaxed border-t border-[#E5D9C7] pt-2">
+                              {person.biographyLine}
                             </p>
                           )}
                         </>
@@ -1184,6 +1204,60 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                     </li>
                   ))}
                 </ul>
+              </section>
+
+              {/* Stage 3 (validation §9 #1) — Year in Review: the Almanac's
+                  read-side. Pure derivation from world.almanac; backfilled and
+                  quiet years render honestly, nothing is fabricated. */}
+              <section
+                aria-labelledby="journal-heading-yearinreview"
+                className="p-4 rounded-xl bg-card-warm border border-parchment"
+              >
+                <h3
+                  id="journal-heading-yearinreview"
+                  className="font-display text-lg font-semibold text-espresso mb-2"
+                >
+                  Year in Review
+                </h3>
+                {journal.yearInReview ? (
+                  <>
+                    <p className="text-xs text-umber mb-2 leading-snug">
+                      The almanac&rsquo;s own record of Year{' '}
+                      <span className="font-mono-nums">{journal.yearInReview.year}</span>, the year that passed.
+                    </p>
+                    {journal.yearInReview.backfilled && (
+                      <p className="text-xs text-umber italic leading-snug mb-2">
+                        This page was rebuilt from what the neighborhood still held, so day-by-day notes were not kept.
+                      </p>
+                    )}
+                    <ul className="text-sm text-[#3D3128] space-y-1">
+                      <li>
+                        Festivals celebrated:{' '}
+                        {journal.yearInReview.festivalLabels.length > 0 ? (
+                          <strong>{journal.yearInReview.festivalLabels.join(', ')}</strong>
+                        ) : (
+                          <span className="text-espresso-muted">none written down</span>
+                        )}
+                      </li>
+                      <li>
+                        Community projects finished:{' '}
+                        <strong className="font-mono-nums">
+                          {journal.yearInReview.projectsCompleted}
+                        </strong>
+                      </li>
+                      {journal.yearInReview.favoriteNeighborNames.length > 0 && (
+                        <li>
+                          Closest neighbors:{' '}
+                          <strong>{journal.yearInReview.favoriteNeighborNames.join(', ')}</strong>
+                        </li>
+                      )}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="text-xs text-umber leading-snug">
+                    The almanac opens its first page when Year&nbsp;1 closes. The seasons, festivals, and quiet weeks the lane shares will be remembered here.
+                  </p>
+                )}
               </section>
 
               {/* Places & Landmarks */}
