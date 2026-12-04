@@ -137,31 +137,31 @@ test('spatial: no scrape slivers — every walkable cell keeps ≥ 0.7 m local c
 });
 
 test('spatial: sealed scrape pockets — counter end slot and east-wall sliver are unwalkable', () => {
-  // SW slot behind the (old) counter end against the south wall
-  // (x stops at -1.8: east of the counter's inflated edge is the legitimate aisle)
-  for (let x = -2.58; x <= -1.8; x += 0.1) {
-    for (let z = 1.7; z <= 1.98; z += 0.05) {
-      assert.equal(walkable(x, z), false, `old counter-end slot must be sealed at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+  // SW slot behind the counter end against the south wall
+  for (let x = -4.75; x <= -3.5; x += 0.1) {
+    for (let z = 3.15; z <= 3.38; z += 0.05) {
+      assert.equal(walkable(x, z), false, `counter-south slot must be sealed at (${x.toFixed(2)}, ${z.toFixed(2)})`);
     }
   }
-  // SE sliver east of the (old) café table against the east wall
-  for (let x = 2.3; x <= 2.58; x += 0.05) {
-    for (let z = 0.5; z <= 1.98; z += 0.1) {
-      assert.equal(walkable(x, z), false, `old table-east sliver must be sealed at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+  // SE sliver east of the café table against the east wall
+  for (let x = 4.45; x <= 4.78; x += 0.05) {
+    for (let z = 0.85; z <= 2.05; z += 0.1) {
+      assert.equal(walkable(x, z), false, `table-east sliver must be sealed at (${x.toFixed(2)}, ${z.toFixed(2)})`);
     }
   }
 });
 
 test('spatial: every navigation hub sits on real walkable floor', () => {
-  // Mirrors BAKERY_INTERIOR_HUBS (not exported) — this list IS the routing contract.
+  // Mirrors BAKERY_HUBS (not exported) — this list IS the routing contract.
   const hubs: Array<[string, number, number]> = [
-    ['central aisle', -0.35, 0.35],
-    ['west aisle', -1.5, -0.6],
-    ['east aisle', 1.5, -0.75],
-    ['north passage', 0.0, -1.35],
-    ['south passage', -0.45, 1.6],
-    ['east-aisle pocket', 2.1, -0.2],
-    ['north-passage west mouth', -0.5, -1.0],
+    ['central customer plaza', -1.2, 0.8],
+    ['west bakehouse aisle', -2.0, -1.5],
+    ['north bakehouse passage', -0.25, -2.95],
+    ['island-partition passage', 1.25, -1.5],
+    ['café wing threshold', 1.95, 0.0],
+    ['east café nook', 3.85, -1.4],
+    ['south entrance doorway', 0.0, 2.7],
+    ['south-east wrap-around café walkway', 3.7, 2.95],
   ];
   for (const [name, hx, hz] of hubs) {
     assert.equal(walkable(hx, hz), true, `hub ${name} (${hx}, ${hz}) must be walkable`);
@@ -169,8 +169,8 @@ test('spatial: every navigation hub sits on real walkable floor', () => {
 });
 
 test('spatial: comfortable turning disc in the central customer area', () => {
-  const cx = -0.35;
-  const cz = 0.35;
+  const cx = -1.2;
+  const cz = 0.8;
   const discRadius = 0.8; // 1.6 m diameter turn-around space
   for (let a = 0; a < 24; a++) {
     const ang = (a / 24) * Math.PI * 2;
@@ -261,8 +261,8 @@ test('spatial: café seat approach stays walkable and stand-up resolution never 
 });
 
 test('spatial: future bakery-visit host anchors keep player separation without blocking routes', () => {
-  // Staff-side anchor behind the counter (x < -2.2 is unreachable for players)
-  const staffAnchor = { x: -2.6, z: 0.2 };
+  // Staff-side anchor behind the service counter (x < -3.45 is unreachable for players)
+  const staffAnchor = { x: -4.4, z: 1.2 };
   let minStaffDist = Infinity;
   for (let x = BAKERY_BOUNDS.minX + R; x <= BAKERY_BOUNDS.maxX - R; x += 0.05) {
     for (let z = BAKERY_BOUNDS.minZ + R; z <= BAKERY_BOUNDS.maxZ - R; z += 0.05) {
@@ -276,7 +276,7 @@ test('spatial: future bakery-visit host anchors keep player separation without b
   );
 
   // Café-corner host seat (east chair) — the table separates host and guest
-  const cafeAnchor = { x: 2.22, z: 1.48 };
+  const cafeAnchor = { x: 3.95, z: 1.45 };
   let minCafeDist = Infinity;
   for (let x = BAKERY_BOUNDS.minX + R; x <= BAKERY_BOUNDS.maxX - R; x += 0.05) {
     for (let z = BAKERY_BOUNDS.minZ + R; z <= BAKERY_BOUNDS.maxZ - R; z += 0.05) {

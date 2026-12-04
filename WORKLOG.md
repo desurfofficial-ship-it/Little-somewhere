@@ -2596,3 +2596,28 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 ### 3. Write-path disclosure (honest)
 
 - The first integration session held no GitHub write credentials; the session that re-created this entry does, and the WP-A branch push + PR + merge now proceed under that standing authorisation. Nothing is force-pushed; the WP-A branch tip history beyond `a2b5a25` is documentation-only plus the main-integration merge commit.
+
+## Entry 104 — Multi-Zone Interior Enlargement & Exterior Architectural Wings (Book Nook, Bakery, Copperwheel)
+- **Date**: 2026-12-04
+- **Status**: Completed & Verified (tests, lint, production build)
+- **Summary**:
+  - Enlarged the first three small neighborhood interiors (`nook_interior`, `bakery_interior`, `copperwheel_interior`) to ~`10.0–10.4 × 7.6 m` multi-zone architectural spaces (`src/game/bookNook.ts`, `src/game/bakery.ts`, `src/game/copperwheel.ts`, `src/game/occupancy.ts`, `src/scene/roomFraming.ts`), separating functional zones with real partitions, display tables, glazed screens, and wide navigable aisles while keeping every existing interactable ID, door spawn/porch coordinate, and `actions.ts` LR-3/LR-4/LR-5 claimed-station toast guard intact.
+  - Rebuilt their 3D interiors (`src/scene/builders/bookNookInterior.ts`, `src/scene/builders/bakeryInterior.ts`, `src/scene/builders/copperwheelInterior.ts`) with rich multi-zone craft: West Tea Parlor & Staff Picks island in Linden Book Nook; flour-dusted kneading island, glazed baker's rail, and sunlit East Café Parlor in Hearth & Crumb Bakery; and slate-inlaid 3.1m horology bench, glazed workshop screen, NE sleeping alcove, kettle stove, and 14-clock showroom shelf in Copperwheel Cottage.
+  - Upgraded the corresponding exterior buildings in `src/scene/builders/buildings.ts` strictly inside existing `BOX_OBSTACLES` plots (East Café Parlor Wing & North Scullery Lean-To on Bakery; West Tea Parlor Wing, South Reading Alcove & North Loft Dormer on Book Nook; grounded West Workbench Bay, East Hearth & Sleeping Alcove Wing & North Ridge Dormer on Copperwheel Cottage), verified with an exterior plot-containment contract in `src/scene/sceneCollisionContracts.test.ts`.
+  - Updated mirrored simulation, spatial dispatch, framing, seasonal, and interior builder unit tests; Playwright/Chromium was unavailable in the container so live browser screenshot capture remains unrun in this environment.
+
+---
+
+## Entry 105 — Multi-Zone Interior Enlargement & Exterior Architectural Wings (Willow Step Cottage, Sunbeam Greenhouse, Pinecone Woodshop)
+- **Date**: 2026-12-04
+- **Status**: Completed & Verified (`npm test`, `npm run lint`, production build)
+- **Summary**:
+  - Enlarged **Willow Step Cottage** (`cottage_interior`, `src/game/cottage.ts`, `src/game/decorating.ts`, `src/scene/builders/cottageInterior.ts`, `src/scene/builders/cottageDecorations.ts`) to `10.4 × 7.6 m` (`[-5.2, 5.2] × [-3.8, 3.8]`), adding a carved cedar and linen partition dividing the West Hearth & Reading Wing, SW Sleeping Alcove, NE Pantry Sideboard, Central Oak Dining Table, and SE Almanac Writing Desk across 8 spatial dispatch hubs while keeping all interactable IDs, doorway focus/spawn logic, and `WorldState` v14 schema untouched. Upgraded the exterior (`src/scene/prototypes/willowLaneDiorama.ts`) with a wider cottage mass and a North Kitchen & Pantry Cross-Wing strictly inside `BOX_OBSTACLES['player_cottage']`.
+  - Enlarged **Sunbeam Greenhouse** (`greenhouse_interior`, `src/game/greenhouse.ts`, `src/scene/builders/greenhouseInterior.ts`) to `10.2 × 7.6 m` (`[-5.1, 5.1] × [-3.8, 3.8]`), organized into a NW Trestle Potting Hall, Central Cedar Lattice Archway, NE Rain Cistern & Dipping Trough, 4.2 m East Propagation Shelf (`GREENHOUSE_PLOT_SHELF_Z = [-1.5, -0.5, 0.5, 1.5]`), and South Packing Worktable across 8 routing hubs while preserving `buildSunbeamGreenhouseDoorway`. Upgraded the exterior (`src/scene/builders/buildings.ts: buildStorybookGreenhouse`) into an enlarged Victorian conservatory with a clerestory ridge lantern monitor and interior-mirrored latticework inside `BOX_OBSTACLES['greenhouse']`.
+  - Upgraded **Pinecone Woodshop** (`workshop_barnaby` exterior in `src/scene/builders/buildings.ts: buildStorybookBarnabyWoodshop`) with an East Timber-Seasoning & Joinery Cross-Wing (`windowMaterials` registered) and a North Covered Lathe & Turning Alcove Lean-To, and seated its north ridge dormer cleanly inside `BOX_OBSTACLES['workshop_barnaby']`.
+  - Updated camera framing (`src/scene/roomFraming.ts`) and extended `src/scene/sceneCollisionContracts.test.ts` to verify exterior plot containment for all 6 enlarged village buildings alongside unit suites (`cottage`, `seating`, `decorating`, `greenhouse`, `spatial/dispatch`, seasonal interior/exterior rigs).
+- **Verification**:
+  - `npm test`: **1,626 / 1,626 passed** (`0` failures).
+  - `npm run lint` (`tsc --noEmit`): **0 errors**.
+  - Production build (`compile_applet` + `lint_applet`): verified green after final edits.
+  - Headless Chromium / Playwright was unavailable in this container, so live desktop (`1440×900`) and mobile (`390×844`) screenshot verification remains unrun in this environment.

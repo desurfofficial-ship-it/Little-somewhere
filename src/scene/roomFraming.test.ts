@@ -85,14 +85,16 @@ test('profiles: every interior gets a bounds-derived profile — greenhouse incl
     seen.add(p);
   }
   assert.equal(seen.size, 5, 'each room has its own profile instance');
-  // Room-size adaptation: the smallest room (book nook) frames closer than the
-  // largest (cottage); the greenhouse's tall glass ridge pushes it farthest.
+  // Room-size adaptation: all five enlarged multi-zone interiors (10+×7.6 m)
+  // adapt their fit distances to footprint + wall height, with greenhouse's tall
+  // 4.4 m lantern ridge framing farthest.
   const nook = profileForLocation('nook_interior').baseDistance!;
   const cottage = profileForLocation('cottage_interior').baseDistance!;
   const greenhouse = profileForLocation('greenhouse_interior').baseDistance!;
   const bakery = profileForLocation('bakery_interior').baseDistance!;
-  assert.ok(nook < cottage, `nook ${nook} < cottage ${cottage}`);
-  assert.ok(greenhouse > bakery, 'greenhouse ridge raises its fit distance');
+  const copperwheel = profileForLocation('copperwheel_interior').baseDistance!;
+  assert.ok(nook < copperwheel && copperwheel < cottage && cottage === bakery, 'fit distance scales cleanly with room footprint');
+  assert.ok(nook > 30 && greenhouse > bakery, 'all enlarged multi-zone rooms frame generously and greenhouse ridge lifts farthest');
   assert.equal(profileForLocation('exterior'), EXTERIOR_PROFILE);
   assert.ok(!isInteriorLocation('exterior'));
 });

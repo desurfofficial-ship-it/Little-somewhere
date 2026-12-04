@@ -111,11 +111,11 @@ function interiorProfile(bounds: RoomBounds, wallHeight: number): RoomCameraProf
   };
 }
 
-const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, 2.75);
-const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, 2.55);
-const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, 2.6);
-const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, 2.72);
-const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, 4.08);
+const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, 2.85);
+const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, 2.85);
+const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, 2.85);
+const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, 2.85);
+const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, 4.4);
 
 const INTERIOR_LOCATIONS: ReadonlySet<PlayerLocation> = new Set<PlayerLocation>([
   'cottage_interior',

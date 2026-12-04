@@ -186,9 +186,9 @@ test('dispatch: zone registry wires every interior location to its room zone', (
   assert.equal(COPPERWHEEL_ZONE.id, 'copperwheel_interior');
   assert.equal(GREENHOUSE_ZONE.id, 'greenhouse_interior');
   // Zones reference the authored tables, not copies (order-stable identity).
-  assert.ok(COTTAGE_ZONE.hubs && COTTAGE_ZONE.hubs.length === 5);
-  assert.ok(BAKERY_ZONE.hubs && BAKERY_ZONE.hubs.length === 7);
-  assert.ok(NOOK_ZONE.hubs && NOOK_ZONE.hubs.length === 6);
-  assert.ok(COPPERWHEEL_ZONE.hubs && COPPERWHEEL_ZONE.hubs.length === 6);
-  assert.ok(GREENHOUSE_ZONE.hubs && GREENHOUSE_ZONE.hubs.length === 6);
+  assert.ok(COTTAGE_ZONE.hubs && COTTAGE_ZONE.hubs.length === 8);
+  assert.ok(BAKERY_ZONE.hubs && BAKERY_ZONE.hubs.length === 8);
+  assert.ok(NOOK_ZONE.hubs && NOOK_ZONE.hubs.length === 9);
+  assert.ok(COPPERWHEEL_ZONE.hubs && COPPERWHEEL_ZONE.hubs.length === 9);
+  assert.ok(GREENHOUSE_ZONE.hubs && GREENHOUSE_ZONE.hubs.length === 8);
 });

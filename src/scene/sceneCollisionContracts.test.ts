@@ -13,7 +13,16 @@ import { BAKERY_INTERIOR_OBSTACLES, BAKERY_INTERACTABLES } from '../game/bakery'
 import { NOOK_INTERIOR_OBSTACLES, NOOK_INTERACTABLES } from '../game/bookNook';
 import { COPPERWHEEL_INTERIOR_OBSTACLES, COPPERWHEEL_INTERACTABLES } from '../game/copperwheel';
 import { GREENHOUSE_INTERIOR_OBSTACLES, GREENHOUSE_INTERACTABLES } from '../game/greenhouse';
-import { CIRCLE_OBSTACLES } from '../game/worldMap';
+import { CIRCLE_OBSTACLES, BOX_OBSTACLES } from '../game/worldMap';
+import {
+  buildStorybookBakery,
+  buildStorybookBarnabyWoodshop,
+  buildStorybookBookNook,
+  buildStorybookArthurWorkshop,
+  buildStorybookGreenhouse,
+  type BuildingBuildContext,
+} from './builders/buildings';
+import { buildWillowStepCottage } from './prototypes/willowLaneDiorama';
 import { ORCHARD_TREES, ORCHARD_GATE } from './builders/orchard';
 import type { SeatSpot } from '../game/types';
 
@@ -43,17 +52,25 @@ import type { SeatSpot } from '../game/types';
 // has no actual obstacle row — nothing to except here (kept out of the list;
 // a stale entry would fail the contract below).
 const PROXY_CONTRACT_EXCEPTIONS: Record<string, { id: string; reason: string }[]> = {
-  cottage_interior: [],
+  cottage_interior: [
+    { id: 'cottage_partition', reason: 'static carved timber & linen screen separating sleeping alcove from parlor' },
+  ],
   bakery_interior: [
     { id: 'bakery_table', reason: 'static café table — blocking furniture, interactable layer only exposes the seat/station' },
+    { id: 'bakery_partition', reason: 'static glazed pastry screen dividing bakehouse from east café parlor' },
   ],
   nook_interior: [
     { id: 'nook_chair', reason: 'static reading chair — blocking furniture without its own interaction target' },
+    { id: 'nook_display', reason: 'static staff-picks center island table — blocking furniture, books are inspected at main stacks' },
+    { id: 'nook_divider', reason: 'static double-sided bookcase partition dividing main book room from tea parlor' },
   ],
   copperwheel_interior: [
     { id: 'cw_chair', reason: 'static window armchair — blocking furniture; sit flow owns the seat proxy' },
+    { id: 'cw_partition', reason: 'static glazed horology screen dividing workbench bay from sleeping alcove' },
   ],
-  greenhouse_interior: [],
+  greenhouse_interior: [
+    { id: 'greenhouse_partition', reason: 'static cedar conservatory trellis dividing potting hall from east glasshouse' },
+  ],
 };
 
 /**
@@ -219,6 +236,70 @@ test('contract: pond driftwood log stays deliberately collider-free (documented 
   // stand-spot — a center obstacle would wall off the interaction.
   const driftwood = CIRCLE_OBSTACLES.filter((c) => c.id.includes('driftwood'));
   assert.equal(driftwood.length, 0, 'pond_driftwood_log must keep its deliberate no-collider exception');
+});
+
+test('contract: enlarged village building exteriors stay within their BOX_OBSTACLES plots', () => {
+  const palette = new MaterialPalette();
+  const ctx: BuildingBuildContext = {
+    palette,
+    shadowTex: new THREE.Texture(),
+    terracottaRoofTex: new THREE.Texture(),
+    sageRoofTex: new THREE.Texture(),
+    slateRoofTex: new THREE.Texture(),
+    windowMaterials: [],
+    lanternMaterials: [],
+    flowerGroups: [],
+  };
+
+  const checks: Array<{ obstacleId: string; doorSide: 'south' | 'east' | 'west'; build: () => THREE.Group }> = [
+    { obstacleId: 'bakery', doorSide: 'south', build: () => buildStorybookBakery(ctx) },
+    { obstacleId: 'book_nook', doorSide: 'east', build: () => buildStorybookBookNook(ctx) },
+    { obstacleId: 'workshop_arthur', doorSide: 'south', build: () => buildStorybookArthurWorkshop(ctx) },
+    {
+      obstacleId: 'player_cottage',
+      doorSide: 'east',
+      build: () => {
+        const g = buildWillowStepCottage(ctx).group;
+        g.position.set(-14.5, 0, 10.0);
+        return g;
+      },
+    },
+    { obstacleId: 'greenhouse', doorSide: 'west', build: () => buildStorybookGreenhouse(ctx) },
+    { obstacleId: 'workshop_barnaby', doorSide: 'west', build: () => buildStorybookBarnabyWoodshop(ctx) },
+  ];
+
+  // Structural walls/wings/roofs stay strictly inside BOX_OBSTACLES on non-door sides (<= 0.05 m);
+  // pre-existing front-door porch stoops & awnings project <= 0.78 m onto the entry threshold.
+  // Flat ground contact-shadow quads (y <= 0.04) feather past wall edges and are excluded.
+  const NON_DOOR_TOLERANCE = 0.05;
+  const DOOR_STOOP_TOLERANCE = 0.78;
+  const meshBox = new THREE.Box3();
+  const structuralBounds = new THREE.Box3();
+  for (const { obstacleId, doorSide, build } of checks) {
+    const plot = BOX_OBSTACLES.find((b) => b.id === obstacleId)!;
+    assert.ok(plot, `missing BOX_OBSTACLES entry for ${obstacleId}`);
+    const root = build();
+    root.updateMatrixWorld(true);
+    structuralBounds.makeEmpty();
+    root.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      meshBox.setFromObject(child);
+      if (meshBox.max.y <= 0.04) return;
+      structuralBounds.union(meshBox);
+    });
+    const maxW = doorSide === 'west' ? DOOR_STOOP_TOLERANCE : NON_DOOR_TOLERANCE;
+    const maxN = NON_DOOR_TOLERANCE;
+    const maxE = doorSide === 'east' ? DOOR_STOOP_TOLERANCE : NON_DOOR_TOLERANCE;
+    const maxS = doorSide === 'south' ? DOOR_STOOP_TOLERANCE : NON_DOOR_TOLERANCE;
+    assert.ok(
+      structuralBounds.min.x >= plot.minX - maxW &&
+        structuralBounds.max.x <= plot.maxX + maxE &&
+        structuralBounds.min.z >= plot.minZ - maxN &&
+        structuralBounds.max.z <= plot.maxZ + maxS,
+      `${obstacleId} exterior bounds [${structuralBounds.min.x.toFixed(2)}, ${structuralBounds.max.x.toFixed(2)}] x [${structuralBounds.min.z.toFixed(2)}, ${structuralBounds.max.z.toFixed(2)}] exceeded plot [${plot.minX}, ${plot.maxX}] x [${plot.minZ}, ${plot.maxZ}]`,
+    );
+  }
+  palette.disposeAll();
 });
 
 /** Type-level guard: the seat contract shape used by the room rig tests above. */

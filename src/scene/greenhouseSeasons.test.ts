@@ -45,11 +45,11 @@ test('greenhouse winter: paraffin heater hugs the east wall clear of door/water 
     assert.ok(winter.children.find((c) => c.name === name), `missing winter piece: ${name}`);
   }
 
-  // Heater is the winter floor piece: stays floor-scale, hugging the east wall
+  // Heater is the winter floor piece: stays floor-scale, sitting in NE conservatory corner
   const heater = winter.children.find((c) => c.name === 'winter_paraffin_heater')!;
   const heaterBox = new THREE.Box3().setFromObject(heater);
   assert.ok(heaterBox.max.y <= 0.9, `heater stays low: ${heaterBox.max.y.toFixed(2)}`);
-  assert.ok(heaterBox.min.x > 2.3 && heaterBox.max.x < 2.9, 'heater hugs the east dwarf wall');
+  assert.ok(heaterBox.min.x > 3.7 && heaterBox.max.x < 4.3, 'heater hugs the NE conservatory bay');
   // Glow window present and emissive (warmth reads at dusk)
   const glow = (heater.children.find((c) => (c as THREE.Mesh).material !== undefined) ??
     null) as THREE.Mesh | null;
@@ -61,7 +61,7 @@ test('greenhouse winter: paraffin heater hugs the east wall clear of door/water 
 
   // Frost rides the north glass line, never crossing into the room volume
   const frostBox = new THREE.Box3().setFromObject(winter.children.find((c) => c.name === 'winter_glass_frost')!);
-  assert.ok(frostBox.min.z > -2.62 && frostBox.max.z < -2.4, `frost on the north glass (${frostBox.min.z.toFixed(2)})`);
+  assert.ok(frostBox.min.z > -3.82 && frostBox.max.z < -3.6, `frost on the north glass (${frostBox.min.z.toFixed(2)})`);
 
   rig.dispose();
   palette.disposeAll();

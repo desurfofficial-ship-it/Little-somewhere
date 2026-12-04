@@ -206,8 +206,8 @@ test('QA-F-08: bakery seat data contract (doc 07 D3 anchor) — exactly one as-b
   assert.equal(seat.id, 'bakery_seat_cafe_west');
   assert.equal(seat.zoneId, 'bakery_interior');
   assert.equal(seat.indoor, true);
-  assert.deepEqual(seat.seatPos, { x: 0.73, z: 1.45 });
-  assert.deepEqual(seat.approachPos, { x: -0.2, z: 1.4 });
+  assert.deepEqual(seat.seatPos, { x: 2.78, z: 1.45 });
+  assert.deepEqual(seat.approachPos, { x: 1.95, z: 1.45 });
   assert.ok(Math.abs(seat.facingAngle - Math.PI / 2) < 1e-6, 'facing east across the table (atan2 east = π/2)');
   assert.equal(seat.seatHeight, 0.46);
 });

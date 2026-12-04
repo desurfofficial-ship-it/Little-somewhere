@@ -119,9 +119,9 @@ export function buildCottageInteriorDecorRig(
   );
 
   // -------------------------------------------------------------------------
-  // 1. FLOOR RUGS (centered at -0.35, 0, -0.25; stacked cleanly y >= 0.013)
+  // 1. FLOOR RUGS (centered in NW/Center Hearth Parlor at -1.85, 0, -0.75)
   // -------------------------------------------------------------------------
-  const rugCenter = new THREE.Vector3(-0.35, 0, -0.25);
+  const rugCenter = new THREE.Vector3(-1.85, 0, -0.75);
 
   const rugMeadowLoom = new THREE.Group();
   rugMeadowLoom.position.copy(rugCenter);
@@ -196,11 +196,11 @@ export function buildCottageInteriorDecorRig(
   group.add(rugPondWeave);
 
   // -------------------------------------------------------------------------
-  // 2. BEDDING QUILTS & THROWS (centered at bedGroup origin -2.48, 0, 1.7)
+  // 2. BEDDING QUILTS & THROWS (centered at bedGroup origin -4.06, 0, 2.7)
   // -------------------------------------------------------------------------
   const makeBeddingVariant = (quiltMat: THREE.Material, bandMat: THREE.Material, bolsterMat: THREE.Material) => {
     const g = new THREE.Group();
-    g.position.set(-2.48, 0, 1.7);
+    g.position.set(-4.06, 0, 2.7);
     const mainQuilt = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.12, 0.205, 1.445)), quiltMat);
     mainQuilt.position.set(0.24, 0.492, 0);
     const band = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.34, 0.214, 1.455)), bandMat);
@@ -219,9 +219,9 @@ export function buildCottageInteriorDecorRig(
   const bedBotanicalThrow = makeBeddingVariant(sageMat, honeyMat, linenMat);
 
   // -------------------------------------------------------------------------
-  // 3. WINDOW READING CORNER (x: -3.08, z: -1.24, clears hearth -1.68 & curtain -0.86)
+  // 3. WINDOW READING CORNER (x: -4.68, z: -1.92, clears hearth & west curtain)
   // -------------------------------------------------------------------------
-  const cornerOrigin = new THREE.Vector3(-3.08, 0, -1.24);
+  const cornerOrigin = new THREE.Vector3(-4.68, 0, -1.92);
 
   const cornerBench = new THREE.Group();
   cornerBench.position.copy(cornerOrigin);
@@ -317,9 +317,9 @@ export function buildCottageInteriorDecorRig(
   group.add(cornerWickerChair);
 
   // -------------------------------------------------------------------------
-  // 4. OAK TABLE DRESSINGS (centered on tableGroup 0.25, 0, 1.0)
+  // 4. OAK TABLE DRESSINGS (centered on tableGroup 0.45, 0, 0.55)
   // -------------------------------------------------------------------------
-  const tableOrigin = new THREE.Vector3(0.25, 0, 1.0);
+  const tableOrigin = new THREE.Vector3(0.45, 0, 0.55);
 
   const tableEmbroideredSage = new THREE.Group();
   tableEmbroideredSage.position.copy(tableOrigin);
@@ -386,9 +386,9 @@ export function buildCottageInteriorDecorRig(
   group.add(tableFestivalRunner);
 
   // -------------------------------------------------------------------------
-  // 5. AMBIENT LAMP & RAFTER STAR GARLAND (desk spot 2.15 + 0.44, 0.78, 2.22 - 0.14)
+  // 5. AMBIENT LAMP & RAFTER STAR GARLAND (desk spot 2.95 + 0.44, 0.78, 3.25 - 0.14)
   // -------------------------------------------------------------------------
-  const deskLampPos = new THREE.Vector3(2.59, 0.78, 2.08);
+  const deskLampPos = new THREE.Vector3(3.39, 0.78, 3.11);
 
   const lampAmberHurricane = new THREE.Group();
   lampAmberHurricane.position.copy(deskLampPos);
@@ -436,18 +436,18 @@ export function buildCottageInteriorDecorRig(
 
   const lampStarGarland = new THREE.Group();
   {
-    const cord = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.008, 0.008, 4.6, 5)), cedarDarkMat);
+    const cord = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.008, 0.008, 5.6, 5)), cedarDarkMat);
     cord.rotation.z = Math.PI * 0.5;
-    cord.position.set(0.0, 2.38, -1.65);
+    cord.position.set(0.0, 2.48, -2.35);
     lampStarGarland.add(cord);
-    for (let i = 0; i < 5; i++) {
-      const sx = -1.7 + i * 0.85;
+    for (let i = 0; i < 6; i++) {
+      const sx = -2.25 + i * 0.9;
       const drop = 0.12 + (i % 2) * 0.08;
       const string = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.005, 0.005, drop, 4)), linenMat);
-      string.position.set(sx, 2.38 - drop * 0.5, -1.65);
+      string.position.set(sx, 2.48 - drop * 0.5, -2.35);
       const starA = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.095, 0)), fairyBulbMat);
       starA.scale.set(1.0, 1.0, 0.35);
-      starA.position.set(sx, 2.38 - drop, -1.65);
+      starA.position.set(sx, 2.48 - drop, -2.35);
       lampStarGarland.add(string, starA);
     }
     tagSubtreeShell(lampStarGarland, 'N');
@@ -456,9 +456,9 @@ export function buildCottageInteriorDecorRig(
   group.add(lampStarGarland);
 
   // -------------------------------------------------------------------------
-  // 6. NORTH WALL DISPLAY (-0.55, 1.72, -2.68, tagged 'N' for shell cutaway)
+  // 6. NORTH WALL DISPLAY (-0.1, 1.72, -3.76, tagged 'N' for shell cutaway)
   // -------------------------------------------------------------------------
-  const northArtSpot = new THREE.Vector3(-0.55, 1.72, -2.68);
+  const northArtSpot = new THREE.Vector3(-0.1, 1.72, -3.76);
 
   const artWovenTapestry = new THREE.Group();
   artWovenTapestry.position.copy(northArtSpot);
@@ -538,22 +538,22 @@ export function buildCottageInteriorDecorRig(
   group.add(artCopperSconces);
 
   // -------------------------------------------------------------------------
-  // 7. WEST WINDOW CURTAINS (-3.52, 1.5, 0, tagged 'W' for shell cutaway)
+  // 7. WEST WINDOW CURTAINS (-5.22, 1.5, -0.45, tagged 'W' for shell cutaway)
   // -------------------------------------------------------------------------
   const makeCurtainSet = (panelMat: THREE.Material, tieMat: THREE.Material, addValance: boolean) => {
     const g = new THREE.Group();
     for (const side of [-1, 1]) {
       const panel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.075, 1.18, 0.35)), panelMat);
-      panel.position.set(-3.52, 1.5, side * 0.86);
+      panel.position.set(-5.22, 1.5, -0.45 + side * 0.86);
       panel.rotation.z = -side * 0.02;
       const tie = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.078, 0.018, 5, 10)), tieMat);
-      tie.position.set(-3.5, 1.28, side * 0.83);
+      tie.position.set(-5.2, 1.28, -0.45 + side * 0.83);
       tie.rotation.y = Math.PI * 0.5;
       g.add(panel, tie);
     }
     if (addValance) {
       const pelmet = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.11, 0.16, 1.98)), panelMat);
-      pelmet.position.set(-3.5, 2.15, 0);
+      pelmet.position.set(-5.2, 2.15, -0.45);
       g.add(pelmet);
     }
     tagSubtreeShell(g, 'W');
@@ -568,15 +568,15 @@ export function buildCottageInteriorDecorRig(
   const curtainFairyIvy = new THREE.Group();
   {
     for (let i = 0; i < 9; i++) {
-      const z = -0.82 + i * 0.205;
+      const z = -1.27 + i * 0.205;
       const drop = Math.sin((i / 8) * Math.PI) * 0.14;
       const leaf = new THREE.Mesh(trackGeo(new THREE.DodecahedronGeometry(0.065, 0)), foliageMat);
       leaf.scale.set(0.6, 0.8, 1.1);
-      leaf.position.set(-3.48, 2.12 - drop * 0.6, z);
+      leaf.position.set(-5.18, 2.12 - drop * 0.6, z);
       curtainFairyIvy.add(leaf);
       if (i % 2 === 1) {
         const bulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.025, 7, 6)), fairyBulbMat);
-        bulb.position.set(-3.46, 2.06 - drop * 0.6, z);
+        bulb.position.set(-5.16, 2.06 - drop * 0.6, z);
         curtainFairyIvy.add(bulb);
       }
     }

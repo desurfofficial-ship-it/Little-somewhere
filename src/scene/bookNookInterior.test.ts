@@ -188,9 +188,9 @@ test('nook shell tags: N/W full assembly + mounted shelves/frames tagged, E/S cu
   assert.ok(chairCushion && !tagged.has(chairCushion), 'armchair seat is never tagged');
   const chairBack = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 0.95, height: 0.7, depth: 0.22 });
   assert.ok(chairBack && !tagged.has(chairBack), 'armchair back is never tagged');
-  const shelfBody = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 3.5, height: 1.9, depth: 0.62 });
+  const shelfBody = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 5.35, height: 2.2, depth: 0.62 });
   assert.ok(shelfBody && !tagged.has(shelfBody), 'bookshelf wall (furniture) is never tagged');
-  const floor = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 5.2, height: 0.06, depth: 4.9 });
+  const floor = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 10.2, height: 0.06, depth: 7.7 });
   assert.ok(floor && !tagged.has(floor), 'plank floor is never tagged');
   for (const proxy of rig.hitProxies) {
     assert.ok(!tagged.has(proxy), 'hit proxies are never shell-tagged');

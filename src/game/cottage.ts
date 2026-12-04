@@ -18,21 +18,21 @@ import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spat
 import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
 
 export const COTTAGE_BOUNDS = {
-  minX: -3.5,
-  maxX: 3.5,
-  minZ: -2.7,
-  maxZ: 2.7,
+  minX: -5.2,
+  maxX: 5.2,
+  minZ: -3.8,
+  maxZ: 3.8,
 } as const;
 
-export const COTTAGE_DOOR_SPAWN: Vec2 = { x: 2.25, z: 0.0 };
+export const COTTAGE_DOOR_SPAWN: Vec2 = { x: 4.3, z: 0.0 };
 export const COTTAGE_DOOR_DEFAULT_FACING = -Math.PI * 0.5; // Facing inward west into room
-export const COTTAGE_WAKE_SPAWN: Vec2 = { x: -1.35, z: -0.75 };
+export const COTTAGE_WAKE_SPAWN: Vec2 = { x: -3.25, z: 0.95 };
 export const COTTAGE_WAKE_FACING = Math.PI * 0.25;
 export const COTTAGE_PORCH_EXIT_POS: Vec2 = { x: -9.8, z: 10.0 };
 export const COTTAGE_PORCH_EXIT_FACING = Math.PI * 0.5;
 
 export interface InteriorBoxObstacle {
-  id: CottageInteractableId | 'wall_rug_corner';
+  id: CottageInteractableId | 'wall_rug_corner' | 'cottage_partition';
   minX: number;
   maxX: number;
   minZ: number;
@@ -41,15 +41,17 @@ export interface InteriorBoxObstacle {
 
 export const COTTAGE_INTERIOR_OBSTACLES: readonly InteriorBoxObstacle[] = [
   // Hearth & kitchen stone stove along north-west wall
-  { id: 'cottage_hearth', minX: -3.45, maxX: -0.95, minZ: -2.68, maxZ: -1.68 },
-  // Carved timber bed along south-west corner
-  { id: 'cottage_bed', minX: -3.42, maxX: -1.55, minZ: 0.85, maxZ: 2.55 },
-  // Round oak dining & vase table near center-south
-  { id: 'cottage_table', minX: -0.45, maxX: 0.95, minZ: 0.35, maxZ: 1.65 },
+  { id: 'cottage_hearth', minX: -5.05, maxX: -2.25, minZ: -3.76, maxZ: -2.65 },
+  // Carved timber bed tucked in south-west sleeping alcove
+  { id: 'cottage_bed', minX: -5.08, maxX: -3.05, minZ: 1.75, maxZ: 3.65 },
+  // Carved timber & linen room divider separating the sleeping alcove from the parlor
+  { id: 'cottage_partition', minX: -2.05, maxX: -1.78, minZ: 1.45, maxZ: 3.76 },
+  // Round oak dining & vase table in center-east parlor
+  { id: 'cottage_table', minX: -0.35, maxX: 1.25, minZ: -0.15, maxZ: 1.25 },
   // Keepsake wall shelf & sideboard along north-east wall
-  { id: 'cottage_shelf', minX: 0.25, maxX: 2.35, minZ: -2.68, maxZ: -1.88 },
-  // Almanac writing desk against south wall east of bed
-  { id: 'cottage_desk', minX: 1.35, maxX: 2.95, minZ: 1.8, maxZ: 2.66 },
+  { id: 'cottage_shelf', minX: 1.25, maxX: 3.45, minZ: -3.76, maxZ: -2.88 },
+  // Almanac writing desk in south-east study nook
+  { id: 'cottage_desk', minX: 2.05, maxX: 3.85, minZ: 2.75, maxZ: 3.74 },
 ];
 
 export interface CottageInteractable {
@@ -67,9 +69,9 @@ export const COTTAGE_INTERACTABLES: readonly CottageInteractable[] = [
   {
     id: 'interior_door',
     name: 'Front Porch Door',
-    x: 2.85,
+    x: 4.5,
     z: 0.0,
-    focusX: 3.45,
+    focusX: 5.15,
     focusZ: 0.0,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
@@ -77,61 +79,61 @@ export const COTTAGE_INTERACTABLES: readonly CottageInteractable[] = [
   {
     id: 'cottage_hearth',
     name: 'Kettle & Stone Hearth',
-    x: -2.1,
-    z: -1.1,
-    focusX: -2.15,
-    focusZ: -2.2,
-    interactRadius: 1.85,
+    x: -3.65,
+    z: -2.0,
+    focusX: -3.65,
+    focusZ: -3.18,
+    interactRadius: 1.95,
     actionLabel: 'Brew & Bake at Hearth',
   },
   {
     id: 'cottage_table',
     name: 'Oak Table & Vase',
-    x: 0.25,
-    z: -0.18,
-    focusX: 0.25,
-    focusZ: 1.0,
-    interactRadius: 1.8,
+    x: 0.45,
+    z: -0.78,
+    focusX: 0.45,
+    focusZ: 0.55,
+    interactRadius: 1.85,
     actionLabel: 'Arrange Table Vase',
   },
   {
     id: 'cottage_shelf',
     name: 'Keepsake Display Shelf',
-    x: 1.3,
-    z: -1.3,
-    focusX: 1.3,
-    focusZ: -2.25,
-    interactRadius: 1.85,
+    x: 2.35,
+    z: -2.25,
+    focusX: 2.35,
+    focusZ: -3.32,
+    interactRadius: 1.9,
     actionLabel: 'Arrange Keepsake Shelf',
   },
   {
     id: 'cottage_desk',
     name: 'Window Almanac Desk',
-    x: 2.1,
-    z: 1.25,
-    focusX: 2.15,
-    focusZ: 2.2,
-    interactRadius: 1.8,
+    x: 2.95,
+    z: 2.15,
+    focusX: 2.95,
+    focusZ: 3.22,
+    interactRadius: 1.85,
     actionLabel: 'Read Morning Almanac',
   },
   {
     id: 'cottage_planter',
     name: 'Sunlit Sill Planter',
-    x: -3.0,
-    z: 0.0,
-    focusX: -3.5,
-    focusZ: 0.0,
-    interactRadius: 1.65,
+    x: -4.45,
+    z: -0.45,
+    focusX: -5.18,
+    focusZ: -0.45,
+    interactRadius: 1.75,
     actionLabel: 'Tend Sill Planter',
   },
   {
     id: 'cottage_bed',
     name: 'Patchwork Quilt Bed',
-    x: -1.25,
-    z: 0.35,
-    focusX: -2.4,
-    focusZ: 1.7,
-    interactRadius: 1.95,
+    x: -3.65,
+    z: 1.05,
+    focusX: -4.02,
+    focusZ: 2.65,
+    interactRadius: 2.1,
     actionLabel: 'Rest Until Morning',
   },
 ];
@@ -166,8 +168,8 @@ export function createInitialDailyActivities(): DailyActivitiesState {
 
 /**
  * Indoor dining seats on the two carved stools tucked under the oak table (Pass 5, everyday-life polish).
- * Seat positions sit exactly on the stool meshes built in `cottageInterior.ts` (table group origin (0.25, 1.0),
- * stool offsets (-0.62, 0.04) / (0.62, -0.06)); approach positions are verified interior-walkable standing spots.
+ * Seat positions sit exactly on the stool meshes built in `cottageInterior.ts` (table group origin (0.45, 0.55),
+ * stool offsets (-0.67, 0.04) / (0.67, -0.06)); approach positions are verified interior-walkable standing spots.
  * Indoor seats are never claimed by NPCs (residents never enter the cottage) and never touch the outdoor
  * `SEAT_SPOTS` registry used by the Milestone 3 autonomous-simulation seat machinery.
  */
@@ -175,9 +177,9 @@ export const COTTAGE_SEAT_SPOTS: readonly SeatSpot[] = [
   {
     id: 'cottage_seat_table_west',
     label: 'Oak Table Stool',
-    seatPos: { x: -0.37, z: 1.04 },
-    approachPos: { x: -1.05, z: 1.0 },
-    facingAngle: Math.atan2(0.25 - -0.37, 1.0 - 1.04), // Facing east across the table toward the vase
+    seatPos: { x: -0.22, z: 0.59 },
+    approachPos: { x: -0.95, z: 0.55 },
+    facingAngle: Math.atan2(0.45 - -0.22, 0.55 - 0.59), // Facing east across the table toward the vase
     seatHeight: 0.46,
     zoneId: 'cottage_interior',
     indoor: true,
@@ -185,9 +187,9 @@ export const COTTAGE_SEAT_SPOTS: readonly SeatSpot[] = [
   {
     id: 'cottage_seat_table_east',
     label: 'Oak Table Stool',
-    seatPos: { x: 0.87, z: 0.94 },
-    approachPos: { x: 1.5, z: 0.9 },
-    facingAngle: Math.atan2(0.25 - 0.87, 1.0 - 0.94), // Facing west across the table toward the hearth side
+    seatPos: { x: 1.12, z: 0.49 },
+    approachPos: { x: 1.85, z: 0.49 },
+    facingAngle: Math.atan2(0.45 - 1.12, 0.55 - 0.49), // Facing west across the table toward the hearth side
     seatHeight: 0.46,
     zoneId: 'cottage_interior',
     indoor: true,
@@ -223,11 +225,14 @@ export function resolveInteriorMovement(
 }
 
 const COTTAGE_HUBS: readonly Vec2[] = [
-  { x: 0.25, z: -0.45 }, // Center-north open rug space above oak dining table
-  { x: -1.15, z: -0.35 }, // West hearth / planter corridor north of bed
-  { x: 1.65, z: -0.35 }, // North-east doorway vestibule corner clear of table
-  { x: 1.65, z: 0.95 }, // East doorway / desk corridor
-  { x: 0.25, z: 2.22 }, // South passage below table
+  { x: -2.6, z: -0.95 }, // Hearth & NW window parlor center
+  { x: -2.95, z: 0.85 }, // Sleeping alcove threshold north of quilt bed
+  { x: 0.45, z: -1.15 }, // North gallery corridor above oak dining table
+  { x: 2.4, z: -1.35 }, // North-east keepsake hall & foyer
+  { x: 2.65, z: 0.0 }, // East doorway & central foyer aisle
+  { x: 2.55, z: 1.75 }, // South-east almanac study corridor
+  { x: 0.45, z: 2.25 }, // South parlor passage below dining table
+  { x: -1.05, z: 0.65 }, // Parlor passage beside oak table & partition screen
 ];
 
 /**

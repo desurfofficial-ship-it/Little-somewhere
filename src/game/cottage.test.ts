@@ -68,7 +68,7 @@ test('cottage interior walkability, obstacle bounds, spawns, and interactable st
   }
 
   // Movement clamping resolves sliding along interior furniture without escaping room bounds
-  const blocked = resolveInteriorMovement({ x: 0, z: -0.4 }, { x: 0.25, z: 0.6 }, 0.42);
+  const blocked = resolveInteriorMovement({ x: -0.95, z: -0.5 }, { x: 0.25, z: 0.6 }, 0.42);
   assert.ok(isInteriorPointWalkable(blocked.x, blocked.z, 0.42));
 
   const indoorStep = stepPlayerMovement({
@@ -92,8 +92,8 @@ test('cottage interior walkability, obstacle bounds, spawns, and interactable st
 test('indoor sprint input is capped to the cozy room pace while outdoor speeds are untouched', () => {
   // 16 steps (~0.53s) accelerate to terminal pace but stay clear of interior walls
   const runSprintSteps = (location: 'exterior' | 'cottage_interior') => {
-    // z=-0.45 is the open west corridor: no furniture blocks a 2.3 m dash from the door
-    const start = location === 'cottage_interior' ? { x: 2.25, z: -0.45 } : { x: 2, z: -2 };
+    // z=-0.85 is the open parlor corridor north of the oak table: clear for a 2.3 m dash west
+    const start = location === 'cottage_interior' ? { x: 2.65, z: -0.85 } : { x: 2, z: -2 };
     const motion = createInitialPlayerMotion(start);
     let pos = { ...start };
     let latest = motion;
@@ -376,7 +376,7 @@ test('tea-table sip ritual consumes a drink, spends minutes, and writes one firs
     sideFlags: { ...(world.sideFlags ?? {}), ingredientDiscovered_chamomile_blossom: true },
   }, 'recipe_chamomile_tea');
   assert.equal(cooked.ok, true);
-  world = cooked.nextWorld;
+  world = { ...cooked.nextWorld, playerPos: { ...COTTAGE_SEAT_SPOTS[0].approachPos } };
   const seated = togglePlayerSitAction(world, 'cottage_seat_table_west');
   assert.equal(seated.sat, true);
   world = seated.nextWorld;
@@ -422,14 +422,15 @@ test('tea-table sip ritual consumes a drink, spends minutes, and writes one firs
   // Overhaul C-5: outdoor bench sipping is now supported — a seated player
   // with a brewed drink can sip anywhere.
   assert.equal(sipBeverageAtTableAction(outdoorSeated).ok, true);
+  const eastApproach = COTTAGE_SEAT_SPOTS[1].approachPos;
   const emptySatchel = togglePlayerSitAction(
-    { ...standingWorld, inventory: {} },
+    { ...standingWorld, playerPos: { ...eastApproach }, inventory: {} },
     'cottage_seat_table_east',
   ).nextWorld;
   assert.equal(sipBeverageAtTableAction(emptySatchel).ok, false);
   // Explicit non-sipable item request is rejected
   const seatedNoTea = togglePlayerSitAction(
-    { ...emptySatchel, inventory: { herb_loaf: 1 } },
+    { ...emptySatchel, playerPos: { ...eastApproach }, inventory: { herb_loaf: 1 } },
     'cottage_seat_table_east',
   ).nextWorld;
   assert.equal(sipBeverageAtTableAction(seatedNoTea, 'herb_loaf').ok, false);

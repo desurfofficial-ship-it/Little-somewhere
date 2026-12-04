@@ -27,10 +27,10 @@ import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
  * gently, and each first read saves a quiet memory.
  */
 export const NOOK_BOUNDS = {
-  minX: -2.5,
-  maxX: 2.5,
-  minZ: -2.4,
-  maxZ: 2.4,
+  minX: -5.0,
+  maxX: 5.0,
+  minZ: -3.8,
+  maxZ: 3.8,
 } as const;
 
 /** Exterior door approach spot (world coordinates) just east of the Book Nook's east door. */
@@ -38,11 +38,13 @@ export const NOOK_DOOR_POS: Vec2 = { x: -11.8, z: -1.0 };
 export const NOOK_PORCH_EXIT_POS: Vec2 = { x: -11.55, z: -1.0 };
 export const NOOK_PORCH_EXIT_FACING = Math.PI * 0.5; // Facing east back toward the door
 
-export const NOOK_DOOR_SPAWN: Vec2 = { x: 1.5, z: 0.0 };
+export const NOOK_DOOR_SPAWN: Vec2 = { x: 4.1, z: 0.0 };
 export const NOOK_DOOR_DEFAULT_FACING = -Math.PI * 0.5; // Facing inward west into the reading room
 
+export type NookStaticObstacleId = 'nook_divider' | 'nook_display';
+
 export interface NookInteriorBoxObstacle {
-  id: NookInteractableId;
+  id: NookInteractableId | NookStaticObstacleId;
   minX: number;
   maxX: number;
   minZ: number;
@@ -50,14 +52,18 @@ export interface NookInteriorBoxObstacle {
 }
 
 export const NOOK_INTERIOR_OBSTACLES: readonly NookInteriorBoxObstacle[] = [
-  // Floor-to-ceiling bookshelf wall along the north side
-  { id: 'nook_shelf', minX: -2.46, maxX: 1.1, minZ: -2.36, maxZ: -1.6 },
-  // Nora's lending desk against the south wall
-  { id: 'nook_desk', minX: -0.35, maxX: 1.45, minZ: 1.7, maxZ: 2.36 },
-  // Tea tray console along the west wall
-  { id: 'nook_tea', minX: -2.46, maxX: -1.7, minZ: -0.55, maxZ: 1.25 },
-  // Deep reading armchair in the south-west corner
-  { id: 'nook_chair', minX: -1.45, maxX: -0.35, minZ: 1.05, maxZ: 2.15 },
+  // Grand floor-to-ceiling bookshelf gallery along the north wall (sealed flush to NW corner)
+  { id: 'nook_shelf', minX: -5.0, maxX: 0.55, minZ: -3.8, maxZ: -2.75 },
+  // Staff Picks front display table in the east bookshop reception zone
+  { id: 'nook_display', minX: 2.15, maxX: 3.35, minZ: -2.15, maxZ: -1.05 },
+  // Low double-sided divider bookcase separating front bookshop from west tea parlor (runs to south wall)
+  { id: 'nook_divider', minX: 0.1, maxX: 0.85, minZ: 0.55, maxZ: 3.8 },
+  // Nora's lending & checkout desk against the south-east wall
+  { id: 'nook_desk', minX: 2.45, maxX: 4.55, minZ: 2.55, maxZ: 3.8 },
+  // Tea & honey console along the west parlor window wall (tucked close to north shelf)
+  { id: 'nook_tea', minX: -5.0, maxX: -4.05, minZ: -2.0, maxZ: 0.15 },
+  // Deep reading armchair + side table in the south-west tea parlor sanctuary
+  { id: 'nook_chair', minX: -3.35, maxX: -2.0, minZ: 1.85, maxZ: 3.15 },
 ];
 
 export interface NookInteractable {
@@ -75,41 +81,41 @@ export const NOOK_INTERACTABLES: readonly NookInteractable[] = [
   {
     id: 'nook_door',
     name: 'Book Nook Door',
-    x: 1.9,
+    x: 4.2,
     z: 0.0,
-    focusX: 2.55,
+    focusX: 5.05,
     focusZ: 0.0,
-    interactRadius: 1.8,
+    interactRadius: 1.9,
     actionLabel: 'Step Outside',
   },
   {
     id: 'nook_shelf',
     name: 'Linden Bookshelf Wall',
-    x: -0.6,
-    z: -1.0,
-    focusX: -0.6,
-    focusZ: -2.35,
-    interactRadius: 1.9,
+    x: -1.8,
+    z: -2.0,
+    focusX: -1.8,
+    focusZ: -3.65,
+    interactRadius: 2.1,
     actionLabel: 'Browse the Bookshelf',
   },
   {
     id: 'nook_desk',
     name: 'Nora’s Lending Desk',
-    x: 0.55,
-    z: 1.1,
-    focusX: 0.55,
-    focusZ: 2.35,
-    interactRadius: 1.8,
+    x: 3.45,
+    z: 1.9,
+    focusX: 3.45,
+    focusZ: 3.65,
+    interactRadius: 2.0,
     actionLabel: 'Read the Lending Notes',
   },
   {
     id: 'nook_tea',
     name: 'Reader’s Tea Tray',
-    x: -1.25,
-    z: -0.35,
-    focusX: -2.45,
-    focusZ: 0.3,
-    interactRadius: 1.7,
+    x: -3.35,
+    z: -0.9,
+    focusX: -4.85,
+    focusZ: -0.9,
+    interactRadius: 2.0,
     actionLabel: 'Pour a Reader’s Cup',
   },
 ];
@@ -226,12 +232,15 @@ export function resolveNookInteriorMovement(
 }
 
 const NOOK_HUBS: readonly Vec2[] = [
-  { x: 0.6, z: 0.0 }, // Central aisle between shelf and desk
-  { x: -0.75, z: 0.2 }, // West aisle between shelf end and tea console
-  { x: 1.5, z: -0.9 }, // East pocket by the door
-  { x: 0.4, z: -1.85 }, // North passage in front of the shelf
-  { x: 0.6, z: 1.15 }, // South passage above the desk
-  { x: -1.75, z: 1.7 }, // South-west pocket by the armchair
+  { x: 2.4, z: 0.0 }, // Front bookshop threshold west of east door
+  { x: 1.4, z: -1.5 }, // Archway between stacks, display table, and divider
+  { x: 4.15, z: -1.5 }, // East bay window aisle around Staff Picks display
+  { x: 2.75, z: -3.0 }, // North passage beside loft staircase
+  { x: 1.65, z: 1.8 }, // Lending desk alcove between divider and checkout desk
+  { x: -1.4, z: -1.1 }, // Central reading gallery between north stacks and archway
+  { x: -3.25, z: -0.9 }, // West tea parlor aisle in front of tea console
+  { x: -1.4, z: 1.25 }, // Tea parlor sanctuary north-east of reading armchair
+  { x: -4.15, z: 2.4 }, // West parlor window passage beside armchair
 ];
 
 /**
@@ -256,9 +265,9 @@ export const NOOK_SEAT_SPOTS = [
   {
     id: 'nook_seat_armchair',
     label: 'Reading Armchair',
-    seatPos: { x: -0.9, z: 1.6 },
-    approachPos: { x: -0.9, z: 0.55 },
-    facingAngle: Math.atan2(-0.9 - -0.9, -1.5 - 1.6), // Facing west toward the tea console
+    seatPos: { x: -2.68, z: 2.5 },
+    approachPos: { x: -2.68, z: 1.25 },
+    facingAngle: Math.atan2(-2.68 - -2.68, -0.9 - 2.5), // Facing north-east into the quiet parlor
     seatHeight: 0.5,
     zoneId: 'nook_interior',
     indoor: true,

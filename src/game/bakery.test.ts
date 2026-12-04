@@ -285,7 +285,7 @@ test('bakery hub waypoints route around furniture between door spawn and every s
 test('selectBestBakeryTarget prefers facing-aligned stations and offers the café seat nearby', () => {
   const nearOven = {
     ...freshInsideBakery(),
-    playerPos: { x: -1.5, z: -0.85 },
+    playerPos: { x: -3.8, z: -1.75 },
     playerFacing: Math.PI, // facing north toward the oven focus
   };
   const ovenTarget = selectBestBakeryTarget(nearOven);
@@ -296,7 +296,7 @@ test('selectBestBakeryTarget prefers facing-aligned stations and offers the caf�
   // Near the café chair (west of the table), the seat candidate is offered
   const nearSeat = {
     ...freshInsideBakery(),
-    playerPos: { x: -0.2, z: 1.4 },
+    playerPos: { x: BAKERY_SEAT_SPOTS[0].approachPos.x, z: BAKERY_SEAT_SPOTS[0].approachPos.z },
     playerFacing: Math.atan2(1, 0), // facing east toward the chair
   };
   const seatTarget = selectBestBakeryTarget(nearSeat);
@@ -318,14 +318,14 @@ test('bakery café seat is indoor, approachable, and never collides with outdoor
 
 test('resolveBakeryInteriorMovement slides along walls instead of sticking', () => {
   const blocked = resolveBakeryInteriorMovement(
-    { x: -1.5, z: -1.2 },
-    { x: -1.5, z: -2.0 }, // into the oven obstacle
+    { x: -3.8, z: -1.93 },
+    { x: -3.8, z: -2.8 }, // straight north into the oven obstacle
     0.42,
   );
-  assert.deepEqual(blocked, { x: -1.5, z: -1.2 });
+  assert.deepEqual(blocked, { x: -3.8, z: -1.93 });
   const slide = resolveBakeryInteriorMovement(
-    { x: -1.5, z: -1.2 },
-    { x: -0.2, z: -2.0 },
+    { x: -3.8, z: -1.93 },
+    { x: -2.4, z: -2.8 },
     0.42,
   );
   assert.equal(isBakeryInteriorWalkable(slide.x, slide.z, 0.42), true);

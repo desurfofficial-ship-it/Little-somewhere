@@ -55,13 +55,13 @@ test('winter comforts: knit runner, bed throw, and firewood appear only in winte
 test('winter pieces respect the walkable room: no new footprint outside existing walls', () => {
   const { palette, rig } = buildRig();
   const box = new THREE.Box3().setFromObject(rig.winterComforts);
-  // Inside the cottage bounds (-3.5..3.5 × -2.7..2.7)
-  assert.ok(box.min.x >= -3.5 && box.max.x <= 3.5, 'runner/throw/logs stay inside cottage width');
-  assert.ok(box.min.z >= -2.7 && box.max.z <= 2.7, 'runner/throw/logs stay inside cottage depth');
+  // Inside the enlarged cottage bounds (-5.2..5.2 × -3.8..3.8)
+  assert.ok(box.min.x >= -5.2 && box.max.x <= 5.2, 'runner/throw/logs stay inside cottage width');
+  assert.ok(box.min.z >= -3.8 && box.max.z <= 3.8, 'runner/throw/logs stay inside cottage depth');
   // Firewood hugs the hearth's east face without crossing into the table footprint
   const logStack = rig.winterComforts.children.find((c) => {
     const b = new THREE.Box3().setFromObject(c);
-    return b.max.x < -0.5 && b.max.z < -1.5;
+    return b.max.x < -1.5 && b.max.z < -2.5;
   });
   assert.ok(logStack, 'firewood stack sits beside the hearth');
   rig.dispose();

@@ -501,7 +501,7 @@ function buildStorybookCottageCore(
     const dormerX = width * 0.14;
     const slopeRise = (roofH / (halfW + overhang)) * (halfD * 0.36);
     const dormerBaseY = roofBaseY + slopeRise * 0.62;
-    const dormerZ = -(halfD + dormerD * 0.22);
+    const dormerZ = -(halfD - dormerD * 0.06);
     const dormerBody = new THREE.Mesh(
       new THREE.BoxGeometry(dormerW, dormerH, dormerD),
       wallMat,
@@ -691,18 +691,107 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   const cedarMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.74, 0.04);
 
   // Exterior stone & brick bake-oven dome on west gable side
-  const ovenBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.35, 1.85), stoneMat);
-  ovenBase.position.set(-3.45, 0.68, -0.9);
+  const ovenBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.35, 1.75), stoneMat);
+  ovenBase.position.set(-3.36, 0.68, -0.9);
   ovenBase.castShadow = true;
-  const ovenDome = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), brickMat);
-  ovenDome.position.set(-3.45, 1.32, -0.9);
+  const ovenDome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), brickMat);
+  ovenDome.position.set(-3.36, 1.32, -0.9);
   ovenDome.castShadow = true;
-  const ovenPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.9, 8), brickMat);
-  ovenPipe.position.set(-3.45, 2.75, -0.9);
+  const ovenPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 1.9, 8), brickMat);
+  ovenPipe.position.set(-3.36, 2.75, -0.9);
   ovenPipe.castShadow = true;
   group.add(ovenBase, ovenDome, ovenPipe);
 
-  // Phase C — bakehouse bump-out wing (audit §5.4): the oven stub grows into the
+  // East Café Parlor Wing (mirrors the indoor East Sunlit Café Zone) — strictly inside 'bakery' (local x <= 3.92)
+  const cafeWallMat = palette.standard('#F5DFC2', 0.85, 0.01);
+  const cafeTrimMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.74, 0.04);
+  const cafeCreamMat = palette.standard(STORYBOOK_PALETTE.creamTrim, 0.78, 0.02);
+  const cafeGlassMat = new THREE.MeshStandardMaterial({
+    color: '#E6BE7C',
+    emissive: new THREE.Color('#FF9F38'),
+    emissiveIntensity: 0.24,
+    roughness: 0.16,
+    metalness: 0.08,
+    envMapIntensity: 0.9,
+  });
+  ctx.windowMaterials.push(cafeGlassMat);
+  const cafeRoofMat = palette.get('bakery_wing_roof', { color: '#FFFFFF', roughness: 0.76, metalness: 0.03 });
+  if (!cafeRoofMat.map) {
+    cafeRoofMat.map = ctx.terracottaRoofTex;
+    cafeRoofMat.needsUpdate = true;
+  }
+
+  const cafeWing = new THREE.Group();
+  cafeWing.position.set(3.2, 0, 0.15);
+  addStaticContactShadow(cafeWing, shadowTex, 1.4, 3.5, 0.42, 0.018);
+  const cafePlinth = new THREE.Mesh(boxAt(1.16, 0.46, 3.24, 0.06, 0.23, 0), stoneMat);
+  cafePlinth.castShadow = true;
+  cafePlinth.receiveShadow = true;
+  const cafeBody = new THREE.Mesh(boxAt(1.06, 2.24, 3.08, 0.04, 1.58, 0), cafeWallMat);
+  cafeBody.castShadow = true;
+  cafeBody.receiveShadow = true;
+  const cafeSillBand = new THREE.Mesh(boxAt(1.14, 0.12, 3.16, 0.04, 0.56, 0), cafeTrimMat);
+  cafeWing.add(cafePlinth, cafeBody, cafeSillBand);
+
+  // Multi-pane café bow window on the east wall + timber flower box
+  const cafeWinFrame = new THREE.Mesh(boxAt(0.14, 1.24, 2.1, 0.58, 1.66, 0), cafeCreamMat);
+  const cafeWinGlass = new THREE.Mesh(boxAt(0.1, 1.06, 1.9, 0.61, 1.66, 0), cafeGlassMat);
+  const cafeWinBox = new THREE.Mesh(boxAt(0.24, 0.22, 2.18, 0.62, 1.02, 0), cafeTrimMat);
+  cafeWinBox.castShadow = true;
+  cafeWing.add(cafeWinFrame, cafeWinGlass, cafeWinBox);
+  for (const mz of [-0.62, 0, 0.62]) {
+    cafeWing.add(new THREE.Mesh(boxAt(0.12, 1.12, 0.06, 0.62, 1.66, mz), cafeCreamMat));
+  }
+  const cafeBlooms = ['#E8B84B', '#DF7E7A', '#F2E7CA'];
+  for (let fi = 0; fi < 5; fi++) {
+    const fz = -0.82 + fi * 0.41;
+    const bloom = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 7, 6),
+      palette.standard(cafeBlooms[fi % cafeBlooms.length], 0.78, 0.0),
+    );
+    bloom.position.set(0.65, 1.18, fz);
+    cafeWing.add(bloom);
+  }
+  // Cross-gable terracotta roof running west-east cleanly inside local x <= 3.92
+  const cafeRoofShape = new THREE.Shape();
+  cafeRoofShape.moveTo(-1.66, 0);
+  cafeRoofShape.lineTo(1.66, 0);
+  cafeRoofShape.lineTo(0, 0.92);
+  cafeRoofShape.closePath();
+  const cafeRoofGeo = new THREE.ExtrudeGeometry(cafeRoofShape, {
+    depth: 1.24,
+    bevelEnabled: true,
+    bevelThickness: 0.04,
+    bevelSize: 0.04,
+    bevelSegments: 1,
+  });
+  cafeRoofGeo.translate(0, 0, -0.62);
+  cafeRoofGeo.rotateY(Math.PI / 2);
+  const cafeRoof = new THREE.Mesh(cafeRoofGeo, cafeRoofMat);
+  cafeRoof.position.set(0.06, 2.66, 0);
+  cafeRoof.castShadow = true;
+  cafeRoof.receiveShadow = true;
+  cafeWing.add(cafeRoof);
+  cafeWing.add(new THREE.Mesh(boxAt(1.28, 0.14, 0.16, 0.06, 3.58, 0), cafeTrimMat));
+  group.add(cafeWing);
+
+  // North Rear Scullery / Flour-Loft Lean-To (strictly inside local z >= -3.34)
+  const northWing = new THREE.Group();
+  northWing.position.set(-0.25, 0, -2.85);
+  const nPlinth = new THREE.Mesh(boxAt(4.2, 0.46, 0.92, 0, 0.23, 0), stoneMat);
+  nPlinth.castShadow = true;
+  nPlinth.receiveShadow = true;
+  const nBody = new THREE.Mesh(boxAt(4.06, 1.78, 0.84, 0, 1.35, 0), cafeWallMat);
+  nBody.castShadow = true;
+  nBody.receiveShadow = true;
+  const nRoof = new THREE.Mesh(boxAt(4.32, 0.16, 1.06, 0, 2.42, 0.02, -0.34, 0, 0), cafeRoofMat);
+  nRoof.castShadow = true;
+  const nWinA = new THREE.Mesh(boxAt(0.86, 0.64, 0.1, -1.05, 1.55, -0.42), cafeGlassMat);
+  const nWinB = new THREE.Mesh(boxAt(0.86, 0.64, 0.1, 1.05, 1.55, -0.42), cafeGlassMat);
+  northWing.add(nPlinth, nBody, nRoof, nWinA, nWinB);
+  group.add(northWing);
+
+  // Phase C — bakehouse bump-out wing (west bakehouse zone)
   // neighborhood's only L-shaped massing. The wing extends the oven base southward
   // along the west wall with its own small terracotta gable; a service door reads on
   // the wing's south face. Stays inside 'bakery' (world x >= -16.4: wing reaches
@@ -1080,6 +1169,115 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   returnsCrates.add(tippedCrate);
   group.add(returnsCrates);
 
+  // 4. West Tea Parlor Wing (mirrors the indoor West Tea Parlor) — strictly inside local x >= -3.38
+  const wallCreamMat = palette.standard('#E8DEC9', 0.85, 0.01);
+  const stonePlinthMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
+  const darkTrimMat = palette.standard('#5D4438', 0.74, 0.04);
+  const nookGlassMat = new THREE.MeshStandardMaterial({
+    color: '#E6BE7C',
+    emissive: new THREE.Color('#FF9F38'),
+    emissiveIntensity: 0.24,
+    roughness: 0.16,
+    metalness: 0.08,
+    envMapIntensity: 0.9,
+  });
+  ctx.windowMaterials.push(nookGlassMat);
+  const sageRoofWingMat = palette.get('booknook_sage_roof', { color: '#FFFFFF', roughness: 0.76, metalness: 0.03 });
+  if (!sageRoofWingMat.map) {
+    sageRoofWingMat.map = ctx.sageRoofTex;
+    sageRoofWingMat.needsUpdate = true;
+  }
+
+  const parlorWing = new THREE.Group();
+  parlorWing.position.set(-2.85, 0, 0.2);
+  addStaticContactShadow(parlorWing, shadowTex, 1.1, 3.2, 0.4, 0.018);
+  const pPlinth = new THREE.Mesh(boxAt(0.84, 0.46, 3.06, -0.02, 0.23, 0), stonePlinthMat);
+  pPlinth.castShadow = true;
+  pPlinth.receiveShadow = true;
+  const pBody = new THREE.Mesh(boxAt(0.78, 2.08, 2.94, -0.02, 1.5, 0), wallCreamMat);
+  pBody.castShadow = true;
+  pBody.receiveShadow = true;
+  const pSill = new THREE.Mesh(boxAt(0.84, 0.12, 3.02, -0.02, 0.56, 0), darkTrimMat);
+  const pWinFrame = new THREE.Mesh(boxAt(0.1, 1.12, 1.56, -0.4, 1.62, 0), creamMat);
+  const pWinGlass = new THREE.Mesh(boxAt(0.08, 0.96, 1.38, -0.42, 1.62, 0), nookGlassMat);
+  const pWinMullion = new THREE.Mesh(boxAt(0.1, 0.96, 0.06, -0.43, 1.62, 0), creamMat);
+  const pRoofShape = new THREE.Shape();
+  pRoofShape.moveTo(-1.6, 0);
+  pRoofShape.lineTo(1.6, 0);
+  pRoofShape.lineTo(0, 0.84);
+  pRoofShape.closePath();
+  const pRoofGeo = new THREE.ExtrudeGeometry(pRoofShape, {
+    depth: 0.96,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  pRoofGeo.translate(0, 0, -0.48);
+  pRoofGeo.rotateY(Math.PI / 2);
+  const pRoof = new THREE.Mesh(pRoofGeo, sageRoofWingMat);
+  pRoof.position.set(-0.02, 2.52, 0);
+  pRoof.castShadow = true;
+  pRoof.receiveShadow = true;
+  parlorWing.add(pPlinth, pBody, pSill, pWinFrame, pWinGlass, pWinMullion, pRoof);
+  group.add(parlorWing);
+
+  // 5. South Reading Alcove Projection (strictly clear of bladeBracket at x=1.35 and inside z <= 3.16)
+  const southAlcove = new THREE.Group();
+  southAlcove.position.set(-0.95, 0, 2.74);
+  addStaticContactShadow(southAlcove, shadowTex, 2.4, 0.85, 0.4, 0.018);
+  const sPlinth = new THREE.Mesh(boxAt(2.3, 0.46, 0.64, 0, 0.23, 0), stonePlinthMat);
+  sPlinth.castShadow = true;
+  const sBody = new THREE.Mesh(boxAt(2.18, 1.96, 0.58, 0, 1.44, 0), wallCreamMat);
+  sBody.castShadow = true;
+  const sWinFrame = new THREE.Mesh(boxAt(1.48, 1.06, 0.1, 0, 1.54, 0.28), creamMat);
+  const sWinGlass = new THREE.Mesh(boxAt(1.32, 0.9, 0.08, 0, 1.54, 0.3), nookGlassMat);
+  const sPlanter = new THREE.Mesh(boxAt(1.56, 0.2, 0.22, 0, 0.94, 0.34), cedarMat);
+  const sRoofShape = new THREE.Shape();
+  sRoofShape.moveTo(-1.22, 0);
+  sRoofShape.lineTo(1.22, 0);
+  sRoofShape.lineTo(0, 0.68);
+  sRoofShape.closePath();
+  const sRoofGeo = new THREE.ExtrudeGeometry(sRoofShape, {
+    depth: 0.72,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  sRoofGeo.translate(0, 0, -0.36);
+  const sRoof = new THREE.Mesh(sRoofGeo, sageRoofWingMat);
+  sRoof.position.set(0, 2.38, 0);
+  sRoof.castShadow = true;
+  southAlcove.add(sPlinth, sBody, sWinFrame, sWinGlass, sPlanter, sRoof);
+  group.add(southAlcove);
+
+  // 6. North Loft Ridge Dormer (tucked inside roof slope so z stays inside -3.15)
+  const nookDormer = new THREE.Group();
+  nookDormer.position.set(0.75, 3.22, -2.05);
+  const ndBody = new THREE.Mesh(boxAt(1.0, 0.72, 0.86, 0, 0.3, 0), wallCreamMat);
+  ndBody.castShadow = true;
+  const ndFace = new THREE.Mesh(boxAt(0.74, 0.44, 0.08, 0, 0.34, -0.44), creamMat);
+  const ndGlass = new THREE.Mesh(boxAt(0.56, 0.32, 0.08, 0, 0.34, -0.46), nookGlassMat);
+  const ndRoofShape = new THREE.Shape();
+  ndRoofShape.moveTo(-0.62, 0);
+  ndRoofShape.lineTo(0.62, 0);
+  ndRoofShape.lineTo(0, 0.42);
+  ndRoofShape.closePath();
+  const ndRoofGeo = new THREE.ExtrudeGeometry(ndRoofShape, {
+    depth: 0.98,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  ndRoofGeo.translate(0, 0, -0.49);
+  const ndRoof = new THREE.Mesh(ndRoofGeo, sageRoofWingMat);
+  ndRoof.position.set(0, 0.62, 0);
+  ndRoof.castShadow = true;
+  nookDormer.add(ndBody, ndFace, ndGlass, ndRoof);
+  group.add(nookDormer);
+
   return group;
 }
 
@@ -1240,6 +1438,96 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
     group.add(bracket);
   }
 
+  // Grounded West Workbench Extension underneath the upper workshop oriel (local x >= -3.62)
+  const stonePlinthMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
+  const cwWallMat = palette.standard('#E1DFD5', 0.85, 0.01);
+  const cwTrimMat = palette.standard('#564940', 0.74, 0.04);
+  const cwCreamMat = palette.standard(STORYBOOK_PALETTE.creamTrim, 0.78, 0.02);
+  const cwIronMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.44, 0.72);
+  const cwSlateMat = palette.get('arthur_slate_roof', { color: '#FFFFFF', roughness: 0.76, metalness: 0.03 });
+  if (!cwSlateMat.map) {
+    cwSlateMat.map = ctx.slateRoofTex;
+    cwSlateMat.needsUpdate = true;
+  }
+
+  const westBenchBay = new THREE.Group();
+  westBenchBay.position.set(-3.26, 0, -0.55);
+  const wbPlinth = new THREE.Mesh(boxAt(0.68, 0.46, 2.52, 0, 0.23, 0), stonePlinthMat);
+  wbPlinth.castShadow = true;
+  wbPlinth.receiveShadow = true;
+  const wbBody = new THREE.Mesh(boxAt(0.6, 1.94, 2.4, 0.02, 1.43, 0), cwWallMat);
+  wbBody.castShadow = true;
+  wbBody.receiveShadow = true;
+  const wbWinFrame = new THREE.Mesh(boxAt(0.1, 1.0, 1.48, -0.3, 1.56, 0), cwCreamMat);
+  const wbWinGlass = new THREE.Mesh(boxAt(0.08, 0.84, 1.3, -0.32, 1.56, 0), orielGlassMat);
+  const wbRoof = new THREE.Mesh(boxAt(0.76, 0.14, 2.6, -0.02, 2.46, 0, 0, 0, 0.26), cwSlateMat);
+  wbRoof.castShadow = true;
+  westBenchBay.add(wbPlinth, wbBody, wbWinFrame, wbWinGlass, wbRoof);
+  group.add(westBenchBay);
+
+  // East Hearth & Sleeping Alcove Wing (mirrors indoor stove & bed alcove, local x <= 3.65)
+  const eastAlcoveWing = new THREE.Group();
+  eastAlcoveWing.position.set(3.2, 0, 0.15);
+  const eaPlinth = new THREE.Mesh(boxAt(0.74, 0.46, 3.16, 0.02, 0.23, 0), stonePlinthMat);
+  eaPlinth.castShadow = true;
+  eaPlinth.receiveShadow = true;
+  const eaBody = new THREE.Mesh(boxAt(0.68, 2.04, 3.02, 0.02, 1.48, 0), cwWallMat);
+  eaBody.castShadow = true;
+  eaBody.receiveShadow = true;
+  const eaSillBand = new THREE.Mesh(boxAt(0.74, 0.12, 3.1, 0.02, 0.56, 0), cwTrimMat);
+  const eaWinFrame = new THREE.Mesh(boxAt(0.1, 1.06, 1.38, 0.36, 1.6, -0.25), cwCreamMat);
+  const eaWinGlass = new THREE.Mesh(boxAt(0.08, 0.9, 1.2, 0.38, 1.6, -0.25), orielGlassMat);
+  const eaRoofShape = new THREE.Shape();
+  eaRoofShape.moveTo(-1.62, 0);
+  eaRoofShape.lineTo(1.62, 0);
+  eaRoofShape.lineTo(0, 0.86);
+  eaRoofShape.closePath();
+  const eaRoofGeo = new THREE.ExtrudeGeometry(eaRoofShape, {
+    depth: 0.84,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  eaRoofGeo.translate(0, 0, -0.42);
+  eaRoofGeo.rotateY(Math.PI / 2);
+  const eaRoof = new THREE.Mesh(eaRoofGeo, cwSlateMat);
+  eaRoof.position.set(0.04, 2.48, 0);
+  eaRoof.castShadow = true;
+  eaRoof.receiveShadow = true;
+  // Kettle-stove iron flue rising through roof collar aligned with indoor cw_stove
+  const eaFlue = new THREE.Mesh(cylAt(0.09, 0.1, 1.25, 0.04, 3.45, 0.6, 0, 0, 8), cwIronMat);
+  eaFlue.castShadow = true;
+  const eaFlueCap = new THREE.Mesh(cylAt(0.15, 0.15, 0.06, 0.04, 4.1, 0.6, 0, 0, 8), brassMat);
+  eastAlcoveWing.add(eaPlinth, eaBody, eaSillBand, eaWinFrame, eaWinGlass, eaRoof, eaFlue, eaFlueCap);
+  group.add(eastAlcoveWing);
+
+  // North Horology Ridge Dormer (tucked inside roof slope so local z >= -3.18)
+  const cwDormer = new THREE.Group();
+  cwDormer.position.set(-0.65, 3.28, -2.12);
+  const cwdBody = new THREE.Mesh(boxAt(1.08, 0.74, 0.9, 0, 0.32, 0), cwWallMat);
+  cwdBody.castShadow = true;
+  const cwdTrim = new THREE.Mesh(boxAt(0.8, 0.46, 0.08, 0, 0.36, -0.46), cwCreamMat);
+  const cwdGlass = new THREE.Mesh(boxAt(0.62, 0.34, 0.08, 0, 0.36, -0.48), orielGlassMat);
+  const cwdRoofShape = new THREE.Shape();
+  cwdRoofShape.moveTo(-0.66, 0);
+  cwdRoofShape.lineTo(0.66, 0);
+  cwdRoofShape.lineTo(0, 0.44);
+  cwdRoofShape.closePath();
+  const cwdRoofGeo = new THREE.ExtrudeGeometry(cwdRoofShape, {
+    depth: 1.02,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  cwdRoofGeo.translate(0, 0, -0.51);
+  const cwdRoof = new THREE.Mesh(cwdRoofGeo, cwSlateMat);
+  cwdRoof.position.set(0, 0.64, 0);
+  cwdRoof.castShadow = true;
+  cwDormer.add(cwdBody, cwdTrim, cwdGlass, cwdRoof);
+  group.add(cwDormer);
+
   return group;
 }
 
@@ -1270,43 +1558,123 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
   );
   group.position.set(12.4, 0, 13.0);
 
-  // Stacked firewood log rack tucked against West porch wall
+  // Architectural Enlargement: East Timber-Seasoning & Joinery Cross-Wing
+  // (stays strictly inside workshop_barnaby maxX = 3.4) + North Lathe Alcove Lean-To
+  const wallMat = palette.standard('#E7D5BD', 0.86, 0.02, { mapSet: 'plaster' });
+  const trimMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.76, 0.04, { mapSet: 'timber-dark' });
+  const stoneMat = palette.standard(STORYBOOK_PALETTE.limestone, 0.9, 0.02, { mapSet: 'stone' });
+  const stoneDarkMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
+  const ironMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72);
   const barkMat = palette.standard(STORYBOOK_PALETTE.oakBark, 0.88, 0.01);
   const woodCutMat = palette.standard('#DFC39B', 0.82, 0.0);
+  const plankMat = palette.standard('#C8996A', 0.8, 0.02);
+  const plankDarkMat = palette.standard('#B08258', 0.82, 0.02);
+  const chipMat = palette.standard('#D9B487', 0.88, 0.0);
+  const wingRoofMat = palette.get('barnaby_terracotta_roof_wing', {
+    color: '#FFFFFF',
+    roughness: 0.82,
+    metalness: 0.02,
+  });
+  if (!wingRoofMat.map) {
+    wingRoofMat.map = ctx.terracottaRoofTex;
+    wingRoofMat.needsUpdate = true;
+  }
+
+  // 0a. East Joinery Wing (projects east to x = 3.34, z in [-1.8, +1.5])
+  const eastWing = new THREE.Group();
+  const eastPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.36, 3.24), stoneMat);
+  eastPlinth.position.set(3.0, 0.18, -0.15);
+  eastPlinth.castShadow = true;
+  eastPlinth.receiveShadow = true;
+  const eastBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.88, 3.12), wallMat);
+  eastBody.position.set(2.98, 1.28, -0.15);
+  eastBody.castShadow = true;
+  const eastPosts: THREE.BufferGeometry[] = [];
+  for (const pz of [-1.66, -0.15, 1.36]) {
+    eastPosts.push(boxAt(0.11, 1.9, 0.11, 3.26, 1.28, pz));
+  }
+  eastPosts.push(boxAt(0.1, 0.09, 3.18, 3.26, 2.2, -0.15));
+  const eastPostMesh = new THREE.Mesh(mergeGeometries(eastPosts, false)!, trimMat);
+  eastPostMesh.castShadow = true;
+  const eastWingRoof = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 3.44), wingRoofMat);
+  eastWingRoof.position.set(2.96, 2.42, -0.15);
+  eastWingRoof.rotation.z = -0.34;
+  eastWingRoof.castShadow = true;
+  const eastWinFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 1.32), trimMat);
+  eastWinFrame.position.set(3.31, 1.38, -0.15);
+  const eastWinPane = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.56, 1.18),
+    new THREE.MeshStandardMaterial({
+      color: '#FFF1C8',
+      emissive: '#FF9F38',
+      emissiveIntensity: 0.2,
+      roughness: 0.25,
+    }),
+  );
+  eastWinPane.position.set(3.33, 1.38, -0.15);
+  ctx.windowMaterials.push(eastWinPane.material);
+  eastWing.add(eastPlinth, eastBody, eastPostMesh, eastWingRoof, eastWinFrame, eastWinPane);
+  group.add(eastWing);
+
+  // 0b. North Covered Lathe & Turning Alcove Lean-To (x in [-2.2, +0.4], z in [-3.12, -2.56])
+  const northAlcove = new THREE.Group();
+  const alcoveBase = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.12, 0.54), stoneMat);
+  alcoveBase.position.set(-0.9, 0.06, -2.84);
+  alcoveBase.receiveShadow = true;
+  const alcovePosts: THREE.BufferGeometry[] = [];
+  for (const ax of [-2.12, -0.9, 0.32]) {
+    alcovePosts.push(boxAt(0.1, 1.72, 0.1, ax, 0.92, -3.04));
+  }
+  alcovePosts.push(boxAt(2.56, 0.09, 0.1, -0.9, 1.76, -3.04));
+  const alcovePostsMesh = new THREE.Mesh(mergeGeometries(alcovePosts, false)!, trimMat);
+  alcovePostsMesh.castShadow = true;
+  const alcoveRoof = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.1, 0.72), wingRoofMat);
+  alcoveRoof.position.set(-0.9, 1.98, -2.86);
+  alcoveRoof.rotation.x = -0.32;
+  alcoveRoof.castShadow = true;
+  // Wood-turning lathe bench tucked inside the north alcove
+  const latheBench = new THREE.Mesh(
+    mergeGeometries(
+      [
+        boxAt(1.85, 0.08, 0.42, -0.9, 0.76, -2.8),
+        boxAt(0.09, 0.72, 0.36, -1.72, 0.38, -2.8),
+        boxAt(0.09, 0.72, 0.36, -0.08, 0.38, -2.8),
+      ],
+      false,
+    )!,
+    plankDarkMat,
+  );
+  const spindle = new THREE.Mesh(cylAt(0.055, 0.045, 0.9, -0.9, 0.88, -2.8, 0, Math.PI / 2, 8), plankMat);
+  const tailstock = new THREE.Mesh(boxAt(0.14, 0.16, 0.18, -1.4, 0.88, -2.8), ironMat);
+  const headstock = new THREE.Mesh(boxAt(0.14, 0.18, 0.18, -0.4, 0.89, -2.8), ironMat);
+  northAlcove.add(alcoveBase, alcovePostsMesh, alcoveRoof, latheBench, spindle, tailstock, headstock);
+  group.add(northAlcove);
+
+  // Stacked firewood log rack tucked against West porch wall (kept inside plot x >= -3.32)
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < 3 - row; i++) {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.72, 7), barkMat);
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.54, 7), barkMat);
       log.rotation.z = Math.PI / 2;
-      log.position.set(-3.12, 0.22 + row * 0.22, -1.6 + i * 0.28 + row * 0.14);
-      const end = new THREE.Mesh(new THREE.CircleGeometry(0.12, 7), woodCutMat);
+      log.position.set(-3.04, 0.22 + row * 0.22, -1.55 + i * 0.27 + row * 0.135);
+      const end = new THREE.Mesh(new THREE.CircleGeometry(0.115, 7), woodCutMat);
       end.rotation.y = -Math.PI / 2;
-      end.position.set(-3.49, 0.22 + row * 0.22, -1.6 + i * 0.28 + row * 0.14);
+      end.position.set(-3.32, 0.22 + row * 0.22, -1.55 + i * 0.27 + row * 0.135);
       group.add(log, end);
     }
   }
 
-  // Phase C — maker-identity yard (audit §5.2): the neighborhood's carpenter finally
-  // tells a working story. All props stay inside workshop_barnaby (local |x|,|z| <= 3.2/3.4)
-  // and carry contact shadows; no obstacle, interactable, or door-side change.
-  const plankMat = palette.standard('#C8996A', 0.8, 0.02);
-  const plankDarkMat = palette.standard('#B08258', 0.82, 0.02);
-  const chipMat = palette.standard('#D9B487', 0.88, 0.0);
-  const stoneDarkMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
-  const ironMat = palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72);
-
   // 1. Stacked lumber with visible end-grain discs along the south wall
-  //    (board pitch compressed so the deepest tier stays inside the plot)
   const lumberGroup = new THREE.Group();
-  lumberGroup.position.set(0.8, 0, 2.6);
-  addStaticContactShadow(lumberGroup, shadowTex, 2.0, 0.85, 0.4, 0.018);
+  lumberGroup.position.set(0.55, 0, 2.58);
+  addStaticContactShadow(lumberGroup, shadowTex, 1.9, 0.82, 0.4, 0.018);
   const lumberBoards: THREE.BufferGeometry[] = [];
   const lumberEnds: THREE.BufferGeometry[] = [];
   for (let tier = 0; tier < 4; tier++) {
     const count = 4 - (tier % 2);
     for (let b = 0; b < count; b++) {
-      const bz = -0.3 + b * 0.2 + tier * 0.02;
-      lumberBoards.push(boxAt(1.5, 0.09, 0.28, 0, 0.14 + tier * 0.095, bz, 0, 0, (b % 2 === 0 ? 1 : -1) * 0.012));
-      lumberEnds.push(cylAt(0.14, 0.14, 0.03, -0.74, 0.14 + tier * 0.095, bz, 0, Math.PI / 2, 10));
+      const bz = -0.28 + b * 0.18 + tier * 0.02;
+      lumberBoards.push(boxAt(1.45, 0.09, 0.26, 0, 0.14 + tier * 0.095, bz, 0, 0, (b % 2 === 0 ? 1 : -1) * 0.012));
+      lumberEnds.push(cylAt(0.13, 0.13, 0.03, -0.71, 0.14 + tier * 0.095, bz, 0, Math.PI / 2, 10));
     }
   }
   const lumberMesh = new THREE.Mesh(mergeGeometries(lumberBoards, false)!, plankMat);
@@ -1314,41 +1682,39 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
   lumberGroup.add(lumberMesh);
   const lumberEndsMesh = new THREE.Mesh(mergeGeometries(lumberEnds, false)!, woodCutMat);
   lumberGroup.add(lumberEndsMesh);
-  // Two skid sleepers keep the stack off the grass
   lumberGroup.add(
-    new THREE.Mesh(mergeGeometries([boxAt(1.6, 0.08, 0.14, 0, 0.04, -0.08, 0, 0, 0), boxAt(1.6, 0.08, 0.14, 0, 0.04, 0.22, 0, 0, 0)], false)!, plankDarkMat),
+    new THREE.Mesh(mergeGeometries([boxAt(1.55, 0.08, 0.14, 0, 0.04, -0.08, 0, 0, 0), boxAt(1.55, 0.08, 0.14, 0, 0.04, 0.2, 0, 0, 0)], false)!, plankDarkMat),
   );
   group.add(lumberGroup);
 
-  // 2. Sawhorse with a half-sawn plank + curling wood-chip pile (south-east lawn)
+  // 2. Sawhorse with a half-sawn plank + curling wood-chip pile (south-east lawn, inside bounds)
   const sawhorse = new THREE.Group();
-  sawhorse.position.set(2.35, 0, 2.35);
+  sawhorse.position.set(2.05, 0, 2.38);
   sawhorse.rotation.y = -0.35;
-  addStaticContactShadow(sawhorse, shadowTex, 1.5, 1.1, 0.4, 0.018);
+  addStaticContactShadow(sawhorse, shadowTex, 1.45, 1.05, 0.4, 0.018);
   const horseLegs: THREE.BufferGeometry[] = [];
-  for (const lx of [-0.55, 0.55]) {
+  for (const lx of [-0.52, 0.52]) {
     horseLegs.push(boxAt(0.07, 0.62, 0.07, lx, 0.31, -0.2, 0, 0, 0.24));
     horseLegs.push(boxAt(0.07, 0.62, 0.07, lx, 0.31, 0.2, 0, 0, -0.24));
     horseLegs.push(boxAt(0.06, 0.3, 0.06, lx, 0.42, 0, 0, 0, 0));
   }
-  horseLegs.push(boxAt(1.3, 0.09, 0.14, 0, 0.64, 0));
+  horseLegs.push(boxAt(1.24, 0.09, 0.14, 0, 0.64, 0));
   const horseMesh = new THREE.Mesh(mergeGeometries(horseLegs, false)!, plankDarkMat);
   horseMesh.castShadow = true;
   sawhorse.add(horseMesh);
-  const workPlank = new THREE.Mesh(boxAt(1.7, 0.07, 0.3, 0.15, 0.72, 0, 0, 0, 0), plankMat);
+  const workPlank = new THREE.Mesh(boxAt(1.55, 0.07, 0.28, 0.08, 0.72, 0, 0, 0, 0), plankMat);
   workPlank.castShadow = true;
   sawhorse.add(workPlank);
-  // The cut line: a kerf gap + a fallen offcut wedge
-  sawhorse.add(new THREE.Mesh(boxAt(0.03, 0.09, 0.32, 0.35, 0.72, 0), stoneDarkMat));
-  const offcut = new THREE.Mesh(boxAt(0.42, 0.07, 0.28, 0.95, 0.045, 0.3, 0, 0.5, 0), plankMat);
+  sawhorse.add(new THREE.Mesh(boxAt(0.03, 0.09, 0.3, 0.28, 0.72, 0), stoneDarkMat));
+  const offcut = new THREE.Mesh(boxAt(0.38, 0.07, 0.26, 0.68, 0.045, 0.28, 0, 0.5, 0), plankMat);
   offcut.castShadow = true;
   sawhorse.add(offcut);
-  const saw = new THREE.Mesh(boxAt(0.5, 0.02, 0.11, 0.55, 0.79, 0.05, 0, 0.4, 0), ironMat);
+  const saw = new THREE.Mesh(boxAt(0.48, 0.02, 0.11, 0.45, 0.79, 0.05, 0, 0.4, 0), ironMat);
   sawhorse.add(saw);
   group.add(sawhorse);
 
   const chipPile = new THREE.Group();
-  chipPile.position.set(-0.7, 0, 2.7);
+  chipPile.position.set(-0.85, 0, 2.68);
   addStaticContactShadow(chipPile, shadowTex, 1.0, 0.9, 0.38, 0.018);
   const chips: THREE.BufferGeometry[] = [];
   for (let c = 0; c < 9; c++) {
@@ -1384,7 +1750,6 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
     shingleBracket.add(scale);
     pineconeScales.push(scale);
   }
-  // BUILD 04 AM-3: the carved pinecone shingle swings on its hanger.
   hangToSwingPivot(
     shingleBracket,
     new THREE.Vector3(-0.32, 2.56, 0),
@@ -1395,33 +1760,33 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
 
   // 4. Wheelbarrow leaning on the west gable, north of the firewood rack
   const barrow = new THREE.Group();
-  barrow.position.set(-2.95, 0, -2.35);
+  barrow.position.set(-2.85, 0, -2.28);
   barrow.rotation.y = 0.5;
-  addStaticContactShadow(barrow, shadowTex, 1.2, 0.9, 0.4, 0.018);
-  const barrowTray = new THREE.Mesh(boxAt(0.62, 0.24, 0.42, 0, 0.36, 0, 0, 0, 0), plankMat);
+  addStaticContactShadow(barrow, shadowTex, 1.15, 0.85, 0.4, 0.018);
+  const barrowTray = new THREE.Mesh(boxAt(0.58, 0.22, 0.4, 0, 0.35, 0, 0, 0, 0), plankMat);
   barrowTray.castShadow = true;
-  const barrowLipA = new THREE.Mesh(boxAt(0.66, 0.05, 0.46, 0, 0.49, 0), plankDarkMat);
+  const barrowLipA = new THREE.Mesh(boxAt(0.62, 0.05, 0.44, 0, 0.47, 0), plankDarkMat);
   const barrowLegs = new THREE.Group();
   for (const [lx, lz] of [
-    [0.2, 0.14],
-    [0.2, -0.14],
+    [0.18, 0.13],
+    [0.18, -0.13],
   ] as Array<[number, number]>) {
-    const leg = new THREE.Mesh(boxAt(0.05, 0.28, 0.05, lx, 0.14, lz), plankDarkMat);
+    const leg = new THREE.Mesh(boxAt(0.05, 0.26, 0.05, lx, 0.13, lz), plankDarkMat);
     barrowLegs.add(leg);
   }
   const barrowHandles = new THREE.Mesh(
     mergeGeometries(
       [
-        boxAt(0.7, 0.05, 0.05, 0.28, 0.32, 0.16, 0, 0, -0.12),
-        boxAt(0.7, 0.05, 0.05, 0.28, 0.32, -0.16, 0, 0, -0.12),
+        boxAt(0.62, 0.05, 0.05, 0.24, 0.31, 0.15, 0, 0, -0.12),
+        boxAt(0.62, 0.05, 0.05, 0.24, 0.31, -0.15, 0, 0, -0.12),
       ],
       false,
     )!,
     plankDarkMat,
   );
-  const barrowWheel = new THREE.Mesh(cylAt(0.17, 0.17, 0.06, -0.42, 0.17, 0, Math.PI / 2, 0, 12), plankDarkMat);
+  const barrowWheel = new THREE.Mesh(cylAt(0.16, 0.16, 0.06, -0.38, 0.16, 0, Math.PI / 2, 0, 12), plankDarkMat);
   barrowWheel.castShadow = true;
-  const barrowWheelHub = new THREE.Mesh(cylAt(0.045, 0.045, 0.09, -0.42, 0.17, 0, Math.PI / 2, 0, 8), ironMat);
+  const barrowWheelHub = new THREE.Mesh(cylAt(0.045, 0.045, 0.09, -0.38, 0.16, 0, Math.PI / 2, 0, 8), ironMat);
   barrow.add(barrowTray, barrowLipA, barrowLegs, barrowHandles, barrowWheel, barrowWheelHub);
   group.add(barrow);
 
@@ -1480,8 +1845,6 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     depthWrite: false,
   });
 
-  // Per-material merge helper (audit §10.4 draw-call discipline:
-  // the glazing grids would add 100+ meshes if built naively; merged per face/slope instead).
   const addMerged = (
     parts: THREE.BufferGeometry[],
     mat: THREE.Material,
@@ -1495,47 +1858,56 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     return mesh;
   };
 
+  // Enlarged Victorian Conservatory envelope (strictly within local [-3.5..+3.5]):
+  // West face pinned at x = -2.805 so the doorway at world (11.53, 3.2) connects cleanly;
+  // East wall extends to x = +3.285 (width 6.09, cx = +0.24), North/South span [-2.84..+2.72] (depth 5.56, cz = -0.06).
+  const cx = 0.24;
+  const cz = -0.06;
+  const westX = -2.805;
+  const eastX = 3.285;
+  const northZ = -2.84;
+  const southZ = 2.72;
+  const glassW = eastX - westX;
+  const glassD = southZ - northZ;
+  const halfRoofW = 3.12;
+
   // ---------------------------------------------------------------------
   // 1. Layered stone dwarf wall: three coursed bands + chamfered coping
   //    + stepped corner quoins + one louvre vent panel per side
   // ---------------------------------------------------------------------
   const dwarfCourses: Array<{ h: number; y: number; w: number; d: number; mat: THREE.Material }> = [
-    { h: 0.34, y: 0.17, w: 5.9, d: 5.5, mat: stoneMat },
-    { h: 0.3, y: 0.49, w: 5.86, d: 5.46, mat: darkStoneMat },
-    { h: 0.24, y: 0.76, w: 5.94, d: 5.54, mat: stoneMat },
+    { h: 0.34, y: 0.17, w: glassW + 0.06, d: glassD + 0.08, mat: stoneMat },
+    { h: 0.3, y: 0.49, w: glassW + 0.02, d: glassD + 0.04, mat: darkStoneMat },
+    { h: 0.24, y: 0.76, w: glassW + 0.1, d: glassD + 0.12, mat: stoneMat },
   ];
   for (const c of dwarfCourses) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(c.w, c.h, c.d), c.mat);
-    mesh.position.y = c.y;
+    mesh.position.set(cx, c.y, cz);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  // Chamfered coping (stepped two-box profile replaces the old flat cap)
-  const copingBase = new THREE.Mesh(new THREE.BoxGeometry(6.08, 0.08, 5.68), curbMat);
-  copingBase.position.y = 0.92;
-  const copingTop = new THREE.Mesh(new THREE.BoxGeometry(5.96, 0.06, 5.56), curbMat);
-  copingTop.position.y = 0.955;
+  const copingBase = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.22, 0.08, glassD + 0.24), curbMat);
+  copingBase.position.set(cx, 0.92, cz);
+  const copingTop = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.1, 0.06, glassD + 0.12), curbMat);
+  copingTop.position.set(cx, 0.955, cz);
   group.add(copingBase, copingTop);
 
-  // Stepped corner quoin blocks (Willow Step pattern, scaled to the dwarf wall;
-  // x/z offsets keep the blocks proud of every course silhouette)
   const quoins: THREE.BufferGeometry[] = [];
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      quoins.push(boxAt(0.36, 0.44, 0.36, sx * 2.82, 0.26, sz * 2.62));
-      quoins.push(boxAt(0.32, 0.4, 0.32, sx * 2.82, 0.68, sz * 2.62));
+  for (const qx of [westX + 0.04, eastX - 0.04]) {
+    for (const qz of [northZ + 0.04, southZ - 0.04]) {
+      quoins.push(boxAt(0.36, 0.44, 0.36, qx, 0.26, qz));
+      quoins.push(boxAt(0.32, 0.4, 0.32, qx, 0.68, qz));
     }
   }
   addMerged(quoins, darkStoneMat, true);
 
-  // Louvre vent panels: recessed dark box + four angled slats, one per face
-  // Louvre centres are chosen to sit clear of the wall stile rhythm
+  // Louvre vent panels
   const louvreSpots: Array<{ x: number; z: number; rotY: number }> = [
-    { x: 1.1, z: -2.79, rotY: 0 },
-    { x: -1.1, z: 2.79, rotY: 0 },
-    { x: 2.79, z: 0, rotY: Math.PI / 2 },
-    { x: -2.79, z: -0.9, rotY: Math.PI / 2 },
+    { x: cx + 1.15, z: northZ - 0.02, rotY: 0 },
+    { x: cx - 1.15, z: southZ + 0.02, rotY: 0 },
+    { x: eastX + 0.02, z: cz, rotY: Math.PI / 2 },
+    { x: westX - 0.02, z: -0.9, rotY: Math.PI / 2 },
   ];
   const louvreBoxes: THREE.BufferGeometry[] = [];
   const louvreSlats: THREE.BufferGeometry[] = [];
@@ -1558,204 +1930,222 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   addMerged(louvreSlats, cedarDarkMat);
 
   // ---------------------------------------------------------------------
-  // 2. Glass enclosure & pitched glass roof (volumes unchanged from the
-  //    audited build; all articulation is added framing around them)
+  // 2. Glass enclosure, pitched roof & raised Victorian clerestory lantern
   // ---------------------------------------------------------------------
-  const glassBox = new THREE.Mesh(new THREE.BoxGeometry(5.55, 2.25, 5.15), glassMat);
-  glassBox.position.y = 2.08;
+  const glassBox = new THREE.Mesh(new THREE.BoxGeometry(glassW - 0.06, 2.25, glassD - 0.08), glassMat);
+  glassBox.position.set(cx, 2.08, cz);
   group.add(glassBox);
 
   const roofShape = new THREE.Shape();
-  roofShape.moveTo(-2.95, 0);
-  roofShape.lineTo(2.95, 0);
-  roofShape.lineTo(0, 1.62);
+  roofShape.moveTo(-halfRoofW, 0);
+  roofShape.lineTo(halfRoofW, 0);
+  roofShape.lineTo(0, 1.72);
   roofShape.closePath();
-  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 5.36, bevelEnabled: false });
-  roofGeo.translate(0, 0, -2.68);
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: glassD + 0.16, bevelEnabled: false });
+  roofGeo.translate(cx, 0, cz - (glassD + 0.16) / 2);
   const roofGlass = new THREE.Mesh(roofGeo, glassMat);
   roofGlass.position.y = 3.2;
   group.add(roofGlass);
 
-  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 5.52), woodMat);
-  ridge.position.y = 4.82;
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, glassD + 0.32), woodMat);
+  ridge.position.set(cx, 4.92, cz);
   ridge.castShadow = true;
   group.add(ridge);
 
-  // Panelized structural glazing — per-face merged bar grids (audit §6.2)
+  // Raised Victorian Clerestory Monitor Lantern straddling the center ridge
+  const lanternGlass = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.52, 2.55), glassMat);
+  lanternGlass.position.set(cx, 5.0, cz);
+  group.add(lanternGlass);
+  const lanternBars: THREE.BufferGeometry[] = [
+    boxAt(1.48, 0.08, 2.62, cx, 4.74, cz),
+    boxAt(1.48, 0.08, 2.62, cx, 5.26, cz),
+  ];
+  for (const lz of [-1.26, -0.42, 0.42, 1.26]) {
+    lanternBars.push(boxAt(0.08, 0.54, 0.08, cx - 0.7, 5.0, cz + lz));
+    lanternBars.push(boxAt(0.08, 0.54, 0.08, cx + 0.7, 5.0, cz + lz));
+  }
+  const lanternCapShape = new THREE.Shape();
+  lanternCapShape.moveTo(-0.82, 0);
+  lanternCapShape.lineTo(0.82, 0);
+  lanternCapShape.lineTo(0, 0.48);
+  lanternCapShape.closePath();
+  const lanternCapGeo = new THREE.ExtrudeGeometry(lanternCapShape, { depth: 2.74, bevelEnabled: false });
+  lanternCapGeo.translate(cx, 5.28, cz - 1.37);
+  group.add(new THREE.Mesh(lanternCapGeo, glassMat));
+  const lanternRidge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 2.86), woodMat);
+  lanternRidge.position.set(cx, 5.76, cz);
+  lanternRidge.castShadow = true;
+  group.add(lanternRidge);
+  addMerged(lanternBars, woodMat, true);
+
+  // Panelized structural glazing — per-face merged bar grids
   const northBars: THREE.BufferGeometry[] = [];
   const southBars: THREE.BufferGeometry[] = [];
   const eastBars: THREE.BufferGeometry[] = [];
   const westBars: THREE.BufferGeometry[] = [];
-  for (const bx of [-2.775, -1.665, -0.555, 0.555, 1.665, 2.775]) {
-    northBars.push(boxAt(0.08, 2.25, 0.09, bx, 2.08, -2.61));
-    southBars.push(boxAt(0.08, 2.25, 0.09, bx, 2.08, 2.61));
+  for (let i = 0; i <= 5; i++) {
+    const bx = westX + (i / 5) * glassW;
+    northBars.push(boxAt(0.08, 2.25, 0.09, bx, 2.08, northZ + 0.02));
+    southBars.push(boxAt(0.08, 2.25, 0.09, bx, 2.08, southZ - 0.02));
   }
-  for (const bz of [-2.575, -1.545, -0.515, 0.515, 1.545, 2.575]) {
-    eastBars.push(boxAt(0.09, 2.25, 0.08, 2.805, 2.08, bz));
+  for (let i = 0; i <= 5; i++) {
+    const bz = northZ + (i / 5) * glassD;
+    eastBars.push(boxAt(0.09, 2.25, 0.08, eastX, 2.08, bz));
   }
-  // West face carries the doorway (group-local z 0.86..2.14 = the real entrance);
-  // its stiles stop clear of the door surround and the rails split around it.
-  for (const bz of [-2.575, -1.545, -0.515, 2.575]) {
-    westBars.push(boxAt(0.09, 2.25, 0.08, -2.805, 2.08, bz));
+  // West face carries the doorway at group-local z 0.86..2.14 (pinned for doorway connector)
+  for (const bz of [-2.8, -1.7, -0.6, 0.45, 2.68]) {
+    westBars.push(boxAt(0.09, 2.25, 0.08, westX, 2.08, bz));
   }
-  for (const face of [
-    { bars: northBars, axis: 'x' as const, sign: -1 },
-    { bars: southBars, axis: 'x' as const, sign: 1 },
-  ]) {
-    const z = face.sign * 2.61;
-    face.bars.push(
-      boxAt(5.62, 0.09, 0.09, 0, 1.0, z),
-      boxAt(5.62, 0.09, 0.09, 0, 3.16, z),
-      boxAt(5.62, 0.08, 0.09, 0, 2.3, z),
+  for (const z of [northZ + 0.02, southZ - 0.02]) {
+    const bars = z < 0 ? northBars : southBars;
+    bars.push(
+      boxAt(glassW + 0.08, 0.09, 0.09, cx, 1.0, z),
+      boxAt(glassW + 0.08, 0.09, 0.09, cx, 3.16, z),
+      boxAt(glassW + 0.08, 0.08, 0.09, cx, 2.3, z),
     );
   }
-  for (const face of [
-    { bars: eastBars, sign: 1 },
-    { bars: westBars, sign: -1 },
-  ]) {
-    const x = face.sign * 2.805;
-    face.bars.push(
-      boxAt(0.09, 0.09, 5.22, x, 1.0, 0),
-      boxAt(0.09, 0.09, 5.22, x, 3.16, 0),
-      boxAt(0.09, 0.08, 5.22, x, 2.3, 0),
-    );
-  }
-  // West rails split around the doorway (north run + narrow south return + over-door header)
+  eastBars.push(
+    boxAt(0.09, 0.09, glassD + 0.08, eastX, 1.0, cz),
+    boxAt(0.09, 0.09, glassD + 0.08, eastX, 3.16, cz),
+    boxAt(0.09, 0.08, glassD + 0.08, eastX, 2.3, cz),
+  );
+  // West rails split cleanly around the doorway at z 0.86..2.14
   westBars.push(
-    boxAt(0.09, 0.09, 3.44, -2.805, 1.0, -0.855),
-    boxAt(0.09, 0.09, 3.44, -2.805, 3.16, -0.855),
-    boxAt(0.09, 0.09, 0.44, -2.805, 1.0, 2.375),
-    boxAt(0.09, 0.09, 0.44, -2.805, 3.16, 2.375),
-    boxAt(0.09, 0.08, 1.28, -2.805, 2.3, 1.5),
+    boxAt(0.09, 0.09, 3.7, westX, 1.0, -0.99),
+    boxAt(0.09, 0.09, 3.7, westX, 3.16, -0.99),
+    boxAt(0.09, 0.09, 0.58, westX, 1.0, 2.43),
+    boxAt(0.09, 0.09, 0.58, westX, 3.16, 2.43),
+    boxAt(0.09, 0.08, 1.28, westX, 2.3, 1.5),
   );
   addMerged(northBars, woodMat, true);
   addMerged(southBars, woodMat, true);
   addMerged(eastBars, woodMat, true);
   addMerged(westBars, woodMat, true);
 
-  // Chunky corner posts carry the structural hierarchy (stiles stay light)
+  // Corner posts
   const cornerPosts: THREE.BufferGeometry[] = [];
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      cornerPosts.push(boxAt(0.16, 2.34, 0.16, sx * 2.775, 2.08, sz * 2.575));
+  for (const px of [westX + 0.03, eastX - 0.03]) {
+    for (const pz of [northZ + 0.04, southZ - 0.04]) {
+      cornerPosts.push(boxAt(0.16, 2.34, 0.16, px, 2.08, pz));
     }
   }
   addMerged(cornerPosts, woodMat, true);
 
-  // Roof glazing bars + collar bars on both slopes (the roof is the largest
-  // visible surface from the isometric camera — audit §6.2)
-  const pitch = Math.atan2(1.62, 2.95);
+  // Roof glazing bars + collar purlins on both slopes
+  const pitch = Math.atan2(1.72, halfRoofW);
+  const slopeLen = Math.hypot(halfRoofW, 1.72) + 0.12;
   const eastRoofBars: THREE.BufferGeometry[] = [];
   const westRoofBars: THREE.BufferGeometry[] = [];
-  for (const bz of [-2.15, -1.08, 0, 1.08, 2.15]) {
-    eastRoofBars.push(boxAt(3.5, 0.075, 0.09, 1.5, 4.05, bz, 0, 0, -pitch));
-    westRoofBars.push(boxAt(3.5, 0.075, 0.09, -1.5, 4.05, bz, 0, 0, pitch));
+  for (const bz of [-2.25, -1.15, -0.06, 1.03, 2.13]) {
+    eastRoofBars.push(boxAt(slopeLen, 0.075, 0.09, cx + halfRoofW * 0.5, 4.08, bz, 0, 0, -pitch));
+    westRoofBars.push(boxAt(slopeLen, 0.075, 0.09, cx - halfRoofW * 0.5, 4.08, bz, 0, 0, pitch));
   }
-  for (const rx of [1.0, 2.0]) {
-    const ry = 4.82 - (rx / 2.95) * 1.62 + 0.05;
-    eastRoofBars.push(boxAt(0.07, 0.09, 5.15, rx, ry, 0));
-    westRoofBars.push(boxAt(0.07, 0.09, 5.15, -rx, ry, 0));
+  for (const rx of [1.05, 2.1]) {
+    const ry = 4.92 - (rx / halfRoofW) * 1.72 + 0.05;
+    eastRoofBars.push(boxAt(0.07, 0.09, glassD, cx + rx, ry, cz));
+    westRoofBars.push(boxAt(0.07, 0.09, glassD, cx - rx, ry, cz));
   }
   addMerged(eastRoofBars, woodMat, true);
   addMerged(westRoofBars, woodMat, true);
 
-  // Raked gable framing: barge bars along both edges + king post + tie bar (north & south)
+  // Raked gable framing (north & south)
   const gableFraming: THREE.BufferGeometry[] = [];
-  for (const sz of [-1, 1]) {
-    const gz = sz * 2.7;
+  for (const gz of [northZ - 0.06, southZ + 0.06]) {
     gableFraming.push(
-      boxAt(3.5, 0.08, 0.09, 1.5, 4.05, gz, 0, 0, -pitch),
-      boxAt(3.5, 0.08, 0.09, -1.5, 4.05, gz, 0, 0, pitch),
-      boxAt(0.09, 1.4, 0.09, 0, 4.12, gz),
-      boxAt(4.9, 0.08, 0.09, 0, 3.47, gz),
+      boxAt(slopeLen, 0.08, 0.09, cx + halfRoofW * 0.5, 4.08, gz, 0, 0, -pitch),
+      boxAt(slopeLen, 0.08, 0.09, cx - halfRoofW * 0.5, 4.08, gz, 0, 0, pitch),
+      boxAt(0.09, 1.5, 0.09, cx, 4.18, gz),
+      boxAt(glassW - 0.7, 0.08, 0.09, cx, 3.47, gz),
     );
   }
   addMerged(gableFraming, woodMat, true);
 
-  // Two ridge sash ventilators on the east slope — the north one propped open
+  // Two ridge sash ventilators on the east slope
   for (const [vz, open] of [
-    [1.2, false],
-    [-1.2, true],
+    [cz + 1.8, false],
+    [cz - 1.8, true],
   ] as Array<[number, boolean]>) {
-    const vy = 4.82 - (0.45 / 2.95) * 1.62;
+    const vy = 4.92 - (0.5 / halfRoofW) * 1.72;
     const ventFrame: THREE.BufferGeometry[] = [
-      boxAt(0.62, 0.06, 0.74, 0.45, vy + 0.05, vz, 0, 0, -pitch),
-      boxAt(0.5, 0.05, 0.1, 0.45, vy + 0.05, vz - 0.32, 0, 0, -pitch),
-      boxAt(0.5, 0.05, 0.1, 0.45, vy + 0.05, vz + 0.32, 0, 0, -pitch),
+      boxAt(0.62, 0.06, 0.74, cx + 0.5, vy + 0.05, vz, 0, 0, -pitch),
+      boxAt(0.5, 0.05, 0.1, cx + 0.5, vy + 0.05, vz - 0.32, 0, 0, -pitch),
+      boxAt(0.5, 0.05, 0.1, cx + 0.5, vy + 0.05, vz + 0.32, 0, 0, -pitch),
     ];
     addMerged(ventFrame, cedarDarkMat, true);
     const ventGlass = new THREE.Mesh(
       open
-        ? boxAt(0.52, 0.03, 0.58, 0.52, vy + 0.16, vz, 0, 0, -pitch - 0.42)
-        : boxAt(0.52, 0.03, 0.58, 0.45, vy + 0.03, vz, 0, 0, -pitch),
+        ? boxAt(0.52, 0.03, 0.58, cx + 0.57, vy + 0.16, vz, 0, 0, -pitch - 0.42)
+        : boxAt(0.52, 0.03, 0.58, cx + 0.5, vy + 0.03, vz, 0, 0, -pitch),
       glassMat,
     );
     group.add(ventGlass);
     if (open) {
-      group.add(new THREE.Mesh(boxAt(0.05, 0.05, 0.34, 0.62, vy + 0.22, vz + 0.18, 0, 0, 0.9), cedarMat));
+      group.add(new THREE.Mesh(boxAt(0.05, 0.05, 0.34, cx + 0.67, vy + 0.22, vz + 0.18, 0, 0, 0.9), cedarMat));
     }
   }
 
-  // Turned gable finials at both apexes (Gazebo pattern, scaled down; merged per material)
+  // Turned gable finials at both apexes
   const finialSpires: THREE.BufferGeometry[] = [];
   const finialBalls: THREE.BufferGeometry[] = [];
-  for (const sz of [-1, 1]) {
-    finialSpires.push(cylAt(0.05, 0.09, 0.42, 0, 5.02, sz * 2.72));
+  for (const gz of [northZ - 0.08, southZ + 0.08]) {
+    finialSpires.push(cylAt(0.05, 0.09, 0.42, cx, 5.12, gz));
     const ball = new THREE.SphereGeometry(0.08, 8, 8);
-    ball.translate(0, 5.26, sz * 2.72);
+    ball.translate(cx, 5.36, gz);
     finialBalls.push(ball);
   }
   addMerged(finialSpires, woodMat);
   addMerged(finialBalls, brassMat);
 
-  // Timber eaves boards + cedar trough gutters + iron brackets on both long walls
+  // Timber eaves boards + cedar trough gutters + iron brackets
   const eavesParts: THREE.BufferGeometry[] = [];
   const troughParts: THREE.BufferGeometry[] = [];
   const brackets: THREE.BufferGeometry[] = [];
-  for (const sx of [-1, 1]) {
-    eavesParts.push(boxAt(0.16, 0.15, 5.72, sx * 2.97, 3.13, 0));
-    troughParts.push(boxAt(0.14, 0.1, 5.66, sx * 2.99, 3.2, 0));
-    for (const bz of [-2.0, 0, 2.0]) {
-      brackets.push(boxAt(0.12, 0.03, 0.05, sx * 2.93, 3.13, bz));
-      brackets.push(boxAt(0.03, 0.14, 0.05, sx * 2.99, 3.18, bz));
+  for (const [ex, sx] of [
+    [westX - 0.14, -1],
+    [eastX + 0.14, 1],
+  ]) {
+    eavesParts.push(boxAt(0.16, 0.15, glassD + 0.36, ex, 3.13, cz));
+    troughParts.push(boxAt(0.14, 0.1, glassD + 0.3, ex + sx * 0.02, 3.2, cz));
+    for (const bz of [-2.1, 0, 2.0]) {
+      brackets.push(boxAt(0.12, 0.03, 0.05, ex - sx * 0.04, 3.13, bz));
+      brackets.push(boxAt(0.03, 0.14, 0.05, ex + sx * 0.02, 3.18, bz));
     }
   }
   addMerged(eavesParts, cedarMat, true);
   addMerged(troughParts, cedarDarkMat, true);
   addMerged(brackets, ironMat);
 
-  // Downpipe from the west trough's north end into the rain barrel
-  const pipe = new THREE.Mesh(cylAt(0.04, 0.04, 2.15, -2.93, 2.02, -2.78), ironMat);
+  // Downpipe from west trough north end into rain barrel (tucked inside plot minZ = -3.5)
+  const pipe = new THREE.Mesh(cylAt(0.04, 0.04, 2.15, -2.92, 2.02, -2.94), ironMat);
   pipe.castShadow = true;
-  const pipeElbow = new THREE.Mesh(cylAt(0.045, 0.045, 0.32, -2.88, 0.92, -2.8, 0, 0.9), ironMat);
+  const pipeElbow = new THREE.Mesh(cylAt(0.045, 0.045, 0.3, -2.84, 0.92, -3.02, 0, 0.9), ironMat);
   group.add(pipe, pipeElbow);
 
   const rainBarrel = new THREE.Group();
-  rainBarrel.position.set(-2.72, 0, -2.85);
+  rainBarrel.position.set(-2.68, 0, -3.12);
   addStaticContactShadow(rainBarrel, shadowTex, 1.0, 1.0, 0.4, 0.018);
-  const rbBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.78, 12), cedarDarkMat);
-  rbBody.position.y = 0.39;
+  const rbBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.76, 12), cedarDarkMat);
+  rbBody.position.y = 0.38;
   rbBody.castShadow = true;
   rainBarrel.add(rbBody);
   const rbBands: THREE.BufferGeometry[] = [];
-  for (const by of [0.14, 0.62]) {
-    const band = new THREE.TorusGeometry(0.325, 0.022, 6, 14);
+  for (const by of [0.14, 0.6]) {
+    const band = new THREE.TorusGeometry(0.305, 0.022, 6, 14);
     band.rotateX(Math.PI / 2);
     band.translate(0, by, 0);
     rbBands.push(band);
   }
   rainBarrel.add(new THREE.Mesh(mergeGeometries(rbBands, false)!, ironMat));
   const rbWater = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.29, 0.29, 0.05, 12),
+    new THREE.CylinderGeometry(0.27, 0.27, 0.05, 12),
     palette.standard('#6E93A8', 0.3, 0.08),
   );
-  rbWater.position.y = 0.72;
+  rbWater.position.y = 0.7;
   rainBarrel.add(rbWater);
   group.add(rainBarrel);
 
   // ---------------------------------------------------------------------
-  // 3. Entrance vestibule wrapping the real west doorway (group-local
-  //    x -2.77, z 1.5) — the decoy frame is deleted; this is the only entry
+  // 3. Entrance vestibule wrapping the pinned west doorway (local x -2.77, z 1.5)
   // ---------------------------------------------------------------------
   const vestibuleWood: THREE.BufferGeometry[] = [];
   const vestibulePads: THREE.BufferGeometry[] = [];
@@ -1771,10 +2161,6 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   addMerged(vestibulePads, darkStoneMat);
   addMerged(vestibuleWood, cedarDarkMat, true);
 
-  // Mini gable porch hood carrying the roofline down over the door. Steep pitch,
-  // narrow span, cream gable ends + deck so the hood separates cleanly from the
-  // dark west eaves trough at the oblique approach camera (a shallow dark gable
-  // merges into an unreadable wedge from the south-west; verified in Phase A QA).
   const porchPitch = Math.atan2(0.45, 0.85);
   const porchShape = new THREE.Shape();
   porchShape.moveTo(-0.85, 0);
@@ -1782,7 +2168,6 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   porchShape.lineTo(0, 0.45);
   porchShape.closePath();
   for (const gx of [-3.5, -2.8]) {
-    // BUILD 02 bevel sweep (Doc 05 §2.2 P3): vestibule porch gables soften.
     const gableGeo = new THREE.ExtrudeGeometry(porchShape, {
       depth: 0.06,
       bevelEnabled: true,
@@ -1806,8 +2191,6 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
       boxAt(0.08, 0.06, 1.02, px, 2.72, 1.93, -porchPitch, 0, 0),
     );
   }
-  // Light deck boards over the rafters (cream family — reads as the conservatory
-  // glazing-bar palette rather than a second dark roof)
   porchWood.push(
     boxAt(0.82, 0.04, 1.0, -3.15, 2.79, 1.06, porchPitch, 0, 0),
     boxAt(0.82, 0.04, 1.0, -3.15, 2.79, 1.94, -porchPitch, 0, 0),
@@ -1817,7 +2200,6 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   porchFinial.position.set(-3.58, 3.06, 1.5);
   group.add(porchFinial);
 
-  // Thermometer board on the north porch post + vitrex climbers on both posts
   const thermoBoard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.04), linenMat);
   thermoBoard.position.set(-3.29, 1.72, 0.5);
   const thermoDial = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 10), brassMat);
@@ -1825,7 +2207,6 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   thermoDial.position.set(-3.29, 1.8, 0.47);
   group.add(thermoBoard, thermoDial);
 
-  // Climbing rose vines up both porch posts (woody stems + fanned leaves + cupped roses)
   const vineStems: THREE.BufferGeometry[] = [];
   const vineLeaves: THREE.BufferGeometry[] = [];
   const vineBlooms: THREE.BufferGeometry[] = [];
@@ -1879,59 +2260,61 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   addMerged(vineCenters, palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.55, 0.03));
 
   // ---------------------------------------------------------------------
-  // 4. Interior-faithful furniture read through the glass — mirrors the
-  //    cutaway diorama layout (potting bench N, growing shelf E, worktable
-  //    S, water barrel NE). Every piece is grounded; the old floating
-  //    3.9 × 3.5 bench slab is removed.
+  // 4. Interior-faithful conservatory furniture read through the glass
+  //    (potting hall NW, central lattice trellis, cistern NE, 3m propagation shelf E, worktable S)
   // ---------------------------------------------------------------------
-  // Potting bench (north wall) with trestle legs + lower shelf
   const benchWood: THREE.BufferGeometry[] = [
-    boxAt(1.85, 0.09, 0.78, -1.9, 0.86, -2.15),
-    boxAt(1.85, 0.5, 0.06, -1.9, 0.56, -1.79),
-    boxAt(0.12, 0.86, 0.12, -2.72, 0.43, -2.15),
-    boxAt(0.12, 0.86, 0.12, -1.08, 0.43, -2.15),
-    boxAt(1.6, 0.05, 0.6, -1.9, 0.3, -2.15),
-    boxAt(0.42, 0.16, 0.42, -2.52, 0.62, -2.15),
-    boxAt(0.42, 0.16, 0.42, -2.52, 0.78, -2.15),
+    boxAt(1.85, 0.09, 0.78, -1.65, 0.86, -2.25),
+    boxAt(1.85, 0.5, 0.06, -1.65, 0.56, -1.89),
+    boxAt(0.12, 0.86, 0.12, -2.47, 0.43, -2.25),
+    boxAt(0.12, 0.86, 0.12, -0.83, 0.43, -2.25),
+    boxAt(1.6, 0.05, 0.6, -1.65, 0.3, -2.25),
   ];
+  // Central conservatory lattice partition visible inside the glass
+  benchWood.push(
+    boxAt(0.14, 2.25, 0.14, -0.35, 1.15, -2.6),
+    boxAt(0.14, 2.25, 0.14, -0.35, 1.15, -1.1),
+    boxAt(0.14, 0.12, 1.65, -0.35, 2.24, -1.85),
+    boxAt(0.08, 0.07, 1.5, -0.35, 1.45, -1.85),
+  );
   addMerged(benchWood, cedarMat, true);
-  const benchSoilBag = new THREE.Mesh(cylAt(0.17, 0.13, 0.34, -1.55, 1.07, -2.25, 0, 0.16), linenMat);
+  const benchSoilBag = new THREE.Mesh(cylAt(0.17, 0.13, 0.34, -1.3, 1.07, -2.35, 0, 0.16), linenMat);
   benchSoilBag.castShadow = true;
   const benchPotStack: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 3; i++) benchPotStack.push(cylAt(0.11, 0.08, 0.13, -1.25, 0.99 + i * 0.065, -2.03, 0, 0, 9));
+  for (let i = 0; i < 3; i++) benchPotStack.push(cylAt(0.11, 0.08, 0.13, -1.0, 0.99 + i * 0.065, -2.13, 0, 0, 9));
   group.add(benchSoilBag);
   addMerged(benchPotStack, potMat);
 
-  // Growing shelf (east wall) — braces, boards, upper jar shelf
+  // Growing shelf (east wall at x = 2.86)
   const shelfWood: THREE.BufferGeometry[] = [
-    boxAt(0.68, 0.07, 2.5, 2.62, 0.92, 0.05),
-    boxAt(0.62, 0.06, 2.5, 2.62, 0.34, 0.05),
-    boxAt(0.58, 0.28, 0.09, 2.62, 0.63, -1.07),
-    boxAt(0.58, 0.28, 0.09, 2.62, 0.63, 0.05),
-    boxAt(0.58, 0.28, 0.09, 2.62, 0.63, 1.17),
-    boxAt(0.4, 0.05, 1.6, 2.84, 1.72, 0.15),
+    boxAt(0.68, 0.07, 3.1, 2.86, 0.92, 0.0),
+    boxAt(0.62, 0.06, 3.1, 2.86, 0.34, 0.0),
+    boxAt(0.58, 0.28, 0.09, 2.86, 0.63, -1.35),
+    boxAt(0.58, 0.28, 0.09, 2.86, 0.63, 0.0),
+    boxAt(0.58, 0.28, 0.09, 2.86, 0.63, 1.35),
+    boxAt(0.4, 0.05, 1.9, 3.05, 1.72, 0.05),
   ];
   addMerged(shelfWood, cedarMat, true);
   const shelfJars: THREE.BufferGeometry[] = [];
-  for (const jz of [-0.35, -0.13, 0.57]) shelfJars.push(cylAt(0.07, 0.07, 0.18, 2.84, 1.84, jz, 0, 0, 8));
+  for (const jz of [-0.55, -0.25, 0.55]) shelfJars.push(cylAt(0.07, 0.07, 0.18, 3.05, 1.84, jz, 0, 0, 8));
   addMerged(shelfJars, linenMat);
 
   // Worktable (south wall) + field notebook + tea cup
   const tableWood: THREE.BufferGeometry[] = [
-    boxAt(1.95, 0.08, 0.82, 0.1, 0.8, 2.12),
-    boxAt(0.11, 0.8, 0.11, -0.75, 0.4, 2.12),
-    boxAt(0.11, 0.8, 0.11, 0.95, 0.4, 2.12),
+    boxAt(2.1, 0.08, 0.82, 0.25, 0.8, 2.2),
+    boxAt(0.11, 0.8, 0.11, -0.68, 0.4, 2.2),
+    boxAt(0.11, 0.8, 0.11, 1.18, 0.4, 2.2),
   ];
   addMerged(tableWood, cedarMat, true);
   const notePages = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.02, 0.26), linenMat);
-  notePages.position.set(-0.45, 0.86, 2.17);
+  notePages.position.set(-0.35, 0.86, 2.25);
   notePages.rotation.y = 0.35;
-  const teaCup = new THREE.Mesh(cylAt(0.055, 0.042, 0.075, 0.22, 0.89, 2.26), linenMat);
+  const teaCup = new THREE.Mesh(cylAt(0.055, 0.042, 0.075, 0.32, 0.89, 2.34), linenMat);
   group.add(notePages, teaCup);
 
-  // Water barrel (north-east corner, mirrors the interior station)
+  // Water cistern (north-east bay)
   const waterBarrel = new THREE.Group();
-  waterBarrel.position.set(2.05, 0, -2.18);
+  waterBarrel.position.set(2.25, 0, -2.25);
   addStaticContactShadow(waterBarrel, shadowTex, 1.0, 1.0, 0.42, 0.018);
   const wbBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.78, 12), cedarDarkMat);
   wbBody.position.y = 0.39;
@@ -1947,19 +2330,18 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   waterBarrel.add(new THREE.Mesh(mergeGeometries(wbBands, false)!, ironMat));
   group.add(waterBarrel);
 
-  // Six potted blooms redistributed onto the shelf and the worktable — heads are
-  // vertex-colored and merged into ONE mesh (audit §10.4 draw-call discipline)
+  // Six potted blooms redistributed onto the east shelf and south worktable
   const potColors = ['#E77C7C', '#F2BE54', '#9E8CE0', '#7BC490', '#F097A5', '#82BBE0'];
   const bloomPotGeos: THREE.BufferGeometry[] = [];
   const bloomLeafGeos: THREE.BufferGeometry[] = [];
   const bloomHeadGeos: THREE.BufferGeometry[] = [];
   const bloomSpots: Array<[number, number, number]> = [
-    [2.62, 1.09, -0.7],
-    [2.62, 1.09, 0.1],
-    [2.62, 1.09, 0.9],
-    [-0.45, 0.97, 2.1],
-    [0.1, 0.97, 2.08],
-    [0.65, 0.97, 2.14],
+    [2.86, 1.09, -0.95],
+    [2.86, 1.09, 0.0],
+    [2.86, 1.09, 0.95],
+    [-0.35, 0.97, 2.18],
+    [0.25, 0.97, 2.16],
+    [0.85, 0.97, 2.22],
   ];
   const paintGeo = (g: THREE.BufferGeometry, hex: string) => {
     const c = new THREE.Color(hex);
@@ -1990,8 +2372,8 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     new THREE.MeshStandardMaterial({ color: '#FFFFFF', vertexColors: true, roughness: 0.6, metalness: 0.02 }),
   );
 
-  // Warm conservatory pendant hung from the ridge (cord reaches into the bulb)
-  const pendantCord = new THREE.Mesh(cylAt(0.014, 0.014, 1.45, 0, 4.045, 0), ironMat);
+  // Warm conservatory pendant hung from the clerestory lantern ridge
+  const pendantCord = new THREE.Mesh(cylAt(0.014, 0.014, 1.95, cx, 4.45, cz), ironMat);
   const warmBulb = new THREE.Mesh(
     new THREE.SphereGeometry(0.24, 10, 10),
     new THREE.MeshStandardMaterial({
@@ -2001,82 +2383,81 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
       roughness: 0.2,
     }),
   );
-  warmBulb.position.set(0, 3.35, 0);
+  warmBulb.position.set(cx, 3.48, cz);
   windowMaterials.push(warmBulb.material);
   group.add(pendantCord, warmBulb);
 
   // ---------------------------------------------------------------------
-  // 5. Gardener's yard (all inside the reserved plot, off the door approach)
+  // 5. Gardener's yard (strictly inside plot x in [-3.45..+3.45], z in [-3.45..+3.45])
   // ---------------------------------------------------------------------
-  // Staging shelf against the south dwarf wall: seed trays, pots, copper can
+  // Staging shelf tucked against the south-west dwarf wall apron
   const staging = new THREE.Group();
-  staging.position.set(1.0, 0, 3.05);
-  addStaticContactShadow(staging, shadowTex, 2.0, 0.9, 0.4, 0.018);
+  staging.position.set(-0.45, 0, 3.08);
+  addStaticContactShadow(staging, shadowTex, 1.9, 0.85, 0.4, 0.018);
   const stagingWood: THREE.BufferGeometry[] = [
-    boxAt(1.7, 0.07, 0.5, 0, 0.78, 0),
-    boxAt(0.08, 0.74, 0.08, -0.75, 0.39, -0.18),
-    boxAt(0.08, 0.74, 0.08, 0.75, 0.39, -0.18),
-    boxAt(0.08, 0.74, 0.08, -0.75, 0.39, 0.18),
-    boxAt(0.08, 0.74, 0.08, 0.75, 0.39, 0.18),
-    boxAt(1.5, 0.05, 0.42, 0, 0.28, 0),
+    boxAt(1.65, 0.07, 0.48, 0, 0.78, 0),
+    boxAt(0.08, 0.74, 0.08, -0.72, 0.39, -0.17),
+    boxAt(0.08, 0.74, 0.08, 0.72, 0.39, -0.17),
+    boxAt(0.08, 0.74, 0.08, -0.72, 0.39, 0.17),
+    boxAt(0.08, 0.74, 0.08, 0.72, 0.39, 0.17),
+    boxAt(1.45, 0.05, 0.4, 0, 0.28, 0),
   ];
   const stagingWoodMesh = new THREE.Mesh(mergeGeometries(stagingWood, false)!, cedarMat);
   stagingWoodMesh.castShadow = true;
   staging.add(stagingWoodMesh);
   const stagingPotGeos: THREE.BufferGeometry[] = [];
-  for (const px of [-0.55, -0.25, 0.5]) stagingPotGeos.push(cylAt(0.13, 0.1, 0.2, px, 0.92, -0.08, 0, 0, 9));
+  for (const px of [-0.52, -0.22, 0.48]) stagingPotGeos.push(cylAt(0.13, 0.1, 0.2, px, 0.92, -0.08, 0, 0, 9));
   const stagingPotsMesh = new THREE.Mesh(mergeGeometries(stagingPotGeos, false)!, potMat);
   stagingPotsMesh.castShadow = true;
   staging.add(stagingPotsMesh);
-  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.28), cedarDarkMat);
-  tray.position.set(0.12, 0.86, 0.1);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.26), cedarDarkMat);
+  tray.position.set(0.12, 0.86, 0.09);
   staging.add(tray);
   const trayCells: THREE.BufferGeometry[] = [];
-  for (let c = 0; c < 4; c++) trayCells.push(boxAt(0.08, 0.05, 0.08, -0.01 + (c % 2) * 0.11, 0.92, 0.05 + Math.floor(c / 2) * 0.1));
+  for (let c = 0; c < 4; c++) trayCells.push(boxAt(0.08, 0.05, 0.08, -0.01 + (c % 2) * 0.11, 0.92, 0.04 + Math.floor(c / 2) * 0.1));
   const trayCellsMesh = new THREE.Mesh(mergeGeometries(trayCells, false)!, soilMat);
   staging.add(trayCellsMesh);
-  const canBody = new THREE.Mesh(cylAt(0.11, 0.09, 0.2, -0.02, 0.92, -0.16, 0, 0, 9), copperMat);
-  const canSpout = new THREE.Mesh(cylAt(0.02, 0.03, 0.2, 0.1, 0.97, -0.16, 0, 0, -0.8), copperMat);
+  const canBody = new THREE.Mesh(cylAt(0.11, 0.09, 0.2, -0.02, 0.92, -0.14, 0, 0, 9), copperMat);
+  const canSpout = new THREE.Mesh(cylAt(0.02, 0.03, 0.2, 0.1, 0.97, -0.14, 0, 0, -0.8), copperMat);
   staging.add(canBody, canSpout);
   group.add(staging);
 
-  // Propped cold frame snug against the east dwarf wall (long axis parallel to
-  // the glazing; dark cedar + expressed lid glazing so it reads as glasswork,
-  // not a stray cardboard box)
+  // Propped cold frame snug along the south-east dwarf wall (inside z <= 3.42, x <= 3.05)
   const coldFrame = new THREE.Group();
-  coldFrame.position.set(3.02, 0, 0.4);
-  addStaticContactShadow(coldFrame, shadowTex, 1.0, 1.8, 0.38, 0.018);
-  const cfBase = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.24, 1.3), cedarDarkMat);
+  coldFrame.position.set(2.15, 0, 3.08);
+  coldFrame.rotation.y = Math.PI / 2;
+  addStaticContactShadow(coldFrame, shadowTex, 0.95, 1.65, 0.38, 0.018);
+  const cfBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 1.24), cedarDarkMat);
   cfBase.position.y = 0.12;
   cfBase.castShadow = true;
-  const cfSoil = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 1.18), soilMat);
+  const cfSoil = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 1.12), soilMat);
   cfSoil.position.y = 0.26;
   coldFrame.add(cfBase, cfSoil);
-  const cfLid = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.035, 1.34), glassMat);
-  cfLid.position.set(-0.02, 0.44, -0.1);
+  const cfLid = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.035, 1.28), glassMat);
+  cfLid.position.set(-0.02, 0.44, -0.08);
   cfLid.rotation.x = 0.24;
   coldFrame.add(cfLid);
   const cfLidFrame = new THREE.Group();
-  cfLidFrame.position.set(-0.02, 0.44, -0.1);
+  cfLidFrame.position.set(-0.02, 0.44, -0.08);
   cfLidFrame.rotation.x = 0.24;
   const cfBars: THREE.BufferGeometry[] = [
-    boxAt(0.6, 0.045, 0.05, 0, 0.02, -0.32),
-    boxAt(0.6, 0.045, 0.05, 0, 0.02, 0.22),
-    boxAt(0.05, 0.045, 1.3, -0.29, 0.02, 0),
-    boxAt(0.05, 0.045, 1.3, 0.29, 0.02, 0),
+    boxAt(0.56, 0.045, 0.05, 0, 0.02, -0.3),
+    boxAt(0.56, 0.045, 0.05, 0, 0.02, 0.2),
+    boxAt(0.05, 0.045, 1.24, -0.27, 0.02, 0),
+    boxAt(0.05, 0.045, 1.24, 0.27, 0.02, 0),
   ];
   cfLidFrame.add(new THREE.Mesh(mergeGeometries(cfBars, false)!, cedarDarkMat));
   coldFrame.add(cfLidFrame);
   const cfProp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.32, 0.04), cedarDarkMat);
-  cfProp.position.set(0, 0.32, -0.52);
+  cfProp.position.set(0, 0.32, -0.48);
   cfProp.rotation.x = 0.55;
   coldFrame.add(cfProp);
   const cfTufts: THREE.BufferGeometry[] = [];
   for (const [tx, tz] of [
-    [-0.1, -0.4],
+    [-0.08, -0.36],
     [0.08, -0.1],
-    [-0.05, 0.2],
-    [0.06, 0.45],
+    [-0.05, 0.18],
+    [0.06, 0.42],
   ] as Array<[number, number]>) {
     for (let l = 0; l < 3; l++) {
       const ang = (l / 3) * Math.PI * 2 + tx * 4;
@@ -2093,9 +2474,9 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   coldFrame.add(cfTuftsMesh);
   group.add(coldFrame);
 
-  // Tool rack against the north dwarf wall (rake + hoe + hanging copper can)
+  // Tool rack against the north-east dwarf wall
   const rack = new THREE.Group();
-  rack.position.set(2.2, 0, -2.82);
+  rack.position.set(2.45, 0, -2.96);
   addStaticContactShadow(rack, shadowTex, 1.1, 0.7, 0.4, 0.018);
   const rackBoard = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.06), cedarDarkMat);
   rackBoard.position.y = 0.62;
@@ -2117,23 +2498,24 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   rack.add(hangCan);
   group.add(rack);
 
-  // Two stone-edged herb beds along the north lawn
+  // Two stone-edged herb beds tucked along the north lawn (z in [-3.43..-2.89], inside -3.5)
   const bedEdges: THREE.BufferGeometry[] = [];
   const bedSoils: THREE.BufferGeometry[] = [];
   const bedTufts: THREE.BufferGeometry[] = [];
   const bedBlooms: THREE.BufferGeometry[] = [];
   const bedCenters: THREE.BufferGeometry[] = [];
-  for (const bx of [-1.55, 0.9]) {
+  for (const bx of [-1.25, 0.75]) {
+    const bz = -3.16;
     bedEdges.push(
-      boxAt(1.14, 0.16, 0.09, bx, 0.08, -3.05 - 0.26),
-      boxAt(1.14, 0.16, 0.09, bx, 0.08, -3.05 + 0.26),
-      boxAt(0.09, 0.16, 0.52, bx - 0.53, 0.08, -3.05),
-      boxAt(0.09, 0.16, 0.52, bx + 0.53, 0.08, -3.05),
+      boxAt(1.14, 0.16, 0.09, bx, 0.08, bz - 0.23),
+      boxAt(1.14, 0.16, 0.09, bx, 0.08, bz + 0.23),
+      boxAt(0.09, 0.16, 0.46, bx - 0.53, 0.08, bz),
+      boxAt(0.09, 0.16, 0.46, bx + 0.53, 0.08, bz),
     );
-    bedSoils.push(boxAt(1.02, 0.1, 0.46, bx, 0.09, -3.05));
+    bedSoils.push(boxAt(1.02, 0.1, 0.4, bx, 0.09, bz));
     for (let t = 0; t < 5; t++) {
       const tx = bx - 0.38 + t * 0.19;
-      const tz = -3.05 + ((t % 2 === 0 ? 1 : -1) * 0.1);
+      const tz = bz + ((t % 2 === 0 ? 1 : -1) * 0.09);
       for (let l = 0; l < 4; l++) {
         const ang = (l / 4) * Math.PI * 2 + t * 0.7;
         const blade = new THREE.ConeGeometry(0.038, 0.125, 5);
@@ -2146,11 +2528,11 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     }
     for (const [ox, oz] of [
       [-0.3, 0.06],
-      [0.05, -0.08],
+      [0.05, -0.07],
       [0.34, 0.04],
     ] as Array<[number, number]>) {
       const fx = bx + ox;
-      const fz = -3.05 + oz;
+      const fz = bz + oz;
       bedTufts.push(cylAt(0.008, 0.011, 0.13, fx, 0.2, fz, 0.06, -0.05, 5));
       for (let p = 0; p < 5; p++) {
         const pa = (p / 5) * Math.PI * 2 + ox * 4;
