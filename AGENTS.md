@@ -41,6 +41,8 @@ All agents and contributors **must** read and follow the permanent art-direction
 
 All visual work (UI, icons, 3D props, characters, environments, materials) MUST follow this exact sequence. Do not skip steps or reverse the order. These rules reinforce and operationalize the PREMIUM HANDCRAFTED STORYBOOK DIORAMA identity. They override default AI aesthetics.
 
+**Operational Reference (required)**: Agents generating or revising any visual asset **must** open and follow `docs/art-direction/4-KNIVES-PROMPT-CARD.md`. It contains the locked palette table, physical material vocabulary, hard bans, and ready-to-copy prompt fragments for every knife.
+
 ### Knife 1 — Lock Color & Material First (The Anchor)
 Before writing any prompt or generating any asset:
 - Define and enforce a strict **60% primary base / 30% mid-tone material / 10% accent** ratio aligned with the official palette (Cream linen `#FAF5EC`, deep linen `#F1E8D9`, warm stone `#D4C4AE`, Espresso ink `#2D241E`, Terracotta `#C86446`, Sage `#5E8062`, Honey Amber `#E5A93C`).
@@ -71,6 +73,7 @@ Every 3D object and environment must include:
 - When in doubt, prioritize Knife 1 (palette + materials) over everything else.
 - These rules apply to both 2D UI/icon work and 3D scene/character work.
 - They sit under the Official Visual Identity and do not replace `docs/art-direction/` documentation.
+- **Always consult the full prompt card**: `docs/art-direction/4-KNIVES-PROMPT-CARD.md`.
 
 ---
 
