@@ -183,9 +183,11 @@ test('peekNightstandAction saves one quiet memory and keeps a small clock cost',
 
 test('enterCopperwheelAction / exitCopperwheelAction preserve exterior position and place held props', () => {
   const world = createFreshWorldState();
+  // WP-B3: the plot grows south to maxZ -7.8, so the door stand spot moves
+  // 0.6 further south to stay clear of the inflated collision box.
   const atDoor = {
     ...world,
-    playerPos: { x: 12.4, z: -7.6 },
+    playerPos: { x: 12.4, z: -7.0 },
     playerFacing: 0.4,
     playerHeldItem: 'tea_tray' as const,
   };
@@ -193,13 +195,13 @@ test('enterCopperwheelAction / exitCopperwheelAction preserve exterior position 
   assert.equal(entered.nextWorld.playerLocation, 'copperwheel_interior');
   assert.equal(entered.nextWorld.playerHeldItem, null);
   assert.equal(entered.nextWorld.worldProps?.tea_tray?.holder, 'world');
-  assert.deepEqual(entered.nextWorld.exteriorPlayerPos, { x: 12.4, z: -7.6 });
+  assert.deepEqual(entered.nextWorld.exteriorPlayerPos, { x: 12.4, z: -7.0 });
   assert.equal(entered.nextWorld.exteriorPlayerFacing, 0.4);
   assert.deepEqual(entered.nextWorld.playerPos, { ...COPPERWHEEL_DOOR_SPAWN });
 
   const exited = exitCopperwheelAction(entered.nextWorld);
   assert.equal(exited.nextWorld.playerLocation, 'exterior');
-  assert.deepEqual(exited.nextWorld.playerPos, { x: 12.4, z: -7.6 });
+  assert.deepEqual(exited.nextWorld.playerPos, { x: 12.4, z: -7.0 });
   assert.equal(exited.nextWorld.playerFacing, 0.4);
 });
 

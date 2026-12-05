@@ -11,13 +11,16 @@ import { composeProgressionVisualState } from '../../game/progressionVisuals';
 /**
  * Linden Book Nook Interior Cutaway Diorama (Milestone 3 Build 8).
  *
- * Mirrors `NOOK_BOUNDS` (-2.5..2.5 x -2.4..2.4) and the exact furniture footprints of
+ * Mirrors `NOOK_BOUNDS` (-4.4..4.4 x -3.3..3.3, WP-B2 trim) and the exact furniture footprints of
  * `NOOK_INTERIOR_OBSTACLES` & `NOOK_INTERACTABLES` in `src/game/bookNook.ts`.
  * North + West walls rise tall around the bookshelf wall and tea console; South + East
  * edges step down to cutaway wainscot so the isometric camera reads cleanly into the
  * paper-and-lamp-oil reading corner. The reactive layer: the tea kettle steams only on
  * days a reader's cup was poured, the open book appears beside the armchair after the
  * shelf's featured book was browsed, and the reading lamp warms the room at dusk.
+ * WP-B2 R4: west (coord 0), north alcove (coord 0), east bay (coord -1.45), and door
+ * (coord 0) shafts pair with their exterior glazing by shared wall-line coordinates;
+ * R5: nook_attic_nook implies the loft the exterior dormer + vents promise.
  */
 export interface LindenBookNookInteriorRig {
   group: THREE.Group;
@@ -178,24 +181,25 @@ export function buildLindenBookNookInterior(
 
   // ---------------------------------------------------------------------
   // 1. Foundation plinth, zoned wood floor & reading rug
+  //     (WP-B2: shell follows the trimmed 8.8 x 6.6 NOOK_BOUNDS)
   // ---------------------------------------------------------------------
-  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.5, 0.24, 8.0)), darkStoneMat);
+  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.1, 0.24, 7.0)), darkStoneMat);
   plinth.position.set(0, -0.15, 0);
   plinth.receiveShadow = true;
   group.add(plinth);
 
-  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.2, 0.06, 7.7)), floorWoodMat);
+  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.8, 0.06, 6.7)), floorWoodMat);
   floorDeck.position.set(0, -0.02, 0);
   floorDeck.receiveShadow = true;
   group.add(floorDeck);
 
   // Zone 3 warm parquet inlay defining the West Tea Parlor Sanctuary
   const parquetMat = palette.standard('#AD8A61', 0.78, 0.04, { mapSet: 'timber-light' });
-  const parlorFloorInlay = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.1, 0.015, 7.45)), parquetMat);
-  parlorFloorInlay.position.set(-2.45, 0.008, 0);
+  const parlorFloorInlay = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.5, 0.015, 6.55)), parquetMat);
+  parlorFloorInlay.position.set(-2.2, 0.008, 0);
   parlorFloorInlay.receiveShadow = true;
   group.add(parlorFloorInlay);
-  const thresholdBrassStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.018, 3.35)), brassMat);
+  const thresholdBrassStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 0.018, 3.3)), brassMat);
   thresholdBrassStrip.position.set(0.12, 0.01, -1.1);
   group.add(thresholdBrassStrip);
 
@@ -211,7 +215,7 @@ export function buildLindenBookNookInterior(
   group.add(rugRim);
 
   const welcomeMat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.85, 0.025, 1.25)), rugMat);
-  welcomeMat.position.set(4.35, 0.015, 0);
+  welcomeMat.position.set(3.75, 0.015, 0);
   welcomeMat.receiveShadow = true;
   group.add(welcomeMat);
 
@@ -222,25 +226,25 @@ export function buildLindenBookNookInterior(
     obj.userData.shellSide = side;
     obj.userData.shellFull = full;
   };
-  const wallHeight = 2.85;
-  // North wall (z = -3.8)
-  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.1, wallHeight, 0.16)), plasterMat);
-  northWall.position.set(0, 0.8 + wallHeight / 2, -3.82);
+  const wallHeight = 2.58;
+  // North wall (z = -3.3)
+  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.9, wallHeight, 0.16)), plasterMat);
+  northWall.position.set(0, 0.8 + wallHeight / 2, -3.32);
   group.add(northWall);
   tagShell(northWall, 'N', true);
-  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.1, 0.72, 0.18)), cedarWarmMat);
-  northWainscot.position.set(0, 0.42, -3.8);
+  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.9, 0.72, 0.18)), cedarWarmMat);
+  northWainscot.position.set(0, 0.42, -3.3);
   northWainscot.castShadow = true;
   group.add(northWainscot);
   tagShell(northWainscot, 'N', true);
-  const shelfCrown = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.6, 0.12, 0.24)), cedarDarkMat);
-  shelfCrown.position.set(-2.22, 2.75, -3.72);
+  const shelfCrown = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.9, 0.12, 0.24)), cedarDarkMat);
+  shelfCrown.position.set(-2.575, 2.48, -3.22);
   group.add(shelfCrown);
   tagShell(shelfCrown, 'N', true);
 
-  // Closed STACKS archive door on the north wall
+  // Closed STACKS archive door on the north wall (east of the reading-alcove window)
   const stacksDoor = new THREE.Group();
-  stacksDoor.position.set(1.38, 0, -3.76);
+  stacksDoor.position.set(1.38, 0, -3.26);
   for (const fx of [-0.5, 0.5]) {
     const post = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.11, 2.18, 0.15)), cedarDarkMat);
     post.position.set(fx, 1.09, 0.02);
@@ -267,7 +271,7 @@ export function buildLindenBookNookInterior(
 
   // Returns stack beside the archive door
   const returnsStack = new THREE.Group();
-  returnsStack.position.set(2.05, 0, -3.72);
+  returnsStack.position.set(2.05, 0, -3.22);
   const slip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.015, 0.22)), linenMat);
   slip.position.set(0, 0.745, 0.02);
   slip.rotation.y = 0.3;
@@ -282,9 +286,10 @@ export function buildLindenBookNookInterior(
   group.add(returnsStack);
   tagShell(returnsStack, 'N', true);
 
-  // NE Reading Loft Staircase + Upper Gallery Balustrade
+  // NE Reading Loft Staircase + Upper Gallery Balustrade (WP-B2: follows the trimmed
+  // shell; the top deck reads toward the implied attic hatch nook)
   const loftStair = new THREE.Group();
-  loftStair.position.set(2.55, 0, -3.55);
+  loftStair.position.set(2.05, 0, -3.05);
   const treadGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.06, 0.38));
   for (let s = 0; s < 8; s++) {
     const stepMesh = new THREE.Mesh(treadGeo, cedarWarmMat);
@@ -306,59 +311,96 @@ export function buildLindenBookNookInterior(
   stairHandrail.rotation.z = 0.71;
   loftStair.add(stairHandrail);
   const loftDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.15, 0.12, 0.44)), cedarDarkMat);
-  loftDeck.position.set(1.9, 2.15, 0);
+  loftDeck.position.set(1.7, 2.15, 0);
   loftStair.add(loftDeck);
   group.add(loftStair);
   tagShell(loftStair, 'N', true);
 
-  // West wall (x = -5.0) with tall reading window above the tea console
-  const westWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, wallHeight, 7.7)), plasterMat);
-  westWall.position.set(-5.02, 0.8 + wallHeight / 2, 0);
+  // West wall (x = -4.4) with tall reading window above the tea console.
+  // WP-B2 R4: the window shaft moves to wall-line coord 0 so it pairs with the
+  // exterior west core window (same centered coordinate).
+  const westWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, wallHeight, 6.7)), plasterMat);
+  westWall.position.set(-4.42, 0.8 + wallHeight / 2, 0);
   group.add(westWall);
   tagShell(westWall, 'W', true);
-  const westWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 7.7)), cedarWarmMat);
-  westWainscot.position.set(-5.0, 0.42, 0);
+  const westWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 6.7)), cedarWarmMat);
+  westWainscot.position.set(-4.4, 0.42, 0);
   westWainscot.castShadow = true;
   group.add(westWainscot);
   tagShell(westWainscot, 'W', true);
   const westWindow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 1.15, 1.55)), windowGlassMat);
-  westWindow.position.set(-5.04, 1.88, -0.92);
+  westWindow.position.set(-4.44, 1.75, 0);
+  westWindow.userData.interiorWindowShaft = { facade: 'west', coord: 0, runLength: 6.6 };
   group.add(westWindow);
   tagShell(westWindow, 'W', true);
   const westWindowTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 1.3, 1.72)), creamMat);
-  westWindowTrim.position.set(-5.02, 1.88, -0.92);
+  westWindowTrim.position.set(-4.42, 1.75, 0);
   group.add(westWindowTrim);
   tagShell(westWindowTrim, 'W', true);
   const westWindowMuntin = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 1.15, 0.05)), creamMat);
-  westWindowMuntin.position.set(-5.0, 1.88, -0.92);
+  westWindowMuntin.position.set(-4.4, 1.75, 0);
   group.add(westWindowMuntin);
   tagShell(westWindowMuntin, 'W', true);
   const westSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.08, 1.78)), limestoneMat);
-  westSill.position.set(-4.98, 1.27, -0.92);
+  westSill.position.set(-4.38, 1.14, 0);
   group.add(westSill);
   tagShell(westSill, 'W', true);
 
-  // East wall (x = +5.0) — cutaway dwarf wainscot + NE exterior-echo bay window alcove
-  const eastWainscotNorth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 3.0)), cedarWarmMat);
-  eastWainscotNorth.position.set(5.0, 0.42, -2.3);
+  // North reading-alcove window (WP-B2 R4): the shelf gallery ends at x -0.75 so
+  // the exterior north core window (wall-line coord 0) opens onto a real light
+  // shaft with a wall-hung book ledge — the audit's "reading alcove becomes a
+  // true interior zone". Floor-space-free: the ledge hangs above walk height.
+  const alcoveWindow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.55, 1.15, 0.08)), windowGlassMat);
+  alcoveWindow.position.set(0, 1.75, -3.34);
+  alcoveWindow.userData.interiorWindowShaft = { facade: 'north', coord: 0, runLength: 8.8 };
+  group.add(alcoveWindow);
+  tagShell(alcoveWindow, 'N', true);
+  const alcoveWindowTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.72, 1.3, 0.14)), creamMat);
+  alcoveWindowTrim.position.set(0, 1.75, -3.32);
+  group.add(alcoveWindowTrim);
+  tagShell(alcoveWindowTrim, 'N', true);
+  const alcoveSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.78, 0.08, 0.24)), limestoneMat);
+  alcoveSill.position.set(0, 1.14, -3.28);
+  group.add(alcoveSill);
+  tagShell(alcoveSill, 'N', true);
+  const alcoveLedge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.9, 0.05, 0.3)), cedarWarmMat);
+  alcoveLedge.position.set(0, 0.82, -3.16);
+  alcoveLedge.castShadow = true;
+  group.add(alcoveLedge);
+  tagShell(alcoveLedge, 'N', true);
+  const alcoveLedgeBook = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.22, 0.05)), bookMats[3]);
+  alcoveLedgeBook.position.set(-0.22, 0.96, -3.16);
+  alcoveLedgeBook.rotation.y = 0.24;
+  group.add(alcoveLedgeBook);
+  tagShell(alcoveLedgeBook, 'N', true);
+  const alcoveLedgeMug = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.045, 0.04, 0.08, 8)), ceramicMat);
+  alcoveLedgeMug.position.set(0.24, 0.89, -3.16);
+  group.add(alcoveLedgeMug);
+  tagShell(alcoveLedgeMug, 'N', true);
+
+  // East wall (x = +4.4) — cutaway dwarf wainscot + east bay reading alcove
+  // (WP-B2: the bay moves to wall-line coord -1.45, pairing with the exterior
+  // east bay projection; the doorway gap at coord 0 widens to ±0.7)
+  const eastWainscotNorth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 2.6)), cedarWarmMat);
+  eastWainscotNorth.position.set(4.4, 0.42, -2.0);
   eastWainscotNorth.castShadow = true;
   group.add(eastWainscotNorth);
   tagShell(eastWainscotNorth, 'E', false);
-  const eastWainscotSouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 3.0)), cedarWarmMat);
-  eastWainscotSouth.position.set(5.0, 0.42, 2.3);
+  const eastWainscotSouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 2.6)), cedarWarmMat);
+  eastWainscotSouth.position.set(4.4, 0.42, 2.0);
   eastWainscotSouth.castShadow = true;
   group.add(eastWainscotSouth);
   tagShell(eastWainscotSouth, 'E', false);
-  const eastHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.78, 7.7)), plasterMat);
-  eastHeader.position.set(5.02, 3.05, 0);
+  const eastHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.78, 6.7)), plasterMat);
+  eastHeader.position.set(4.42, 2.88, 0);
   group.add(eastHeader);
   const eastHeaderBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.16, 1.3)), cedarDarkMat);
-  eastHeaderBeam.position.set(5.0, 2.32, 0);
+  eastHeaderBeam.position.set(4.4, 2.15, 0);
   group.add(eastHeaderBeam);
 
-  // NE Exterior-Echo Bay Window Alcove
+  // East bay reading alcove (mirrors the exterior bay projection)
   const eastBay = new THREE.Group();
-  eastBay.position.set(5.06, 0, -1.85);
+  eastBay.position.set(4.46, 0, -1.45);
   const eastBayBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.56, 1.7)), cedarWarmMat);
   eastBayBase.position.set(0.06, 0.28, 0);
   eastBay.add(eastBayBase);
@@ -375,6 +417,9 @@ export function buildLindenBookNookInterior(
   }
   const eastBayGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 0.48, 1.62)), windowGlassMat);
   eastBayGlass.position.set(0.18, 0.98, 0);
+  // WP-B2 R4 interior shaft echo: pairs with the exterior bay front pane at
+  // the same east wall-line coordinate (z -1.45).
+  eastBayGlass.userData.interiorWindowShaft = { facade: 'east', coord: -1.45, runLength: 6.6 };
   eastBay.add(eastBayGlass);
   const bayBook = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.05, 0.24)), bookMats[0]);
   bayBook.position.set(0.03, 0.65, -0.4);
@@ -383,67 +428,99 @@ export function buildLindenBookNookInterior(
   group.add(eastBay);
   tagShell(eastBay, 'E', false);
 
-  // South wall (z = +3.8) — cutaway dwarf + header
-  const southWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.1, 0.72, 0.18)), cedarWarmMat);
-  southWainscot.position.set(0, 0.42, 3.8);
+  // South wall (z = +3.3) — cutaway dwarf + header
+  const southWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.9, 0.72, 0.18)), cedarWarmMat);
+  southWainscot.position.set(0, 0.42, 3.3);
   southWainscot.castShadow = true;
   group.add(southWainscot);
   tagShell(southWainscot, 'S', false);
-  const southHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.1, 0.8, 0.2)), plasterMat);
-  southHeader.position.set(0, 3.05, 3.82);
+  const southHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.9, 0.8, 0.2)), plasterMat);
+  southHeader.position.set(0, 2.88, 3.32);
   group.add(southHeader);
   const parlorSconce = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 7)), lampMat);
-  parlorSconce.position.set(-2.68, 1.45, 3.72);
+  parlorSconce.position.set(-2.68, 1.45, 3.22);
   group.add(parlorSconce);
 
   // Corner posts + ceiling beams
-  const postGeo = trackGeo(new THREE.BoxGeometry(0.18, 2.95, 0.18));
+  const postGeo = trackGeo(new THREE.BoxGeometry(0.18, 2.68, 0.18));
   for (const [px, pz] of [
-    [-4.94, -3.74],
-    [4.94, -3.74],
-    [-4.94, 3.74],
-    [4.94, 3.74],
+    [-4.34, -3.24],
+    [4.34, -3.24],
+    [-4.34, 3.24],
+    [4.34, 3.24],
   ] as Array<[number, number]>) {
     const post = new THREE.Mesh(postGeo, cedarWarmMat);
-    post.position.set(px, 1.5, pz);
+    post.position.set(px, 1.365, pz);
     post.castShadow = true;
     group.add(post);
   }
-  const ceilingBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.8, 0.12, 0.18)), cedarDarkMat);
-  ceilingBeam.position.set(0, 2.66, -1.0);
+  const ceilingBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.5, 0.12, 0.18)), cedarDarkMat);
+  ceilingBeam.position.set(0, 2.49, -1.0);
   group.add(ceilingBeam);
-  const ceilingBeamZone = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.14, 7.5)), cedarDarkMat);
-  ceilingBeamZone.position.set(0.48, 2.66, 0);
+  const ceilingBeamZone = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.14, 6.5)), cedarDarkMat);
+  ceilingBeamZone.position.set(0.48, 2.49, 0);
   group.add(ceilingBeamZone);
+
+  // WP-B2 R5 — implied attic representation: a boarded ceiling hatch with an
+  // ajar lid, pull cord, and folded ladder rail hung on the main beam beside the
+  // loft-stair top deck. The exterior north loft ridge dormer and loft vents
+  // promise attic volume; this nook acknowledges it without occupying any
+  // walkable floor (everything hangs above y 1.9).
+  const atticNook = new THREE.Group();
+  atticNook.name = 'nook_attic_nook';
+  atticNook.userData.atticRepresentation = 'implied';
+  const hatchFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.9, 0.07, 0.9)), cedarWarmMat);
+  hatchFrame.position.set(2.35, 2.42, -1.0);
+  atticNook.add(hatchFrame);
+  const hatchOpening = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74)), darkStoneMat);
+  hatchOpening.position.set(2.35, 2.4, -1.0);
+  atticNook.add(hatchOpening);
+  const hatchLid = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.8, 0.04, 0.8)), cedarWarmMat);
+  hatchLid.position.set(2.72, 2.5, -1.32);
+  hatchLid.rotation.z = -0.34;
+  hatchLid.rotation.y = 0.42;
+  atticNook.add(hatchLid);
+  const hatchCord = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 5)), creamMat);
+  hatchCord.position.set(2.6, 2.16, -1.22);
+  atticNook.add(hatchCord);
+  const hatchCordKnob = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.035, 6, 5)), brassMat);
+  hatchCordKnob.position.set(2.6, 1.94, -1.22);
+  atticNook.add(hatchCordKnob);
+  const atticLadderRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.07, 0.09)), cedarWarmMat);
+  atticLadderRail.position.set(2.95, 2.32, -0.62);
+  atticLadderRail.rotation.y = 0.5;
+  atticNook.add(atticLadderRail);
+  group.add(atticNook);
 
   // ---------------------------------------------------------------------
   // 3. Triple-bay library wall with rolling ladder (north) — mirrors nook_shelf
+  //    (WP-B2: gallery shortens 5.35 -> 3.65 so the north alcove window opens)
   // ---------------------------------------------------------------------
   const shelfGroup = new THREE.Group();
-  shelfGroup.position.set(-2.22, 0, -3.3);
-  addStaticContactShadow(shelfGroup, shadowTex, 5.5, 1.0, 0.44, 0.018);
+  shelfGroup.position.set(-2.575, 0, -2.8);
+  addStaticContactShadow(shelfGroup, shadowTex, 3.8, 1.0, 0.44, 0.018);
 
-  const shelfBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.35, 2.2, 0.62)), cedarWarmMat);
+  const shelfBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.65, 2.2, 0.62)), cedarWarmMat);
   shelfBody.position.set(0, 1.12, -0.1);
   shelfBody.castShadow = true;
   shelfGroup.add(shelfBody);
-  const shelfBack = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.35, 2.2, 0.06)), cedarDarkMat);
+  const shelfBack = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.65, 2.2, 0.06)), cedarDarkMat);
   shelfBack.position.set(0, 1.12, -0.36);
   shelfGroup.add(shelfBack);
-  // Two vertical bay dividers splitting the 5.35 m library into 3 arched alcoves
+  // Two vertical bay dividers splitting the 3.65 m library into 3 arched alcoves
   const uprightGeo = trackGeo(new THREE.BoxGeometry(0.11, 2.24, 0.66));
-  for (const ux of [-2.62, -0.88, 0.88, 2.62]) {
+  for (const ux of [-1.7625, -0.5875, 0.5875, 1.7625]) {
     const upright = new THREE.Mesh(uprightGeo, cedarDarkMat);
     upright.position.set(ux, 1.14, -0.08);
     shelfGroup.add(upright);
   }
   // Brass rolling ladder rail + sliding oak library ladder
-  const ladderRail = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.018, 0.018, 5.3, 6)), brassMat);
+  const ladderRail = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.018, 0.018, 3.6, 6)), brassMat);
   ladderRail.rotation.z = Math.PI / 2;
   ladderRail.position.set(0, 2.1, 0.25);
   shelfGroup.add(ladderRail);
   const libraryLadder = new THREE.Group();
-  libraryLadder.position.set(-1.35, 0, 0.34);
+  libraryLadder.position.set(-1.2, 0, 0.34);
   libraryLadder.rotation.x = 0.14;
   for (const lx of [-0.18, 0.18]) {
     const stile = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 2.2, 0.05)), cedarWarmMat);
@@ -460,13 +537,13 @@ export function buildLindenBookNookInterior(
 
   // Five shelf boards across the triple bay with varied colorful book spines
   const spineGeo = trackGeo(new THREE.BoxGeometry(0.055, 0.3, 0.17));
-  const boardGeo = trackGeo(new THREE.BoxGeometry(5.24, 0.05, 0.52));
+  const boardGeo = trackGeo(new THREE.BoxGeometry(3.54, 0.05, 0.52));
   const shelfRows: Array<[number, number]> = [
-    [0.48, 24],
-    [0.92, 22],
-    [1.36, 23],
-    [1.8, 21],
-    [2.2, 18],
+    [0.48, 18],
+    [0.92, 16],
+    [1.36, 17],
+    [1.8, 15],
+    [2.2, 13],
   ];
   for (const [ry, count] of shelfRows) {
     const board = new THREE.Mesh(boardGeo, cedarDarkMat);
@@ -474,8 +551,9 @@ export function buildLindenBookNookInterior(
     shelfGroup.add(board);
     for (let i = 0; i < count; i++) {
       const spine = new THREE.Mesh(spineGeo, bookMats[(i + Math.round(ry * 7)) % bookMats.length]);
-      const x = -2.46 + (i + 0.5) * (4.92 / count);
-      if (Math.abs(x - -0.88) < 0.09 || Math.abs(x - 0.88) < 0.09) continue;
+      const x = -1.62 + (i + 0.5) * (3.24 / count);
+      if (Math.abs(x - -0.5875) < 0.09 || Math.abs(x - 0.5875) < 0.09) continue;
+      if (Math.abs(x - -1.7625) < 0.09 || Math.abs(x - 1.7625) < 0.09) continue;
       const lean = i % 8 === 3 ? 0.16 : 0;
       spine.position.set(x, ry + 0.17, 0.12);
       spine.rotation.z = lean;
@@ -485,13 +563,13 @@ export function buildLindenBookNookInterior(
   }
   // Shelf-top keepsakes: fern pot, brass owl bookend, botanical folio
   const shelfPlant = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.12, 7, 6)), mossMat);
-  shelfPlant.position.set(-2.15, 2.34, 0.02);
+  shelfPlant.position.set(-1.45, 2.34, 0.02);
   shelfGroup.add(shelfPlant);
   const shelfPlantPot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.075, 0.06, 0.11, 8)), terracottaSafe(palette));
-  shelfPlantPot.position.set(-2.15, 2.24, 0.02);
+  shelfPlantPot.position.set(-1.45, 2.24, 0.02);
   shelfGroup.add(shelfPlantPot);
   const bookend = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.075, 0.17, 6)), brassMat);
-  bookend.position.set(2.15, 2.28, 0.02);
+  bookend.position.set(1.45, 2.28, 0.02);
   shelfGroup.add(bookend);
 
   group.add(shelfGroup);
@@ -554,29 +632,29 @@ export function buildLindenBookNookInterior(
   // 3c. Low double-sided oak divider bookcase — mirrors nook_divider
   // ---------------------------------------------------------------------
   const dividerGroup = new THREE.Group();
-  dividerGroup.position.set(0.48, 0, 2.18);
-  addStaticContactShadow(dividerGroup, shadowTex, 0.82, 3.25, 0.42, 0.018);
+  dividerGroup.position.set(0.48, 0, 1.9);
+  addStaticContactShadow(dividerGroup, shadowTex, 0.82, 2.95, 0.42, 0.018);
 
-  const divBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.58, 1.24, 3.12)), cedarWarmMat);
+  const divBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.58, 1.24, 2.8)), cedarWarmMat);
   divBody.position.y = 0.64;
   divBody.castShadow = true;
   dividerGroup.add(divBody);
-  const divTopCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.68, 0.08, 3.22)), cedarDarkMat);
+  const divTopCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.68, 0.08, 2.9)), cedarDarkMat);
   divTopCap.position.y = 1.28;
   dividerGroup.add(divTopCap);
   // Archway post anchoring the north end of the divider into the ceiling beam
   const archPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 2.68, 0.18)), cedarDarkMat);
-  archPost.position.set(0, 1.34, -1.52);
+  archPost.position.set(0, 1.34, -1.4);
   archPost.castShadow = true;
   dividerGroup.add(archPost);
   // Open shelves & double-sided spines visible from both parlor and shop
-  const divBoardGeo = trackGeo(new THREE.BoxGeometry(0.62, 0.04, 2.94));
+  const divBoardGeo = trackGeo(new THREE.BoxGeometry(0.62, 0.04, 2.62));
   for (const ry of [0.46, 0.86]) {
     const db = new THREE.Mesh(divBoardGeo, cedarDarkMat);
     db.position.set(0, ry, 0);
     dividerGroup.add(db);
     for (let i = 0; i < 11; i++) {
-      const z = -1.26 + i * 0.25;
+      const z = -1.1 + i * 0.22;
       const bW = new THREE.Mesh(spineGeo, bookMats[(i + 1) % bookMats.length]);
       bW.rotation.y = Math.PI / 2;
       bW.position.set(-0.22, ry + 0.16, z);
@@ -601,9 +679,10 @@ export function buildLindenBookNookInterior(
 
   // ---------------------------------------------------------------------
   // 4. Nora's lending desk (south-east shop zone) — mirrors nook_desk obstacle
+  //    (WP-B2: follows the trimmed south-east shell)
   // ---------------------------------------------------------------------
   const deskGroup = new THREE.Group();
-  deskGroup.position.set(3.5, 0, 3.18);
+  deskGroup.position.set(3.35, 0, 2.85);
   addStaticContactShadow(deskGroup, shadowTex, 2.15, 1.15, 0.42, 0.018);
 
   const deskTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.96, 0.08, 0.9)), cedarWarmMat);
@@ -662,7 +741,7 @@ export function buildLindenBookNookInterior(
   // 5. Reader's tea tray console (west parlor wall) — mirrors nook_tea
   // ---------------------------------------------------------------------
   const teaGroup = new THREE.Group();
-  teaGroup.position.set(-4.52, 0, -0.92);
+  teaGroup.position.set(-3.92, 0, -0.92);
   addStaticContactShadow(teaGroup, shadowTex, 0.95, 2.0, 0.4, 0.018);
 
   const teaConsole = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.72, 0.08, 1.85)), cedarWarmMat);
@@ -811,9 +890,11 @@ export function buildLindenBookNookInterior(
 
   // ---------------------------------------------------------------------
   // 7. Interior door (east wall) + coat hook
+  //    (WP-B2: follows the trimmed east shell; the leaf window pairs with the
+  //    exterior door-leaf window at east coord 0)
   // ---------------------------------------------------------------------
   const doorGroup = new THREE.Group();
-  doorGroup.position.set(4.92, 0, 0);
+  doorGroup.position.set(4.32, 0, 0);
   const doorPanel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 1.9, 1.0)), doorMat);
   doorPanel.position.set(0, 0.97, 0);
   doorPanel.castShadow = true;
@@ -826,6 +907,7 @@ export function buildLindenBookNookInterior(
   }
   const doorWindow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.05, 0.4, 0.38)), windowGlassMat);
   doorWindow.position.set(0.02, 1.45, 0);
+  doorWindow.userData.interiorWindowShaft = { facade: 'east', coord: 0, runLength: 6.6 };
   doorGroup.add(doorWindow);
   const knob = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.045, 8, 7)), brassMat);
   knob.position.set(-0.07, 1.0, -0.36);
@@ -860,7 +942,7 @@ export function buildLindenBookNookInterior(
 
   const shaftGeo = trackGeo(new THREE.PlaneGeometry(1.6, 3.6));
   const shaftA = new THREE.Mesh(shaftGeo, shaftMat);
-  shaftA.position.set(-3.9, 1.75, -0.92);
+  shaftA.position.set(-3.3, 1.65, 0);
   shaftA.rotation.y = Math.PI / 2.2;
   shaftA.rotation.x = 0.15;
   group.add(shaftA);
@@ -869,9 +951,9 @@ export function buildLindenBookNookInterior(
   const moteGeo = trackGeo(new THREE.BufferGeometry());
   const moteBase = new Float32Array(MOTE_COUNT * 3);
   for (let i = 0; i < MOTE_COUNT; i++) {
-    moteBase[i * 3] = -4.0 + (i % 10) * 0.82;
+    moteBase[i * 3] = -3.5 + (i % 10) * 0.75;
     moteBase[i * 3 + 1] = 0.5 + ((i * 7) % 13) * 0.14;
-    moteBase[i * 3 + 2] = -2.8 + ((i * 5) % 14) * 0.42;
+    moteBase[i * 3 + 2] = -2.5 + ((i * 5) % 14) * 0.38;
   }
   moteGeo.setAttribute('position', new THREE.BufferAttribute(moteBase.slice(), 3));
   const motes = new THREE.Points(moteGeo, moteMat);
@@ -913,13 +995,13 @@ export function buildLindenBookNookInterior(
     const frost = new THREE.Group();
     frost.name = 'winter_window_frost';
     for (const [fy, fz, r] of [
-      [2.34, -1.52, 0.55],
-      [2.34, -0.32, -0.55],
-      [1.42, -1.52, -0.5],
-      [1.42, -0.32, 0.5],
+      [2.34, -0.6, 0.55],
+      [2.34, 0.6, -0.55],
+      [1.42, -0.6, -0.5],
+      [1.42, 0.6, 0.5],
     ] as Array<[number, number, number]>) {
       const wedge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.02, 0.18, 0.28)), frostMat);
-      wedge.position.set(-4.98, fy, fz);
+      wedge.position.set(-4.38, fy, fz);
       wedge.rotation.z = r;
       frost.add(wedge);
     }
@@ -928,7 +1010,7 @@ export function buildLindenBookNookInterior(
 
     const swag = new THREE.Group();
     swag.name = 'winter_door_swag';
-    swag.position.set(4.94, 2.24, 0);
+    swag.position.set(4.34, 2.2, 0);
     for (const [tz, ty, ts] of [
       [-0.5, -0.02, 0.8],
       [-0.25, -0.09, 1.0],
@@ -966,7 +1048,7 @@ export function buildLindenBookNookInterior(
   {
     const bud = new THREE.Group();
     bud.name = 'spring_sill_bud';
-    bud.position.set(-4.95, 1.31, -1.4);
+    bud.position.set(-4.35, 1.18, 0);
     const bottle = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.04, 0.035, 0.11, 8)), ceramicMat);
     bottle.position.y = 0.055;
     bud.add(bottle);
@@ -992,7 +1074,7 @@ export function buildLindenBookNookInterior(
   {
     const flower = new THREE.Group();
     flower.name = 'summer_shelf_sunflower';
-    flower.position.set(-1.32, 2.22, -3.28);
+    flower.position.set(-1.45, 2.22, -2.78);
     const pot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.045, 0.1, 8)), terracottaSafe(palette));
     pot.position.y = 0.05;
     flower.add(pot);
@@ -1017,16 +1099,16 @@ export function buildLindenBookNookInterior(
     const garland = new THREE.Group();
     garland.name = 'autumn_beam_garland';
     for (let i = 0; i < 9; i++) {
-      const gx = -3.8 + i * 0.95;
+      const gx = -3.4 + i * 0.85;
       const leaf = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(0.08, 0.012, 0.11)),
         i % 2 === 0 ? leafAutumnMat : leafRustMat,
       );
-      leaf.position.set(gx, 2.54 - (i % 3) * 0.014, -1.0);
+      leaf.position.set(gx, 2.37 - (i % 3) * 0.014, -1.0);
       leaf.rotation.y = (i * 2.1) % Math.PI;
       garland.add(leaf);
       const stem = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.014, 0.05, 0.02)), cedarWarmMat);
-      stem.position.set(gx, 2.58, -1.0);
+      stem.position.set(gx, 2.41, -1.0);
       garland.add(stem);
     }
     seasonLife.autumn.add(garland);
@@ -1034,8 +1116,8 @@ export function buildLindenBookNookInterior(
     const deskLeaves = new THREE.Group();
     deskLeaves.name = 'autumn_desk_leaves';
     for (const [lx, lz, r] of [
-      [3.25, 2.95, 0.4],
-      [3.65, 3.05, -0.7],
+      [3.15, 2.6, 0.4],
+      [3.55, 2.75, -0.7],
     ] as Array<[number, number, number]>) {
       const leaf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 0.008, 0.12)), leafAutumnMat);
       leaf.position.set(lx, 0.887, lz);

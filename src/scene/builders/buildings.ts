@@ -7,6 +7,129 @@ import {
 import { addStaticContactShadow } from '../contactShadows';
 import { registerAmbientSwinger } from '../ambientSway';
 
+// ---------------------------------------------------------------------------
+// WP-A dimensional contract — authoritative exterior dimensions (2026-12-05).
+//
+// These exported constants are the single source for the visible exterior
+// wall-core dimensions and door facades consumed by
+// `src/scene/dimensionalContract.ts`. The builders below read them in place;
+// never inline duplicate dimensional literals — extend this record instead.
+// The values are byte-identical to the pre-WP-A inline literals; the
+// extraction changes no geometry (docs/art-direction/building-architecture-audit.md,
+// WP-A addendum).
+// ---------------------------------------------------------------------------
+
+/** Exterior door leaf height in metres (R1 metric grammar: 1 world unit = 1 m). */
+export const DOOR_LEAF_HEIGHT_M = 1.92;
+
+/** Facade a building's exterior door faces. */
+export type BuildingDoorFacade = 'north' | 'south' | 'east' | 'west';
+
+/** Visible exterior wall-core envelope of a cottage-core template building. */
+export interface BuildingCoreDimensions {
+  /** Core mass width along world X (metres). */
+  readonly width: number;
+  /** Core mass depth along world Z (metres). */
+  readonly depth: number;
+  /** Exterior eave height (metres) — the R1 interior-ceiling binding target. */
+  readonly wallHeight: number;
+  /** Facade the exterior door faces. */
+  readonly doorSide: BuildingDoorFacade;
+  /**
+   * R5 attic truth-telling: exterior roof elements that promise enclosed
+   * attic volume to the viewer (ridge dormer and/or gable loft vents).
+   */
+  readonly attic: { readonly dormer: boolean; readonly loftVents: boolean };
+}
+
+/**
+ * Visible wall-core envelope + door facade + attic promises of the four
+ * cottage-core template buildings. The greenhouse's glass envelope lives in
+ * `GREENHOUSE_GLASS_ENVELOPE`; the Willow Step Cottage's custom mass lives in
+ * `WILLOW_COTTAGE_CORE` (willowLaneDiorama.ts).
+ */
+export const STORYBOOK_BUILDING_CORES = {
+  // WP-B1 (2026-12-05): the bakery core grows 6.4x5.2 -> 8.0x6.0 per the
+  // owner-approved reference audit Table 8 ("cafe wing becomes a true room").
+  // The east cafe wing mass is absorbed into this core as an articulated bay;
+  // the west bakehouse bump-out and north scullery lean-to re-anchor to the
+  // new faces. Plot: BOX_OBSTACLES['bakery'] -> 9.0 x 7.4 (north edge held at
+  // z -7.4: Clara's home and the west-lane walk targets sit in the shared
+  // bakery-nook gap, which therefore stays 3.2 m). Enclosure after the
+  // matching interior trim: 65.28 / 48.0 = 1.36 (inside the R2 band).
+  bakery: {
+    width: 8.0,
+    depth: 6.0,
+    wallHeight: 2.75,
+    doorSide: 'south',
+    attic: { dormer: false, loftVents: true },
+  },
+  bookNook: {
+    // WP-B2 (2026-12-05): the nook core grows 5.4x5.2 -> 6.4x5.6 per the
+    // owner-approved reference audit Table 8 ("reading alcove becomes a true
+    // interior zone" — the east bay reading projection gains real room behind
+    // it). The mount shifts WEST 0.5 instead of east: Nora's porch anchors
+    // (-10.8/-10.6, residents.ts) and the R3 door-approach band lock the east
+    // lane, while the west lawn has room (WORLD_BOUNDS minX -25), so the east
+    // face, door, porch dressing, and every lane position stay untouched.
+    // Plot: BOX_OBSTACLES['book_nook'] -> 7.8 x 6.6 (south edge held at z -4.2:
+    // the bakery-nook gap stays 3.2 m per the WP-B1 recorded deviation).
+    // Enclosure after the matching interior trim: 58.08 / 35.84 = 1.62
+    // (accepted shop-with-bay exception, bay counted, audit §10.3).
+    width: 6.4,
+    depth: 5.6,
+    wallHeight: 2.58,
+    doorSide: 'east',
+    // dormer: the custom North Loft Ridge Dormer built inside
+    // buildStorybookBookNook (tagged atticDormer) — the core craft flag stays
+    // OFF so the recipe dormer is not doubled.
+    attic: { dormer: true, loftVents: true },
+  },
+  copperwheel: {
+    // WP-B3 (2026-12-05): the copperwheel core grows 6.2x5.4 -> 7.6x6.2 per the
+    // owner-approved reference audit Table 8 (the roomiest site — full-enclosure
+    // showcase). The mount shifts EAST 0.5: Arthur's porch/home anchors
+    // (residents.ts 8.6/8.8, -7.5/-7.6) sit SOUTH-WEST of the old plot corner,
+    // so the WEST and SOUTH edges hold and growth goes east (empty map area) and
+    // north. Plot: BOX_OBSTACLES['workshop_arthur'] -> 8.5 x 7.2. The matching
+    // interior trims to 9.4 x 7.0 = 65.8 m2 -> ratio 1.396, INSIDE the R2 band
+    // (the audit's 9.6 x 7.0 sketch would exceed it at 1.43), so the copperwheel
+    // R2 exception retires entirely.
+    width: 7.6,
+    depth: 6.2,
+    wallHeight: 2.62,
+    doorSide: 'south',
+    // dormer: the custom North Horology Ridge Dormer built inside
+    // buildStorybookArthurWorkshop (tagged atticDormer) — the core craft flag
+    // stays OFF so the recipe dormer is not doubled.
+    attic: { dormer: true, loftVents: true },
+  },
+  woodshop: {
+    width: 5.6,
+    depth: 5.2,
+    wallHeight: 2.48,
+    doorSide: 'west',
+    attic: { dormer: true, loftVents: true },
+  },
+} as const satisfies Record<string, BuildingCoreDimensions>;
+
+/**
+ * Sunbeam Greenhouse visible glass envelope in builder-local coordinates
+ * (the greenhouse has no cottage-core mass; the R2 enclosure metric counts
+ * its glass fully). `doorFacade` is the scene-side door declaration consumed
+ * by the dimensional contract.
+ */
+export const GREENHOUSE_GLASS_ENVELOPE = {
+  // WP-B4 (2026-12-05): glass 6.09 x 5.56 -> 7.0 x 6.2 per audit Table 8 — the
+  // depth grows NORTH (+0.64, south wall held) and the width re-centers on the
+  // builder-local origin so the envelope stays within [-3.5, +3.5].
+  westX: -3.5,
+  eastX: 3.5,
+  northZ: -3.48,
+  southZ: 2.72,
+  doorFacade: 'west',
+} as const;
+
 /**
  * BUILD 04 AM-3: re-parent a hanging sign assembly under a pivot group placed at
  * its bracket mount, so the registered swing rotates the board about the ironwork
@@ -97,6 +220,16 @@ interface StorybookCottageBaseOpts {
   };
   chimneyOffset?: [number, number];
   /**
+   * Eave overhang in metres (default 0.46). Buildings on tight plots may reduce
+   * it so the roof envelope stays inside their collision footprint.
+   */
+  eaveOverhang?: number;
+  /**
+   * Facades whose recipe recessed window should be skipped (a building whose
+   * custom massing already glazes that facade — e.g. the bakery's east bay).
+   */
+  omitWindows?: BuildingDoorFacade[];
+  /**
    * Building-architecture audit Phase B — shared-core craft back-port (Willow Step
    * patterns promoted into the template). Every toggle defaults OFF so existing
    * buildings (incl. Copperwheel, owned by another agent) keep their current look
@@ -125,6 +258,97 @@ interface StorybookCottageBaseOpts {
   flowerColors?: readonly string[];
 }
 
+function addCuratedPlanterBlooms(
+  parent: THREE.Group,
+  ctx: BuildingBuildContext,
+  x: number,
+  y: number,
+  z: number,
+  rotY: number,
+  customFlowerColors?: readonly string[],
+): void {
+  // Merged multi-leaf rosettes + 5-petal cupped blossoms + warm golden eyes
+  // (1 leaf mesh + up to 4 petal color meshes + 1 center mesh = 6 meshes <= build02 limit).
+  const blooms = new THREE.Group();
+  blooms.position.set(x, y, z);
+  blooms.rotation.y = rotY;
+  const leafMat = ctx.palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
+  const centerMat = ctx.palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.54, 0.03);
+  const flowerColors =
+    customFlowerColors && customFlowerColors.length > 0
+      ? customFlowerColors.slice(0, 4)
+      : [
+          STORYBOOK_PALETTE.petalRose,
+          STORYBOOK_PALETTE.petalMarigold,
+          STORYBOOK_PALETTE.petalLavender,
+          STORYBOOK_PALETTE.petalCream,
+        ];
+  const leafGeos: THREE.BufferGeometry[] = [];
+  const centerGeos: THREE.BufferGeometry[] = [];
+  const petalGeos = new Map<string, THREE.BufferGeometry[]>();
+  for (let i = -2; i <= 2; i++) {
+    const tx = i * 0.21;
+    for (let l = 0; l < 4; l++) {
+      const la = (l / 4) * Math.PI * 2 + i * 0.9;
+      const leaf = new THREE.ConeGeometry(0.056, 0.17, 5);
+      leaf.scale(1.1, 1.0, 0.3);
+      leaf.rotateX(0.95);
+      leaf.rotateY(la);
+      leaf.translate(tx + Math.sin(la) * 0.065, 0.045, Math.cos(la) * 0.06);
+      leafGeos.push(leaf);
+    }
+    if (i % 2 === 0) {
+      const trail = new THREE.ConeGeometry(0.05, 0.16, 4);
+      trail.scale(1.05, 1.0, 0.26);
+      trail.rotateX(1.92);
+      trail.translate(tx, -0.04, 0.13);
+      leafGeos.push(trail);
+    }
+    for (let b = 0; b < 3; b++) {
+      const a = (b / 3) * Math.PI * 2 + i * 1.3;
+      const bx = tx + Math.cos(a) * 0.072;
+      const by = 0.165 + (b % 2) * 0.055;
+      const bz = 0.045 + Math.sin(a) * 0.055;
+      const colorHex = flowerColors[(i + b + 2) % flowerColors.length];
+      let arr = petalGeos.get(colorHex);
+      if (!arr) {
+        arr = [];
+        petalGeos.set(colorHex, arr);
+      }
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2 + b * 0.4;
+        const petal = new THREE.SphereGeometry(0.036, 5, 4);
+        petal.scale(1.0, 0.42, 1.32);
+        petal.rotateX(-0.34);
+        petal.rotateY(pa);
+        petal.translate(bx + Math.sin(pa) * 0.033, by, bz + Math.cos(pa) * 0.033);
+        arr.push(petal);
+      }
+      const eye = new THREE.SphereGeometry(0.024, 5, 4);
+      eye.scale(1, 0.72, 1);
+      eye.translate(bx, by + 0.012, bz);
+      centerGeos.push(eye);
+    }
+  }
+  const leaves = new THREE.Mesh(mergeGeometries(leafGeos)!, leafMat);
+  leaves.castShadow = true;
+  blooms.add(leaves);
+  for (const [colorHex, geos] of petalGeos) {
+    const petals = new THREE.Mesh(
+      mergeGeometries(geos)!,
+      ctx.palette.standard(colorHex, 0.6, 0.02),
+    );
+    blooms.add(petals);
+    for (const g of geos) g.dispose();
+  }
+  const centers = new THREE.Mesh(mergeGeometries(centerGeos)!, centerMat);
+  blooms.add(centers);
+  for (const g of leafGeos) if (g.dispose) g.dispose();
+  for (const g of centerGeos) g.dispose();
+  ctx.flowerGroups.push(blooms);
+  parent.add(blooms);
+}
+
 function addRecessedWindowWithPlanter(
   group: THREE.Group,
   ctx: BuildingBuildContext,
@@ -138,7 +362,7 @@ function addRecessedWindowWithPlanter(
   rotY: number,
   hasPlanter = true,
   customFlowerColors?: readonly string[],
-): void {
+): THREE.Group {
   const wg = new THREE.Group();
   wg.position.set(x, y, z);
   wg.rotation.y = rotY;
@@ -169,88 +393,11 @@ function addRecessedWindowWithPlanter(
     soil.position.set(0, -0.595, 0.23);
     wg.add(soil);
 
-    // Merged multi-leaf rosettes + 5-petal cupped blossoms + warm golden eyes
-    // (1 leaf mesh + up to 4 petal color meshes + 1 center mesh = 6 meshes <= build02 limit).
-    const blooms = new THREE.Group();
-    blooms.position.set(0, -0.58, 0.28);
-    const leafMat = ctx.palette.standard(STORYBOOK_PALETTE.foliageMid, 0.85, 0.0);
-    const centerMat = ctx.palette.standard(STORYBOOK_PALETTE.petalMarigold, 0.54, 0.03);
-    const flowerColors =
-      customFlowerColors && customFlowerColors.length > 0
-        ? customFlowerColors.slice(0, 4)
-        : [
-            STORYBOOK_PALETTE.petalRose,
-            STORYBOOK_PALETTE.petalMarigold,
-            STORYBOOK_PALETTE.petalLavender,
-            STORYBOOK_PALETTE.petalCream,
-          ];
-    const leafGeos: THREE.BufferGeometry[] = [];
-    const centerGeos: THREE.BufferGeometry[] = [];
-    const petalGeos = new Map<string, THREE.BufferGeometry[]>();
-    for (let i = -2; i <= 2; i++) {
-      const tx = i * 0.21;
-      for (let l = 0; l < 4; l++) {
-        const la = (l / 4) * Math.PI * 2 + i * 0.9;
-        const leaf = new THREE.ConeGeometry(0.056, 0.17, 5);
-        leaf.scale(1.1, 1.0, 0.3);
-        leaf.rotateX(0.95);
-        leaf.rotateY(la);
-        leaf.translate(tx + Math.sin(la) * 0.065, 0.045, Math.cos(la) * 0.06);
-        leafGeos.push(leaf);
-      }
-      if (i % 2 === 0) {
-        const trail = new THREE.ConeGeometry(0.05, 0.16, 4);
-        trail.scale(1.05, 1.0, 0.26);
-        trail.rotateX(1.92);
-        trail.translate(tx, -0.04, 0.13);
-        leafGeos.push(trail);
-      }
-      for (let b = 0; b < 3; b++) {
-        const a = (b / 3) * Math.PI * 2 + i * 1.3;
-        const bx = tx + Math.cos(a) * 0.072;
-        const by = 0.165 + (b % 2) * 0.055;
-        const bz = 0.045 + Math.sin(a) * 0.055;
-        const colorHex = flowerColors[(i + b + 2) % flowerColors.length];
-        let arr = petalGeos.get(colorHex);
-        if (!arr) {
-          arr = [];
-          petalGeos.set(colorHex, arr);
-        }
-        for (let p = 0; p < 5; p++) {
-          const pa = (p / 5) * Math.PI * 2 + b * 0.4;
-          const petal = new THREE.SphereGeometry(0.036, 5, 4);
-          petal.scale(1.0, 0.42, 1.32);
-          petal.rotateX(-0.34);
-          petal.rotateY(pa);
-          petal.translate(bx + Math.sin(pa) * 0.033, by, bz + Math.cos(pa) * 0.033);
-          arr.push(petal);
-        }
-        const eye = new THREE.SphereGeometry(0.024, 5, 4);
-        eye.scale(1, 0.72, 1);
-        eye.translate(bx, by + 0.012, bz);
-        centerGeos.push(eye);
-      }
-    }
-    const leaves = new THREE.Mesh(mergeGeometries(leafGeos)!, leafMat);
-    leaves.castShadow = true;
-    blooms.add(leaves);
-    for (const [colorHex, geos] of petalGeos) {
-      const petals = new THREE.Mesh(
-        mergeGeometries(geos)!,
-        ctx.palette.standard(colorHex, 0.6, 0.02),
-      );
-      blooms.add(petals);
-      for (const g of geos) g.dispose();
-    }
-    const centers = new THREE.Mesh(mergeGeometries(centerGeos)!, centerMat);
-    blooms.add(centers);
-    for (const g of leafGeos) if (g.dispose) g.dispose();
-    for (const g of centerGeos) g.dispose();
-    ctx.flowerGroups.push(blooms);
-    wg.add(blooms);
+    addCuratedPlanterBlooms(wg, ctx, 0, -0.58, 0.28, 0, customFlowerColors);
   }
 
   group.add(wg);
+  return wg;
 }
 
 function buildStorybookCottageCore(
@@ -327,6 +474,21 @@ function buildStorybookCottageCore(
   });
   windowMaterials.push(winMat);
 
+  /**
+   * WP-B1 R4 facade-window echo: machine-readable exterior glazing descriptor
+   * ({facade, coord, runLength}) stamped onto each recessed window group so
+   * dimensionalContract.test.ts can pair exterior glazing with interior window
+   * shafts by shared wall-line coordinates. Pure data — no visual effect.
+   */
+  const echoFacadeWindow = (
+    target: THREE.Object3D,
+    facade: BuildingDoorFacade,
+    coord: number,
+    runLength: number,
+  ) => {
+    target.userData.facadeWindow = { facade, coord, runLength };
+  };
+
   const lanternMat = new THREE.MeshStandardMaterial({
     color: '#FFE9AF',
     emissive: new THREE.Color('#FFAB3B'),
@@ -357,6 +519,16 @@ function buildStorybookCottageCore(
   body.position.y = 0.5 + wallHeight / 2;
   body.castShadow = true;
   body.receiveShadow = true;
+  // WP-A dimensional contract: machine-readable core envelope echo so the
+  // contract test can verify the declared constants against the built
+  // geometry (dimensionalContract.test.ts). Pure data — no visual effect.
+  body.userData.exteriorWallCore = {
+    width,
+    depth,
+    wallHeight,
+    doorSide: opts.doorSide,
+    attic: { dormer: opts.craft?.dormer === true, loftVents: opts.craft?.loftVents === true },
+  };
   group.add(body);
 
   if (opts.craft?.sillBand) {
@@ -394,7 +566,9 @@ function buildStorybookCottageCore(
   }
 
   // 4. Beveled Shingle Gable Roof + Ridge Cap + Cream Bargeboards
-  const overhang = 0.46;
+  // WP-B1: the eave overhang is per-building (default 0.46) so a wide core can
+  // keep its whole roof envelope inside its BOX_OBSTACLES plot (sceneCollisionContracts).
+  const overhang = opts.eaveOverhang ?? 0.46;
   const roofShape = new THREE.Shape();
   roofShape.moveTo(-(halfW + overhang), 0);
   roofShape.lineTo(halfW + overhang, 0);
@@ -569,7 +743,7 @@ function buildStorybookCottageCore(
   const doorGroup = new THREE.Group();
   const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.12, 0.18), trimMat);
   doorFrame.position.y = 1.06;
-  const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.92, 0.22), doorMat);
+  const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.08, DOOR_LEAF_HEIGHT_M, 0.22), doorMat);
   doorLeaf.position.y = 0.98;
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), brassMat);
   knob.position.set(0.32, 0.96, 0.14);
@@ -644,65 +818,93 @@ function buildStorybookCottageCore(
   }
   group.add(doorGroup);
 
-  // Shuttered windows on non-door sides
-  if (opts.doorSide !== 'south') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, 0, 1.95, halfD + 0.05, 0, true, opts.flowerColors);
+  // Shuttered windows on non-door sides (each tagged with an R4 facade-window echo)
+  const omit = opts.omitWindows ?? [];
+  if (opts.doorSide !== 'south' && !omit.includes('north')) {
+    const northWin = addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, 0, 1.95, halfD + 0.05, 0, true, opts.flowerColors);
+    echoFacadeWindow(northWin, 'north', 0, width);
   }
-  if (opts.doorSide !== 'east') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, halfW + 0.05, 1.95, 0, Math.PI / 2, true, opts.flowerColors);
+  if (opts.doorSide !== 'east' && !omit.includes('east')) {
+    const eastWin = addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, halfW + 0.05, 1.95, 0, Math.PI / 2, true, opts.flowerColors);
+    echoFacadeWindow(eastWin, 'east', 0, depth);
   }
-  if (opts.doorSide !== 'west') {
-    addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, -(halfW + 0.05), 1.95, 0, -Math.PI / 2, true, opts.flowerColors);
+  if (opts.doorSide !== 'west' && !omit.includes('west')) {
+    const westWin = addRecessedWindowWithPlanter(group, ctx, creamTrimMat, shutterMat, potMat, winMat, -(halfW + 0.05), 1.95, 0, -Math.PI / 2, true, opts.flowerColors);
+    echoFacadeWindow(westWin, 'west', 0, depth);
   }
+
+  // R4: the door-leaf window is the south-facade glazing the interior door
+  // window pairs with (same centered wall-line coordinate).
+  echoFacadeWindow(doorWindow, opts.doorSide, 0, opts.doorSide === 'east' || opts.doorSide === 'west' ? depth : width);
 
   return { group, doorGroup, lanternMat };
 }
 
 /**
- * 1. Hearth & Crumb Bakery at (-12.4, 0, -10.8) (BOX_OBSTACLES minX:-16.4, maxX:-8.4, minZ:-14.2, maxZ:-7.4).
- * Striped awning on timber posts, stone hearth oven bump-out, display shelf with sourdough loaves, & menu sign.
+ * 1. Hearth & Crumb Bakery at (-12.4, 0, -11.0) (BOX_OBSTACLES minX:-17.1, maxX:-8.1, minZ:-14.8, maxZ:-7.4).
+ * Striped awning on timber posts, stone hearth oven bump-out, east café bay with bow window,
+ * display shelf with sourdough loaves, & menu sign. WP-B1: core 8.0 x 6.0 — the former
+ * freestanding café wing is absorbed as the articulated east bay ("a true room").
  */
 export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 6.4,
-      depth: 5.2,
-      wallHeight: 2.75,
+      width: STORYBOOK_BUILDING_CORES.bakery.width,
+      depth: STORYBOOK_BUILDING_CORES.bakery.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.bakery.wallHeight,
       wallColor: '#F5DFC2',
       trimColor: STORYBOOK_PALETTE.cedarDark,
-      doorSide: 'south',
+      doorSide: STORYBOOK_BUILDING_CORES.bakery.doorSide,
       roofTex: ctx.terracottaRoofTex,
       roofCacheKey: 'bakery_terracotta_roof',
       awning: { colorA: '#CD6649', colorB: '#FAF2E3' },
       chimneyOffset: [-2.1, -0.9],
+      // WP-B1: 8.0-wide core — 0.2 eave (with the 0.1 roof bevel the envelope
+      // reaches halfW + 0.3 -> world east edge -8.0) keeps roof + bargeboards
+      // inside the plot's east edge; the recipe east window is omitted because
+      // the café bay glazes the east facade
+      eaveOverhang: 0.2,
+      omitWindows: ['east'],
       // Phase B core back-port: the bakery is the neighborhood's food hearth —
       // full Willow-pattern craft set + a tapered chimney worth photographing
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.bakery.attic.loftVents,
+        taperedChimney: true,
+      },
       flowerColors: ['#E8B84B', '#F2E7CA', '#DF7E7A'],
     },
     ctx,
   );
-  group.position.set(-12.4, 0, -10.8);
+  group.position.set(-12.4, 0, -11.0);
 
   const brickMat = palette.standard('#A85842', 0.86, 0.02);
   const stoneMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
   const loafMat = palette.standard('#D7944A', 0.82, 0.0);
   const cedarMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.74, 0.04);
 
-  // Exterior stone & brick bake-oven dome on west gable side
+  // Exterior stone & brick bake-oven dome on west gable side (WP-B1: follows the
+  // west wall from local x -3.2 to -4.0; same protrusion/embed read as built;
+  // x tuned so the bulging dome stays inside the plot's west edge)
   const ovenBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.35, 1.75), stoneMat);
-  ovenBase.position.set(-3.36, 0.68, -0.9);
+  ovenBase.position.set(-4.06, 0.68, -0.9);
   ovenBase.castShadow = true;
   const ovenDome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), brickMat);
-  ovenDome.position.set(-3.36, 1.32, -0.9);
+  ovenDome.position.set(-4.06, 1.32, -0.9);
   ovenDome.castShadow = true;
   const ovenPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 1.9, 8), brickMat);
-  ovenPipe.position.set(-3.36, 2.75, -0.9);
+  ovenPipe.position.set(-4.06, 2.75, -0.9);
   ovenPipe.castShadow = true;
   group.add(ovenBase, ovenDome, ovenPipe);
 
-  // East Café Parlor Wing (mirrors the indoor East Sunlit Café Zone) — strictly inside 'bakery' (local x <= 3.92)
+  // East Café Parlor Bay (WP-B1: the former freestanding wing is ABSORBED into the
+  // 8.0-wide core — "the café wing becomes a true room". The bay keeps the wing's
+  // public face: multi-pane bow window, timber flower box, blooms, and the
+  // cross-gable terracotta roof articulation, now protruding only 0.15 from the
+  // core's east wall so the indoor East Sunlit Café Zone sits inside real walls.)
   const cafeWallMat = palette.standard('#F5DFC2', 0.85, 0.01);
   const cafeTrimMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.74, 0.04);
   const cafeCreamMat = palette.standard(STORYBOOK_PALETTE.creamTrim, 0.78, 0.02);
@@ -722,62 +924,73 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   }
 
   const cafeWing = new THREE.Group();
-  cafeWing.position.set(3.2, 0, 0.15);
+  cafeWing.position.set(3.9, 0, 0.15);
   addStaticContactShadow(cafeWing, shadowTex, 1.4, 3.5, 0.42, 0.018);
-  const cafePlinth = new THREE.Mesh(boxAt(1.16, 0.46, 3.24, 0.06, 0.23, 0), stoneMat);
+  const cafePlinth = new THREE.Mesh(boxAt(0.5, 0.46, 3.24, 0, 0.23, 0), stoneMat);
   cafePlinth.castShadow = true;
   cafePlinth.receiveShadow = true;
-  const cafeBody = new THREE.Mesh(boxAt(1.06, 2.24, 3.08, 0.04, 1.58, 0), cafeWallMat);
+  const cafeBody = new THREE.Mesh(boxAt(0.34, 2.24, 3.08, 0.03, 1.58, 0), cafeWallMat);
   cafeBody.castShadow = true;
   cafeBody.receiveShadow = true;
-  const cafeSillBand = new THREE.Mesh(boxAt(1.14, 0.12, 3.16, 0.04, 0.56, 0), cafeTrimMat);
+  const cafeSillBand = new THREE.Mesh(boxAt(0.42, 0.12, 3.16, 0.03, 0.56, 0), cafeTrimMat);
   cafeWing.add(cafePlinth, cafeBody, cafeSillBand);
 
-  // Multi-pane café bow window on the east wall + timber flower box
-  const cafeWinFrame = new THREE.Mesh(boxAt(0.14, 1.24, 2.1, 0.58, 1.66, 0), cafeCreamMat);
-  const cafeWinGlass = new THREE.Mesh(boxAt(0.1, 1.06, 1.9, 0.61, 1.66, 0), cafeGlassMat);
-  const cafeWinBox = new THREE.Mesh(boxAt(0.24, 0.22, 2.18, 0.62, 1.02, 0), cafeTrimMat);
+  // Multi-pane café bow window on the bay's east face + timber flower box.
+  // R4: tagged with the facade-window echo — its wall-line coordinate (z 1.45)
+  // must equal the interior east bay shaft's coordinate.
+  const cafeWinFrame = new THREE.Mesh(boxAt(0.14, 1.24, 2.1, 0.17, 1.66, 0), cafeCreamMat);
+  const cafeWinGlass = new THREE.Mesh(boxAt(0.1, 1.06, 1.9, 0.2, 1.66, 0), cafeGlassMat);
+  cafeWinGlass.userData.facadeWindow = { facade: 'east', coord: 1.45, runLength: STORYBOOK_BUILDING_CORES.bakery.depth };
+  const cafeWinBox = new THREE.Mesh(boxAt(0.24, 0.22, 2.18, 0.21, 1.02, 0), cafeTrimMat);
   cafeWinBox.castShadow = true;
   cafeWing.add(cafeWinFrame, cafeWinGlass, cafeWinBox);
   for (const mz of [-0.62, 0, 0.62]) {
-    cafeWing.add(new THREE.Mesh(boxAt(0.12, 1.12, 0.06, 0.62, 1.66, mz), cafeCreamMat));
+    cafeWing.add(new THREE.Mesh(boxAt(0.12, 1.12, 0.06, 0.2, 1.66, mz), cafeCreamMat));
   }
   const cafeBlooms = ['#E8B84B', '#DF7E7A', '#F2E7CA'];
+  // WP-B1: the bay's timber flower box carries the district's curated window-box
+  // botanical program (the recipe east window's planter moved here with the wing
+  // absorption — the bay IS the bakery's east window now).
+  addCuratedPlanterBlooms(cafeWing, ctx, 0.21, 1.16, 0, Math.PI / 2, cafeBlooms);
   for (let fi = 0; fi < 5; fi++) {
     const fz = -0.82 + fi * 0.41;
     const bloom = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 7, 6),
       palette.standard(cafeBlooms[fi % cafeBlooms.length], 0.78, 0.0),
     );
-    bloom.position.set(0.65, 1.18, fz);
+    bloom.position.set(0.25, 1.18, fz);
     cafeWing.add(bloom);
   }
-  // Cross-gable terracotta roof running west-east cleanly inside local x <= 3.92
+  // Cross-gable terracotta roof articulation kept from the wing read
+  // (WP-B1: extrusion depth tightened so the cross-gable stays inside the plot's
+  // east edge — sceneCollisionContracts requires structure within plot + 0.05)
   const cafeRoofShape = new THREE.Shape();
   cafeRoofShape.moveTo(-1.66, 0);
   cafeRoofShape.lineTo(1.66, 0);
   cafeRoofShape.lineTo(0, 0.92);
   cafeRoofShape.closePath();
   const cafeRoofGeo = new THREE.ExtrudeGeometry(cafeRoofShape, {
-    depth: 1.24,
+    depth: 0.72,
     bevelEnabled: true,
     bevelThickness: 0.04,
     bevelSize: 0.04,
     bevelSegments: 1,
   });
-  cafeRoofGeo.translate(0, 0, -0.62);
+  cafeRoofGeo.translate(0, 0, -0.36);
   cafeRoofGeo.rotateY(Math.PI / 2);
   const cafeRoof = new THREE.Mesh(cafeRoofGeo, cafeRoofMat);
-  cafeRoof.position.set(0.06, 2.66, 0);
+  cafeRoof.position.set(0.02, 2.66, 0);
   cafeRoof.castShadow = true;
   cafeRoof.receiveShadow = true;
   cafeWing.add(cafeRoof);
-  cafeWing.add(new THREE.Mesh(boxAt(1.28, 0.14, 0.16, 0.06, 3.58, 0), cafeTrimMat));
+  cafeWing.add(new THREE.Mesh(boxAt(0.44, 0.14, 0.16, 0.02, 3.58, 0), cafeTrimMat));
   group.add(cafeWing);
 
-  // North Rear Scullery / Flour-Loft Lean-To (strictly inside local z >= -3.34)
+  // North Rear Scullery / Flour-Loft Lean-To (WP-B1: follows the north wall from
+  // local z -2.6 to -3.0; tilted roof reaches local z -3.78 = world -14.78, inside
+  // the grown plot's minZ -14.8)
   const northWing = new THREE.Group();
-  northWing.position.set(-0.25, 0, -2.85);
+  northWing.position.set(-0.25, 0, -3.25);
   const nPlinth = new THREE.Mesh(boxAt(4.2, 0.46, 0.92, 0, 0.23, 0), stoneMat);
   nPlinth.castShadow = true;
   nPlinth.receiveShadow = true;
@@ -792,10 +1005,12 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   group.add(northWing);
 
   // Phase C — bakehouse bump-out wing (west bakehouse zone)
-  // neighborhood's only L-shaped massing. The wing extends the oven base southward
-  // along the west wall with its own small terracotta gable; a service door reads on
-  // the wing's south face. Stays inside 'bakery' (world x >= -16.4: wing reaches
-  // local x -3.85 = world -16.25) — no obstacle or interaction change.
+  // The wing extends the oven base southward along the west wall with its own small
+  // terracotta gable; a service door reads on the wing's south face. WP-B1: the wing
+  // follows the west wall from local x -3.2 to -4.0 (world x >= -17.11: wing roof
+  // reaches local x -4.71) and now also carries the west kitchen window (z 1.1) that pairs
+  // with the interior west shaft — the indoor window looks through the wing, not
+  // into blank wall. No obstacle or interaction change.
   const wingWallMat = palette.standard('#EFDCC0', 0.85, 0.01);
   const wingRoofMat = palette.get('bakery_wing_roof', { color: '#FFFFFF', roughness: 0.76, metalness: 0.03 });
   if (!wingRoofMat.map) {
@@ -809,7 +1024,7 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   wingMesh.castShadow = true;
   wingMesh.receiveShadow = true;
   const wing = new THREE.Group();
-  wing.position.set(-3.4, 0, 1.0);
+  wing.position.set(-4.05, 0, 1.0);
   wing.add(wingMesh);
   // Wing roof: mini gable, ridge along Z (matching the main roof's ridge direction)
   const wingRoofShape = new THREE.Shape();
@@ -841,11 +1056,18 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   wing.add(wingDoor, wingVent);
   // Timber lintel band tying the wing back into the main west wall
   wing.add(new THREE.Mesh(boxAt(0.98, 0.12, 1.86, 0, 2.1, 0, 0, 0, 0), cedarMat));
+  // WP-B1 R4: west kitchen window on the wing's west face (z 1.1) — pairs with the
+  // interior west shaft at the same wall-line coordinate.
+  const wingWinFrame = new THREE.Mesh(boxAt(0.12, 1.2, 0.98, -0.44, 1.72, 0.1), cafeCreamMat);
+  const wingWinGlass = new THREE.Mesh(boxAt(0.06, 1.02, 0.82, -0.47, 1.72, 0.1), cafeGlassMat);
+  wingWinGlass.userData.facadeWindow = { facade: 'west', coord: 1.1, runLength: STORYBOOK_BUILDING_CORES.bakery.depth };
+  const wingWinSill = new THREE.Mesh(boxAt(0.2, 0.08, 1.1, -0.42, 1.06, 0.1), stoneMat);
+  wing.add(wingWinFrame, wingWinGlass, wingWinSill);
   group.add(wing);
   addStaticContactShadow(wing, shadowTex, 1.6, 2.4, 0.42, 0.018);
   // Flour sacks + delivery crate parked between the oven base and the wing door
   const bakeYard = new THREE.Group();
-  bakeYard.position.set(-3.35, 0, -2.45);
+  bakeYard.position.set(-4.15, 0, -2.45);
   addStaticContactShadow(bakeYard, shadowTex, 1.5, 1.0, 0.4, 0.018);
   const flourSackMat = palette.standard('#F3EBDC', 0.92, 0.0);
   const sackA = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6), flourSackMat);
@@ -869,47 +1091,49 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   group.add(bakeYard);
 
   // Window display ledge with carved corbel supports (replaces the old floating shelf)
+  // WP-B1: follows the south wall from local z 2.6 to 3.0.
   const displayShelf = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 0.42), cedarMat);
-  displayShelf.position.set(-2.05, 1.38, 2.76);
+  displayShelf.position.set(-2.05, 1.38, 3.16);
   group.add(displayShelf);
   const corbels: THREE.BufferGeometry[] = [];
   for (const cx of [-2.55, -1.55]) {
-    corbels.push(boxAt(0.12, 0.3, 0.34, cx, 1.16, 2.72, 0, 0, 0.35));
-    corbels.push(boxAt(0.16, 0.1, 0.38, cx, 1.0, 2.74, 0, 0, 0));
+    corbels.push(boxAt(0.12, 0.3, 0.34, cx, 1.16, 3.12, 0, 0, 0.35));
+    corbels.push(boxAt(0.16, 0.1, 0.38, cx, 1.0, 3.14, 0, 0, 0));
   }
   group.add(new THREE.Mesh(mergeGeometries(corbels, false)!, palette.standard(STORYBOOK_PALETTE.cedarDark, 0.76, 0.04)));
   for (let i = 0; i < 3; i++) {
     const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.18, 4, 6), loafMat);
     loaf.rotation.z = Math.PI / 2;
-    loaf.position.set(-2.42 + i * 0.36, 1.54, 2.8);
+    loaf.position.set(-2.42 + i * 0.36, 1.54, 3.2);
     group.add(loaf);
   }
   // Second bread tier + a small chalk price card on the ledge front
   for (let i = 0; i < 2; i++) {
     const roll = new THREE.Mesh(new THREE.SphereGeometry(0.1, 7, 6), loafMat);
-    roll.position.set(-2.3 + i * 0.42, 1.72, 2.76);
+    roll.position.set(-2.3 + i * 0.42, 1.72, 3.16);
     roll.scale.set(1.1, 0.8, 0.9);
     group.add(roll);
   }
-  const priceCard = new THREE.Mesh(boxAt(0.18, 0.12, 0.02, -1.62, 1.3, 2.98), palette.standard('#F7F1E3', 0.9, 0.0));
+  const priceCard = new THREE.Mesh(boxAt(0.18, 0.12, 0.02, -1.62, 1.3, 3.38), palette.standard('#F7F1E3', 0.9, 0.0));
   priceCard.rotation.x = -0.15;
   group.add(priceCard);
 
   // Hanging bakery sign — bread board on an iron bracket, east of the awning span
+  // (WP-B1: bracket/board follow the south wall from z 2.94 to 3.34)
   const shopSign = new THREE.Group();
   shopSign.position.set(2.6, 0, 0);
   shopSign.add(
-    new THREE.Mesh(boxAt(0.05, 0.05, 0.42, 0, 2.98, 2.78, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
-    new THREE.Mesh(boxAt(0.05, 0.4, 0.05, 0, 2.8, 2.94, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
+    new THREE.Mesh(boxAt(0.05, 0.05, 0.42, 0, 2.98, 3.18, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
+    new THREE.Mesh(boxAt(0.05, 0.4, 0.05, 0, 2.8, 3.34, 0, 0, 0), palette.standard(STORYBOOK_PALETTE.wroughtIron, 0.42, 0.72)),
   );
-  const signBoard = new THREE.Mesh(boxAt(0.56, 0.38, 0.06, 0, 2.5, 2.94, 0, 0, 0), cedarMat);
+  const signBoard = new THREE.Mesh(boxAt(0.56, 0.38, 0.06, 0, 2.5, 3.34, 0, 0, 0), cedarMat);
   signBoard.castShadow = true;
   shopSign.add(signBoard);
   const signLoaves: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const signLoaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.12, 4, 6), loafMat);
     signLoaf.rotation.z = Math.PI / 2;
-    signLoaf.position.set(-0.15 + i * 0.15, 2.52, 2.97);
+    signLoaf.position.set(-0.15 + i * 0.15, 2.52, 3.37);
     shopSign.add(signLoaf);
     signLoaves.push(signLoaf);
   }
@@ -917,15 +1141,15 @@ export function buildStorybookBakery(ctx: BuildingBuildContext): THREE.Group {
   // pendulum sway about the mount (breeze-scaled; the bracket stays rigid).
   hangToSwingPivot(
     shopSign,
-    new THREE.Vector3(0, 2.93, 2.94),
+    new THREE.Vector3(0, 2.93, 3.34),
     [signBoard, ...signLoaves],
     { ampX: 0.026, ampZ: 0.02, speed: 1.25, phase: 0 },
   );
   group.add(shopSign);
 
-  // Chalkboard menu A-frame next to porch steps
+  // Chalkboard menu A-frame next to porch steps (kept inside the plot's north edge)
   const chalkGroup = new THREE.Group();
-  chalkGroup.position.set(2.05, 0, 3.15);
+  chalkGroup.position.set(2.05, 0, 3.35);
   chalkGroup.rotation.y = -0.25;
   const boardA = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.08), cedarMat);
   boardA.position.set(0, 0.46, 0.1);
@@ -991,39 +1215,52 @@ export function buildBakeryCafeTables(
 }
 
 /**
- * 2. Linden Book Nook at (-15.8, 0, -1.0) (BOX_OBSTACLES minX:-19.2, maxX:-12.4, minZ:-4.2, maxZ:2.2).
- * Sage shingle roof, supported burgundy-cream shop awning, outdoor book cart, and bay reading shelf.
+ * 2. Linden Book Nook at (-16.3, 0, -1.0) (BOX_OBSTACLES minX:-20.2, maxX:-12.4, minZ:-4.2, maxZ:2.4).
+ * Bay reading window + blade sign + tea parlor wing + reading alcove. WP-B2: core 6.4 x 5.6 —
+ * the east bay reading projection gains a true interior zone behind it; the mount shifts west
+ * 0.5 so the east face, door, porch, and Nora's lane anchors stay exactly where they were
+ * (per-building eave overhang 0.38 keeps the deeper roof inside the plot).
  */
 export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 5.4,
-      depth: 5.2,
-      wallHeight: 2.58,
+      width: STORYBOOK_BUILDING_CORES.bookNook.width,
+      depth: STORYBOOK_BUILDING_CORES.bookNook.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.bookNook.wallHeight,
       wallColor: '#E8DEC9',
       trimColor: '#5D4438',
-      doorSide: 'east',
+      doorSide: STORYBOOK_BUILDING_CORES.bookNook.doorSide,
       roofTex: ctx.sageRoofTex,
       roofCacheKey: 'booknook_sage_roof',
       awning: { colorA: '#7A5463', colorB: '#F2E7D3' },
       chimneyOffset: [-1.4, 1.2],
+      // WP-B2: per-building eave overhang — the deeper 5.6 m core plus the
+      // default 0.46 overhang would cross the held south plot edge (z -4.2);
+      // 0.30 keeps the beveled roof envelope inside the 7.8 x 6.6 plot.
+      eaveOverhang: 0.30,
       // Phase B core back-port: sill band + quoins close the "recolor clone" gap;
       // box chimney kept for stack-shape variety on the lane
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.bookNook.attic.loftVents,
+      },
       flowerColors: ['#A08CD6', '#DF7E7A', '#F2E7CA'],
     },
     ctx,
   );
-  group.position.set(-15.8, 0, -1.0);
+  group.position.set(-16.3, 0, -1.0);
 
   const cedarMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.78, 0.04);
   const cedarWarmMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.74, 0.04);
   const bookColors = ['#B5544A', '#4D7B64', '#5878A3', '#D69E4E', '#836391'];
 
   // Outdoor timber rolling book cart tucked along East veranda beside doorway
+  // (WP-B2: re-anchored to the grown east face, same 0.35 offset off the wall)
   const cart = new THREE.Group();
-  cart.position.set(3.05, 0, -1.55);
+  cart.position.set(3.55, 0, -1.55);
   const cartBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 1.05), cedarWarmMat);
   cartBody.position.y = 0.56;
   cartBody.castShadow = true;
@@ -1051,9 +1288,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   }
   group.add(cart);
 
-  // Small stacked book crate on South-East corner of plinth
+  // Small stacked book crate on South-East corner of plinth (WP-B2: follows the east face)
   const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.55), cedarWarmMat);
-  crate.position.set(2.95, 0.21, 1.55);
+  crate.position.set(3.45, 0.21, 1.55);
   crate.castShadow = true;
   group.add(crate);
 
@@ -1071,8 +1308,11 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   //    the docstring's promised "bay reading shelf", delivered at last.
   //    Canted geometry: wall opening (bay-local z ±0.5) widens to the front pane
   //    (z ±0.7) at 0.45 m projection; seat + books + mug read through the glass.
+  //    WP-B2: rides the grown east face (x 2.74 -> 3.24 = face + 0.04); the front
+  //    pane carries the R4 facadeWindow echo — the interior bay shaft pairs with
+  //    it at the same east wall-line coordinate (z -1.45).
   const bay = new THREE.Group();
-  bay.position.set(2.74, 0, -1.45);
+  bay.position.set(3.24, 0, -1.45);
   addStaticContactShadow(bay, shadowTex, 1.9, 1.7, 0.42, 0.018);
   const bayBase = new THREE.Mesh(boxAt(0.84, 0.5, 1.44, 0.22, 0.28, 0, 0, 0, 0), cedarWarmMat);
   bayBase.castShadow = true;
@@ -1085,6 +1325,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   bay.add(seatBookA, seatBookB, seatMug);
   // Front pane + two canted return panes with cream mullions
   const bayFront = new THREE.Mesh(boxAt(0.06, 1.5, 1.4, 0.62, 1.32, 0, 0, 0, 0), glassMat);
+  // WP-B2 R4: exterior glazing descriptor — pairs with the interior east bay
+  // shaft at wall-line coordinate -1.45 (dimensionalContract.test.ts).
+  bayFront.userData.facadeWindow = { facade: 'east', coord: -1.45, runLength: 5.6 };
   bay.add(bayFront);
   bay.add(
     new THREE.Mesh(boxAt(0.08, 1.5, 0.07, 0.62, 1.32, 0), creamMat),
@@ -1115,8 +1358,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   group.add(bay);
 
   // 2. Hanging blade sign (stacked-books motif) on a wrought-iron bracket, south wall
+  //    (WP-B2: re-anchored to the deeper south face, same 0.1 offset off the wall)
   const bladeBracket = new THREE.Group();
-  bladeBracket.position.set(1.35, 0, 2.7);
+  bladeBracket.position.set(1.35, 0, 2.9);
   bladeBracket.add(
     new THREE.Mesh(boxAt(0.05, 0.42, 0.05, 0, 2.94, -0.16), ironMat),
     new THREE.Mesh(boxAt(0.05, 0.05, 0.4, 0, 3.1, 0.02), ironMat),
@@ -1169,7 +1413,8 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   returnsCrates.add(tippedCrate);
   group.add(returnsCrates);
 
-  // 4. West Tea Parlor Wing (mirrors the indoor West Tea Parlor) — strictly inside local x >= -3.38
+  // 4. West Tea Parlor Wing (mirrors the indoor West Tea Parlor) — strictly inside local x >= -3.88
+  //    (WP-B2: re-anchored to the grown west face, same 0.54 projection off the wall)
   const wallCreamMat = palette.standard('#E8DEC9', 0.85, 0.01);
   const stonePlinthMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
   const darkTrimMat = palette.standard('#5D4438', 0.74, 0.04);
@@ -1189,7 +1434,7 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   }
 
   const parlorWing = new THREE.Group();
-  parlorWing.position.set(-2.85, 0, 0.2);
+  parlorWing.position.set(-3.35, 0, 0.2);
   addStaticContactShadow(parlorWing, shadowTex, 1.1, 3.2, 0.4, 0.018);
   const pPlinth = new THREE.Mesh(boxAt(0.84, 0.46, 3.06, -0.02, 0.23, 0), stonePlinthMat);
   pPlinth.castShadow = true;
@@ -1223,8 +1468,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   group.add(parlorWing);
 
   // 5. South Reading Alcove Projection (strictly clear of bladeBracket at x=1.35 and inside z <= 3.16)
+  //    (WP-B2: re-anchored to the deeper south face, same projection depth off the wall)
   const southAlcove = new THREE.Group();
-  southAlcove.position.set(-0.95, 0, 2.74);
+  southAlcove.position.set(-0.95, 0, 2.94);
   addStaticContactShadow(southAlcove, shadowTex, 2.4, 0.85, 0.4, 0.018);
   const sPlinth = new THREE.Mesh(boxAt(2.3, 0.46, 0.64, 0, 0.23, 0), stonePlinthMat);
   sPlinth.castShadow = true;
@@ -1255,6 +1501,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   // 6. North Loft Ridge Dormer (tucked inside roof slope so z stays inside -3.15)
   const nookDormer = new THREE.Group();
   nookDormer.position.set(0.75, 3.22, -2.05);
+  // WP-A dimensional contract: tag the custom dormer as an R5 attic promise so
+  // the contract test can verify it against the declared record. Pure data.
+  nookDormer.userData.atticDormer = true;
   const ndBody = new THREE.Mesh(boxAt(1.0, 0.72, 0.86, 0, 0.3, 0), wallCreamMat);
   ndBody.castShadow = true;
   const ndFace = new THREE.Mesh(boxAt(0.74, 0.44, 0.08, 0, 0.34, -0.44), creamMat);
@@ -1282,45 +1531,62 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
 }
 
 /**
- * 3. Copperwheel Cottage (Arthur) at (13.1, 0, -11.5).
+ * 3. Copperwheel Cottage (Arthur) at (13.6, 0, -11.5) (BOX_OBSTACLES minX:9.3, maxX:17.8, minZ:-15.4, maxZ:-7.8).
+ * WP-B3: core 7.6 x 6.2 — the brass oriel re-anchors to the grown west face and
+ * carries the R4 west facadeWindow echo; the east hearth/sleeping-alcove wing
+ * glazes the east facade (recipe east window omitted, bakery precedent); the
+ * door face, approach, and exit migrate +0.5 east with the mount while Arthur's
+ * west-lane porch anchors stay untouched.
  */
 export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.Group {
   const { palette } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 6.2,
-      depth: 5.4,
-      wallHeight: 2.62,
+      width: STORYBOOK_BUILDING_CORES.copperwheel.width,
+      depth: STORYBOOK_BUILDING_CORES.copperwheel.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.copperwheel.wallHeight,
       wallColor: '#E1DFD5',
       trimColor: '#564940',
-      doorSide: 'south',
+      doorSide: STORYBOOK_BUILDING_CORES.copperwheel.doorSide,
       roofTex: ctx.slateRoofTex,
       roofCacheKey: 'arthur_slate_roof',
       chimneyOffset: [1.8, -1.1],
+      // WP-B3: the east facade is glazed by the hearth/sleeping-alcove wing
+      // (echo at coord -0.25) — omit the recipe east window so no artificial
+      // window opens behind the wing mass; per-building eave overhang 0.30
+      // keeps the wider roof inside the 8.5-wide plot on the non-door sides.
+      omitWindows: ['east'],
+      eaveOverhang: 0.30,
       // BUILD 02 (Doc 05 §2.2 P1 — the last template building): the full craft
       // set lands here at last — sill band, quoins, bargeboards, loft vents and
       // the tapered chimney join the clockwork identity, and the workshop oriel
       // below adds the massing break that ends the "cream box + triangle" read.
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.copperwheel.attic.loftVents,
+        taperedChimney: true,
+      },
       flowerColors: ['#6F92C4', '#E8B84B', '#F2E7CA'],
     },
     ctx,
   );
-  group.position.set(13.1, 0, -11.5);
+  group.position.set(13.6, 0, -11.5);
 
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.86);
   const clockFaceMat = palette.standard('#FAF2E1', 0.42, 0.02);
 
-  // Gable brass clock emblem on South facade
+  // Gable brass clock emblem on South facade (WP-B2-style re-anchor: +0.5 off the deeper face)
   const clockRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 16), brassMat);
-  clockRing.position.set(0, 3.68, 2.75);
+  clockRing.position.set(0, 3.68, 3.25);
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 16), clockFaceMat);
   clockFace.rotation.x = Math.PI / 2;
-  clockFace.position.set(0, 3.68, 2.73);
+  clockFace.position.set(0, 3.68, 3.23);
   group.add(clockRing, clockFace);
 
   // R-07: workshop signature props (Copperwheel was the thinnest-dressed building).
-  // All props stay inside BOX_OBSTACLES 'workshop_arthur' (world x 9.4..16.8, z -14.8..-8.2)
+  // All props stay inside BOX_OBSTACLES 'workshop_arthur' (world x 9.3..17.8, z -15.4..-7.8)
   // -> group-local |x| <= 3.3, z <= 3.3; <= ~230 extra triangles, palette-cached materials.
 
   // 1. Brass vent pipe + elbow cap on the roof ridge beside the chimney
@@ -1336,15 +1602,15 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   pipeCap.position.set(-1.04, 5.14, -0.55);
   group.add(pipe, pipeElbow, pipeCap);
 
-  // 2. Wall-mounted bronze gear medallion left of the south door
+  // 2. Wall-mounted bronze gear medallion left of the south door (re-anchored)
   const gearMat = palette.standard('#8C6B3C', 0.38, 0.72);
   const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 12), gearMat);
   gearHub.rotation.x = Math.PI / 2;
-  gearHub.position.set(-1.85, 2.14, 2.72);
+  gearHub.position.set(-1.85, 2.14, 3.22);
   gearHub.castShadow = true;
   const gearCore = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.09, 10), brassMat);
   gearCore.rotation.x = Math.PI / 2;
-  gearCore.position.set(-1.85, 2.14, 2.72);
+  gearCore.position.set(-1.85, 2.14, 3.22);
   group.add(gearHub, gearCore);
   for (let t = 0; t < 8; t++) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.07), gearMat);
@@ -1352,7 +1618,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
     tooth.position.set(
       -1.85 + Math.cos(angle) * 0.3,
       2.14 + Math.sin(angle) * 0.3,
-      2.72,
+      3.22,
     );
     tooth.rotation.z = angle;
     group.add(tooth);
@@ -1362,16 +1628,16 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const crateMat = palette.standard('#C9A876', 0.8, 0.02);
   const crateEdgeMat = palette.standard('#9A7A50', 0.84, 0.02);
   const crate = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 0.58), crateMat);
-  crate.position.set(-2.55, 0.26, 2.72);
+  crate.position.set(-2.55, 0.26, 3.22);
   crate.castShadow = true;
   crate.receiveShadow = true;
   const crateLid = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.64), crateEdgeMat);
-  crateLid.position.set(-2.55, 0.56, 2.72);
+  crateLid.position.set(-2.55, 0.56, 3.22);
   crateLid.castShadow = true;
   group.add(crate, crateLid);
   const boltMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.3, 0.8);
   for (const bx of [-2.86, -2.24]) {
-    for (const bz of [2.46, 2.98]) {
+    for (const bz of [2.96, 3.48]) {
       const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), boltMat);
       bolt.position.set(bx, 0.34, bz);
       group.add(bolt);
@@ -1380,7 +1646,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   // A folded cedar ruler leaning on the crate (workshop storytelling detail)
   const ruler = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.09), crateEdgeMat);
   ruler.rotation.z = 0.32;
-  ruler.position.set(-2.13, 0.62, 2.74);
+  ruler.position.set(-2.13, 0.62, 3.24);
   ruler.castShadow = true;
   group.add(ruler);
 
@@ -1407,7 +1673,10 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const orielProtrusion = 0.52;
   const orielY = 3.02; // upper wall: wall top is 0.5 + 2.62 = 3.12, eaves at 3.1
   const orielZ = -0.55; // bench side (northwest interior)
-  const orielX = -(6.2 / 2) - orielProtrusion / 2 + 0.06;
+  // WP-B3: rides the grown west face (-3.8) at the same 0.14 embed depth; the
+  // pane carries the R4 west facadeWindow echo paired with the interior west
+  // shaft at wall-line coordinate -0.55.
+  const orielX = -3.94;
   const orielBody = new THREE.Mesh(
     new THREE.BoxGeometry(orielProtrusion, orielH, orielW),
     cedarFrameMat,
@@ -1420,6 +1689,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
     orielGlassMat,
   );
   orielPane.position.set(orielX - 0.04, orielY, orielZ);
+  orielPane.userData.facadeWindow = { facade: 'west', coord: -0.55, runLength: 6.2 };
   group.add(orielPane);
   // Brass cap roof (slight slope, beveled edge) + two angled cedar brackets
   const orielCap = new THREE.Mesh(
@@ -1451,7 +1721,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   }
 
   const westBenchBay = new THREE.Group();
-  westBenchBay.position.set(-3.26, 0, -0.55);
+  westBenchBay.position.set(-3.9, 0, -0.55);
   const wbPlinth = new THREE.Mesh(boxAt(0.68, 0.46, 2.52, 0, 0.23, 0), stonePlinthMat);
   wbPlinth.castShadow = true;
   wbPlinth.receiveShadow = true;
@@ -1465,9 +1735,10 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   westBenchBay.add(wbPlinth, wbBody, wbWinFrame, wbWinGlass, wbRoof);
   group.add(westBenchBay);
 
-  // East Hearth & Sleeping Alcove Wing (mirrors indoor stove & bed alcove, local x <= 3.65)
+  // East Hearth & Sleeping Alcove Wing (mirrors indoor stove & bed alcove, local x <= 4.2)
+  // (WP-B3: re-anchored to the grown east face, same projection depth off the wall)
   const eastAlcoveWing = new THREE.Group();
-  eastAlcoveWing.position.set(3.2, 0, 0.15);
+  eastAlcoveWing.position.set(3.72, 0, 0.15);
   const eaPlinth = new THREE.Mesh(boxAt(0.74, 0.46, 3.16, 0.02, 0.23, 0), stonePlinthMat);
   eaPlinth.castShadow = true;
   eaPlinth.receiveShadow = true;
@@ -1477,19 +1748,28 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const eaSillBand = new THREE.Mesh(boxAt(0.74, 0.12, 3.1, 0.02, 0.56, 0), cwTrimMat);
   const eaWinFrame = new THREE.Mesh(boxAt(0.1, 1.06, 1.38, 0.36, 1.6, -0.25), cwCreamMat);
   const eaWinGlass = new THREE.Mesh(boxAt(0.08, 0.9, 1.2, 0.38, 1.6, -0.25), orielGlassMat);
+  // WP-B3 R4: the wing glazes the east facade (recipe window omitted) — the
+  // pane carries the east facadeWindow echo at wall-line coordinate -0.25.
+  eaWinGlass.userData.facadeWindow = { facade: 'east', coord: -0.25, runLength: 6.2 };
+  // Cedar flower box + curated blooms under the wing window keep the east
+  // facade's botanical program (the omitted recipe window's planter lives here).
+  const eaBox = new THREE.Mesh(boxAt(0.24, 0.22, 1.3, 0.34, 0.98, -0.25), cwTrimMat);
+  eaBox.castShadow = true;
+  eastAlcoveWing.add(eaBox);
+  addCuratedPlanterBlooms(eastAlcoveWing, ctx, 0.26, 1.12, -0.25, Math.PI / 2, ['#6F92C4', '#E8B84B', '#F2E7CA']);
   const eaRoofShape = new THREE.Shape();
   eaRoofShape.moveTo(-1.62, 0);
   eaRoofShape.lineTo(1.62, 0);
   eaRoofShape.lineTo(0, 0.86);
   eaRoofShape.closePath();
   const eaRoofGeo = new THREE.ExtrudeGeometry(eaRoofShape, {
-    depth: 0.84,
+    depth: 0.8,
     bevelEnabled: true,
     bevelThickness: 0.03,
     bevelSize: 0.03,
     bevelSegments: 1,
   });
-  eaRoofGeo.translate(0, 0, -0.42);
+  eaRoofGeo.translate(0, 0, -0.4);
   eaRoofGeo.rotateY(Math.PI / 2);
   const eaRoof = new THREE.Mesh(eaRoofGeo, cwSlateMat);
   eaRoof.position.set(0.04, 2.48, 0);
@@ -1505,6 +1785,9 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   // North Horology Ridge Dormer (tucked inside roof slope so local z >= -3.18)
   const cwDormer = new THREE.Group();
   cwDormer.position.set(-0.65, 3.28, -2.12);
+  // WP-A dimensional contract: tag the custom dormer as an R5 attic promise so
+  // the contract test can verify it against the declared record. Pure data.
+  cwDormer.userData.atticDormer = true;
   const cwdBody = new THREE.Mesh(boxAt(1.08, 0.74, 0.9, 0, 0.32, 0), cwWallMat);
   cwdBody.castShadow = true;
   const cwdTrim = new THREE.Mesh(boxAt(0.8, 0.46, 0.08, 0, 0.36, -0.46), cwCreamMat);
@@ -1538,12 +1821,12 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
   const { palette, shadowTex } = ctx;
   const { group } = buildStorybookCottageCore(
     {
-      width: 5.6,
-      depth: 5.2,
-      wallHeight: 2.48,
+      width: STORYBOOK_BUILDING_CORES.woodshop.width,
+      depth: STORYBOOK_BUILDING_CORES.woodshop.depth,
+      wallHeight: STORYBOOK_BUILDING_CORES.woodshop.wallHeight,
       wallColor: '#E7D5BD',
       trimColor: STORYBOOK_PALETTE.cedarDark,
-      doorSide: 'west',
+      doorSide: STORYBOOK_BUILDING_CORES.woodshop.doorSide,
       // Phase B/C: terracotta roof breaks the sage-twin pairing with the gazebo
       // lane read; full craft set + tapered chimney give the maker's yard its stack
       roofTex: ctx.terracottaRoofTex,
@@ -1551,7 +1834,14 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
       chimneyOffset: [1.4, 1.0],
       // BUILD 02 (Doc 05 §2.2): + the ridge dormer — the workbench gable gains
       // its second roof element, ending the shared gable-prism read.
-      craft: { sillBand: true, quoins: true, bargeboards: true, loftVents: true, taperedChimney: true, dormer: true },
+      craft: {
+        sillBand: true,
+        quoins: true,
+        bargeboards: true,
+        loftVents: STORYBOOK_BUILDING_CORES.woodshop.attic.loftVents,
+        taperedChimney: true,
+        dormer: STORYBOOK_BUILDING_CORES.woodshop.attic.dormer,
+      },
       flowerColors: ['#E8B84B', '#C86446', '#F2E7CA'],
     },
     ctx,
@@ -1818,7 +2108,9 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
 export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex, windowMaterials } = ctx;
   const group = new THREE.Group();
-  group.position.set(14.3, 0, 1.7);
+  // WP-B4: mount re-centers the grown glass in the enlarged plot; the west
+  // plot edge and the world door positions (approach/exit/interactable) hold.
+  group.position.set(14.6, 0, 2.38);
 
   addStaticContactShadow(group, shadowTex, 7.2, 6.8, 0.42, 0.018);
 
@@ -1859,17 +2151,16 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   };
 
   // Enlarged Victorian Conservatory envelope (strictly within local [-3.5..+3.5]):
-  // West face pinned at x = -2.805 so the doorway at world (11.53, 3.2) connects cleanly;
-  // East wall extends to x = +3.285 (width 6.09, cx = +0.24), North/South span [-2.84..+2.72] (depth 5.56, cz = -0.06).
-  const cx = 0.24;
-  const cz = -0.06;
-  const westX = -2.805;
-  const eastX = 3.285;
-  const northZ = -2.84;
-  const southZ = 2.72;
+  // WP-B4: glass 7.0 x 6.2 (west face x -3.5, east x +3.5, north -3.48, south +2.72);
+  // the west doorway keeps its world position (10.15, 3.2).
+  // Envelope faces come from the exported GREENHOUSE_GLASS_ENVELOPE contract record;
+  // the center is DERIVED from the envelope so an envelope edit can never desync it.
+  const { westX, eastX, northZ, southZ } = GREENHOUSE_GLASS_ENVELOPE;
+  const cx = (westX + eastX) / 2;
+  const cz = (northZ + southZ) / 2;
   const glassW = eastX - westX;
   const glassD = southZ - northZ;
-  const halfRoofW = 3.12;
+  const halfRoofW = 3.58;
 
   // ---------------------------------------------------------------------
   // 1. Layered stone dwarf wall: three coursed bands + chamfered coping
@@ -1880,11 +2171,19 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     { h: 0.3, y: 0.49, w: glassW + 0.02, d: glassD + 0.04, mat: darkStoneMat },
     { h: 0.24, y: 0.76, w: glassW + 0.1, d: glassD + 0.12, mat: stoneMat },
   ];
+  let dwarfIndex = 0;
   for (const c of dwarfCourses) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(c.w, c.h, c.d), c.mat);
     mesh.position.set(cx, c.y, cz);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    if (dwarfIndex === 0) {
+      // WP-A dimensional contract: tag the lowest dwarf course so the contract
+      // test can verify the built glass envelope against GREENHOUSE_GLASS_ENVELOPE.
+      // Pure data — no visual effect.
+      mesh.userData.exteriorGlassEnvelope = { width: c.w, depth: c.d, centerX: cx, centerZ: cz };
+    }
+    dwarfIndex += 1;
     group.add(mesh);
   }
   const copingBase = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.22, 0.08, glassD + 0.24), curbMat);
@@ -1992,8 +2291,9 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     const bz = northZ + (i / 5) * glassD;
     eastBars.push(boxAt(0.09, 2.25, 0.08, eastX, 2.08, bz));
   }
-  // West face carries the doorway at group-local z 0.86..2.14 (pinned for doorway connector)
-  for (const bz of [-2.8, -1.7, -0.6, 0.45, 2.68]) {
+  // West face carries the doorway at group-local z 0.18..1.46 (WP-B4: the door
+  // keeps its world position (10.15, 3.2) while the mount re-centers)
+  for (const bz of [-3.3, -2.2, -1.1, 0.0, 2.1]) {
     westBars.push(boxAt(0.09, 2.25, 0.08, westX, 2.08, bz));
   }
   for (const z of [northZ + 0.02, southZ - 0.02]) {
@@ -2011,11 +2311,11 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   );
   // West rails split cleanly around the doorway at z 0.86..2.14
   westBars.push(
-    boxAt(0.09, 0.09, 3.7, westX, 1.0, -0.99),
-    boxAt(0.09, 0.09, 3.7, westX, 3.16, -0.99),
-    boxAt(0.09, 0.09, 0.58, westX, 1.0, 2.43),
-    boxAt(0.09, 0.09, 0.58, westX, 3.16, 2.43),
-    boxAt(0.09, 0.08, 1.28, westX, 2.3, 1.5),
+    boxAt(0.09, 0.09, 3.66, westX, 1.0, -1.65),
+    boxAt(0.09, 0.09, 3.66, westX, 3.16, -1.65),
+    boxAt(0.09, 0.09, 1.26, westX, 1.0, 2.09),
+    boxAt(0.09, 0.09, 1.26, westX, 3.16, 2.09),
+    boxAt(0.09, 0.08, 1.28, westX, 2.3, 0.82),
   );
   addMerged(northBars, woodMat, true);
   addMerged(southBars, woodMat, true);

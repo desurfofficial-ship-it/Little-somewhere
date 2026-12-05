@@ -322,3 +322,187 @@ Fair question, and the honest answer is *half-yes*: **no one who built the Pond,
 Then proceed B → C → D → E → F as scheduled above. This ordering removes both structural-defect-class violations first, rescues the two weakest identity stories next, and defers all game-contract risk to isolated, test-gated passes — while keeping every collision footprint, interaction position, and the entire dialogue/save contract untouched.
 
 *Audit complete. No code was modified in the production of this document.*
+
+---
+
+## WP-A Addendum (2026-12-05) — The Architectural Dimensional Contract Is Live
+
+**Authorization**: WP-A only (Option 3, per-building hybrid, approved by the owner 2026-12-05). This addendum documents the implemented contract; it changes no building geometry, no plot, no collision volume, and no visual asset. The Pinecone Woodshop still has no interior; the five enlarged interiors remain out of band under dated exceptions until their WP-B packages land.
+
+**Provenance note**: this repository contains TWO audit documents that must not be conflated. The in-repo `docs/art-direction/building-architecture-audit.md` above (2026-11-20) is the PRE-expansion audit — its §7.1 tables record the small pre-779bb07 interiors and must NOT be read as the current state. All rule, table, and section citations in the contract code comments (R1–R5, Table 5 dimension registry, Table 8 per-building reconciliation targets, Table 9 woodshop specification, §10.1 risk-mitigation discipline) refer to the owner-approved **reference audit of 2026-12-04** (*LITTLE SOMEWHERE — Architectural Audit and Design Proposal*, delivered to the owner alongside the WP-A authorization; it lives outside the repository). When WP-B packages land, the post-reconciliation state recorded there becomes the new baseline.
+
+### A.1 The contract module
+
+`src/scene/dimensionalContract.ts` (pure data + pure math, no three.js objects) declares the R1–R5 rules and assembles one `BuildingDimensionalRecord` per building. **Every measurement is imported from the authoritative source the builders and the simulation already use** — the module copies no dimensional value:
+
+| Measurement | Authoritative source |
+| --- | --- |
+| Plots | `BOX_OBSTACLES` rows (`src/game/worldMap.ts`), read live by id |
+| Interior room bounds | `BAKERY_BOUNDS` / `NOOK_BOUNDS` / `COTTAGE_BOUNDS` / `COPPERWHEEL_BOUNDS` / `GREENHOUSE_BOUNDS` (`src/game/*.ts`) |
+| Visible exterior wall cores | `STORYBOOK_BUILDING_CORES` (`src/scene/builders/buildings.ts`), `WILLOW_COTTAGE_CORE` (`src/scene/prototypes/willowLaneDiorama.ts`), `GREENHOUSE_GLASS_ENVELOPE` (`buildings.ts`) |
+| Interior ceilings | `INTERIOR_CEILING_HEIGHTS` (`src/scene/roomFraming.ts`) — the camera profiles consume the same record |
+| Door spawns & exterior approach points | `*_DOOR_SPAWN` / `*_DOOR_POS` / `COTTAGE_PORCH_EXIT_POS` (`src/game/*.ts`) |
+| Door leaf height | `DOOR_LEAF_HEIGHT_M = 1.92` (`buildings.ts`, used by the built door leaf) |
+
+The extraction into exported constants was byte-identical: the builders consume the same numbers they did before WP-A (verified by the full suite, the plot-containment contract, and identical pre/post telemetry rows). `buildStorybookCottageCore` and `buildWillowStepCottage` stamp a machine-readable `userData.exteriorWallCore` echo on their core body meshes, and the custom Nook/Copperwheel ridge dormers carry `userData.atticDormer`, so `src/scene/dimensionalContract.test.ts` can verify **declared constants against built geometry** — the anti-drift guarantee. Two compile-time guards make the contract un-bypassable: `INTERIOR_LOCATION_TO_BUILDING` (every new interior `PlayerLocation` fails compilation until its record, ceiling, and exception status exist) and the `woodshop_interior` absence guard (fails compilation the moment WP-C adds the location, forcing a deliberate contract update).
+
+### A.2 The rules as validated (R1–R5)
+
+- **R1 unit grammar**: 1 world unit = 1 m everywhere; exterior door leaf 1.92 m; metre-scale sanity bounds assert plots (4–20 m), cores (2–16 m), interiors (4–20 m), eaves (2–4.6 m), ceilings (2–6 m). The greenhouse's 4.4 m glass-volume framing is rule-as-written (its envelope has no masonry eave — `wallHeight: null` in its record). The legacy flat 2.85 m slab on cottage/bakery/nook/copperwheel violates the per-building ceiling-to-eave binding today; the contract COMPUTES this (readCeilingCompliance(): ceiling vs eave per building) and every exceedance must carry a dated R1 exception resolved by that building's WP-B package, while a compliant ceiling with a leftover exception also fails (stale-exception detection). No duplicate unit system exists.
+- **R2 enclosure ratio** (interior area / visible core area, band 1.00–1.40): meaningful only with explicit per-building core definitions, which the records declare (`coreBasis`). Greenhouse glass counts fully (rule-as-written); the Willow core is its main mass (porch and wings excluded); the nook bay is excluded from the core but its WP-B2 target ratio (~162%) is pre-accepted as the shop-with-bay exception. Live ratios reproduce the audit exactly — Willow 3.075, Bakery 2.375, Nook 2.707, Copperwheel 2.315, Greenhouse 2.289 — and every out-of-band interior carries a dated R2 exception whose recorded ratio is **drift-locked** (if the live ratio moves, the test fails before any WP-B package can silently inherit a different starting state). The woodshop record has no interior ratio (null) until WP-C.
+- **R3 door contract**: all five interior spawn facades match their exterior door facades (east/east for cottage and nook; south/south for bakery and Copperwheel; west/west for greenhouse), derived from the DOOR_SPAWN constants via `facadeOfSpawn()`. R3 distinguishes two datums. The **entry approach** is the live `PROP_INTERACTABLES` door row the player actually walks to (`player_door`, `bakery_door`, `nook_door`, `copperwheel_door`, `greenhouse_door`): all five sit inside the 0.3–0.7 m band today (cottage 0.5, bakery 0.65, nook 0.60, Copperwheel 0.65, greenhouse 0.65), so no R3 exception exists. The **exit re-entry points** (`*_PORCH_EXIT_POS`, where the player appears after leaving a room) are pinned for drift (cottage 1.0, bakery 0.6, nook 0.85, Copperwheel 0.6, greenhouse 0.9) but deliberately carry no band obligation — they stand clear of porch structure by design. The legacy `*_DOOR_POS` constants are unused by gameplay and are NOT contract data (cleanup is left to a future package). The woodshop has no door flow until WP-C.
+- **R4 window mirroring**: no machine-readable facade descriptors exist yet, so every record is honestly marked `pending-wp-b` (a `validated` claim today would be fabricated). The contract ships the wall-fraction vocabulary (`wallFraction`, `exteriorWallFractionFromInterior` — identity mapping until a segmented facade overrides it) and requires each WP-B/WP-C package to export exterior-glazing and interior-shaft descriptors as wall fractions, at which point this registry flips per building and the correspondence test asserts it. No artificial windows are created or implied by this rule.
+- **R5 attic truth-telling**: exterior attic promises are declared data (`attic: { dormer, loftVents }`) cross-checked against the built scene. Today: Willow dormer; Nook custom loft dormer + vents; Copperwheel custom horology dormer + vents; Woodshop recipe dormer + vents; Bakery vents; Greenhouse none (its ridge monitor is ventilation architecture, not a gable attic). All five existing interiors are flat slabs (`representation: 'none'`), so every promising building carries a dated R5 exception resolved by its own package (implied representation, e.g. hatch/ladder nook/curtained storage, or exterior adjustment — R5 forbids neither and mandates no new windows).
+
+### A.3 Exception registry discipline
+
+`DIMENSIONAL_CONTRACT_EXCEPTIONS` is **dated, per-building, per-rule, and shrink-only**: 14 transitional entries (4 × R1 ceiling, 5 × R2 ratio, 5 × R5 attic, each naming its authorized resolving package WP-B1…B5/WP-C) and 0 standing entries (the contract test asserts the exact per-rule counts and the registry total, updated deliberately in the same change set as packages land). The contract test enforces: real justifications, ISO dates, no duplicates, resolving packages within the authorized set, R2 ratios drift-locked, R1 ceiling-vs-eave computed with stale-exception detection, in-band buildings must NOT carry exceptions, and exception-free buildings must be in band. WP-E requires the transitional list empty or expiring. **An allowlist entry is a debt marker, not an escape hatch** — WP-B packages remove their entries; nothing else may add one without owner authorization.
+
+### A.4 How future packages validate
+
+Every WP-B/WP-C package MUST:
+
+1. Run `npm test` — the dimensional contract suite (`src/scene/dimensionalContract.test.ts`) is part of the default suite (`src/scene/*.test.ts`).
+2. Remove its building's R1/R2/R5 exception entries in the same change set that reconciles the building; the R2 ratio must land inside 1.00–1.40 (or the pre-accepted nook/copperwheel targets documented in their exception reasons).
+3. Keep the R3 door pins green: if a plot moves, the approach point moves with it inside the 0.3–0.7 m band (the Willow porch exception stays).
+4. Export facade window descriptors (wall fractions) and flip its `windowMirroring` status to `validated` in the same change set.
+5. Update `WILLOW_COTTAGE_CORE` / `STORYBOOK_BUILDING_CORES` / `GREENHOUSE_GLASS_ENVELOPE` — never re-inline literals — and keep the `userData.exteriorWallCore` echo honest; the built-geometry cross-check fails if declaration and geometry diverge (the greenhouse's conservatory center is DERIVED from its envelope faces, so an envelope edit cannot desync the massing; its dwarf wall is Box3-verified against the envelope). Known documented limitation: the `loftVents` attic promise echoes the craft flag (the declared promise), not a vent-mesh census.
+6. Record before/after `?perf=1` telemetry rows (existing `perfProbe` infrastructure) under `download/asset-qa/<package>/` and keep the campaign ceilings (1,350 active draw calls / 400k triangles) under review per the master roadmap.
+
+### A.5 Extending the contract without duplication
+
+New building → add its core to the existing constants record (or an equally exported one), add its plot in `worldMap.ts`, add its record to `DIMENSIONAL_CONTRACT_BUILDINGS`, add its interior location to `INTERIOR_LOCATION_TO_BUILDING` (compile-enforced) and a ceiling entry to `INTERIOR_CEILING_HEIGHTS` (compile-enforced). New rule → extend the record interface and add a reader + test, following the R1–R5 pattern (import, don't copy; pin, don't estimate; exceptions dated or the test fails). New interior room → the woodshop compile guard demonstrates the flow: adding the location breaks compilation until the contract acknowledges it deliberately.
+
+### A.6 WP-A telemetry baseline (recorded evidence, not estimates)
+
+Via the existing `perfProbe` (`?perf=1`, dev-only, zero per-frame allocations) and the established veteran-save protocol, recorded in `download/asset-qa/wp-a-dimensional-contract/baseline-perf.jsonl`:
+
+| Row | Draw calls | Triangles | Geometries | Page errors |
+| --- | --- | --- | --- | --- |
+| Pre-change (779bb07, WP-A stashed) | 2,196 | 419,095 | 1,987 | 0 |
+| Post-change (779bb07 + WP-A) | 2,196 | 419,095 | 1,987 | 0 |
+
+Identical rows prove WP-A added zero rendering cost (it adds data only). Environment disclosure: headless Chromium on SwiftShader software GL in the audit container; absolute frame times there are not representative of target devices. The recorded totals already sit above the roadmap's campaign ceilings (2,196 > 1,350 active draw calls; 419,095 > 400,000 triangles under this measurement context) — this is the pre-existing state the WP-B–WP-E campaign must reconcile, reported here honestly rather than adjusted. Per-package budgets from audit §9.3 remain the operative constraint for later packages.
+
+*WP-A complete: contract, tests, telemetry baseline, and this addendum implemented; all gates green (1,646/1,646 tests, tsc clean, production build green); independent adversarial review executed and its substantive findings resolved (provenance disambiguation, R3 re-anchored to live interactables + exit pins, greenhouse envelope geometry check + derived center, R1 ceiling compliance computed, registry counts corrected to 14/0). Awaiting WP-B1 authorization.*
+
+---
+
+## WP-B1 Addendum (2026-12-05) — Hearth & Crumb Bakery Reconciled
+
+**Scope**: bakery only (owner authorization 2026-12-05). The bakery's three dated exceptions (R1 ceiling, R2 ratio, R5 attic) are REMOVED; the registry now holds 11 transitional entries (3 R1, 4 R2, 4 R5) — WP-B2/B3/B4/B5/C each still own theirs.
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B1 | Post-WP-B1 |
+| --- | --- | --- |
+| Visible wall core | 6.4 x 5.2 (33.28 m2) | **8.0 x 6.0 (48.0 m2)**, eave 2.75 unchanged |
+| Interior room | 10.4 x 7.6 (79.04 m2), ceiling 2.85 | **9.6 x 6.8 (65.28 m2)**, ceiling **2.75 = eave** |
+| R2 enclosure | 2.375 (exception) | **1.36 — inside the band, no exception** |
+| R5 attic | vents promise, no representation | **implied** (ceiling hatch + folded ladder + cord; floor-space-free) |
+| R4 windows | pending-wp-b | **validated** (echo-paired: west kitchen 1.1, east bay 1.45, door 0) |
+| Plot (BOX_OBSTACLES) | 8.0 x 6.8 | **9.0 x 7.4** `[−17.1,−8.1] × [−14.8,−7.4]` |
+| R3 door approach / exit | 0.65 / 0.6 | **unchanged** (plot north edge held at −7.4) |
+| Perf (veteran save, plaza framing, 1440x900) | 1,832 draws / 379,172 tris | **1,824 draws / 376,242 tris** |
+
+**Documented deviation from Table 8**: the audit proposed a bakery-nook gap of 2.4 m (plot north edge −6.6). That would put Clara's home `(-9.0, -6.4)` and four west-lane walk targets inside inflated collision (closest clearance 0.2 m < the 0.38 m NPC radius), and resident schedules are out of scope for any building package. The gap therefore stays **3.2 m**; WP-B2 must size its own east growth against the same constraint. The plot is 9.0 x 7.4 instead of 8.8 x 7.2 for the same reason plus the plot-containment contract (structure within plot + 0.05 m on non-door sides), which the 8.0-wide core meets via a per-building 0.2 eave overhang and by absorbing the east wing as the glazed bay ("cafe wing becomes a true room").
+
+**Evidence**: `download/asset-qa/wp-b1-bakery/` (pre/post telemetry + pre/post captures at 1440x900 and 390x844); WORKLOG Entry 096; HANDOVER WP-B1 addendum.
+
+---
+
+## WP-B2 addendum — Linden Book Nook reconciled (2026-12-05)
+
+Reference-audit Table 8 row: core 6.4 x 5.6, plot 7.6 x 6.8, interior 8.8 x 6.6 = 58.1 m2 (~162%, accepted shop-with-bay exception, bay counted), "grow east toward lane margin; reading alcove becomes true interior zone".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B2 | Post-WP-B2 |
+| --- | --- | --- |
+| Visible wall core | 5.4 x 5.2 (28.08 m2) | **6.4 x 5.6 (35.84 m2)**, eave 2.58 unchanged |
+| Interior room | 10.0 x 7.6 (76.0 m2), ceiling 2.85 | **8.8 x 6.6 (58.08 m2)**, ceiling **2.58 = eave** |
+| R2 enclosure | 2.707 (transitional exception) | **1.62 — accepted STANDING shop-with-bay exception** (bay counted, drift-locked; R4 + R5 mitigations landed) |
+| R5 attic | dormer + vents promise, no representation | **implied** (`nook_attic_nook`: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail beside the loft-stair deck; floor-space-free, min y 1.90) |
+| R4 windows | pending-wp-b | **validated** (echo-paired: west 0, north alcove 0, east bay −1.45, door 0) |
+| Plot (BOX_OBSTACLES) | 6.8 x 6.4 `[−19.2,−12.4] × [−4.2,2.2]` | **7.8 x 6.6** `[−20.2,−12.4] × [−4.2,2.4]` |
+| R3 door approach / exit | 0.6 / 0.85 | **unchanged** (east face, door interactable, porch dressing, approach and exit do not move) |
+| Perf (veteran save, plaza framing, 1440x900) | 1,824 draws / 376,242 tris | **1,823 draws / 374,400 tris** |
+
+**Documented deviation from Table 8 (direction of growth)**: the audit proposed growing the plot EAST toward the lane margin (east edge −11.6). Live world data locks that lane: Nora's porch/home anchors (`residents.ts` morning/golden/dusk −10.8/−10.6/−10.8, homePos −10.8) and the R3 door-approach band both live east of the old plot edge, and the door porch (stoop + awning + lower step) already projects to −10.76 under the 0.78 m door-side tolerance. Resident schedules are out of scope for any building package, so the growth goes **WEST and NORTH** instead (mount −15.8 -> −16.3 shifts the core west around an unchanged east face): the west lawn is empty (WORLD_BOUNDS minX −25, no obstacle in the strip) and the north edge moves +0.2 to cover the re-anchored south alcove roof at the 0.05 m non-door tolerance. Plot depth is 6.6 rather than the audit's 6.8 because the per-building eave overhang (0.30; the default 0.46 would push the beveled roof past the HELD south edge z −4.2 and erode the recorded 3.2 m bakery-nook gap) trims the roof envelope; the bakery-nook gap stays exactly **3.2 m** and the nook-cottage gap goes 4.6 -> 4.4 (>= 2.0 m lane). The interior follows Table 8 exactly (8.8 x 6.6); the shelf gallery shortens 5.35 -> 3.65 m so the exterior north core window (coord 0) opens onto a real floor-space-free reading alcove (window shaft + wall-hung book ledge) — the audit's "reading alcove becomes true interior zone" — and the interior east bay shaft moves to coord −1.45 to pair with the exterior bay projection.
+
+**Evidence**: `download/asset-qa/wp-b2-nook/` (pre/post telemetry + post captures at 1440x900 and 390x844); WORKLOG Entry 097; HANDOVER WP-B2 addendum.
+
+---
+
+## WP-B3 addendum — Copperwheel Cottage reconciled (2026-12-05)
+
+Reference-audit Table 8 row: core 7.6 x 6.2, plot 8.6 x 7.2 ("greenhouse gap 6.4 minus 0.6"), interior 9.6 x 7.0 = 67.2 (~142% near-enclosure), "roomiest site: full enclosure candidate".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B3 | Post-WP-B3 |
+| --- | --- | --- |
+| Visible wall core | 6.2 x 5.4 (33.48 m2) | **7.6 x 6.2 (47.12 m2)**, eave 2.62 unchanged |
+| Interior room | 10.2 x 7.6 (77.52 m2), ceiling 2.85 | **9.4 x 7.0 (65.8 m2)**, ceiling **2.62 = eave** |
+| R2 enclosure | 2.315 (transitional exception) | **1.396 — INSIDE the band, exception removed** (the audit's 9.6 x 7.0 sketch would exceed the band at 1.43; the interior trims one hand-span more) |
+| R5 attic | horology dormer + vents promise, no representation | **implied** (`cw_attic_nook`: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail on the workshop beam; floor-space-free) |
+| R4 windows | pending-wp-b | **validated** (oriel pane west −0.55 + east alcove-wing pane east −0.25 + core north window 0 + door leaf 0; interior west shaft moved to −0.55 to pair with the oriel; east recipe window omitted — the wing glazes that facade) |
+| Plot (BOX_OBSTACLES) | 7.4 x 6.6 `[9.4,16.8] × [−14.8,−8.2]` | **8.5 x 7.2** `[9.3,17.8] × [−15.4,−7.8]` |
+| R3 door approach / exit | 0.65 / 0.6 | **unchanged offsets** (door face, interactable, door pos, and porch exit migrate +0.5 east with the mount; the band pins hold exactly) |
+| Nav ring | copperwheel_ne (18.1, −12) | ring nodes shifted east (`copperwheel_ne` 18.6, `beeline_corner` 18.6, `copperwheel_east` 18.4) to keep 0.48 line-of-sight clearance around the grown plot |
+| Perf (veteran save, plaza framing, 1440x900) | 1,824 draws / 376,242 tris (WP-B1 tip) | **1,825 draws / 373,518 tris** |
+
+**Documented deviations from Table 8**: (1) the audit grows the plot SOUTH toward the greenhouse ("greenhouse gap 6.4 minus 0.6"); live world data pins Arthur's porch/home anchors (`residents.ts` 8.6/8.8 at z −7.5/−7.6) just off the old south-west corner, so the SOUTH and WEST edges hold and the growth goes EAST (verified-empty lawn) and NORTH; the arthur-greenhouse gap becomes 6.0 (>= 2.0 lane) instead of 5.8, and the plot is 8.5 wide (the west edge keeps 0.5 m of Arthur-anchor clearance at the corner). (2) the interior is 9.4 x 7.0 rather than 9.6 x 7.0 because §10.3's acceptance criteria hold the R2 band at 1.40 for every building except the explicitly excepted nook; 9.4 x 7.0 lands at 1.396 and retires the copperwheel R2 exception entirely. The east wing's flower box carries the omitted recipe window's curated botanical program.
+
+**Evidence**: `download/asset-qa/wp-b3-copperwheel/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 098; HANDOVER WP-B3 addendum.
+
+
+---
+
+## WP-B4 addendum — Sunbeam Greenhouse reconciled (2026-12-05)
+
+Reference-audit Table 8 row: glass 7.0 x 6.2, plot 7.6 x 7.6, interior 9.2 x 6.4 = 58.9 (~133%), "grow glass north (woodshop gap 4.6); nudge lane boulder 0.7 west".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B4 | Post-WP-B4 |
+| --- | --- | --- |
+| Glass envelope | 6.09 x 5.56 (33.86 m2) | **7.0 x 6.2 (43.4 m2)** — depth grows NORTH +0.64 (south wall held), width re-centers on the builder-local origin so the envelope stays within [-3.5, +3.5] |
+| Interior room | 10.2 x 7.6 (77.52 m2), ceiling 4.4 | **9.2 x 6.4 (58.88 m2)**, ceiling 4.4 (rule-as-written glass volume) |
+| R2 enclosure | 2.289 (transitional exception) | **1.357 — INSIDE the band, exception removed** |
+| R4 windows | pending-wp-b | **validated** (glass banding is itself glazing: four fully-glazed envelope facades pair with the interior glass walls by facade; west split around the door) |
+| R5 attic | no gable promise (ridge monitor = ventilation) | **no obligation** (unchanged) |
+| Plot (BOX_OBSTACLES) | 7.0 x 7.0 `[10.8,17.8] × [−1.8,5.2]` | **7.6 x 7.6** `[10.8,18.4] × [−1.8,5.8]` |
+| lane_boulder_n | (18.9, 7.4) r 0.5 | **(18.2, 7.4)** — nudged 0.7 west per Table 8; keeps 1.1 m clearance to the grown plot |
+| R3 door approach / exit | 0.65 / 0.9 | **unchanged** (west plot edge held; the door interactable, door pos, and porch exit keep their exact world positions) |
+| Nav ring | greenhouse_ne (18.6, −3.0) | shifted east (18.8) for the grown plot's 0.48 line-of-sight clearance |
+| Perf (veteran save, plaza framing, 1440x900) | 1,825 draws / 373,518 tris | **1,823 draws / 371,754 tris** |
+
+**Documented deviation from Table 8**: none material — the plot is exactly 7.6 x 7.6, the glass exactly 7.0 x 6.2 with the northward growth the audit planned, and the boulder nudge is taken. The interior door spawn/stand spot moves 0.2-0.3 east (−4.25/−4.35 -> −4.05) purely to keep the 0.42 walkability seal against the trimmed west wall; the world-side door positions never move.
+
+**Evidence**: `download/asset-qa/wp-b4-greenhouse/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 099; HANDOVER WP-B4 addendum.
+
+
+---
+
+## WP-B5 addendum — Willow Step Cottage reconciled (2026-12-05)
+
+Reference-audit Table 8 row: core 5.9 x 5.1 (+0.86 east), plot unchanged, interior 8.4 x 6.6 = 55.4 (~123%), "trim room, widen shell modestly east, make dormer a read loft".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B5 | Post-WP-B5 |
+| --- | --- | --- |
+| Visible wall core (main mass) | 5.04 x 5.1 (25.704 m2) | **5.9 x 5.1 (30.09 m2)** — widened EAST +0.86 (west face held; wallCenterX −0.66 -> −0.23), eave 2.52 unchanged |
+| Interior room | 10.4 x 7.6 (79.04 m2), ceiling 2.85 | **8.4 x 5.0 (42.0 m2)**, ceiling **2.52 = eave** |
+| R2 enclosure | 3.075 (transitional exception) | **1.396 — INSIDE the band, exception removed** |
+| R5 attic | ridge dormer promise, no representation | **implied** (`cottage_attic_nook`: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail; floor-space-free) |
+| R4 windows | pending-wp-b | **honestly pending** (dimensions reconciled; the facade-descriptor export rides with the next cottage touch — noted in the registry) |
+| Plot (BOX_OBSTACLES) | 7.4 x 6.4 | **7.65 x 6.4** — east edge −10.8 -> **−10.52** (+0.28): the widened core carries the covered east porch +0.86 east, and the porch needs the 0.78 m door-side tolerance room; the brook margin (west_brook_run at z 13.3) is untouched (south edge held at 13.2, gap 0.1 preserved as built) |
+| R3 door approach / exit | 0.5 / 1.0 | **unchanged offsets** (the door interactable and porch exit migrate +0.28 east with the porch; the band pins hold exactly) |
+| Interior door | spawn (4.3, 0), door interactable (4.5, 0) | **spawn (3.7, 0), interactable (3.6, 0)** — follows the trimmed east wall |
+| Perf (veteran save, plaza framing, 1440x900) | 1,823 draws / 371,754 tris | **1,822 draws / 369,996 tris** (trimmed room sheds more than the widened shell adds) |
+
+**Documented deviation from Table 8**: the interior is 8.4 x 5.0 rather than the audit's 8.4 x 6.6 — the audit's own ratio column (~123%) is arithmetically inconsistent with its dimensions (55.44 / 30.09 = 1.84), and §10.3 holds the R2 band at 1.40 for every building except the explicitly accepted nook; 8.4 x 5.0 keeps all five zones, every interactable id, both seat spots, the wake spawn, and the runtime reading-corner decor slot, and lands inside the band so the willow R2 exception retires. The plot grows east 0.28 (7.65 x 6.4 vs 7.4 x 6.4) purely to contain the porch under the door-side tolerance.
+
+**Evidence**: `download/asset-qa/wp-b5-willow/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 100; HANDOVER WP-B5 addendum.

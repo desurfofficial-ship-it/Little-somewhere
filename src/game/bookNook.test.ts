@@ -231,15 +231,18 @@ test('reading armchair is indoor, approachable, and never collides with other se
 });
 
 test('resolveNookInteriorMovement slides along walls instead of sticking', () => {
+  // WP-B2: the shelf gallery now ends at x -0.75 (north wall inflation caps the
+  // walkable depth at z -2.88), so the probe starts in front of the gallery and
+  // slides east toward the reading-alcove gap.
   const blocked = resolveNookInteriorMovement(
-    { x: -0.4, z: -2.48 },
-    { x: -0.4, z: -3.2 }, // straight north into the bookshelf obstacle
+    { x: -1.5, z: -1.8 },
+    { x: -1.5, z: -3.2 }, // straight north into the bookshelf obstacle
     0.42,
   );
-  assert.deepEqual(blocked, { x: -0.4, z: -2.48 });
+  assert.deepEqual(blocked, { x: -1.5, z: -1.8 });
   const slide = resolveNookInteriorMovement(
-    { x: -0.4, z: -2.48 },
-    { x: 2.0, z: -3.2 },
+    { x: -1.5, z: -1.8 },
+    { x: -0.4, z: -3.2 },
     0.42,
   );
   assert.equal(isNookInteriorWalkable(slide.x, slide.z, 0.42), true);

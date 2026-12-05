@@ -276,7 +276,8 @@ test('spatial: future bakery-visit host anchors keep player separation without b
   );
 
   // Café-corner host seat (east chair) — the table separates host and guest
-  const cafeAnchor = { x: 3.95, z: 1.45 };
+  // (WP-B1: anchor follows the café furniture pair 0.3 m north with the trimmed wall)
+  const cafeAnchor = { x: 3.95, z: 1.15 };
   let minCafeDist = Infinity;
   for (let x = BAKERY_BOUNDS.minX + R; x <= BAKERY_BOUNDS.maxX - R; x += 0.05) {
     for (let z = BAKERY_BOUNDS.minZ + R; z <= BAKERY_BOUNDS.maxZ - R; z += 0.05) {

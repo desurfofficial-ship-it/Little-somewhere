@@ -69,16 +69,41 @@ export const PLAYER_SPAWN: Vec2 = { x: -8.5, z: 9.5 };
 export const PLAYER_DEFAULT_FACING = Math.PI * 0.75; // Facing northeast toward town square
 
 export const BOX_OBSTACLES: BoxObstacle[] = [
-  // Player Home (Willow Step Cottage)
-  { id: 'player_cottage', minX: -18.2, maxX: -10.8, minZ: 6.8, maxZ: 13.2 },
-  // Hearth & Crumb Bakery
-  { id: 'bakery', minX: -16.4, maxX: -8.4, minZ: -14.2, maxZ: -7.4 },
-  // Linden Book Nook
-  { id: 'book_nook', minX: -19.2, maxX: -12.4, minZ: -4.2, maxZ: 2.2 },
-  // Copperwheel Workshop
-  { id: 'workshop_arthur', minX: 9.4, maxX: 16.8, minZ: -14.8, maxZ: -8.2 },
-  // Sunbeam Greenhouse
-  { id: 'greenhouse', minX: 10.8, maxX: 17.8, minZ: -1.8, maxZ: 5.2 },
+  // Player Home (Willow Step Cottage) — WP-B5: the widened 5.9 core carries the
+  // covered east porch +0.86 east; the plot grows east +0.25 to keep the porch
+  // inside the 0.78 m door-side tolerance, and the door interactable migrates
+  // +0.25 east with the porch at the same 0.5 m R3 offset.
+  { id: 'player_cottage', minX: -18.2, maxX: -10.52, minZ: 6.8, maxZ: 13.2 },
+  // Hearth & Crumb Bakery — WP-B1 (2026-12-05): plot grows west/east/south with the
+  // 8.0 x 6.0 core (9.0 x 7.2 ≈ audit Table 8's 8.8 x 7.2). The NORTH edge is held
+  // at z -7.4 on purpose: Clara's home (-9.0, -6.4) and the west-lane walk targets
+  // sit in the shared bakery-nook gap, whose 3.2 m width is therefore preserved
+  // (the audit's 2.4 m target would put her home inside inflated collision, and
+  // NPC schedules are untouchable). Door approach (-12.4, -6.75) keeps its 0.65 m
+  // R3 band clearance without moving.
+  { id: 'bakery', minX: -17.1, maxX: -8.1, minZ: -14.8, maxZ: -7.4 },
+  // Linden Book Nook — WP-B2 (2026-12-05): plot grows 6.8 x 6.4 -> 7.8 x 6.6 with
+  // the 6.4 x 5.6 core (audit Table 8). Growth goes WEST and NORTH: the EAST lane
+  // is locked by Nora's porch anchors (residents.ts -10.8/-10.6) and the R3 door
+  // approach band, and the SOUTH edge is held at z -4.2 so the recorded 3.2 m
+  // bakery-nook gap survives intact. The east face, door interactable, porch
+  // dressing, and approach/exit positions do not move. Per-building eave
+  // overhang 0.38 keeps the deeper roof inside this plot.
+  { id: 'book_nook', minX: -20.2, maxX: -12.4, minZ: -4.2, maxZ: 2.4 },
+  // Copperwheel Workshop — WP-B3 (2026-12-05): plot grows 7.4 x 6.6 -> 8.5 x 7.2
+  // with the 7.6 x 6.2 core (audit Table 8). Growth goes EAST and NORTH: the
+  // WEST and SOUTH edges hold because Arthur's porch/home anchors (residents.ts
+  // 8.6/8.8 at z -7.5/-7.6) sit just off the old south-west corner, and resident
+  // schedules are untouchable. The east lawn is empty (no obstacle in the
+  // strip). Door face/approach/exit migrate +0.5 east with the mount at the
+  // same R3 offsets; the arthur-greenhouse gap goes 6.4 -> 6.0 (>= 2.0 lane).
+  { id: 'workshop_arthur', minX: 9.3, maxX: 17.8, minZ: -15.4, maxZ: -7.8 },
+  // Sunbeam Greenhouse — WP-B4 (2026-12-05): plot grows 7.0 x 7.0 -> 7.6 x 7.6
+  // with the 7.0 x 6.2 glass (audit Table 8). Growth goes EAST and NORTH: the
+  // WEST edge holds so the door approach/exit/interactable keep their exact R3
+  // positions, and the SOUTH edge holds against the lane. lane_boulder_n is
+  // nudged 0.7 west (18.9 -> 18.2) so the grown plot keeps 0.7 m of clearance.
+  { id: 'greenhouse', minX: 10.8, maxX: 18.4, minZ: -1.8, maxZ: 5.8 },
   // Pinecone Workshop (Barnaby)
   { id: 'workshop_barnaby', minX: 9.0, maxX: 15.8, minZ: 9.8, maxZ: 16.2 },
   // Pond basin (walk around or cross bridge on west/east)
@@ -160,7 +185,8 @@ export const CIRCLE_OBSTACLES: CircleObstacle[] = [
   { id: 'hollow_birch_w', x: -22.6, z: 16.3, radius: 0.45 },
   { id: 'hollow_birch_s', x: -19.15, z: 20.7, radius: 0.45 },
   { id: 'hollow_birch_nw', x: -23.1, z: 19.7, radius: 0.45 },
-  { id: 'lane_boulder_n', x: 18.9, z: 7.4, radius: 0.5 },
+  // WP-B4: nudged 0.7 west with the grown greenhouse plot (Table 8 prop move).
+  { id: 'lane_boulder_n', x: 18.2, z: 7.4, radius: 0.5 },
   { id: 'lane_boulder_s', x: 21.9, z: 10.8, radius: 0.45 },
 ];
 
@@ -341,7 +367,8 @@ export const FOUNTAIN_CENTER: Vec2 = { x: 0, z: 1.5 };
 export const POND_CENTER: Vec2 = { x: 1.6, z: 14.0 };
 
 export const PROP_INTERACTABLES: PropInteractable[] = [
-  { id: 'player_door', name: 'Cottage Porch Door', x: -10.3, z: 10.0, interactRadius: 2.5 },
+  // WP-B5: migrates +0.25 east with the porch; the 0.5 m R3 offset holds.
+  { id: 'player_door', name: 'Cottage Porch Door', x: -10.02, z: 10.0, interactRadius: 2.5 },
   { id: 'player_mailbox', name: 'Willow Mailbox', x: -9.8, z: 7.2, interactRadius: 2.3 },
   // NOTE (WP-1): player_mailbox/pond_driftwood get walkable approachPos overrides in
   // getPropInteractionMetrics below so the tap-proxy stays glued to the visual while the
@@ -359,7 +386,8 @@ export const PROP_INTERACTABLES: PropInteractable[] = [
   { id: 'greenhouse_door', name: 'Sunbeam Greenhouse Door', x: 10.15, z: 3.2, interactRadius: 2.1 },
   { id: 'bakery_door', name: 'Hearth & Crumb Bakery Door', x: -12.4, z: -6.75, interactRadius: 2.2 },
   { id: 'nook_door', name: 'Linden Book Nook Door', x: -11.8, z: -1.0, interactRadius: 2.2 },
-  { id: 'copperwheel_door', name: 'Copperwheel Cottage Door', x: 13.1, z: -7.55, interactRadius: 2.2 },
+  // WP-B3: migrated +0.5 east with the mount; the 0.65 m R3 band offset is unchanged.
+  { id: 'copperwheel_door', name: 'Copperwheel Cottage Door', x: 13.6, z: -7.15, interactRadius: 2.2 },
   { id: 'old_stone_well', name: 'Old Stone Well', x: -20.2, z: 18.3, interactRadius: 2.5 },
   { id: 'rise_vista', name: 'Foxglove Rise Panorama', x: 22.0, z: 19.3, interactRadius: 2.6 },
   { id: 'marigold_bank', name: 'Wildflower Bank', x: 20.3, z: 3.3, interactRadius: 2.4 },

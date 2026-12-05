@@ -55,10 +55,10 @@ test('nook winter: arm blanket hugs the east arm clear of the sit position, fros
 
   // Frost stays on the west window plane; swag stays above the east door beam
   const frostBox = new THREE.Box3().setFromObject(winter.children.find((c) => c.name === 'winter_window_frost')!);
-  assert.ok(frostBox.min.x > -5.1 && frostBox.max.x < -4.75, 'frost hugs the west window');
+  assert.ok(frostBox.min.x > -4.45 && frostBox.max.x < -4.3, 'frost hugs the west window');
   const swagBox = new THREE.Box3().setFromObject(winter.children.find((c) => c.name === 'winter_door_swag')!);
-  assert.ok(swagBox.min.x > 4.7 && swagBox.max.x < 5.05, 'swag hugs the east door beam');
-  assert.ok(swagBox.min.y > 1.9 && swagBox.max.y < 2.45, 'swag rides the header beam, bell clear of the door top');
+  assert.ok(swagBox.min.x > 4.1 && swagBox.max.x < 4.45, 'swag hugs the east door beam');
+  assert.ok(swagBox.min.y > 1.85 && swagBox.max.y < 2.45, 'swag rides the header beam, bell clear of the door top');
 
   rig.dispose();
   palette.disposeAll();

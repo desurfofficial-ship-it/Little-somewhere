@@ -231,7 +231,8 @@ test('rise deck, bridge deck and west lawn are reachable at the player radius', 
 test('door, mailbox and driftwood stand spots are walkable at the player radius', () => {
   const standSpots: Array<[string, number, number]> = [
     ['bakery_door', -12.4, -6.75],
-    ['copperwheel_door', 13.1, -7.55],
+    // WP-B3: the door interactable migrates +0.5 east with the mount.
+    ['copperwheel_door', 13.6, -7.15],
     ['player_mailbox approach', -9.0, 7.2],
     ['pond_driftwood approach', 7.4, 15.1],
     // Stage 3 v1.1 (Slice W1): West Brook Bank — the second fishing stand spot

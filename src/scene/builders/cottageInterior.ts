@@ -128,7 +128,7 @@ export interface WillowCottageInteriorRig {
 /**
  * Willow Step Cottage Interior Cutaway Diorama.
  *
- * Matches `COTTAGE_BOUNDS` (-5.2..5.2 x -3.8..3.8) and the exact furniture footprint of
+ * Matches `COTTAGE_BOUNDS` (-4.2..4.2 x -2.5..2.5, WP-B5 trim) and the exact furniture footprint of
  * `COTTAGE_INTERIOR_OBSTACLES` & `COTTAGE_INTERACTABLES` in `src/game/cottage.ts`.
  * North and West walls rise to timber eaves with sunlit leaded windows; South and East edges
  * step down to cutaway wainscoting so the isometric camera sees cleanly into every corner.
@@ -299,18 +299,18 @@ export function buildWillowCottageInterior(
   };
 
   // 1. Foundation Plinth, Plank Floor & Braided Hearth Rug (10.4 x 7.6 m interior)
-  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.76, 0.24, 7.96)), darkStoneMat);
+  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.76, 0.24, 5.36)), darkStoneMat);
   plinth.position.set(0, -0.15, 0);
   plinth.receiveShadow = true;
   group.add(plinth);
 
-  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.5, 0.06, 7.7)), floorOakMat);
+  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.5, 0.06, 5.1)), floorOakMat);
   floorDeck.position.set(0, -0.02, 0);
   floorDeck.receiveShadow = true;
   group.add(floorDeck);
 
   // Subtle inlaid floor plank seams
-  const plankGeo = trackGeo(new THREE.BoxGeometry(10.26, 0.012, 0.04));
+  const plankGeo = trackGeo(new THREE.BoxGeometry(8.26, 0.012, 0.04));
   for (let z = -3.3; z <= 3.31; z += 0.55) {
     const seam = new THREE.Mesh(plankGeo, floorPlankDarkMat);
     seam.position.set(0, 0.008, z);
@@ -336,13 +336,13 @@ export function buildWillowCottageInterior(
   group.add(defaultRugGroup);
 
   // 2. Cutaway Walls (Full North & West walls, low stepped East & South curbs)
-  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.7, 2.85, 0.18)), plasterMat);
+  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.7, 2.52, 0.18)), plasterMat);
   northWall.position.set(0, 1.425, -3.89);
   northWall.receiveShadow = true;
   northWall.castShadow = true;
-  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.64, 0.92, 0.21)), cedarWarmMat);
+  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.64, 0.92, 0.21)), cedarWarmMat);
   northWainscot.position.set(0, 0.46, -3.88);
-  const northCrown = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.76, 0.14, 0.24)), cedarDarkMat);
+  const northCrown = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.76, 0.14, 0.24)), cedarDarkMat);
   northCrown.position.set(0, 2.85, -3.89);
   group.add(northWall, northWainscot, northCrown);
   // Overhaul Phase 3 (E-6): shell tags for the yaw-aware cutaway. The full
@@ -384,7 +384,7 @@ export function buildWillowCottageInterior(
   westGlass.name = 'westWindowGlass';
   westGlass.position.set(-5.27, 1.52, -0.45);
   const westSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.08, 1.66)), cedarDarkMat);
-  westSill.position.set(-5.2, 0.94, -0.45);
+  westSill.position.set(-4.2, 0.94, -0.45);
   const westMullionV = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 1.14, 0.06)), creamMat);
   westMullionV.position.set(-5.25, 1.52, -0.45);
   const westMullionH = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 0.06, 1.42)), creamMat);
@@ -459,9 +459,9 @@ export function buildWillowCottageInterior(
   eastCurbNorth.position.set(5.29, 0.21, -2.37);
   const eastCurbSouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.42, 3.15)), cedarWarmMat);
   eastCurbSouth.position.set(5.29, 0.21, 2.37);
-  const southCurb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.7, 0.36, 0.18)), cedarWarmMat);
+  const southCurb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.7, 0.36, 0.18)), cedarWarmMat);
   southCurb.position.set(0, 0.18, 3.89);
-  const southCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.74, 0.06, 0.22)), cedarDarkMat);
+  const southCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.74, 0.06, 0.22)), cedarDarkMat);
   southCap.position.set(0, 0.38, 3.89);
   group.add(eastCurbNorth, eastCurbSouth, southCurb, southCap);
   tagShell(eastCurbNorth, 'E', false);
@@ -471,7 +471,7 @@ export function buildWillowCottageInterior(
 
   // Carved timber & linen room partition separating SW Sleeping Alcove (cottage_partition)
   const partitionGroup = new THREE.Group();
-  partitionGroup.position.set(-1.915, 0, 2.6);
+  partitionGroup.position.set(-1.915, 0, 1.3);
   addStaticContactShadow(partitionGroup, shadowTex, 0.48, 2.35, 0.28, 0.02);
   const partDado = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 0.72, 2.24)), cedarWarmMat);
   partDado.position.y = 0.36;
@@ -507,9 +507,9 @@ export function buildWillowCottageInterior(
 
   // 3. Furniture & Interactive Stations (exact COTTAGE_INTERIOR_OBSTACLES placement)
 
-  // A. Kettle & Stone Hearth (cottage_hearth: x=-5.05..-2.25, z=-3.76..-2.65, focus=(-3.65, -3.18))
+  // A. Kettle & Stone Hearth (cottage_hearth: x=-4.2..-2.25, z=-2.5..-1.39, focus=(-3.65, -2.0))
   const hearthGroup = new THREE.Group();
-  hearthGroup.position.set(-3.65, 0, -3.22);
+  hearthGroup.position.set(-3.65, 0, -1.95);
   addStaticContactShadow(hearthGroup, shadowTex, 2.7, 1.35, 0.35, 0.022);
   const hearthSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.55, 0.22, 0.98)), darkStoneMat);
   hearthSlab.position.set(0, 0.11, 0.02);
@@ -808,9 +808,9 @@ export function buildWillowCottageInterior(
   linenCloth.rotation.y = -0.22;
   hearthGroup.add(crockBody, crockRim, breadBoard, loafSlice, linenCloth);
 
-  // B. Patchwork Quilt Bed (cottage_bed: x=-5.08..-3.05, z=1.75..3.65, focus=(-4.02, 2.65))
+  // B. Patchwork Quilt Bed (cottage_bed: x=-4.2..-3.05, z=0.45..2.46, focus=(-4.02, 1.5))
   const bedGroup = new THREE.Group();
-  bedGroup.position.set(-4.06, 0, 2.7);
+  bedGroup.position.set(-3.62, 0, 1.45);
   addStaticContactShadow(bedGroup, shadowTex, 2.0, 1.85, 0.35, 0.022);
   const bedFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.72, 0.34, 1.54)), cedarDarkMat);
   bedFrame.position.set(0, 0.24, 0);
@@ -1006,7 +1006,7 @@ export function buildWillowCottageInterior(
 
   // D. Keepsake Display Shelf (cottage_shelf: x=1.25..3.45, z=-3.76..-2.88, focus=(2.35, -3.32))
   const shelfGroup = new THREE.Group();
-  shelfGroup.position.set(2.35, 0, -3.35);
+  shelfGroup.position.set(2.35, 0, -2.06);
   addStaticContactShadow(shelfGroup, shadowTex, 2.2, 0.95, 0.32, 0.022);
   const sideboard = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.96, 0.78, 0.64)), cedarWarmMat);
   sideboard.position.set(0, 0.41, 0);
@@ -1174,7 +1174,7 @@ export function buildWillowCottageInterior(
 
   // E. Window Almanac Desk (cottage_desk: x=2.05..3.85, z=2.75..3.74, focus=(2.95, 3.22))
   const deskGroup = new THREE.Group();
-  deskGroup.position.set(2.95, 0, 3.25);
+  deskGroup.position.set(3.3, 0, 1.95);
   addStaticContactShadow(deskGroup, shadowTex, 1.65, 0.95, 0.32, 0.022);
   const deskTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.48, 0.08, 0.78)), cedarWarmMat);
   deskTop.position.set(0, 0.74, 0);
@@ -1203,9 +1203,9 @@ export function buildWillowCottageInterior(
   deskGroup.add(deskTop, almanacCover, almanacPages, defaultLampGroup);
   group.add(deskGroup);
 
-  // F. Sunlit Sill Planter (cottage_planter: focus=(-5.18, -0.45))
+  // F. Sunlit Sill Planter (cottage_planter: focus=(-4.18, -0.45))
   const planterGroup = new THREE.Group();
-  planterGroup.position.set(-5.06, 0.98, -0.45);
+  planterGroup.position.set(-4.06, 0.98, -0.45);
   const planterBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.2, 1.24)), terracottaMat);
   planterBox.position.y = 0.1;
   planterGroup.add(planterBox);
@@ -1224,7 +1224,7 @@ export function buildWillowCottageInterior(
   // M4 (Round-4 Pass 13). A greenhouse cutting in a glass jar on the sill end —
   // appears once a shared plot has been harvested (greenhouseState.totalHarvests > 0).
   const greenhouseCutting = new THREE.Group();
-  greenhouseCutting.position.set(-5.15, 0.98, 0.27);
+  greenhouseCutting.position.set(-4.15, 0.98, 0.27);
   greenhouseCutting.visible = false;
   const jarBody = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.13, 10)), jarGlassMat);
   jarBody.position.y = 0.065;
@@ -1251,7 +1251,7 @@ export function buildWillowCottageInterior(
     bottle.add(neck);
     return bottle;
   };
-  const posySpring = makePosyBottle(-5.14, -1.17);
+  const posySpring = makePosyBottle(-4.14, -1.17);
   {
     const stemA = makeStem(0, 0, 0.14, -0.1);
     stemA.position.set(0, 0.02, 0);
@@ -1265,7 +1265,7 @@ export function buildWillowCottageInterior(
     headB.position.set(-0.02, 0.15, 0.01);
     posySpring.add(stemA, headA, stemB, headB);
   }
-  const posySummer = makePosyBottle(-5.14, -1.17);
+  const posySummer = makePosyBottle(-4.14, -1.17);
   {
     const spikeA = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.02, 0.09, 4, 7)), petalLavenderMat);
     spikeA.position.set(0.02, 0.17, 0);
@@ -1278,7 +1278,7 @@ export function buildWillowCottageInterior(
     stemC.scale.setScalar(0.55);
     posySummer.add(spikeA, spikeB, stemC);
   }
-  const posyAutumn = makePosyBottle(-5.14, -1.17);
+  const posyAutumn = makePosyBottle(-4.14, -1.17);
   {
     const leafA = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.045, 7, 6)), petalMarigoldMat);
     leafA.scale.set(1.25, 0.5, 0.8);
@@ -1324,7 +1324,7 @@ export function buildWillowCottageInterior(
 
   // G. Front Porch Doorway (interior_door: focus=(5.15, 0.0))
   const doorGroup = new THREE.Group();
-  doorGroup.position.set(5.16, 0, 0);
+  doorGroup.position.set(4.16, 0, 0);
   const doorMatRug = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.56, 0.025, 1.12)), terracottaMat);
   doorMatRug.position.set(-0.36, 0.015, 0);
   const doorJambN = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 2.25, 0.14)), cedarDarkMat);
