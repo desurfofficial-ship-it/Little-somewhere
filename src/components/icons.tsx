@@ -13,6 +13,9 @@
  *            · WinterFlakeIcon — HUD season label
  *   Cozy     · SatchelIcon (gathered goods) · SproutIcon (sowing & growing)
  *            · KeepsakeIcon (gifts & shelf keepsakes) · HeartstringIcon (trust)
+ *
+ * Interaction (4-Knives atlas, 2026-12-05):
+ *   TalkIcon · GiftIcon · InspectIcon · SitIcon · PlantIcon · JournalIcon
  */
 
 interface StorybookIconProps {
@@ -177,6 +180,85 @@ export function HeartstringIcon({ className }: StorybookIconProps) {
     <svg {...base} className={className}>
       <path d="M12 19.6C7.6 16.4 4.8 13.6 4.8 10.4c0-2.2 1.6-3.8 3.7-3.8 1.4 0 2.7.7 3.5 2 .8-1.3 2.1-2 3.5-2 2.1 0 3.7 1.6 3.7 3.8 0 3.2-2.8 6-7.2 9.2Z" />
       <path d="M8.2 9.8c.5-.8 1.3-1.2 2.2-1.2" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Interaction icons — 4-Knives atlas (2026-12-05)                     */
+/* Generated under locked palette + 3×2 grid rules, then translated   */
+/* into the project SVG style for consistency and performance.        */
+/* ------------------------------------------------------------------ */
+
+/** Talk / Conversation — two soft overlapping speech bubbles. */
+export function TalkIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5.5 8.8c0-2.2 1.9-4 4.3-4h1.4c2.4 0 4.3 1.8 4.3 4v1.6c0 1.5-1 2.8-2.5 3.4l-1.6.7 1.1 2.4-3.4-1.9c-2.1-.4-3.6-2.2-3.6-4.2V8.8Z" />
+      <path d="M11.8 12.6c0-1.9 1.6-3.4 3.7-3.4h1.1c2.1 0 3.7 1.5 3.7 3.4v1.2c0 1.3-.8 2.4-2.1 2.9l-1.3.5.9 1.9-2.8-1.5c-1.8-.3-3.2-1.9-3.2-3.6v-1.4Z" />
+    </svg>
+  );
+}
+
+/** Gift / Give — ribbon-tied parcel. */
+export function GiftIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6.2 10.4h11.6v8.2c0 .7-.6 1.3-1.3 1.3H7.5c-.7 0-1.3-.6-1.3-1.3v-8.2Z" />
+      <path d="M5.2 8.2h13.6v2.2H5.2z" />
+      <path d="M12 8.2v11.7" />
+      <path d="M12 8.2c-1.5 0-2.6-1-2.6-2.3 0-.9.7-1.5 1.6-1.3.6.1.9.6.9 1.2" />
+      <path d="M12 8.2c1.5 0 2.6-1 2.6-2.3 0-.9-.7-1.5-1.6-1.3-.6.1-.9.6-.9 1.2" />
+    </svg>
+  );
+}
+
+/** Inspect / Look closer — eye with magnifying glass. */
+export function InspectIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="11.2" cy="11.2" r="5.4" />
+      <circle cx="11.2" cy="11.2" r="2.1" />
+      <path d="M15.4 15.4l4.2 4.2" />
+      <path d="M7.6 9.8c.6-.9 1.6-1.5 2.8-1.5" />
+    </svg>
+  );
+}
+
+/** Sit / Rest — simple wooden stool with soft cushion. */
+export function SitIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6.8 11.6h10.4c.6 0 1.1.5 1.1 1.1v1.2H5.7v-1.2c0-.6.5-1.1 1.1-1.1Z" />
+      <path d="M7.4 13.9v5.1" />
+      <path d="M16.6 13.9v5.1" />
+      <path d="M9.2 19h5.6" />
+      <path d="M8.2 10.2c0-1.4 1.6-2.4 3.8-2.4s3.8 1 3.8 2.4" />
+    </svg>
+  );
+}
+
+/** Plant / Tend — sprout in a terracotta pot. */
+export function PlantIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M8.4 14.8h7.2l-.7 5.4c-.1.7-.7 1.2-1.4 1.2H10.5c-.7 0-1.3-.5-1.4-1.2l-.7-5.4Z" />
+      <path d="M12 14.8V9.6" />
+      <path d="M12 11.2c-1.6-.3-2.8-1.5-3.1-3.1 1.8.1 3.1 1.4 3.1 3.1Z" />
+      <path d="M12 10.6c1.5-.2 2.7-1.3 3-2.8-1.7.1-2.9 1.2-3 2.8Z" />
+    </svg>
+  );
+}
+
+/** Journal / Write — open notebook with quill. */
+export function JournalIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5.6 6.4h5.2c.5 0 .9.4.9.9v11.4c0 .5-.4.9-.9.9H5.6c-.5 0-.9-.4-.9-.9V7.3c0-.5.4-.9.9-.9Z" />
+      <path d="M13.2 6.4h5.2c.5 0 .9.4.9.9v11.4c0 .5-.4.9-.9.9h-5.2c-.5 0-.9-.4-.9-.9V7.3c0-.5.4-.9.9-.9Z" />
+      <path d="M12 6.4v13.2" />
+      <path d="M15.8 9.2c1.2 1.4 1.8 3.1 1.4 4.6-.3.9-1.1 1.2-1.8.7l-1.6-1.2" />
+      <path d="M14.2 12.4l1.1-2.6" />
     </svg>
   );
 }
