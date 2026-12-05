@@ -87,8 +87,14 @@ export const BOX_OBSTACLES: BoxObstacle[] = [
   // dressing, and approach/exit positions do not move. Per-building eave
   // overhang 0.38 keeps the deeper roof inside this plot.
   { id: 'book_nook', minX: -20.2, maxX: -12.4, minZ: -4.2, maxZ: 2.4 },
-  // Copperwheel Workshop
-  { id: 'workshop_arthur', minX: 9.4, maxX: 16.8, minZ: -14.8, maxZ: -8.2 },
+  // Copperwheel Workshop — WP-B3 (2026-12-05): plot grows 7.4 x 6.6 -> 8.5 x 7.2
+  // with the 7.6 x 6.2 core (audit Table 8). Growth goes EAST and NORTH: the
+  // WEST and SOUTH edges hold because Arthur's porch/home anchors (residents.ts
+  // 8.6/8.8 at z -7.5/-7.6) sit just off the old south-west corner, and resident
+  // schedules are untouchable. The east lawn is empty (no obstacle in the
+  // strip). Door face/approach/exit migrate +0.5 east with the mount at the
+  // same R3 offsets; the arthur-greenhouse gap goes 6.4 -> 6.0 (>= 2.0 lane).
+  { id: 'workshop_arthur', minX: 9.3, maxX: 17.8, minZ: -15.4, maxZ: -7.8 },
   // Sunbeam Greenhouse
   { id: 'greenhouse', minX: 10.8, maxX: 17.8, minZ: -1.8, maxZ: 5.2 },
   // Pinecone Workshop (Barnaby)
@@ -371,7 +377,8 @@ export const PROP_INTERACTABLES: PropInteractable[] = [
   { id: 'greenhouse_door', name: 'Sunbeam Greenhouse Door', x: 10.15, z: 3.2, interactRadius: 2.1 },
   { id: 'bakery_door', name: 'Hearth & Crumb Bakery Door', x: -12.4, z: -6.75, interactRadius: 2.2 },
   { id: 'nook_door', name: 'Linden Book Nook Door', x: -11.8, z: -1.0, interactRadius: 2.2 },
-  { id: 'copperwheel_door', name: 'Copperwheel Cottage Door', x: 13.1, z: -7.55, interactRadius: 2.2 },
+  // WP-B3: migrated +0.5 east with the mount; the 0.65 m R3 band offset is unchanged.
+  { id: 'copperwheel_door', name: 'Copperwheel Cottage Door', x: 13.6, z: -7.15, interactRadius: 2.2 },
   { id: 'old_stone_well', name: 'Old Stone Well', x: -20.2, z: 18.3, interactRadius: 2.5 },
   { id: 'rise_vista', name: 'Foxglove Rise Panorama', x: 22.0, z: 19.3, interactRadius: 2.6 },
   { id: 'marigold_bank', name: 'Wildflower Bank', x: 20.3, z: 3.3, interactRadius: 2.4 },

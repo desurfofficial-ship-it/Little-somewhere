@@ -172,12 +172,12 @@ export function buildCopperwheelInterior(
   // ---------------------------------------------------------------------
   // 1. Foundation plinth, zoned workshop/parlor floor & rugs
   // ---------------------------------------------------------------------
-  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.5, 0.24, 8.0)), darkStoneMat);
+  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.7, 0.24, 7.4)), darkStoneMat);
   plinth.position.set(0, -0.15, 0);
   plinth.receiveShadow = true;
   group.add(plinth);
 
-  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.2, 0.06, 7.7)), floorWoodMat);
+  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.4, 0.06, 7.1)), floorWoodMat);
   floorDeck.position.set(0, -0.02, 0);
   floorDeck.receiveShadow = true;
   group.add(floorDeck);
@@ -215,125 +215,161 @@ export function buildCopperwheelInterior(
     obj.userData.shellSide = side;
     obj.userData.shellFull = full;
   };
-  const wallHeight = 2.85;
-  // North wall (z = -3.8) behind the workbench, horology screen & sleeping alcove
-  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.2, wallHeight, 0.16)), plasterMat);
-  northWall.position.set(0, 0.8 + wallHeight / 2, -3.82);
+  const wallHeight = 2.62;
+  // North wall (z = -3.5) behind the workbench, horology screen & sleeping alcove
+  // (WP-B3: shell follows the trimmed 9.4 x 7.0 COPPERWHEEL_BOUNDS)
+  const northWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.5, wallHeight, 0.16)), plasterMat);
+  northWall.position.set(0, 0.8 + wallHeight / 2, -3.52);
   group.add(northWall);
   tagShell(northWall, 'N', true);
-  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.2, 0.72, 0.18)), cedarWarmMat);
-  northWainscot.position.set(0, 0.42, -3.8);
+  const northWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.5, 0.72, 0.18)), cedarWarmMat);
+  northWainscot.position.set(0, 0.42, -3.5);
   northWainscot.castShadow = true;
   group.add(northWainscot);
   tagShell(northWainscot, 'N', true);
-  const northCrown = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.2, 0.1, 0.24)), trimMat);
-  northCrown.position.set(0, 2.75, -3.74);
+  const northCrown = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.5, 0.1, 0.24)), trimMat);
+  northCrown.position.set(0, 2.52, -3.44);
   group.add(northCrown);
   tagShell(northCrown, 'N', true);
 
-  // West wall (x = -5.1) with tall double parlor casement window south of the clock shelf
-  const westWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, wallHeight, 7.7)), plasterMat);
-  westWall.position.set(-5.12, 0.8 + wallHeight / 2, 0);
+  // West wall (x = -4.7) with the tall workshop casement window north of the clock shelf.
+  // WP-B3 R4: the shaft moves to wall-line coordinate -0.55 so it pairs with the
+  // exterior brass oriel over the workshop side.
+  const westWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, wallHeight, 7.1)), plasterMat);
+  westWall.position.set(-4.72, 0.8 + wallHeight / 2, 0);
   group.add(westWall);
   tagShell(westWall, 'W', true);
-  const westWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 7.7)), cedarWarmMat);
-  westWainscot.position.set(-5.1, 0.42, 0);
+  const westWainscot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 7.1)), cedarWarmMat);
+  westWainscot.position.set(-4.7, 0.42, 0);
   westWainscot.castShadow = true;
   group.add(westWainscot);
   tagShell(westWainscot, 'W', true);
   const westWindow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 1.24, 1.72)), windowGlassMat);
-  westWindow.position.set(-5.03, 1.88, 1.45);
+  westWindow.position.set(-4.63, 1.88, -0.55);
+  // WP-B3 R4 interior shaft echo: pairs with the exterior brass oriel pane
+  // at the same west wall-line coordinate (-0.55).
+  westWindow.userData.interiorWindowShaft = { facade: 'west', coord: -0.55, runLength: 7.0 };
   group.add(westWindow);
   tagShell(westWindow, 'W', true);
   const westWindowTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 1.4, 1.88)), creamMat);
-  westWindowTrim.position.set(-5.04, 1.88, 1.45);
+  westWindowTrim.position.set(-4.64, 1.88, -0.55);
   group.add(westWindowTrim);
   tagShell(westWindowTrim, 'W', true);
   const westWindowMuntinV = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 1.24, 0.05)), creamMat);
-  westWindowMuntinV.position.set(-5.02, 1.88, 1.45);
+  westWindowMuntinV.position.set(-4.62, 1.88, -0.55);
   group.add(westWindowMuntinV);
   tagShell(westWindowMuntinV, 'W', true);
   const westWindowMuntinH = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 0.05, 1.72)), creamMat);
-  westWindowMuntinH.position.set(-5.02, 1.88, 1.45);
+  westWindowMuntinH.position.set(-4.62, 1.88, -0.55);
   group.add(westWindowMuntinH);
   tagShell(westWindowMuntinH, 'W', true);
   const westSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.08, 1.94)), limestoneMat);
-  westSill.position.set(-5.05, 1.22, 1.45);
+  westSill.position.set(-4.65, 1.22, -0.55);
   group.add(westSill);
   tagShell(westSill, 'W', true);
   // Little chamomile pot on the sill (Arthur's favorite bloom)
   const sillPot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.09, 0.07, 0.12, 8)), ceramicMat);
-  sillPot.position.set(-5.02, 1.32, 1.05);
+  sillPot.position.set(-4.62, 1.32, -1.35);
   group.add(sillPot);
   tagShell(sillPot, 'W', true);
   const sillBloom = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 7, 6)), creamMat);
-  sillBloom.position.set(-5.02, 1.43, 1.05);
+  sillBloom.position.set(-4.62, 1.43, -1.35);
   group.add(sillBloom);
   tagShell(sillBloom, 'W', true);
 
   // East wall (x = +5.1) — cutaway dwarf wainscot + header; stove flue rises into it
   const eastWainscotNorth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 3.4)), cedarWarmMat);
-  eastWainscotNorth.position.set(5.1, 0.42, -2.1);
+  eastWainscotNorth.position.set(4.7, 0.42, -2.1);
   eastWainscotNorth.castShadow = true;
   group.add(eastWainscotNorth);
   tagShell(eastWainscotNorth, 'E', false);
   const eastWainscotSouth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 2.0)), cedarWarmMat);
-  eastWainscotSouth.position.set(5.1, 0.42, 2.8);
+  eastWainscotSouth.position.set(4.7, 0.42, 2.5);
   eastWainscotSouth.castShadow = true;
   group.add(eastWainscotSouth);
   tagShell(eastWainscotSouth, 'E', false);
-  const eastHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.8, 7.7)), plasterMat);
-  eastHeader.position.set(5.12, 3.05, 0);
+  const eastHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.8, 7.1)), plasterMat);
+  eastHeader.position.set(4.72, 2.82, 0);
   group.add(eastHeader);
   const eastHeaderBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.15, 1.8)), trimMat);
-  eastHeaderBeam.position.set(5.1, 2.46, 0.55);
+  eastHeaderBeam.position.set(4.7, 2.23, 0.55);
   group.add(eastHeaderBeam);
 
   // South wall (z = +3.8) — cutaway dwarf + header; door opening on the east side (x ~ 1.0)
-  const southWainscotWest = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.3, 0.72, 0.18)), cedarWarmMat);
-  southWainscotWest.position.set(-2.45, 0.42, 3.8);
+  const southWainscotWest = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.9, 0.72, 0.18)), cedarWarmMat);
+  southWainscotWest.position.set(-2.45, 0.42, 3.5);
   southWainscotWest.castShadow = true;
   group.add(southWainscotWest);
   tagShell(southWainscotWest, 'S', false);
   const southWainscotDoorSide = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.3, 0.72, 0.18)), cedarWarmMat);
-  southWainscotDoorSide.position.set(3.45, 0.42, 3.8);
+  southWainscotDoorSide.position.set(3.45, 0.42, 3.5);
   southWainscotDoorSide.castShadow = true;
   group.add(southWainscotDoorSide);
   tagShell(southWainscotDoorSide, 'S', false);
-  const southHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.2, 0.8, 0.2)), plasterMat);
-  southHeader.position.set(0, 3.0, 3.82);
+  const southHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.5, 0.8, 0.2)), plasterMat);
+  southHeader.position.set(0, 2.77, 3.52);
   group.add(southHeader);
   const southDoorHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.58, 0.2)), trimMat);
-  southDoorHeader.position.set(1.0, 2.26, 3.8);
+  southDoorHeader.position.set(1.0, 2.18, 3.5);
   group.add(southDoorHeader);
 
   // Corner posts
-  const postGeo = trackGeo(new THREE.BoxGeometry(0.16, 3.0, 0.16));
+  const postGeo = trackGeo(new THREE.BoxGeometry(0.16, 2.72, 0.16));
   const cornerPosts: Array<[number, number]> = [
-    [-5.04, -3.74],
-    [5.04, -3.74],
-    [-5.04, 3.74],
-    [5.04, 3.74],
+    [-4.64, -3.44],
+    [4.64, -3.44],
+    [-4.64, 3.44],
+    [4.64, 3.44],
   ];
   for (const [px, pz] of cornerPosts) {
     const post = new THREE.Mesh(postGeo, cedarWarmMat);
-    post.position.set(px, 1.5, pz);
+    post.position.set(px, 1.365, pz);
     post.castShadow = true;
     group.add(post);
   }
   // Ceiling timber beams spanning the workshop & zoning line
-  const ceilingBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.0, 0.14, 0.18)), trimMat);
-  ceilingBeam.position.set(0, 2.68, -2.65);
+  const ceilingBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.2, 0.14, 0.18)), trimMat);
+  ceilingBeam.position.set(0, 2.45, -2.45);
   group.add(ceilingBeam);
-  const ceilingBeamZone = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.14, 7.5)), trimMat);
-  ceilingBeamZone.position.set(0.18, 2.68, 0);
+  const ceilingBeamZone = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.14, 6.9)), trimMat);
+  ceilingBeamZone.position.set(0.18, 2.45, 0);
   group.add(ceilingBeamZone);
+
+  // WP-B3 R5 — implied attic representation: a boarded ceiling hatch with an
+  // ajar lid, pull cord, and folded ladder rail hung on the main workshop beam
+  // under the north horology ridge dormer. Floor-space-free (everything hangs
+  // above y 1.9); the dormer + loft-vent promise is acknowledged indoors.
+  const atticNook = new THREE.Group();
+  atticNook.name = 'cw_attic_nook';
+  atticNook.userData.atticRepresentation = 'implied';
+  const hatchFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.9, 0.07, 0.9)), cedarWarmMat);
+  hatchFrame.position.set(-0.65, 2.44, -1.6);
+  atticNook.add(hatchFrame);
+  const hatchOpening = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74)), trimMat);
+  hatchOpening.position.set(-0.65, 2.42, -1.6);
+  atticNook.add(hatchOpening);
+  const hatchLid = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.8, 0.04, 0.8)), cedarWarmMat);
+  hatchLid.position.set(-0.28, 2.52, -1.92);
+  hatchLid.rotation.z = -0.34;
+  hatchLid.rotation.y = 0.42;
+  atticNook.add(hatchLid);
+  const hatchCord = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 5)), creamMat);
+  hatchCord.position.set(-0.4, 2.18, -1.82);
+  atticNook.add(hatchCord);
+  const hatchCordKnob = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.035, 6, 5)), brassMat);
+  hatchCordKnob.position.set(-0.4, 1.96, -1.82);
+  atticNook.add(hatchCordKnob);
+  const atticLadderRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.07, 0.09)), cedarWarmMat);
+  atticLadderRail.position.set(0.35, 2.34, -1.32);
+  atticLadderRail.rotation.y = 0.5;
+  atticNook.add(atticLadderRail);
+  group.add(atticNook);
 
   // ---------------------------------------------------------------------
   // 3. Clockmaker's workbench (north-west) — mirrors cw_bench obstacle
   // ---------------------------------------------------------------------
   const benchGroup = new THREE.Group();
-  benchGroup.position.set(-3.42, 0, -3.15);
+  benchGroup.position.set(-3.42, 0, -3.0);
   addStaticContactShadow(benchGroup, shadowTex, 3.4, 1.05, 0.5, 0.018);
 
   const benchTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.1, 0.1, 0.88)), mapleMat);
@@ -438,7 +474,7 @@ export function buildCopperwheelInterior(
   // ---------------------------------------------------------------------
   const projectGroups: Record<string, THREE.Group> = {};
   const projectMount = new THREE.Group();
-  projectMount.position.set(-3.25, 0, -3.12);
+  projectMount.position.set(-3.25, 0, -2.97);
   group.add(projectMount);
 
   // 4a. The Orchard Pendulum — crabwood long-case body on the bench + hanging pendulum
@@ -537,7 +573,7 @@ export function buildCopperwheelInterior(
   // 4e. Glazed horology partition screen — mirrors cw_partition obstacle
   // ---------------------------------------------------------------------
   const partitionGroup = new THREE.Group();
-  partitionGroup.position.set(0.18, 0, -2.45);
+  partitionGroup.position.set(0.18, 0, -2.3);
   addStaticContactShadow(partitionGroup, shadowTex, 0.6, 2.7, 0.38, 0.018);
 
   const partBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.88, 2.55)), cedarWarmMat);
@@ -571,7 +607,7 @@ export function buildCopperwheelInterior(
   // 5. Bed alcove (north-east) — mirrors cw_bed obstacle
   // ---------------------------------------------------------------------
   const bedGroup = new THREE.Group();
-  bedGroup.position.set(3.78, 0, -2.85);
+  bedGroup.position.set(3.58, 0, -2.7);
   addStaticContactShadow(bedGroup, shadowTex, 2.4, 1.8, 0.45, 0.018);
 
   const bedFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.56, 0.26, 1.44)), walnutMat);
@@ -641,7 +677,7 @@ export function buildCopperwheelInterior(
   // 6. Mended pieces shelf & drawers (west) — mirrors cw_shelf obstacle
   // ---------------------------------------------------------------------
   const shelfGroup = new THREE.Group();
-  shelfGroup.position.set(-4.58, 0, -0.2);
+  shelfGroup.position.set(-4.18, 0, -0.2);
   addStaticContactShadow(shelfGroup, shadowTex, 0.96, 1.45, 0.42, 0.018);
 
   const shelfBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.76, 1.88, 1.24)), cedarWarmMat);
@@ -726,7 +762,7 @@ export function buildCopperwheelInterior(
   // 7. Copper kettle stove (east) — mirrors cw_stove obstacle
   // ---------------------------------------------------------------------
   const stoveGroup = new THREE.Group();
-  stoveGroup.position.set(4.52, 0, 0.75);
+  stoveGroup.position.set(4.12, 0, 0.75);
   addStaticContactShadow(stoveGroup, shadowTex, 1.05, 2.1, 0.45, 0.018);
 
   const stoveBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.84, 0.94, 1.65)), ironMat);
@@ -782,7 +818,7 @@ export function buildCopperwheelInterior(
 
   // Pooled kettle steam puffs above the kettle mouth (gated on teaSharedDay)
   const kettleSteamGroup = new THREE.Group();
-  kettleSteamGroup.position.set(4.52, 1.44, 0.99);
+  kettleSteamGroup.position.set(4.12, 1.44, 0.99);
   group.add(kettleSteamGroup);
   const steamPuffs: THREE.Mesh[] = [];
   const puffGeo = trackGeo(new THREE.SphereGeometry(0.07, 7, 6));
@@ -898,7 +934,7 @@ export function buildCopperwheelInterior(
   // 9. Interior door (south), mat & wall lantern
   // ---------------------------------------------------------------------
   const doorGroup = new THREE.Group();
-  doorGroup.position.set(1.0, 0, 3.74);
+  doorGroup.position.set(1.0, 0, 3.44);
   const doorSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.05, 2.05, 0.09)), cedarWarmMat);
   doorSlab.position.set(0, 1.02, 0.05);
   doorGroup.add(doorSlab);
@@ -922,18 +958,18 @@ export function buildCopperwheelInterior(
   group.add(doorGroup);
 
   const doorMat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.15, 0.03, 0.6)), feltMat);
-  doorMat.position.set(1.0, 0.025, 3.25);
+  doorMat.position.set(1.0, 0.025, 2.95);
   group.add(doorMat);
 
   // Wall lantern beside the door
   const wallLanternBracket = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.05, 0.16)), ironMat);
-  wallLanternBracket.position.set(1.9, 2.08, 3.7);
+  wallLanternBracket.position.set(1.9, 2.0, 3.4);
   group.add(wallLanternBracket);
   const wallLanternCage = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.07, 0.085, 0.16, 6)), ironMat);
-  wallLanternCage.position.set(1.9, 1.96, 3.68);
+  wallLanternCage.position.set(1.9, 1.88, 3.38);
   group.add(wallLanternCage);
   const wallLanternGlow = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.065, 0.11, 6)), lampMat);
-  wallLanternGlow.position.set(1.9, 1.95, 3.68);
+  wallLanternGlow.position.set(1.9, 1.87, 3.38);
   group.add(wallLanternGlow);
 
   // ---------------------------------------------------------------------
@@ -941,7 +977,7 @@ export function buildCopperwheelInterior(
   // ---------------------------------------------------------------------
   const shaftGeo = trackGeo(new THREE.PlaneGeometry(1.8, 3.6));
   const shaftA = new THREE.Mesh(shaftGeo, shaftMat);
-  shaftA.position.set(-3.9, 1.92, 1.45);
+  shaftA.position.set(-3.8, 1.82, -0.55);
   shaftA.rotation.y = Math.PI / 2.2;
   shaftA.rotation.x = 0.15;
   group.add(shaftA);
@@ -950,9 +986,9 @@ export function buildCopperwheelInterior(
   const moteGeo = trackGeo(new THREE.BufferGeometry());
   const moteBase = new Float32Array(MOTE_COUNT * 3);
   for (let i = 0; i < MOTE_COUNT; i++) {
-    moteBase[i * 3] = -4.2 + (i % 10) * 0.85;
+    moteBase[i * 3] = -3.8 + (i % 10) * 0.78;
     moteBase[i * 3 + 1] = 0.55 + ((i * 7) % 13) * 0.14;
-    moteBase[i * 3 + 2] = -2.8 + ((i * 5) % 15) * 0.4;
+    moteBase[i * 3 + 2] = -2.6 + ((i * 5) % 15) * 0.36;
   }
   moteGeo.setAttribute('position', new THREE.BufferAttribute(moteBase.slice(), 3));
   const motes = new THREE.Points(moteGeo, moteMat);
@@ -1008,47 +1044,47 @@ export function buildCopperwheelInterior(
     // Winter: flannel roll on the bench's back edge + pipe wrap + shelf sprig (all y > 0.75).
     const flannelRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.42, 9), flannelMat);
     flannelRoll.rotation.z = Math.PI / 2;
-    flannelRoll.position.set(-3.42, 1.04, -2.85);
+    flannelRoll.position.set(-3.42, 1.04, -2.7);
     flannelRoll.castShadow = true;
     seasonLife.winter.add(flannelRoll);
     const pipeWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.3, 9), wrapMat);
-    pipeWrap.position.set(4.62, 1.45, 0.27);
+    pipeWrap.position.set(4.22, 1.45, 0.27);
     seasonLife.winter.add(pipeWrap);
     const shelfSprig = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 5), evergreenMat);
-    shelfSprig.position.set(-4.58, 1.98, -0.2);
+    shelfSprig.position.set(-4.18, 1.98, -0.2);
     shelfSprig.rotation.z = 0.18;
     seasonLife.winter.add(shelfSprig);
     // Spring: a bulb pot on the west windowsill south-west.
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.13, 8), terracottaMat2);
-    pot.position.set(-4.98, 1.32, 1.85);
+    pot.position.set(-4.58, 1.32, 1.85);
     seasonLife.spring.add(pot);
     for (let b = 0; b < 3; b++) {
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 6), bulbMat);
       bulb.scale.set(1.0, 1.25, 1.0);
       const ba = (b / 3) * Math.PI * 2;
-      bulb.position.set(-4.98 + Math.cos(ba) * 0.045, 1.45, 1.85 + Math.sin(ba) * 0.04);
+      bulb.position.set(-4.58 + Math.cos(ba) * 0.045, 1.45, 1.85 + Math.sin(ba) * 0.04);
       seasonLife.spring.add(bulb);
     }
     // Summer: dried-lavender bundle hanging from the shelf board's underside lip.
     for (let l = 0; l < 5; l++) {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.006, 0.22, 5), lavenderMat);
-      stem.position.set(-4.2 + l * 0.04, 1.56, -0.2);
+      stem.position.set(-3.8 + l * 0.04, 1.56, -0.2);
       stem.rotation.z = (l - 2) * 0.06;
       seasonLife.summer.add(stem);
     }
     const twine = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 6), wrapMat);
-    twine.position.set(-4.12, 1.69, -0.2);
+    twine.position.set(-3.72, 1.69, -0.2);
     seasonLife.summer.add(twine);
     // Autumn: a leaf bunting strung along the north wall above the bench.
     for (let l = 0; l < 5; l++) {
       const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), leafAmberMat);
       leaf.scale.set(1.15, 0.5, 0.85);
-      leaf.position.set(-4.35 + l * 0.46, 2.08 + Math.sin(l * 1.4) * 0.03, -3.66);
+      leaf.position.set(-3.95 + l * 0.46, 1.85 + Math.sin(l * 1.4) * 0.03, -3.36);
       leaf.rotation.y = l * 0.7;
       seasonLife.autumn.add(leaf);
     }
     const buntingString = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.008, 0.008), wrapMat);
-    buntingString.position.set(-3.43, 2.14, -3.66);
+    buntingString.position.set(-3.43, 1.91, -3.36);
     seasonLife.autumn.add(buntingString);
     for (const g of [seasonLife.spring, seasonLife.summer, seasonLife.autumn, seasonLife.winter]) {
       g.visible = false;

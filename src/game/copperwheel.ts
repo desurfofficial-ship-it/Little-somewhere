@@ -29,15 +29,16 @@ import { RESIDENTS } from './residents';
  * remembers every piece that came back to ticking.
  */
 export const COPPERWHEEL_BOUNDS = {
-  minX: -5.1,
-  maxX: 5.1,
-  minZ: -3.8,
-  maxZ: 3.8,
+  minX: -4.7,
+  maxX: 4.7,
+  minZ: -3.5,
+  maxZ: 3.5,
 } as const;
 
-/** Exterior door approach spot (world coordinates) just south of Copperwheel's south door. */
-export const COPPERWHEEL_DOOR_POS: Vec2 = { x: 13.1, z: -7.85 };
-export const COPPERWHEEL_PORCH_EXIT_POS: Vec2 = { x: 13.1, z: -7.6 };
+/** Exterior door approach spot (world coordinates) just south of Copperwheel's south door.
+ *  WP-B3: migrated +0.5 east with the mount; the R3 offsets to the plot edge are unchanged. */
+export const COPPERWHEEL_DOOR_POS: Vec2 = { x: 13.6, z: -7.45 };
+export const COPPERWHEEL_PORCH_EXIT_POS: Vec2 = { x: 13.6, z: -7.2 };
 export const COPPERWHEEL_PORCH_EXIT_FACING = Math.PI; // Facing north back toward the brass-lettered door
 
 export const COPPERWHEEL_DOOR_SPAWN: Vec2 = { x: 1.0, z: 2.85 };
@@ -66,15 +67,16 @@ export interface CopperwheelInteriorBoxObstacle {
 
 export const COPPERWHEEL_INTERIOR_OBSTACLES: readonly CopperwheelInteriorBoxObstacle[] = [
   // Clockmaker's workbench with vise, gear trays and felt mat along the north-west wall
-  { id: 'cw_bench', minX: -5.1, maxX: -1.75, minZ: -3.8, maxZ: -2.5 },
+  // (WP-B3: follows the trimmed 9.4 x 7.0 COPPERWHEEL_BOUNDS)
+  { id: 'cw_bench', minX: -4.7, maxX: -1.75, minZ: -3.5, maxZ: -2.5 },
   // Glazed timber horology partition dividing the greasy workshop wing from the domestic wing
-  { id: 'cw_partition', minX: -0.1, maxX: 0.45, minZ: -3.8, maxZ: -1.1 },
+  { id: 'cw_partition', minX: -0.1, maxX: 0.45, minZ: -3.5, maxZ: -1.1 },
   // Arthur's framed timber sleeping alcove and nightstand in the north-east corner
-  { id: 'cw_bed', minX: 2.45, maxX: 5.1, minZ: -3.8, maxZ: -1.9 },
+  { id: 'cw_bed', minX: 2.45, maxX: 4.7, minZ: -3.5, maxZ: -1.9 },
   // Mended-pieces showroom shelf and drawer cabinet along the west wall
-  { id: 'cw_shelf', minX: -5.1, maxX: -4.05, minZ: -0.85, maxZ: 0.45 },
+  { id: 'cw_shelf', minX: -4.7, maxX: -3.65, minZ: -0.85, maxZ: 0.45 },
   // Copper kettle stove and stone hearth against the east domestic wall
-  { id: 'cw_stove', minX: 3.95, maxX: 5.1, minZ: -0.25, maxZ: 1.75 },
+  { id: 'cw_stove', minX: 3.55, maxX: 4.7, minZ: -0.25, maxZ: 1.75 },
   // Deep window armchair with footstool in the south-west parlor corner
   { id: 'cw_chair', minX: -3.35, maxX: -2.0, minZ: 2.05, maxZ: 3.25 },
 ];
@@ -97,7 +99,7 @@ export const COPPERWHEEL_INTERACTABLES: readonly CopperwheelInteractable[] = [
     x: 1.0,
     z: 3.0,
     focusX: 1.0,
-    focusZ: 3.85,
+    focusZ: 3.55,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
   },
@@ -124,9 +126,9 @@ export const COPPERWHEEL_INTERACTABLES: readonly CopperwheelInteractable[] = [
   {
     id: 'cw_shelf',
     name: 'Mended Pieces Shelf',
-    x: -3.25,
+    x: -2.75,
     z: -0.2,
-    focusX: -4.9,
+    focusX: -4.5,
     focusZ: -0.2,
     interactRadius: 2.0,
     actionLabel: 'Read the Mending Ledger',
@@ -134,9 +136,9 @@ export const COPPERWHEEL_INTERACTABLES: readonly CopperwheelInteractable[] = [
   {
     id: 'cw_stove',
     name: 'Copper Kettle Stove',
-    x: 3.15,
+    x: 2.65,
     z: 0.75,
-    focusX: 4.9,
+    focusX: 4.5,
     focusZ: 0.75,
     interactRadius: 2.0,
     actionLabel: 'Pour a Chamomile Cup',

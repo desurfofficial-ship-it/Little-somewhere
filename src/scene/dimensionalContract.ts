@@ -393,12 +393,12 @@ export const DIMENSIONAL_CONTRACT_BUILDINGS: readonly BuildingDimensionalRecord[
       exitPos: COPPERWHEEL_PORCH_EXIT_POS,
     },
     windowMirroring: {
-      status: 'pending-wp-b',
-      note: 'west window shafts (copperwheelInterior shaft anchors) and exterior oriel/core glazing must be exported as descriptors by WP-B3',
+      status: 'validated',
+      note: 'WP-B3 (2026-12-05) exported facade descriptors as geometry echoes: exterior glazing (oriel pane west -0.55 + east alcove-wing pane east -0.25 + core north window 0 + door leaf 0) pairs with the interior west workshop shaft (coord -0.55) and interior door window (coord 0) by shared wall-line coordinates — asserted in dimensionalContract.test.ts',
     },
     attic: {
-      representation: 'none',
-      note: 'loft vents promise attic volume; interior is a flat 2.85 slab (R5 exception filed, resolved by WP-B3)',
+      representation: 'implied',
+      note: 'WP-B3 (2026-12-05): the north horology ridge dormer + loft-vent promise is acknowledged by the interior implied-attic nook (cw_attic_nook: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail on the workshop beam — floor-space-free); exception removed',
     },
   },
   {
@@ -513,9 +513,9 @@ function r5(buildingId: string, resolvedBy: ResolvingPackage, reason: string): D
 export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractException[] = [
   // --- R1: legacy flat 2.85 m ceiling slabs pending per-building binding ---
   // (WP-B1 removed the bakery entry: bakery_interior now binds to its 2.75 eave.
-  //  WP-B2 removed the book nook entry: nook_interior now binds to its 2.58 eave.)
+  //  WP-B2 removed the book nook entry: nook_interior now binds to its 2.58 eave.
+  //  WP-B3 removed the copperwheel entry: copperwheel_interior binds to its 2.62 eave.)
   { buildingId: 'willow_cottage', rule: 'R1', reason: 'interior ceiling is the legacy flat 2.85 slab; binding ceiling to the 2.52 eave is WP-B5 scope', filedOn: '2026-12-05', resolvedBy: 'WP-B5' },
-  { buildingId: 'copperwheel_cottage', rule: 'R1', reason: 'interior ceiling is the legacy flat 2.85 slab; binding ceiling to the 2.62 eave is WP-B3 scope', filedOn: '2026-12-05', resolvedBy: 'WP-B3' },
 
   // --- R2: interiors enlarged past the band by commit 779bb07, Option 3 authorized ---
   // Target ratios are the per-building plans of the owner-approved reference
@@ -537,14 +537,13 @@ export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractExcept
     standing: true,
     measuredEnclosureRatio: 1.621,
   },
-  r2('copperwheel_cottage', 'WP-B3', 2.315, 'interior 77.52 m2 vs 33.48 m2 core after the 779bb07 expansion; reference audit Table 8 target ~142% (near-enclosure)'),
   r2('greenhouse', 'WP-B4', 2.289, 'interior 77.52 m2 vs 33.86 m2 glass envelope after the 779bb07 expansion; reference audit Table 8 grows the glass toward ~133%'),
 
   // --- R5: attic promises without interior representation yet ---
   // (WP-B1 removed the bakery entry via the implied-attic nook; WP-B2 removed
-  //  the book nook entry via nook_attic_nook.)
+  //  the book nook entry via nook_attic_nook; WP-B3 removed the copperwheel
+  //  entry via cw_attic_nook.)
   r5('willow_cottage', 'WP-B5', 'ridge dormer promises a loft the flat slab does not acknowledge; WP-B5 makes it a read loft or adjusts the dormer'),
-  r5('copperwheel_cottage', 'WP-B3', 'north horology ridge dormer + loft vents promise attic volume the flat slab does not acknowledge; WP-B3 resolves via implied representation or appearance review'),
   r5('woodshop', 'WP-C', 'ridge dormer + loft vents promise attic volume; WP-C builds the interior and must acknowledge the gable or review dormer visibility'),
 ];
 

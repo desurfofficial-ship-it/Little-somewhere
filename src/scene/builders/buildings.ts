@@ -86,8 +86,17 @@ export const STORYBOOK_BUILDING_CORES = {
     attic: { dormer: true, loftVents: true },
   },
   copperwheel: {
-    width: 6.2,
-    depth: 5.4,
+    // WP-B3 (2026-12-05): the copperwheel core grows 6.2x5.4 -> 7.6x6.2 per the
+    // owner-approved reference audit Table 8 (the roomiest site — full-enclosure
+    // showcase). The mount shifts EAST 0.5: Arthur's porch/home anchors
+    // (residents.ts 8.6/8.8, -7.5/-7.6) sit SOUTH-WEST of the old plot corner,
+    // so the WEST and SOUTH edges hold and growth goes east (empty map area) and
+    // north. Plot: BOX_OBSTACLES['workshop_arthur'] -> 8.5 x 7.2. The matching
+    // interior trims to 9.4 x 7.0 = 65.8 m2 -> ratio 1.396, INSIDE the R2 band
+    // (the audit's 9.6 x 7.0 sketch would exceed it at 1.43), so the copperwheel
+    // R2 exception retires entirely.
+    width: 7.6,
+    depth: 6.2,
     wallHeight: 2.62,
     doorSide: 'south',
     // dormer: the custom North Horology Ridge Dormer built inside
@@ -1519,7 +1528,12 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
 }
 
 /**
- * 3. Copperwheel Cottage (Arthur) at (13.1, 0, -11.5).
+ * 3. Copperwheel Cottage (Arthur) at (13.6, 0, -11.5) (BOX_OBSTACLES minX:9.3, maxX:17.8, minZ:-15.4, maxZ:-7.8).
+ * WP-B3: core 7.6 x 6.2 — the brass oriel re-anchors to the grown west face and
+ * carries the R4 west facadeWindow echo; the east hearth/sleeping-alcove wing
+ * glazes the east facade (recipe east window omitted, bakery precedent); the
+ * door face, approach, and exit migrate +0.5 east with the mount while Arthur's
+ * west-lane porch anchors stay untouched.
  */
 export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.Group {
   const { palette } = ctx;
@@ -1534,6 +1548,12 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
       roofTex: ctx.slateRoofTex,
       roofCacheKey: 'arthur_slate_roof',
       chimneyOffset: [1.8, -1.1],
+      // WP-B3: the east facade is glazed by the hearth/sleeping-alcove wing
+      // (echo at coord -0.25) — omit the recipe east window so no artificial
+      // window opens behind the wing mass; per-building eave overhang 0.30
+      // keeps the wider roof inside the 8.5-wide plot on the non-door sides.
+      omitWindows: ['east'],
+      eaveOverhang: 0.30,
       // BUILD 02 (Doc 05 §2.2 P1 — the last template building): the full craft
       // set lands here at last — sill band, quoins, bargeboards, loft vents and
       // the tapered chimney join the clockwork identity, and the workshop oriel
@@ -1549,21 +1569,21 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
     },
     ctx,
   );
-  group.position.set(13.1, 0, -11.5);
+  group.position.set(13.6, 0, -11.5);
 
   const brassMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.24, 0.86);
   const clockFaceMat = palette.standard('#FAF2E1', 0.42, 0.02);
 
-  // Gable brass clock emblem on South facade
+  // Gable brass clock emblem on South facade (WP-B2-style re-anchor: +0.5 off the deeper face)
   const clockRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 16), brassMat);
-  clockRing.position.set(0, 3.68, 2.75);
+  clockRing.position.set(0, 3.68, 3.25);
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 16), clockFaceMat);
   clockFace.rotation.x = Math.PI / 2;
-  clockFace.position.set(0, 3.68, 2.73);
+  clockFace.position.set(0, 3.68, 3.23);
   group.add(clockRing, clockFace);
 
   // R-07: workshop signature props (Copperwheel was the thinnest-dressed building).
-  // All props stay inside BOX_OBSTACLES 'workshop_arthur' (world x 9.4..16.8, z -14.8..-8.2)
+  // All props stay inside BOX_OBSTACLES 'workshop_arthur' (world x 9.3..17.8, z -15.4..-7.8)
   // -> group-local |x| <= 3.3, z <= 3.3; <= ~230 extra triangles, palette-cached materials.
 
   // 1. Brass vent pipe + elbow cap on the roof ridge beside the chimney
@@ -1579,15 +1599,15 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   pipeCap.position.set(-1.04, 5.14, -0.55);
   group.add(pipe, pipeElbow, pipeCap);
 
-  // 2. Wall-mounted bronze gear medallion left of the south door
+  // 2. Wall-mounted bronze gear medallion left of the south door (re-anchored)
   const gearMat = palette.standard('#8C6B3C', 0.38, 0.72);
   const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 12), gearMat);
   gearHub.rotation.x = Math.PI / 2;
-  gearHub.position.set(-1.85, 2.14, 2.72);
+  gearHub.position.set(-1.85, 2.14, 3.22);
   gearHub.castShadow = true;
   const gearCore = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.09, 10), brassMat);
   gearCore.rotation.x = Math.PI / 2;
-  gearCore.position.set(-1.85, 2.14, 2.72);
+  gearCore.position.set(-1.85, 2.14, 3.22);
   group.add(gearHub, gearCore);
   for (let t = 0; t < 8; t++) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.07), gearMat);
@@ -1595,7 +1615,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
     tooth.position.set(
       -1.85 + Math.cos(angle) * 0.3,
       2.14 + Math.sin(angle) * 0.3,
-      2.72,
+      3.22,
     );
     tooth.rotation.z = angle;
     group.add(tooth);
@@ -1605,16 +1625,16 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const crateMat = palette.standard('#C9A876', 0.8, 0.02);
   const crateEdgeMat = palette.standard('#9A7A50', 0.84, 0.02);
   const crate = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 0.58), crateMat);
-  crate.position.set(-2.55, 0.26, 2.72);
+  crate.position.set(-2.55, 0.26, 3.22);
   crate.castShadow = true;
   crate.receiveShadow = true;
   const crateLid = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.09, 0.64), crateEdgeMat);
-  crateLid.position.set(-2.55, 0.56, 2.72);
+  crateLid.position.set(-2.55, 0.56, 3.22);
   crateLid.castShadow = true;
   group.add(crate, crateLid);
   const boltMat = palette.standard(STORYBOOK_PALETTE.agedBrass, 0.3, 0.8);
   for (const bx of [-2.86, -2.24]) {
-    for (const bz of [2.46, 2.98]) {
+    for (const bz of [2.96, 3.48]) {
       const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), boltMat);
       bolt.position.set(bx, 0.34, bz);
       group.add(bolt);
@@ -1623,7 +1643,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   // A folded cedar ruler leaning on the crate (workshop storytelling detail)
   const ruler = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.09), crateEdgeMat);
   ruler.rotation.z = 0.32;
-  ruler.position.set(-2.13, 0.62, 2.74);
+  ruler.position.set(-2.13, 0.62, 3.24);
   ruler.castShadow = true;
   group.add(ruler);
 
@@ -1650,7 +1670,10 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const orielProtrusion = 0.52;
   const orielY = 3.02; // upper wall: wall top is 0.5 + 2.62 = 3.12, eaves at 3.1
   const orielZ = -0.55; // bench side (northwest interior)
-  const orielX = -(6.2 / 2) - orielProtrusion / 2 + 0.06;
+  // WP-B3: rides the grown west face (-3.8) at the same 0.14 embed depth; the
+  // pane carries the R4 west facadeWindow echo paired with the interior west
+  // shaft at wall-line coordinate -0.55.
+  const orielX = -3.94;
   const orielBody = new THREE.Mesh(
     new THREE.BoxGeometry(orielProtrusion, orielH, orielW),
     cedarFrameMat,
@@ -1663,6 +1686,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
     orielGlassMat,
   );
   orielPane.position.set(orielX - 0.04, orielY, orielZ);
+  orielPane.userData.facadeWindow = { facade: 'west', coord: -0.55, runLength: 6.2 };
   group.add(orielPane);
   // Brass cap roof (slight slope, beveled edge) + two angled cedar brackets
   const orielCap = new THREE.Mesh(
@@ -1694,7 +1718,7 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   }
 
   const westBenchBay = new THREE.Group();
-  westBenchBay.position.set(-3.26, 0, -0.55);
+  westBenchBay.position.set(-3.9, 0, -0.55);
   const wbPlinth = new THREE.Mesh(boxAt(0.68, 0.46, 2.52, 0, 0.23, 0), stonePlinthMat);
   wbPlinth.castShadow = true;
   wbPlinth.receiveShadow = true;
@@ -1708,9 +1732,10 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   westBenchBay.add(wbPlinth, wbBody, wbWinFrame, wbWinGlass, wbRoof);
   group.add(westBenchBay);
 
-  // East Hearth & Sleeping Alcove Wing (mirrors indoor stove & bed alcove, local x <= 3.65)
+  // East Hearth & Sleeping Alcove Wing (mirrors indoor stove & bed alcove, local x <= 4.2)
+  // (WP-B3: re-anchored to the grown east face, same projection depth off the wall)
   const eastAlcoveWing = new THREE.Group();
-  eastAlcoveWing.position.set(3.2, 0, 0.15);
+  eastAlcoveWing.position.set(3.72, 0, 0.15);
   const eaPlinth = new THREE.Mesh(boxAt(0.74, 0.46, 3.16, 0.02, 0.23, 0), stonePlinthMat);
   eaPlinth.castShadow = true;
   eaPlinth.receiveShadow = true;
@@ -1720,19 +1745,28 @@ export function buildStorybookArthurWorkshop(ctx: BuildingBuildContext): THREE.G
   const eaSillBand = new THREE.Mesh(boxAt(0.74, 0.12, 3.1, 0.02, 0.56, 0), cwTrimMat);
   const eaWinFrame = new THREE.Mesh(boxAt(0.1, 1.06, 1.38, 0.36, 1.6, -0.25), cwCreamMat);
   const eaWinGlass = new THREE.Mesh(boxAt(0.08, 0.9, 1.2, 0.38, 1.6, -0.25), orielGlassMat);
+  // WP-B3 R4: the wing glazes the east facade (recipe window omitted) — the
+  // pane carries the east facadeWindow echo at wall-line coordinate -0.25.
+  eaWinGlass.userData.facadeWindow = { facade: 'east', coord: -0.25, runLength: 6.2 };
+  // Cedar flower box + curated blooms under the wing window keep the east
+  // facade's botanical program (the omitted recipe window's planter lives here).
+  const eaBox = new THREE.Mesh(boxAt(0.24, 0.22, 1.3, 0.34, 0.98, -0.25), cwTrimMat);
+  eaBox.castShadow = true;
+  eastAlcoveWing.add(eaBox);
+  addCuratedPlanterBlooms(eastAlcoveWing, ctx, 0.26, 1.12, -0.25, Math.PI / 2, ['#6F92C4', '#E8B84B', '#F2E7CA']);
   const eaRoofShape = new THREE.Shape();
   eaRoofShape.moveTo(-1.62, 0);
   eaRoofShape.lineTo(1.62, 0);
   eaRoofShape.lineTo(0, 0.86);
   eaRoofShape.closePath();
   const eaRoofGeo = new THREE.ExtrudeGeometry(eaRoofShape, {
-    depth: 0.84,
+    depth: 0.8,
     bevelEnabled: true,
     bevelThickness: 0.03,
     bevelSize: 0.03,
     bevelSegments: 1,
   });
-  eaRoofGeo.translate(0, 0, -0.42);
+  eaRoofGeo.translate(0, 0, -0.4);
   eaRoofGeo.rotateY(Math.PI / 2);
   const eaRoof = new THREE.Mesh(eaRoofGeo, cwSlateMat);
   eaRoof.position.set(0.04, 2.48, 0);

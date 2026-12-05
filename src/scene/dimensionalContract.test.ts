@@ -230,7 +230,6 @@ test('contract R1: greenhouse glass envelope matches its record, builder-local b
  *  shop-with-bay test below (standing exception, bay counted). */
 const AUDITED_RATIOS: Record<string, number> = {
   willow_cottage: 3.075,
-  copperwheel_cottage: 2.315,
   greenhouse: 2.289,
 };
 
@@ -271,6 +270,17 @@ test('contract R2: the book nook reconciles to the accepted shop-with-bay state 
     Math.abs(exception.measuredEnclosureRatio! - reading.ratio!) < 0.002,
     'standing exception stays drift-locked to the live ratio',
   );
+});
+
+test('contract R2: the copperwheel lands inside the band at the near-enclosure target', () => {
+  const reading = readEnclosureRatios().find((r) => r.buildingId === 'copperwheel_cottage')!;
+  assert.ok(reading);
+  // WP-B3 reconciled state: interior 9.4 x 7.0 = 65.8 m2 over core 7.6 x 6.2 =
+  // 47.12 m2 -> 1.396, inside the band (the audit Table 8 sketch of 9.6 x 7.0
+  // would have exceeded it at 1.43, so the interior trims one hand-span more).
+  assert.ok(Math.abs(reading.ratio! - 1.396) < 0.002, `copperwheel ratio ${reading.ratio!.toFixed(4)} must sit inside the band at ~1.40`);
+  assert.equal(reading.inBand, true);
+  assert.equal(reading.exceptionId, null, 'copperwheel must not carry an R2 exception anymore');
 });
 
 test('contract R2: every out-of-band interior carries a dated exception; woodshop stays exterior-only', () => {
@@ -321,7 +331,6 @@ test('contract R1: ceilings above their eave always carry a dated exception; com
   //  WP-B2 removed the book nook entry — its ceiling now binds to the 2.58 eave).
   const expectedExceedances: Record<string, [number, number]> = {
     willow_cottage: [2.85, 2.52],
-    copperwheel_cottage: [2.85, 2.62],
   };
   for (const [buildingId, [ceiling, eave]] of Object.entries(expectedExceedances)) {
     const reading = byId.get(buildingId)!;
@@ -336,6 +345,12 @@ test('contract R1: ceilings above their eave always carry a dated exception; com
   assert.equal(bakery.eaveM, 2.75);
   assert.equal(bakery.exceedsEave, false, 'bakery ceiling must equal its eave after WP-B1');
   assert.equal(bakery.exceptionId, null, 'bakery must not carry an R1 exception anymore');
+  // WP-B3: the copperwheel is R1-compliant — ceiling bound to its 2.62 eave.
+  const copperwheel = byId.get('copperwheel_cottage')!;
+  assert.equal(copperwheel.ceilingM, 2.62);
+  assert.equal(copperwheel.eaveM, 2.62);
+  assert.equal(copperwheel.exceedsEave, false, 'copperwheel ceiling must equal its eave after WP-B3');
+  assert.equal(copperwheel.exceptionId, null, 'copperwheel must not carry an R1 exception anymore');
   // WP-B2: the book nook is R1-compliant — ceiling bound to its 2.58 eave.
   const nook = byId.get('book_nook')!;
   assert.equal(nook.ceilingM, 2.58);
@@ -439,7 +454,7 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
 // ---------------------------------------------------------------------------
 
 test('contract R4: window-mirroring status is registry-complete and honestly pending', () => {
-  const VALIDATED = new Set(['bakery', 'book_nook']);
+  const VALIDATED = new Set(['bakery', 'book_nook', 'copperwheel_cottage']);
   for (const record of DIMENSIONAL_CONTRACT_BUILDINGS) {
     assert.ok(record.windowMirroring.status === 'pending-wp-b' || record.windowMirroring.status === 'validated');
     if (VALIDATED.has(record.id)) {
@@ -654,14 +669,14 @@ test('contract registry: every exception is dated, justified, resolvable, and un
       assert.ok(exception.measuredEnclosureRatio !== undefined, `R2 exception ${key} must lock its measured ratio`);
     }
   }
-  // Registry state after WP-B2: 9 exceptions — 2 R1 + 4 R2 + 3 R5, of which the
+  // Registry state after WP-B3: 6 exceptions — 1 R1 + 3 R2 + 2 R5, of which the
   // nook's R2 entry is the accepted STANDING shop-with-bay design (reviewed each
   // WP-E). Updated deliberately — in the same change set — as WP-B/WP-C packages land.
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 9);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 6);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 1);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 2);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 4);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 3);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 1);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 3);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 2);
 });
 
 test('contract registry: full report is coherent', () => {
@@ -673,8 +688,8 @@ test('contract registry: full report is coherent', () => {
   assert.equal(report.doors.length, 6);
   assert.equal(report.ceilings.length, 6);
   assert.equal(report.attic.length, 6);
-  assert.equal(report.registry.exceptions, 9);
-  assert.equal(report.registry.transitionalExceptions, 8);
+  assert.equal(report.registry.exceptions, 6);
+  assert.equal(report.registry.transitionalExceptions, 5);
   assert.equal(report.registry.standingExceptions, 1);
 });
 
@@ -713,7 +728,7 @@ test('contract geometry: template core constants agree with the audited registry
     {
       bakery: [8.0, 6.0, 2.75],
       bookNook: [6.4, 5.6, 2.58],
-      copperwheel: [6.2, 5.4, 2.62],
+      copperwheel: [7.6, 6.2, 2.62],
       woodshop: [5.6, 5.2, 2.48],
     },
   );
@@ -731,7 +746,8 @@ test('contract geometry: interior areas reproduce the audited room sizes', () =>
   assert.ok(Math.abs(areas.get('bakery')! - 65.28) < 1e-9);
   // WP-B2: the nook room trimmed 10.0 x 7.6 -> 8.8 x 6.6 per audit Table 8.
   assert.ok(Math.abs(areas.get('book_nook')! - 58.08) < 1e-9);
-  assert.ok(Math.abs(areas.get('copperwheel_cottage')! - 77.52) < 1e-9);
+  // WP-B3: the copperwheel room trimmed 10.2 x 7.6 -> 9.4 x 7.0 (inside the band).
+  assert.ok(Math.abs(areas.get('copperwheel_cottage')! - 65.8) < 1e-9);
   assert.ok(Math.abs(areas.get('greenhouse')! - 77.52) < 1e-9);
 });
 
