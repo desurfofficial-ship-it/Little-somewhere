@@ -39,6 +39,7 @@ import { INTERIOR_CEILING_HEIGHTS } from './roomFraming';
 import { buildHearthCrumbInterior } from './builders/bakeryInterior';
 import { buildLindenBookNookInterior } from './builders/bookNookInterior';
 import { buildWoodshopInterior } from './builders/woodshopInterior';
+import { BOX_OBSTACLES } from '../game/worldMap';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -905,4 +906,61 @@ test('contract census: every storybook building builder maps to a dimensional-co
     [...expected].sort(),
     'NeighborhoodCanvas must build exactly the six storybook buildings — if a new building builder is wired into the scene, it MUST get a DIMENSIONAL_CONTRACT_BUILDINGS record in the same change',
   );
+});
+
+test('WP-E containment: every campaign building\'s visible wall core sits inside its plot', () => {
+  // The plot-containment discipline (reference audit 7.2): the visible wall
+  // core (the userData.exteriorWallCore echo - the massing the contract
+  // governs; the greenhouse's exteriorGlassEnvelope counts fully) must sit
+  // inside its BOX_OBSTACLES plot. Decorative overhangs (awnings, roof paper,
+  // planter blooms) intentionally read past the plot edge and are excluded,
+  // exactly as in the per-package containment claims (WP-B1..B5; WP-C's plot
+  // is untouched).
+  const TOLERANCE = 0.1;
+  const cases: Array<{
+    id: string;
+    plotId: string;
+    build: (ctx: BuildingBuildContext) => unknown;
+    echoKey: 'exteriorWallCore' | 'exteriorGlassEnvelope';
+    mount?: [number, number];
+  }> = [
+    { id: 'bakery', plotId: 'bakery', build: (ctx) => buildStorybookBakery(ctx), echoKey: 'exteriorWallCore' },
+    { id: 'book_nook', plotId: 'book_nook', build: (ctx) => buildStorybookBookNook(ctx), echoKey: 'exteriorWallCore' },
+    { id: 'copperwheel_cottage', plotId: 'workshop_arthur', build: (ctx) => buildStorybookArthurWorkshop(ctx), echoKey: 'exteriorWallCore' },
+    { id: 'greenhouse', plotId: 'greenhouse', build: (ctx) => buildStorybookGreenhouse(ctx), echoKey: 'exteriorGlassEnvelope' },
+    { id: 'woodshop', plotId: 'workshop_barnaby', build: (ctx) => buildStorybookBarnabyWoodshop(ctx), echoKey: 'exteriorWallCore' },
+    {
+      id: 'willow_cottage',
+      plotId: 'player_cottage',
+      build: (ctx) => buildWillowStepCottage(ctx),
+      echoKey: 'exteriorWallCore',
+      mount: [-14.5, 10.0],
+    },
+  ];
+  for (const c of cases) {
+    const plot = BOX_OBSTACLES.find((b) => b.id === c.plotId);
+    assert.ok(plot, `${c.id}: plot ${c.plotId} missing`);
+    const ctx = buildContext();
+    try {
+      const built = c.build(ctx) as unknown as { group?: THREE.Group } & THREE.Group;
+      const group = ((built as { group?: THREE.Group }).group ?? (built as unknown as THREE.Group)) as THREE.Group;
+      if (c.mount) group.position.set(c.mount[0], 0, c.mount[1]);
+      group.updateMatrixWorld(true);
+      let echo: THREE.Mesh | undefined;
+      group.traverse((o) => {
+        if (!echo && (o as THREE.Mesh).userData?.[c.echoKey]) echo = o as THREE.Mesh;
+      });
+      assert.ok(echo, `${c.id}: builder did not tag the ${c.echoKey} echo mesh`);
+      const box = new THREE.Box3().setFromObject(echo!);
+      const msg =
+        `${c.id}: core bbox x[${box.min.x.toFixed(2)},${box.max.x.toFixed(2)}] ` +
+        `z[${box.min.z.toFixed(2)},${box.max.z.toFixed(2)}] vs plot x[${plot.minX},${plot.maxX}] z[${plot.minZ},${plot.maxZ}]`;
+      assert.ok(box.min.x >= plot.minX - TOLERANCE, `${c.id} core west edge outside plot: ${msg}`);
+      assert.ok(box.max.x <= plot.maxX + TOLERANCE, `${c.id} core east edge outside plot: ${msg}`);
+      assert.ok(box.min.z >= plot.minZ - TOLERANCE, `${c.id} core north edge outside plot: ${msg}`);
+      assert.ok(box.max.z <= plot.maxZ + TOLERANCE, `${c.id} core south edge outside plot: ${msg}`);
+    } finally {
+      ctx.palette.disposeAll();
+    }
+  }
 });
