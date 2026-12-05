@@ -455,3 +455,29 @@ Reference-audit Table 8 row: core 7.6 x 6.2, plot 8.6 x 7.2 ("greenhouse gap 6.4
 **Documented deviations from Table 8**: (1) the audit grows the plot SOUTH toward the greenhouse ("greenhouse gap 6.4 minus 0.6"); live world data pins Arthur's porch/home anchors (`residents.ts` 8.6/8.8 at z −7.5/−7.6) just off the old south-west corner, so the SOUTH and WEST edges hold and the growth goes EAST (verified-empty lawn) and NORTH; the arthur-greenhouse gap becomes 6.0 (>= 2.0 lane) instead of 5.8, and the plot is 8.5 wide (the west edge keeps 0.5 m of Arthur-anchor clearance at the corner). (2) the interior is 9.4 x 7.0 rather than 9.6 x 7.0 because §10.3's acceptance criteria hold the R2 band at 1.40 for every building except the explicitly excepted nook; 9.4 x 7.0 lands at 1.396 and retires the copperwheel R2 exception entirely. The east wing's flower box carries the omitted recipe window's curated botanical program.
 
 **Evidence**: `download/asset-qa/wp-b3-copperwheel/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 098; HANDOVER WP-B3 addendum.
+
+
+---
+
+## WP-B4 addendum — Sunbeam Greenhouse reconciled (2026-12-05)
+
+Reference-audit Table 8 row: glass 7.0 x 6.2, plot 7.6 x 7.6, interior 9.2 x 6.4 = 58.9 (~133%), "grow glass north (woodshop gap 4.6); nudge lane boulder 0.7 west".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B4 | Post-WP-B4 |
+| --- | --- | --- |
+| Glass envelope | 6.09 x 5.56 (33.86 m2) | **7.0 x 6.2 (43.4 m2)** — depth grows NORTH +0.64 (south wall held), width re-centers on the builder-local origin so the envelope stays within [-3.5, +3.5] |
+| Interior room | 10.2 x 7.6 (77.52 m2), ceiling 4.4 | **9.2 x 6.4 (58.88 m2)**, ceiling 4.4 (rule-as-written glass volume) |
+| R2 enclosure | 2.289 (transitional exception) | **1.357 — INSIDE the band, exception removed** |
+| R4 windows | pending-wp-b | **validated** (glass banding is itself glazing: four fully-glazed envelope facades pair with the interior glass walls by facade; west split around the door) |
+| R5 attic | no gable promise (ridge monitor = ventilation) | **no obligation** (unchanged) |
+| Plot (BOX_OBSTACLES) | 7.0 x 7.0 `[10.8,17.8] × [−1.8,5.2]` | **7.6 x 7.6** `[10.8,18.4] × [−1.8,5.8]` |
+| lane_boulder_n | (18.9, 7.4) r 0.5 | **(18.2, 7.4)** — nudged 0.7 west per Table 8; keeps 1.1 m clearance to the grown plot |
+| R3 door approach / exit | 0.65 / 0.9 | **unchanged** (west plot edge held; the door interactable, door pos, and porch exit keep their exact world positions) |
+| Nav ring | greenhouse_ne (18.6, −3.0) | shifted east (18.8) for the grown plot's 0.48 line-of-sight clearance |
+| Perf (veteran save, plaza framing, 1440x900) | 1,825 draws / 373,518 tris | **1,823 draws / 371,754 tris** |
+
+**Documented deviation from Table 8**: none material — the plot is exactly 7.6 x 7.6, the glass exactly 7.0 x 6.2 with the northward growth the audit planned, and the boulder nudge is taken. The interior door spawn/stand spot moves 0.2-0.3 east (−4.25/−4.35 -> −4.05) purely to keep the 0.42 walkability seal against the trimmed west wall; the world-side door positions never move.
+
+**Evidence**: `download/asset-qa/wp-b4-greenhouse/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 099; HANDOVER WP-B4 addendum.

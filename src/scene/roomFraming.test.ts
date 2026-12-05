@@ -86,18 +86,17 @@ test('profiles: every interior gets a bounds-derived profile — greenhouse incl
   }
   assert.equal(seen.size, 5, 'each room has its own profile instance');
   // Room-size adaptation: the multi-zone interiors adapt their fit distances to
-  // footprint + wall height, with greenhouse's tall 4.4 m lantern ridge framing
-  // farthest. WP-B1/B2/B3 reconciliations: the nook trims to 8.8 x 6.6 under its
-  // 2.58 eave (tightest), the copperwheel to 9.4 x 7.0 under its 2.62 eave
-  // (its lower eave now edges the bakery's 9.6 x 6.8 x 2.75), then bakery,
-  // cottage, greenhouse.
+  // footprint + wall height. WP-B1..B4 reconciliations: the nook (8.8 x 6.6,
+  // 2.58 eave) frames tightest; the copperwheel (9.4 x 7.0, 2.62) and the
+  // greenhouse (9.2 x 6.4 with the tall 4.4 m ridge lantern) trade places
+  // between their area and eave terms, then the bakery, then the cottage.
   const nook = profileForLocation('nook_interior').baseDistance!;
   const cottage = profileForLocation('cottage_interior').baseDistance!;
   const greenhouse = profileForLocation('greenhouse_interior').baseDistance!;
   const bakery = profileForLocation('bakery_interior').baseDistance!;
   const copperwheel = profileForLocation('copperwheel_interior').baseDistance!;
-  assert.ok(nook < copperwheel && copperwheel < bakery && bakery < cottage && cottage < greenhouse, 'fit distance scales cleanly with room footprint and eave height');
-  assert.ok(nook > 28 && nook < 31 && greenhouse > cottage, 'all enlarged multi-zone rooms frame generously and greenhouse ridge lifts farthest');
+  assert.ok(nook < copperwheel && copperwheel < greenhouse && greenhouse < bakery && bakery < cottage, 'fit distance scales cleanly with room footprint and eave height');
+  assert.ok(nook > 28 && nook < 31 && cottage > 33, 'all enlarged multi-zone rooms frame generously');
   assert.equal(profileForLocation('exterior'), EXTERIOR_PROFILE);
   assert.ok(!isInteriorLocation('exterior'));
 });

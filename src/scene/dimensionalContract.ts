@@ -423,8 +423,8 @@ export const DIMENSIONAL_CONTRACT_BUILDINGS: readonly BuildingDimensionalRecord[
       exitPos: GREENHOUSE_PORCH_EXIT_POS,
     },
     windowMirroring: {
-      status: 'pending-wp-b',
-      note: 'glass banding is itself glazing; WP-B4 documents the interior-shaft mapping against the envelope bands',
+      status: 'validated',
+      note: 'WP-B4 (2026-12-05): glass banding is itself glazing — the four fully-glazed envelope facades pair with the interior glass walls by facade (north/east/south continuous bands; west split around the door at interior z 1.5); the contract glass-envelope test verifies the record against the built dwarf course and the rig carries glazing on all four facades',
     },
     attic: {
       representation: 'none',
@@ -537,7 +537,6 @@ export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractExcept
     standing: true,
     measuredEnclosureRatio: 1.621,
   },
-  r2('greenhouse', 'WP-B4', 2.289, 'interior 77.52 m2 vs 33.86 m2 glass envelope after the 779bb07 expansion; reference audit Table 8 grows the glass toward ~133%'),
 
   // --- R5: attic promises without interior representation yet ---
   // (WP-B1 removed the bakery entry via the implied-attic nook; WP-B2 removed

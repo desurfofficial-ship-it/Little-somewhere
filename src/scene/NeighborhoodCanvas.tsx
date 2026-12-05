@@ -1113,7 +1113,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
 
     // Exterior Copperwheel porch dressing on the existing south door (M3 Build 9)
     const copperwheelPorchDressing = buildCopperwheelPorchDressing(palette, shadowTex);
-    copperwheelPorchDressing.position.set(13.1, 0, -8.72);
+    // WP-B3: follows the copperwheel door migration (+0.5 east).
+    copperwheelPorchDressing.position.set(13.6, 0, -8.72);
     exteriorRoot.add(copperwheelPorchDressing);
     // BUILD 02: Copperwheel's porch joins the seasons (Doc 05 §2.2 P1).
     const copperwheelPorchLife = copperwheelPorchDressing.userData.porchSeasonLife as PorchSeasonLife;

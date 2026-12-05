@@ -120,9 +120,12 @@ export const STORYBOOK_BUILDING_CORES = {
  * by the dimensional contract.
  */
 export const GREENHOUSE_GLASS_ENVELOPE = {
-  westX: -2.805,
-  eastX: 3.285,
-  northZ: -2.84,
+  // WP-B4 (2026-12-05): glass 6.09 x 5.56 -> 7.0 x 6.2 per audit Table 8 — the
+  // depth grows NORTH (+0.64, south wall held) and the width re-centers on the
+  // builder-local origin so the envelope stays within [-3.5, +3.5].
+  westX: -3.5,
+  eastX: 3.5,
+  northZ: -3.48,
   southZ: 2.72,
   doorFacade: 'west',
 } as const;
@@ -2105,7 +2108,9 @@ export function buildStorybookBarnabyWoodshop(ctx: BuildingBuildContext): THREE.
 export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex, windowMaterials } = ctx;
   const group = new THREE.Group();
-  group.position.set(14.3, 0, 1.7);
+  // WP-B4: mount re-centers the grown glass in the enlarged plot; the west
+  // plot edge and the world door positions (approach/exit/interactable) hold.
+  group.position.set(14.6, 0, 2.38);
 
   addStaticContactShadow(group, shadowTex, 7.2, 6.8, 0.42, 0.018);
 
@@ -2146,8 +2151,8 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   };
 
   // Enlarged Victorian Conservatory envelope (strictly within local [-3.5..+3.5]):
-  // West face pinned at x = -2.805 so the doorway at world (11.53, 3.2) connects cleanly;
-  // East wall extends to x = +3.285 (width 6.09, cx = +0.24), North/South span [-2.84..+2.72] (depth 5.56, cz = -0.06).
+  // WP-B4: glass 7.0 x 6.2 (west face x -3.5, east x +3.5, north -3.48, south +2.72);
+  // the west doorway keeps its world position (10.15, 3.2).
   // Envelope faces come from the exported GREENHOUSE_GLASS_ENVELOPE contract record;
   // the center is DERIVED from the envelope so an envelope edit can never desync it.
   const { westX, eastX, northZ, southZ } = GREENHOUSE_GLASS_ENVELOPE;
@@ -2155,7 +2160,7 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   const cz = (northZ + southZ) / 2;
   const glassW = eastX - westX;
   const glassD = southZ - northZ;
-  const halfRoofW = 3.12;
+  const halfRoofW = 3.58;
 
   // ---------------------------------------------------------------------
   // 1. Layered stone dwarf wall: three coursed bands + chamfered coping
@@ -2286,8 +2291,9 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
     const bz = northZ + (i / 5) * glassD;
     eastBars.push(boxAt(0.09, 2.25, 0.08, eastX, 2.08, bz));
   }
-  // West face carries the doorway at group-local z 0.86..2.14 (pinned for doorway connector)
-  for (const bz of [-2.8, -1.7, -0.6, 0.45, 2.68]) {
+  // West face carries the doorway at group-local z 0.18..1.46 (WP-B4: the door
+  // keeps its world position (10.15, 3.2) while the mount re-centers)
+  for (const bz of [-3.3, -2.2, -1.1, 0.0, 2.1]) {
     westBars.push(boxAt(0.09, 2.25, 0.08, westX, 2.08, bz));
   }
   for (const z of [northZ + 0.02, southZ - 0.02]) {
@@ -2305,11 +2311,11 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   );
   // West rails split cleanly around the doorway at z 0.86..2.14
   westBars.push(
-    boxAt(0.09, 0.09, 3.7, westX, 1.0, -0.99),
-    boxAt(0.09, 0.09, 3.7, westX, 3.16, -0.99),
-    boxAt(0.09, 0.09, 0.58, westX, 1.0, 2.43),
-    boxAt(0.09, 0.09, 0.58, westX, 3.16, 2.43),
-    boxAt(0.09, 0.08, 1.28, westX, 2.3, 1.5),
+    boxAt(0.09, 0.09, 3.66, westX, 1.0, -1.65),
+    boxAt(0.09, 0.09, 3.66, westX, 3.16, -1.65),
+    boxAt(0.09, 0.09, 1.26, westX, 1.0, 2.09),
+    boxAt(0.09, 0.09, 1.26, westX, 3.16, 2.09),
+    boxAt(0.09, 0.08, 1.28, westX, 2.3, 0.82),
   );
   addMerged(northBars, woodMat, true);
   addMerged(southBars, woodMat, true);

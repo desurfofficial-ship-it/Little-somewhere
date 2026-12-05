@@ -95,8 +95,12 @@ export const BOX_OBSTACLES: BoxObstacle[] = [
   // strip). Door face/approach/exit migrate +0.5 east with the mount at the
   // same R3 offsets; the arthur-greenhouse gap goes 6.4 -> 6.0 (>= 2.0 lane).
   { id: 'workshop_arthur', minX: 9.3, maxX: 17.8, minZ: -15.4, maxZ: -7.8 },
-  // Sunbeam Greenhouse
-  { id: 'greenhouse', minX: 10.8, maxX: 17.8, minZ: -1.8, maxZ: 5.2 },
+  // Sunbeam Greenhouse — WP-B4 (2026-12-05): plot grows 7.0 x 7.0 -> 7.6 x 7.6
+  // with the 7.0 x 6.2 glass (audit Table 8). Growth goes EAST and NORTH: the
+  // WEST edge holds so the door approach/exit/interactable keep their exact R3
+  // positions, and the SOUTH edge holds against the lane. lane_boulder_n is
+  // nudged 0.7 west (18.9 -> 18.2) so the grown plot keeps 0.7 m of clearance.
+  { id: 'greenhouse', minX: 10.8, maxX: 18.4, minZ: -1.8, maxZ: 5.8 },
   // Pinecone Workshop (Barnaby)
   { id: 'workshop_barnaby', minX: 9.0, maxX: 15.8, minZ: 9.8, maxZ: 16.2 },
   // Pond basin (walk around or cross bridge on west/east)
@@ -178,7 +182,8 @@ export const CIRCLE_OBSTACLES: CircleObstacle[] = [
   { id: 'hollow_birch_w', x: -22.6, z: 16.3, radius: 0.45 },
   { id: 'hollow_birch_s', x: -19.15, z: 20.7, radius: 0.45 },
   { id: 'hollow_birch_nw', x: -23.1, z: 19.7, radius: 0.45 },
-  { id: 'lane_boulder_n', x: 18.9, z: 7.4, radius: 0.5 },
+  // WP-B4: nudged 0.7 west with the grown greenhouse plot (Table 8 prop move).
+  { id: 'lane_boulder_n', x: 18.2, z: 7.4, radius: 0.5 },
   { id: 'lane_boulder_s', x: 21.9, z: 10.8, radius: 0.45 },
 ];
 

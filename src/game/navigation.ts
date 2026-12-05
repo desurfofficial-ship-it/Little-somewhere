@@ -75,7 +75,9 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: 'pond_south_e', pos: { x: 7.2, z: 17.8 } },
 
   // The Wild Hollows — east: Marigold Lane & Foxglove Rise (Build 10)
-  { id: 'greenhouse_ne', pos: { x: 18.6, z: -3.0 } },
+  // WP-B4: shifted east with the grown greenhouse plot (maxX 18.4) so the
+  // ring edge keeps its 0.48 line-of-sight clearance.
+  { id: 'greenhouse_ne', pos: { x: 18.8, z: -3.0 } },
   { id: 'marigold_north', pos: { x: 19.4, z: 1.2 } },
   { id: 'marigold_bank', pos: { x: 20.3, z: 3.3 } },
   { id: 'marigold_mid', pos: { x: 20.6, z: 9.0 } },

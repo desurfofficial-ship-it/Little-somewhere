@@ -175,9 +175,9 @@ test('contract R1: greenhouse glass envelope matches its record, builder-local b
   const depth = GREENHOUSE_GLASS_ENVELOPE.southZ - GREENHOUSE_GLASS_ENVELOPE.northZ;
   assert.equal(record.exterior.width, width);
   assert.equal(record.exterior.depth, depth);
-  // Reference audit (2026-12-04) Table 5: glass 6.09 x 5.56.
-  assert.ok(Math.abs(width - 6.09) < 1e-9, `glass envelope width ${width} must stay 6.09`);
-  assert.ok(Math.abs(depth - 5.56) < 1e-9, `glass envelope depth ${depth} must stay 5.56`);
+  // WP-B4 reconciled state (audit Table 8): glass 7.0 x 6.2.
+  assert.ok(Math.abs(width - 7.0) < 1e-9, `glass envelope width ${width} must stay 7.0`);
+  assert.ok(Math.abs(depth - 6.2) < 1e-9, `glass envelope depth ${depth} must stay 6.2`);
   // Builder-local bounds comment: envelope strictly within [-3.5, +3.5].
   for (const face of [GREENHOUSE_GLASS_ENVELOPE.westX, GREENHOUSE_GLASS_ENVELOPE.eastX, GREENHOUSE_GLASS_ENVELOPE.northZ, GREENHOUSE_GLASS_ENVELOPE.southZ]) {
     assert.ok(Math.abs(face) <= 3.5, `glass face ${face} outside the builder-local envelope bounds`);
@@ -230,7 +230,6 @@ test('contract R1: greenhouse glass envelope matches its record, builder-local b
  *  shop-with-bay test below (standing exception, bay counted). */
 const AUDITED_RATIOS: Record<string, number> = {
   willow_cottage: 3.075,
-  greenhouse: 2.289,
 };
 
 test('contract R2: computed enclosure ratios reproduce the audited authorization values', () => {
@@ -281,6 +280,16 @@ test('contract R2: the copperwheel lands inside the band at the near-enclosure t
   assert.ok(Math.abs(reading.ratio! - 1.396) < 0.002, `copperwheel ratio ${reading.ratio!.toFixed(4)} must sit inside the band at ~1.40`);
   assert.equal(reading.inBand, true);
   assert.equal(reading.exceptionId, null, 'copperwheel must not carry an R2 exception anymore');
+});
+
+test('contract R2: the greenhouse lands inside the band at the glass-grown target', () => {
+  const reading = readEnclosureRatios().find((r) => r.buildingId === 'greenhouse')!;
+  assert.ok(reading);
+  // WP-B4 reconciled state: interior 9.2 x 6.4 = 58.88 m2 over glass 7.0 x 6.2
+  // = 43.4 m2 -> 1.357, inside the band; the greenhouse R2 exception retires.
+  assert.ok(Math.abs(reading.ratio! - 1.357) < 0.002, `greenhouse ratio ${reading.ratio!.toFixed(4)} must sit inside the band at ~1.36`);
+  assert.equal(reading.inBand, true);
+  assert.equal(reading.exceptionId, null, 'greenhouse must not carry an R2 exception anymore');
 });
 
 test('contract R2: every out-of-band interior carries a dated exception; woodshop stays exterior-only', () => {
@@ -454,7 +463,7 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
 // ---------------------------------------------------------------------------
 
 test('contract R4: window-mirroring status is registry-complete and honestly pending', () => {
-  const VALIDATED = new Set(['bakery', 'book_nook', 'copperwheel_cottage']);
+  const VALIDATED = new Set(['bakery', 'book_nook', 'copperwheel_cottage', 'greenhouse']);
   for (const record of DIMENSIONAL_CONTRACT_BUILDINGS) {
     assert.ok(record.windowMirroring.status === 'pending-wp-b' || record.windowMirroring.status === 'validated');
     if (VALIDATED.has(record.id)) {
@@ -672,10 +681,10 @@ test('contract registry: every exception is dated, justified, resolvable, and un
   // Registry state after WP-B3: 6 exceptions — 1 R1 + 3 R2 + 2 R5, of which the
   // nook's R2 entry is the accepted STANDING shop-with-bay design (reviewed each
   // WP-E). Updated deliberately — in the same change set — as WP-B/WP-C packages land.
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 6);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 5);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 1);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 1);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 3);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 2);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 2);
 });
 
@@ -688,8 +697,8 @@ test('contract registry: full report is coherent', () => {
   assert.equal(report.doors.length, 6);
   assert.equal(report.ceilings.length, 6);
   assert.equal(report.attic.length, 6);
-  assert.equal(report.registry.exceptions, 6);
-  assert.equal(report.registry.transitionalExceptions, 5);
+  assert.equal(report.registry.exceptions, 5);
+  assert.equal(report.registry.transitionalExceptions, 4);
   assert.equal(report.registry.standingExceptions, 1);
 });
 
@@ -748,7 +757,8 @@ test('contract geometry: interior areas reproduce the audited room sizes', () =>
   assert.ok(Math.abs(areas.get('book_nook')! - 58.08) < 1e-9);
   // WP-B3: the copperwheel room trimmed 10.2 x 7.6 -> 9.4 x 7.0 (inside the band).
   assert.ok(Math.abs(areas.get('copperwheel_cottage')! - 65.8) < 1e-9);
-  assert.ok(Math.abs(areas.get('greenhouse')! - 77.52) < 1e-9);
+  // WP-B4: the greenhouse room trimmed 10.2 x 7.6 -> 9.2 x 6.4 (inside the band).
+  assert.ok(Math.abs(areas.get('greenhouse')! - 58.88) < 1e-9);
 });
 
 test('contract census: every storybook building builder maps to a dimensional-contract record', () => {
