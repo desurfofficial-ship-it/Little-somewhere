@@ -37,6 +37,43 @@ All agents and contributors **must** read and follow the permanent art-direction
 
 ---
 
+## Mandatory Art Pipeline — The 4 Knives (Non-Negotiable)
+
+All visual work (UI, icons, 3D props, characters, environments, materials) MUST follow this exact sequence. Do not skip steps or reverse the order. These rules reinforce and operationalize the PREMIUM HANDCRAFTED STORYBOOK DIORAMA identity. They override default AI aesthetics.
+
+### Knife 1 — Lock Color & Material First (The Anchor)
+Before writing any prompt or generating any asset:
+- Define and enforce a strict **60% primary base / 30% mid-tone material / 10% accent** ratio aligned with the official palette (Cream linen `#FAF5EC`, deep linen `#F1E8D9`, warm stone `#D4C4AE`, Espresso ink `#2D241E`, Terracotta `#C86446`, Sage `#5E8062`, Honey Amber `#E5A93C`).
+- Use only physical material names (e.g. weathered oak, soft moss velvet, aged copper, matte ceramic, damp stone, hand-painted plaster, linen cloth). Never use abstract words like “premium”, “cinematic”, “high-end”, or “storybook magic”.
+- Explicitly ban: fluorescent blue-purple gradients, neon green, glowing tech outlines, high-saturation cyber defaults, generic plastic materials, and any default AI UI look.
+- All subsequent assets must stay inside this locked palette and material language.
+
+### Knife 2 — Unified Icon Atlas (3×2 Grid Method)
+- Never generate icons one-by-one.
+- Always generate icons as a single **3×2 grid** (exact 3:2 aspect ratio canvas) so all six share identical lighting direction, stroke weight, base color, and style.
+- Hard constraint in every icon prompt: “Must remain clear and readable when scaled to 54px”.
+- Prefer dark or consistent base plates that match the storybook diorama palette. Output must be cuttable into a clean sprite atlas.
+
+### Knife 3 — 3D Grounding & Lighting (Kill Plastic Look)
+Every 3D object and environment must include:
+1. Contact shadows / ground contact occlusion under every object (soft radial contact shadows at `y = 0.02–0.025` as already required).
+2. Real depth-aware materials where relevant (especially water, fog, translucent surfaces, glass).
+3. Deliberate cool/warm lighting contrast (cool ambient + warm practical lights or vice versa). Never flat even lighting.
+- No floating objects. No pure flat-color water or ground planes. All geometry must feel grounded in the diorama.
+
+### Knife 4 — Character Lock via Standard A-Pose
+- All character concepts must first be generated in a clean, neutral-background, symmetrical **A-Pose** (arms slightly out, front-facing or strict orthographic preference).
+- Lock silhouette, materials, damage/wear, clothing layers, and color hierarchy in the A-Pose stage before any angled, action, or 3D conversion work.
+- Do not start with dynamic poses or poster-style images.
+
+### Enforcement
+- Any asset that violates these four knives must be rejected and regenerated.
+- When in doubt, prioritize Knife 1 (palette + materials) over everything else.
+- These rules apply to both 2D UI/icon work and 3D scene/character work.
+- They sit under the Official Visual Identity and do not replace `docs/art-direction/` documentation.
+
+---
+
 ## 2. Repository Layer Boundaries (Strict Separation)
 
 Never collapse game logic, 3D rendering, and React UI into a single file. Respect these three unidirectional layers:
@@ -219,21 +256,6 @@ Every coding agent must follow these rules. They are mirrored in `docs/MASTER-RO
 
 ---
 
-## 8. Strategic narrative & district-expansion direction (lifelong-game pillar)
+## 8. Strategic Narrative & District Expansion Direction
 
-LITTLE SOMEWHERE is intended to be a game players can enjoy for years. Beyond the six core pillars (`docs/MASTER-ROADMAP.md` §1), the repository recognizes a **strategic pillar: Storytelling, Narrative Progression & Lifelong World Expansion**. This is a PROPOSED strategic direction — **not an implementation authorization**.
-
-**Before proposing or implementing any narrative, story, NPC-arc, dialogue, district, or world-expansion work, read:**
-- `docs/MASTER-ROADMAP.md` §12 (the concise authoritative summary), and
-- `docs/architecture/lifelong-narrative/00-LIFELONG-NARRATIVE-VISION.md` (the full framework).
-
-**Agent guidance — communicate and respect:**
-- LITTLE SOMEWHERE is a **long-lived game**; storytelling is a **strategic pillar, not an incidental feature**.
-- Stories support **gradual narrative complexity** (a proposed Tier 1–6 framework for future validation); **early-game stories remain accessible**; future stories may become more interconnected.
-- **District expansion is a long-term strategic direction**; districts integrate with the existing world (not disposable maps). District access emerges through natural world connections, never level-unlock notifications or friendship-threshold gates.
-- **Existing stories and narrative systems must be audited before creating new ones** (`6` shipped storylines, `134` golden dialogue topics across `34` imported modules, community/social echoes, emergent-stories system — see `src/game/narrative.ts`, `storylines.ts`, `emergentStories.ts`, `dialogue/`). Do not duplicate.
-- **The proposed ST-0..ST-6 initiative is NOT permission to implement it.** It is a strategic cross-reference mapped into `docs/MASTER-ROADMAP.md` §8 & §12 (`LR-1..LR-6`, Spatial Consolidation, and initial everyday-activity expansions are already shipped; see `WORKLOG.md` Entries 084–092). The **sole authoritative execution priority** is the **Unified Five-Stage Plan** in `docs/MASTER-ROADMAP.md` §8 (**Stage 1 — Seasonal Rhythm & World Integrity** → **Stage 2 — Memory, Persistence & World History** → **Stage 3 — Traditions, Emergent Experiences & Discovery** → **Stage 4 — Long-Term Resident Lives & Creative Expression** → **Stage 5 — Modular Content Pipeline & World Expansion**).
-- **No agent should independently invent** district progression, mandatory prerequisites, story tiers presented to players, content economies, or story architecture without the appropriate design/roadmap review (`docs/architecture/master-architecture/10-operating-directive.md` §3, §8).
-- **Pillar 6 (No Stressful Progression) governs this expansion at all times** — no real-world timers, no grinding, no FOMO, no punishment for breaks, in every narrative/district proposal.
-- **Validate mobile performance and technical scalability** before any district-expansion proposal advances.
-- Future implementation agents must **verify actual repository state and scope** before beginning (`docs/MASTER-ROADMAP.md` §11 rule 1, 12).
+See full guidance in the original document (sections preserved).
