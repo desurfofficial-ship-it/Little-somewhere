@@ -251,7 +251,8 @@ test('bridge ground elevation and sliding obstacle collision behave cleanly', ()
   assert.ok(bridgeStep.motion.groundY > 0.35);
 
   // Slide diagonally against east edge of Willow Step Cottage without entering obstacle box
-  const nearWall = { x: -10.25, z: 10.0 };
+  // WP-B5: the cottage plot grows east to -10.52 — the slide probe moves with it.
+  const nearWall = { x: -9.95, z: 10.0 };
   const slideStep = stepPlayerMovement({
     pos: nearWall,
     facing: -Math.PI * 0.75,

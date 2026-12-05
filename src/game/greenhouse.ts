@@ -25,10 +25,12 @@ import { INTERIOR_RADIUS, SpatialZone } from './spatial/schema';
  * (enforced by tests on both sides).
  */
 export const GREENHOUSE_BOUNDS = {
-  minX: -5.1,
-  maxX: 5.1,
-  minZ: -3.8,
-  maxZ: 3.8,
+  // WP-B3-era note: WP-B4 trims the room 10.2 x 7.6 -> 9.2 x 6.4 (58.88 m2)
+  // while the glass grows to 7.0 x 6.2 — ratio 1.357, INSIDE the R2 band.
+  minX: -4.6,
+  maxX: 4.6,
+  minZ: -3.2,
+  maxZ: 3.2,
 } as const;
 
 /** Exterior door approach spot (world coordinates) just outside the greenhouse west wall. */
@@ -40,7 +42,7 @@ export const GREENHOUSE_PORCH_EXIT_FACING = Math.PI * 0.5; // Facing east toward
 // glass wall (opening z 0.9..2.1) so the door the player walks to outside (west, world
 // (11.53, 3.2)) is the door they step through inside. Spawn sits inside the enlarged
 // 10.2 x 7.6 m conservatory just east of the mat (-4.25, 1.5); facing +π/2 looks east.
-export const GREENHOUSE_DOOR_SPAWN: Vec2 = { x: -4.25, z: 1.5 };
+export const GREENHOUSE_DOOR_SPAWN: Vec2 = { x: -4.05, z: 1.5 };
 export const GREENHOUSE_DOOR_DEFAULT_FACING = Math.PI * 0.5; // Facing inward east into the room
 
 export type GreenhouseObstacleId = GreenhouseInteractableId | 'greenhouse_partition';
@@ -55,15 +57,16 @@ export interface GreenhouseInteriorBoxObstacle {
 
 export const GREENHOUSE_INTERIOR_OBSTACLES: readonly GreenhouseInteriorBoxObstacle[] = [
   // Cedar potting bench & seed drawers in the north-west potting hall
-  { id: 'greenhouse_potting', minX: -4.95, maxX: -2.05, minZ: -3.72, maxZ: -2.72 },
+  // (WP-B4: follows the trimmed 9.2 x 6.4 GREENHOUSE_BOUNDS)
+  { id: 'greenhouse_potting', minX: -4.6, maxX: -2.05, minZ: -3.2, maxZ: -2.2 },
   // Central cedar conservatory lattice & archway trellis separating potting hall from east glass atrium
-  { id: 'greenhouse_partition', minX: -1.05, maxX: -0.78, minZ: -3.75, maxZ: -1.35 },
+  { id: 'greenhouse_partition', minX: -1.05, maxX: -0.78, minZ: -3.2, maxZ: -1.35 },
   // Long propagation shelf with four shared terracotta pots along the east glass wall
-  { id: 'greenhouse_shelf', minX: 4.18, maxX: 5.05, minZ: -2.25, maxZ: 2.25 },
+  { id: 'greenhouse_shelf', minX: 3.78, maxX: 4.65, minZ: -2.25, maxZ: 2.25 },
   // Stone rain cistern + copper watering station in the north-east conservatory bay
-  { id: 'greenhouse_water', minX: 2.35, maxX: 3.65, minZ: -3.72, maxZ: -2.72 },
+  { id: 'greenhouse_water', minX: 2.35, maxX: 3.65, minZ: -3.2, maxZ: -2.2 },
   // Mina's botanical worktable & field notes against the south glass wall
-  { id: 'greenhouse_table', minX: -1.45, maxX: 1.45, minZ: 2.75, maxZ: 3.72 },
+  { id: 'greenhouse_table', minX: -1.45, maxX: 1.45, minZ: 2.45, maxZ: 3.2 },
 ];
 
 export interface GreenhouseInteractable {
@@ -81,9 +84,9 @@ export const GREENHOUSE_INTERACTABLES: readonly GreenhouseInteractable[] = [
   {
     id: 'greenhouse_door',
     name: 'Glasshouse Door',
-    x: -4.35,
+    x: -4.05,
     z: 1.5,
-    focusX: -5.08,
+    focusX: -4.58,
     focusZ: 1.5,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
@@ -92,18 +95,18 @@ export const GREENHOUSE_INTERACTABLES: readonly GreenhouseInteractable[] = [
     id: 'greenhouse_potting',
     name: 'Potting Bench & Seed Drawers',
     x: -3.5,
-    z: -2.0,
+    z: -1.7,
     focusX: -3.5,
-    focusZ: -3.22,
+    focusZ: -3.0,
     interactRadius: 1.85,
     actionLabel: 'Sow Seeds in a Pot',
   },
   {
     id: 'greenhouse_shelf',
     name: 'Growing Shelf',
-    x: 3.45,
+    x: 3.25,
     z: 0.0,
-    focusX: 4.65,
+    focusX: 4.55,
     focusZ: 0.0,
     interactRadius: 1.9,
     actionLabel: 'Check Growing Pots',
@@ -112,9 +115,9 @@ export const GREENHOUSE_INTERACTABLES: readonly GreenhouseInteractable[] = [
     id: 'greenhouse_water',
     name: 'Rain Cistern & Watering Can',
     x: 2.85,
-    z: -2.0,
+    z: -1.7,
     focusX: 3.0,
-    focusZ: -3.22,
+    focusZ: -3.0,
     interactRadius: 1.85,
     actionLabel: 'Water the Pots',
   },
@@ -122,9 +125,9 @@ export const GREENHOUSE_INTERACTABLES: readonly GreenhouseInteractable[] = [
     id: 'greenhouse_table',
     name: 'Mina’s Worktable & Field Notes',
     x: 0.1,
-    z: 2.05,
+    z: 1.95,
     focusX: 0.1,
-    focusZ: 3.22,
+    focusZ: 3.1,
     interactRadius: 1.85,
     actionLabel: 'Read Mina’s Planting Notes',
   },

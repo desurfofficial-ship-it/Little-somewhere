@@ -213,12 +213,12 @@ export function buildSunbeamGreenhouseInterior(
   // ---------------------------------------------------------------------
   // 1. Foundation plinth, flagstone conservatory floor & woven doormat
   // ---------------------------------------------------------------------
-  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.6, 0.24, 8.0)), darkStoneMat);
+  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.7, 0.24, 6.9)), darkStoneMat);
   plinth.position.set(0, -0.15, 0);
   plinth.receiveShadow = true;
   group.add(plinth);
 
-  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.3, 0.06, 7.7)), floorStoneMat);
+  const floorDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.3, 0.06, 6.5)), floorStoneMat);
   floorDeck.position.set(0, -0.02, 0);
   floorDeck.receiveShadow = true;
   group.add(floorDeck);
@@ -256,35 +256,35 @@ export function buildSunbeamGreenhouseInterior(
   // ---------------------------------------------------------------------
   const glassHeight = 2.55;
   // North glass wall (z = -3.8)
-  const northGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.24, glassHeight, 0.06)), glassPaneMat);
-  northGlass.position.set(0, 0.95 + glassHeight / 2, -3.81);
+  const northGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.24, glassHeight, 0.06)), glassPaneMat);
+  northGlass.position.set(0, 0.95 + glassHeight / 2, -3.21);
   northGlass.userData = { shellSide: 'N', shellFull: true };
   group.add(northGlass);
-  const northDwarf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.24, 0.72, 0.18)), darkStoneMat);
-  northDwarf.position.set(0, 0.42, -3.78);
+  const northDwarf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.24, 0.72, 0.18)), darkStoneMat);
+  northDwarf.position.set(0, 0.42, -3.18);
   northDwarf.castShadow = true;
   northDwarf.userData = { shellSide: 'N', shellFull: false };
   group.add(northDwarf);
-  const northSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.36, 0.1, 0.26)), limestoneMat);
-  northSill.position.set(0, 0.82, -3.76);
+  const northSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.36, 0.1, 0.26)), limestoneMat);
+  northSill.position.set(0, 0.82, -3.16);
   northSill.userData = { shellSide: 'N', shellFull: false };
   group.add(northSill);
 
   // East glass wall (x = 5.1) — taller conservatory light wall for the 4.2 m propagation shelf
   const eastGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, glassHeight + 0.3, 7.66)), glassPaneMat);
-  eastGlass.position.set(5.11, 1.0 + (glassHeight + 0.3) / 2, 0);
+  eastGlass.position.set(4.61, 1.0 + (glassHeight + 0.3) / 2, 0);
   group.add(eastGlass);
   const eastDwarf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 7.66)), darkStoneMat);
-  eastDwarf.position.set(5.07, 0.42, 0);
+  eastDwarf.position.set(4.57, 0.42, 0);
   eastDwarf.castShadow = true;
   group.add(eastDwarf);
   const eastSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.1, 7.78)), limestoneMat);
-  eastSill.position.set(5.05, 0.82, 0);
+  eastSill.position.set(4.55, 0.82, 0);
   group.add(eastSill);
 
   // West glass wall (x = -5.1) with door opening (z 0.9..2.1)
   const westDwarf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.18, 0.72, 7.66)), darkStoneMat);
-  westDwarf.position.set(-5.07, 0.42, 0);
+  westDwarf.position.set(-4.57, 0.42, 0);
   westDwarf.castShadow = true;
   westDwarf.userData = { shellSide: 'W', shellFull: false };
   group.add(westDwarf);
@@ -292,47 +292,47 @@ export function buildSunbeamGreenhouseInterior(
     trackGeo(new THREE.BoxGeometry(0.06, glassHeight, 4.7)),
     glassPaneMat,
   );
-  westGlassNorth.position.set(-5.11, 0.95 + glassHeight / 2, -1.45);
+  westGlassNorth.position.set(-4.61, 0.95 + glassHeight / 2, -1.45);
   westGlassNorth.userData = { shellSide: 'W', shellFull: true };
   group.add(westGlassNorth);
   const westGlassSouth = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.06, glassHeight, 1.7)),
     glassPaneMat,
   );
-  westGlassSouth.position.set(-5.11, 0.95 + glassHeight / 2, 2.95);
+  westGlassSouth.position.set(-4.61, 0.95 + glassHeight / 2, 2.95);
   westGlassSouth.userData = { shellSide: 'W', shellFull: true };
   group.add(westGlassSouth);
   const westHeader = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 0.52, 1.65)), cedarWarmMat);
-  westHeader.position.set(-5.09, 2.98, 1.5);
+  westHeader.position.set(-4.59, 2.98, 1.5);
   westHeader.userData = { shellSide: 'W', shellFull: true };
   group.add(westHeader);
   const doorHeaderGlass = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.06, 1.0, 1.26)),
     glassPaneMat,
   );
-  doorHeaderGlass.position.set(-5.11, 1.98, 1.5);
+  doorHeaderGlass.position.set(-4.61, 1.98, 1.5);
   doorHeaderGlass.userData = { shellSide: 'W', shellFull: true };
   group.add(doorHeaderGlass);
 
   // South wall (z = +3.8) — cutaway dwarf stone + low glass sill
-  const southDwarf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.24, 0.72, 0.18)), darkStoneMat);
-  southDwarf.position.set(0, 0.42, 3.78);
+  const southDwarf = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.24, 0.72, 0.18)), darkStoneMat);
+  southDwarf.position.set(0, 0.42, 3.18);
   southDwarf.castShadow = true;
   group.add(southDwarf);
-  const southSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.36, 0.1, 0.26)), limestoneMat);
-  southSill.position.set(0, 0.82, 3.76);
+  const southSill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.36, 0.1, 0.26)), limestoneMat);
+  southSill.position.set(0, 0.82, 3.16);
   group.add(southSill);
-  const southGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.24, 1.18, 0.06)), glassPaneMat);
-  southGlass.position.set(0, 1.48, 3.81);
+  const southGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.24, 1.18, 0.06)), glassPaneMat);
+  southGlass.position.set(0, 1.48, 3.21);
   group.add(southGlass);
 
   // Corner posts & structural timber glazing mullions
   const postGeo = trackGeo(new THREE.BoxGeometry(0.18, 3.4, 0.18));
   const cornerPosts: Array<[number, number]> = [
-    [-5.04, -3.74],
-    [5.04, -3.74],
-    [-5.04, 3.74],
-    [5.04, 3.74],
+    [-4.54, -3.14],
+    [4.54, -3.14],
+    [-4.54, 3.14],
+    [4.54, 3.14],
   ];
   for (const [px, pz] of cornerPosts) {
     const post = new THREE.Mesh(postGeo, cedarWarmMat);
@@ -343,19 +343,19 @@ export function buildSunbeamGreenhouseInterior(
   const ribGeo = trackGeo(new THREE.BoxGeometry(0.1, 3.05, 0.12));
   for (const x of [-3.4, -1.7, 0.0, 1.7, 3.4]) {
     const ribN = new THREE.Mesh(ribGeo, cedarWarmMat);
-    ribN.position.set(x, 1.62, -3.76);
+    ribN.position.set(x, 1.62, -3.16);
     ribN.userData = { shellSide: 'N', shellFull: true };
     group.add(ribN);
   }
   for (const z of [-2.5, -1.25, 0.0, 1.25, 2.5]) {
     const ribE = new THREE.Mesh(ribGeo, cedarWarmMat);
-    ribE.position.set(5.04, 1.62, z);
+    ribE.position.set(4.54, 1.62, z);
     ribE.rotation.y = Math.PI / 2;
     group.add(ribE);
   }
   for (const z of [-2.6, -1.3, 0.0]) {
     const ribW = new THREE.Mesh(ribGeo, cedarWarmMat);
-    ribW.position.set(-5.04, 1.62, z);
+    ribW.position.set(-4.54, 1.62, z);
     ribW.rotation.y = Math.PI / 2;
     ribW.userData = { shellSide: 'W', shellFull: true };
     group.add(ribW);
@@ -372,7 +372,7 @@ export function buildSunbeamGreenhouseInterior(
   const roofGlass = new THREE.Mesh(roofGeo, roofGlassMat);
   group.add(roofGlass);
 
-  const ridgeCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.45, 0.09, 0.22)), cedarDarkMat);
+  const ridgeCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.45, 0.09, 0.22)), cedarDarkMat);
   ridgeCap.position.set(0, 4.4, 0);
   group.add(ridgeCap);
 
@@ -384,7 +384,7 @@ export function buildSunbeamGreenhouseInterior(
   }
 
   // Interior ridge beam with hanging dried herb bundles & dual conservatory pendant lanterns
-  const ridgeBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.9, 0.12, 0.18)), cedarDarkMat);
+  const ridgeBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.9, 0.12, 0.18)), cedarDarkMat);
   ridgeBeam.position.set(0, 3.88, 0.15);
   group.add(ridgeBeam);
 
@@ -422,15 +422,15 @@ export function buildSunbeamGreenhouseInterior(
   //     Divides NW potting hall from the sunny east propagation atrium
   // ---------------------------------------------------------------------
   const partitionGroup = new THREE.Group();
-  partitionGroup.position.set(-0.915, 0, -2.55);
-  addStaticContactShadow(partitionGroup, shadowTex, 0.56, 2.55, 0.36, 0.018);
+  partitionGroup.position.set(-0.915, 0, -2.275);
+  addStaticContactShadow(partitionGroup, shadowTex, 0.56, 1.9, 0.36, 0.018);
 
-  const partBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.58, 2.34)), darkStoneMat);
+  const partBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.58, 1.7)), darkStoneMat);
   partBase.position.y = 0.29;
   partBase.castShadow = true;
   partitionGroup.add(partBase);
 
-  const partCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.07, 2.38)), limestoneMat);
+  const partCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.07, 1.74)), limestoneMat);
   partCap.position.y = 0.61;
   partitionGroup.add(partCap);
 
@@ -440,13 +440,13 @@ export function buildSunbeamGreenhouseInterior(
     col.castShadow = true;
     partitionGroup.add(col);
   }
-  const partTopBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.13, 2.4)), cedarWarmMat);
+  const partTopBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.16, 0.13, 1.76)), cedarWarmMat);
   partTopBeam.position.set(0, 2.46, 0);
   partitionGroup.add(partTopBeam);
 
   // Open timber lattice bars & horizontal cross-bars
   for (const ly of [1.15, 1.72, 2.15]) {
-    const rail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.07, 0.06, 2.2)), cedarWarmMat);
+    const rail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.07, 0.06, 1.56)), cedarWarmMat);
     rail.position.set(0, ly, 0);
     partitionGroup.add(rail);
   }
@@ -476,7 +476,7 @@ export function buildSunbeamGreenhouseInterior(
   //    Center (-3.5, 0, -3.22), matches [-4.95..-2.05] x [-3.72..-2.72]
   // ---------------------------------------------------------------------
   const pottingGroup = new THREE.Group();
-  pottingGroup.position.set(-3.5, 0, -3.22);
+  pottingGroup.position.set(-3.5, 0, -2.9);
   addStaticContactShadow(pottingGroup, shadowTex, 2.95, 1.05, 0.42, 0.018);
 
   const benchTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.65, 0.09, 0.84)), cedarWarmMat);
@@ -565,7 +565,7 @@ export function buildSunbeamGreenhouseInterior(
   //    Center (4.6, 0, 0.0), length 4.2 m matching [4.18..5.05] x [-2.25..2.25]
   // ---------------------------------------------------------------------
   const shelfGroup = new THREE.Group();
-  shelfGroup.position.set(4.6, 0, 0.0);
+  shelfGroup.position.set(4.15, 0, 0.0);
   addStaticContactShadow(shelfGroup, shadowTex, 1.0, 4.35, 0.4, 0.018);
 
   const shelfLong = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.72, 0.07, 4.2)), cedarWarmMat);
@@ -750,7 +750,7 @@ export function buildSunbeamGreenhouseInterior(
   //    Center (3.0, 0, -3.22), matches [2.35..3.65] x [-3.72..-2.72]
   // ---------------------------------------------------------------------
   const waterGroup = new THREE.Group();
-  waterGroup.position.set(3.0, 0, -3.22);
+  waterGroup.position.set(3.0, 0, -2.9);
   addStaticContactShadow(waterGroup, shadowTex, 1.35, 1.0, 0.42, 0.018);
 
   const barrel = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.38, 0.34, 0.84, 12)), cedarDarkMat);
@@ -808,7 +808,7 @@ export function buildSunbeamGreenhouseInterior(
   //    Center (0.1, 0, 3.22), matches [-1.45..1.45] x [2.75..3.72]
   // ---------------------------------------------------------------------
   const tableGroup = new THREE.Group();
-  tableGroup.position.set(0.1, 0, 3.22);
+  tableGroup.position.set(0.1, 0, 3.0);
   addStaticContactShadow(tableGroup, shadowTex, 2.55, 0.98, 0.42, 0.018);
 
   const tableTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.3, 0.08, 0.86)), cedarWarmMat);
@@ -967,7 +967,7 @@ export function buildSunbeamGreenhouseInterior(
   {
     const heater = new THREE.Group();
     heater.name = 'winter_paraffin_heater';
-    heater.position.set(3.95, 0, -2.55);
+    heater.position.set(3.95, 0, -2.35);
     const body = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.17, 0.34, 10)), ironMat);
     body.position.y = 0.17;
     body.castShadow = true;
@@ -990,7 +990,7 @@ export function buildSunbeamGreenhouseInterior(
     // Burlap frost-cloth rolls on the potting bench's free west end (origin -3.5, 0, -3.22)
     const rolls = new THREE.Group();
     rolls.name = 'winter_burlap_rolls';
-    rolls.position.set(-3.5, 0, -3.22);
+    rolls.position.set(-3.5, 0, -2.9);
     for (const [rx, rz, r] of [
       [-0.95, -0.14, 0.1],
       [-0.95, 0.1, -0.35],
@@ -1024,7 +1024,7 @@ export function buildSunbeamGreenhouseInterior(
   {
     const tray = new THREE.Group();
     tray.name = 'spring_seedling_tray';
-    tray.position.set(4.6, 0, 0.0);
+    tray.position.set(4.15, 0, 0.0);
     const frame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.44, 0.06, 0.26)), cedarDarkMat);
     frame.position.set(-0.02, 0.395, -0.25);
     tray.add(frame);

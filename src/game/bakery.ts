@@ -21,14 +21,21 @@ import { getSeasonalBake, type SeasonalBakeDef } from './seasonalRotation';
  * `BAKERY_BOUNDS` and `BAKERY_INTERIOR_OBSTACLES` must stay mirrored by
  * `src/scene/builders/bakeryInterior.ts` (enforced by tests on both sides).
  *
+ * WP-B1 (2026-12-05): the room trims 10.4 x 7.6 -> 9.6 x 6.8 (65.28 m2) while the
+ * exterior core grows to 8.0 x 6.0 — enclosure 1.36, inside the R2 band; the five
+ * zones (oven NW, counter W, prep island N-center, café partition, café table SE)
+ * and every station survive; bounds-edge-sealed furniture re-anchors to the new
+ * walls. Save compatibility is preserved by the migrations fallback to
+ * BAKERY_DOOR_SPAWN for any now-unwalkable saved position.
+ *
  * Design intent (GAME_DESIGN.md): the player is a *neighbor*, never a shopkeeper — the
  * rituals here are helping, tasting, and sharing. No currency, no management loop.
  */
 export const BAKERY_BOUNDS = {
-  minX: -5.2,
-  maxX: 5.2,
-  minZ: -3.8,
-  maxZ: 3.8,
+  minX: -4.8,
+  maxX: 4.8,
+  minZ: -3.4,
+  maxZ: 3.4,
 } as const;
 
 /** Exterior door approach spot (world coordinates) just south of the bakery's porch door. */
@@ -50,16 +57,21 @@ export interface BakeryInteriorBoxObstacle {
 }
 
 export const BAKERY_INTERIOR_OBSTACLES: readonly BakeryInteriorBoxObstacle[] = [
-  // Grand brick dome bake oven with stone hearth base along the north-west wall (sealed NW)
-  { id: 'bakery_oven', minX: -5.2, maxX: -2.6, minZ: -3.8, maxZ: -2.35 },
-  // Cedar service counter along the west retail zone, sealed to south wall (maxZ 3.8)
-  { id: 'bakery_counter', minX: -5.2, maxX: -3.45, minZ: -0.65, maxZ: 3.8 },
+  // Grand brick dome bake oven with stone hearth base along the north-west wall (sealed NW;
+  // WP-B1: west/north edges follow the trimmed walls)
+  { id: 'bakery_oven', minX: -4.8, maxX: -2.6, minZ: -3.4, maxZ: -2.35 },
+  // Cedar service counter along the west retail zone, sealed to south wall (maxZ 3.4)
+  { id: 'bakery_counter', minX: -4.8, maxX: -3.45, minZ: -0.65, maxZ: 3.4 },
   // Freestanding flour-dusted bakehouse kneading island in the open north-center theater
-  { id: 'bakery_prep', minX: -1.0, maxX: 0.45, minZ: -2.15, maxZ: -1.05 },
+  // (WP-B1: shifted 0.35 south with the trimmed north wall so the behind-island
+  // passage keeps its >= 0.7 m comfort corridor — enforced by bakerySpatial.test.ts)
+  { id: 'bakery_prep', minX: -1.0, maxX: 0.45, minZ: -1.8, maxZ: -0.7 },
   // Half-height glazed oak baker's rail partition framing the sunlit East Café Wing (sealed N wall)
-  { id: 'bakery_partition', minX: 2.05, maxX: 2.55, minZ: -3.8, maxZ: -1.25 },
-  // East Café round table + window settle nook sealed flush to East wall (maxX 5.2), clear south aisle
-  { id: 'bakery_table', minX: 2.95, maxX: 5.2, minZ: 0.75, maxZ: 2.15 },
+  { id: 'bakery_partition', minX: 2.05, maxX: 2.55, minZ: -3.4, maxZ: -1.25 },
+  // East Café round table + window settle nook sealed flush to East wall (maxX 4.8),
+  // clear south aisle. WP-B1: the furniture pair shifts 0.25 north with the trimmed
+  // south wall so the wrap-around aisle keeps its >= 0.7 m comfort corridor.
+  { id: 'bakery_table', minX: 2.95, maxX: 4.8, minZ: 0.5, maxZ: 1.8 },
 ];
 
 export interface BakeryInteractable {
@@ -80,7 +92,7 @@ export const BAKERY_INTERACTABLES: readonly BakeryInteractable[] = [
     x: 0.0,
     z: 3.0,
     focusX: 0.0,
-    focusZ: 3.85,
+    focusZ: 3.45,
     interactRadius: 1.9,
     actionLabel: 'Step Outside',
   },
@@ -90,7 +102,7 @@ export const BAKERY_INTERACTABLES: readonly BakeryInteractable[] = [
     x: -3.8,
     z: -1.65,
     focusX: -3.9,
-    focusZ: -3.45,
+    focusZ: -3.05,
     interactRadius: 2.0,
     actionLabel: 'Check the Morning Bake',
   },
@@ -108,9 +120,9 @@ export const BAKERY_INTERACTABLES: readonly BakeryInteractable[] = [
     id: 'bakery_prep',
     name: 'Flour-Dusted Prep Island',
     x: -0.25,
-    z: -0.35,
+    z: 0.0,
     focusX: -0.25,
-    focusZ: -1.6,
+    focusZ: -1.25,
     interactRadius: 2.0,
     actionLabel: 'Help Knead Dough',
   },
@@ -120,7 +132,7 @@ export const BAKERY_INTERACTABLES: readonly BakeryInteractable[] = [
     x: 3.85,
     z: -2.65,
     focusX: 3.85,
-    focusZ: -3.75,
+    focusZ: -3.35,
     interactRadius: 1.9,
     actionLabel: 'Read Clara’s Recipe Notes',
   },
@@ -128,9 +140,9 @@ export const BAKERY_INTERACTABLES: readonly BakeryInteractable[] = [
     id: 'bakery_cafe_table',
     name: 'Café Corner Table',
     x: 1.95,
-    z: 1.45,
+    z: 1.15,
     focusX: 3.55,
-    focusZ: 1.45,
+    focusZ: 1.15,
     interactRadius: 2.0,
     actionLabel: 'View the Café Corner',
   },
@@ -306,9 +318,9 @@ export const BAKERY_SEAT_SPOTS = [
   {
     id: 'bakery_seat_cafe_west',
     label: 'Café Corner Chair',
-    seatPos: { x: 2.78, z: 1.45 },
-    approachPos: { x: 1.95, z: 1.45 },
-    facingAngle: Math.atan2(3.55 - 2.78, 1.45 - 1.45), // Facing east across the café table
+    seatPos: { x: 2.78, z: 1.15 },
+    approachPos: { x: 1.95, z: 1.15 },
+    facingAngle: Math.atan2(3.55 - 2.78, 1.15 - 1.15), // Facing east across the café table
     seatHeight: 0.46,
     zoneId: 'bakery_interior',
     indoor: true,

@@ -46,8 +46,8 @@ test('copperwheel interior 3D rig exposes one hit proxy per station plus the win
 
   const box = new THREE.Box3().setFromObject(rig.group);
   assert.ok(box.min.y >= -0.35 && box.max.y <= 4.3, `Bounds y: ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}`);
-  assert.ok(box.min.x <= -5.0 && box.max.x >= 5.0, 'Workshop shell spans expanded interior width');
-  assert.ok(box.min.z <= -3.7 && box.max.z >= 3.7, 'Workshop shell spans expanded interior depth');
+  assert.ok(box.min.x <= -4.6 && box.max.x >= 4.6, 'Workshop shell spans expanded interior width');
+  assert.ok(box.min.z <= -3.4 && box.max.z >= 3.4, 'Workshop shell spans expanded interior depth');
 
   rig.dispose();
   palette.disposeAll();
@@ -219,7 +219,7 @@ test('copperwheel shell tags: N/W full assembly + wall props tagged, E/S curbs t
   assert.ok(backRest && !tagged.has(backRest), 'armchair back rest is never tagged');
   const stoolTop = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 0.44, height: 0.1, depth: 0.34 });
   assert.ok(stoolTop && !tagged.has(stoolTop), 'footstool is never tagged');
-  const floor = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 10.2, height: 0.06, depth: 7.7 });
+  const floor = findMeshByGeometry(rig.group, 'BoxGeometry', { width: 9.4, height: 0.06, depth: 7.1 });
   assert.ok(floor && !tagged.has(floor), 'plank floor is never tagged');
   for (const proxy of rig.hitProxies) {
     assert.ok(!tagged.has(proxy), 'hit proxies are never shell-tagged');

@@ -75,7 +75,9 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: 'pond_south_e', pos: { x: 7.2, z: 17.8 } },
 
   // The Wild Hollows — east: Marigold Lane & Foxglove Rise (Build 10)
-  { id: 'greenhouse_ne', pos: { x: 18.6, z: -3.0 } },
+  // WP-B4: shifted east with the grown greenhouse plot (maxX 18.4) so the
+  // ring edge keeps its 0.48 line-of-sight clearance.
+  { id: 'greenhouse_ne', pos: { x: 18.8, z: -3.0 } },
   { id: 'marigold_north', pos: { x: 19.4, z: 1.2 } },
   { id: 'marigold_bank', pos: { x: 20.3, z: 3.3 } },
   { id: 'marigold_mid', pos: { x: 20.6, z: 9.0 } },
@@ -102,9 +104,13 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: 'beeline_w', pos: { x: 7.4, z: -17.9 } },
   { id: 'beeline_mid', pos: { x: 10.4, z: -18.7 } },
   { id: 'beeline_e', pos: { x: 14.2, z: -18.8 } },
-  { id: 'beeline_corner', pos: { x: 17.9, z: -16.2 } },
-  { id: 'copperwheel_ne', pos: { x: 18.1, z: -12.0 } },
-  { id: 'copperwheel_east', pos: { x: 17.9, z: -6.6 } },
+  // WP-B3: shifted east with the grown copperwheel plot so the ring edges
+  // keep their 0.48 player-radius line-of-sight clearance.
+  { id: 'beeline_corner', pos: { x: 18.6, z: -16.2 } },
+  // WP-B3: the copperwheel plot grows east to maxX 17.8 — the north-east ring
+  // node shifts east to keep its 0.48 player-radius clearance.
+  { id: 'copperwheel_ne', pos: { x: 18.6, z: -12.0 } },
+  { id: 'copperwheel_east', pos: { x: 18.4, z: -6.6 } },
 ] as const;
 
 export const NAV_EDGES: ReadonlyArray<readonly [string, string]> = [

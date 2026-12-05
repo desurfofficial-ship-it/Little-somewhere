@@ -148,7 +148,10 @@ test('runtime reading_corner obstacle clears all cottage furniture/seats/door an
   }
 
   // Movement stops at corner bench when placed, yet passes when corner is open
-  const startOutsideCorner = { x: -3.55, z: -1.92 };
+  // WP-B5: the trimmed room's north-wall inflation band starts at z -2.02, so
+  // the probe walks at z -1.9 — inside the corner box's z-band but clear of the
+  // wall's player-radius seal.
+  const startOutsideCorner = { x: -0.65, z: -1.9 };
   let motion = createInitialPlayerMotion(startOutsideCorner, 'cottage_interior');
   let blockedPos = { ...startOutsideCorner };
   for (let i = 0; i < 30; i++) {
@@ -223,8 +226,10 @@ test('indoor tap-walk helpers respect runtime reading_corner obstacle when place
   const cornerBox = getActiveDecorCornerObstacle(withBench);
   assert.ok(cornerBox);
 
-  const cornerSampleX = -4.65;
-  const cornerSampleZ = -1.92;
+  // WP-B5: sample inside the relocated corner box (north wall between hearth
+  // and shelf), clear of the trimmed room's north-wall seal.
+  const cornerSampleX = -1.6;
+  const cornerSampleZ = -2.0;
 
   // Open corner allows walking directly to the sample spot
   assert.equal(isLocationPointWalkable('cottage_interior', cornerSampleX, cornerSampleZ, 0.42, null), true);

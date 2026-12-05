@@ -58,16 +58,18 @@ test('bakery winter: swag, counter runner, sill pie and frost wedges all exist, 
   const swag = winter.children.find((c) => c.name === 'winter_swag')!;
   assert.ok(swag.children.length >= 10, `swag dressing density: ${swag.children.length}`);
 
-  // All winter pieces sit inside the bakery room volume (no leak through walls)
+  // All winter pieces sit inside the bakery room volume (no leak through walls;
+  // WP-B1 tightened to the trimmed 9.6 x 6.8 walls)
   const box = new THREE.Box3().setFromObject(winter);
-  assert.ok(box.min.x >= -5.3 && box.max.x <= 5.3, `winter x span ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}`);
-  assert.ok(box.min.z >= -3.9 && box.max.z <= 3.9, `winter z span ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)}`);
+  assert.ok(box.min.x >= -4.95 && box.max.x <= 4.95, `winter x span ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}`);
+  assert.ok(box.min.z >= -3.55 && box.max.z <= 3.55, `winter z span ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)}`);
   assert.ok(box.min.y >= 0.2 && box.max.y <= 4.3, `winter y span ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}`);
 
-  // The counter runner hangs on the counter's customer face (x east of the counter top)
+  // The counter runner hangs on the counter's customer face (x east of the counter top;
+  // WP-B1: counter front face moved -3.53 -> -3.335 with the trimmed west wall)
   const runner = winter.children.find((c) => c.name === 'winter_counter_runner')!;
   const runnerBox = new THREE.Box3().setFromObject(runner);
-  assert.ok(runnerBox.min.x > -3.7 && runnerBox.max.x < -3.3, 'runner drapes on the counter front');
+  assert.ok(runnerBox.min.x > -3.5 && runnerBox.max.x < -3.1, 'runner drapes on the counter front');
 
   rig.dispose();
   palette.disposeAll();

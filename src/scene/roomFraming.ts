@@ -22,6 +22,9 @@ import { NOOK_BOUNDS } from '../game/bookNook';
 import { COPPERWHEEL_BOUNDS } from '../game/copperwheel';
 import { GREENHOUSE_BOUNDS } from '../game/greenhouse';
 
+/** Interior member of PlayerLocation (WP-A dimensional contract helper type). */
+type InteriorLocationId = Exclude<PlayerLocation, 'exterior'>;
+
 /** World-unit zoom limits for the raw zoom target (wheel / HUD / pinch / QA). */
 export const ZOOM_MIN = 0.55;
 export const ZOOM_MAX = 1.75;
@@ -111,11 +114,38 @@ function interiorProfile(bounds: RoomBounds, wallHeight: number): RoomCameraProf
   };
 }
 
-const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, 2.85);
-const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, 2.85);
-const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, 2.85);
-const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, 2.85);
-const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, 4.4);
+/**
+ * WP-A dimensional contract (R1): interior ceiling height per interior
+ * location, in metres. The greenhouse's 4.4 value is its glass-volume framing
+ * profile (rule-as-written R1 exception). WP-B1 bound the bakery to its 2.75
+ * exterior eave; the remaining rooms keep the legacy flat 2.85 slab until
+ * their WP-B packages bind the ceiling to their eave height. Consumed by the
+ * profiles below and by
+ * `src/scene/dimensionalContract.ts` — never inline duplicate literals.
+ * The `satisfies` clause forces every future interior location (WP-C adds
+ * woodshop_interior) to declare its ceiling explicitly.
+ */
+export const INTERIOR_CEILING_HEIGHTS = {
+  // WP-B5: the cottage ceiling binds to its 2.52 m eave (R1 exception removed;
+  //  cottageInterior.ts wall height consumes the same binding).
+  cottage_interior: 2.52,
+  // WP-B1: the bakery ceiling binds to its 2.75 m exterior eave (R1 exception
+  // removed; bakeryInterior.ts wall height consumes the same binding).
+  bakery_interior: 2.75,
+  // WP-B2: the book nook ceiling binds to its 2.58 m exterior eave (R1 exception
+  // removed; bookNookInterior.ts wall height consumes the same binding).
+  nook_interior: 2.58,
+  // WP-B3: the copperwheel ceiling binds to its 2.62 m exterior eave (R1
+  // exception removed; copperwheelInterior.ts wall height consumes the binding).
+  copperwheel_interior: 2.62,
+  greenhouse_interior: 4.4,
+} as const satisfies Record<InteriorLocationId, number>;
+
+const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, INTERIOR_CEILING_HEIGHTS.cottage_interior);
+const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, INTERIOR_CEILING_HEIGHTS.bakery_interior);
+const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, INTERIOR_CEILING_HEIGHTS.nook_interior);
+const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, INTERIOR_CEILING_HEIGHTS.copperwheel_interior);
+const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, INTERIOR_CEILING_HEIGHTS.greenhouse_interior);
 
 const INTERIOR_LOCATIONS: ReadonlySet<PlayerLocation> = new Set<PlayerLocation>([
   'cottage_interior',

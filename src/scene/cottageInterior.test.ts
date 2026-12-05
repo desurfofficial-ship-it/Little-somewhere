@@ -467,10 +467,12 @@ test('Pass 13: the home remembers — lived progress reveals each memento at its
       `${label} out of footprint: (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`,
     );
   };
-  inBox(m.greenhouseCutting, -5.3, -4.9, 0.1, 0.45, 'Greenhouse cutting (west sill end)');
-  inBox(m.orchardHoney, 1.32, 3.38, -3.7, -3.0, 'Orchard honey (sideboard)');
-  inBox(m.bakeryCard, -4.55, -2.75, -3.72, -2.72, 'Bakery card (hearth mantel)');
-  inBox(m.nookBook, -4.85, -3.25, 1.95, 3.45, 'Nook book (bed quilt)');
+  // WP-B5: the footprint boxes follow the re-fit furniture (shelf z -2.5..-1.62,
+  // hearth -2.5..-1.39, bed 0.45..2.46, oak table unchanged).
+  inBox(m.greenhouseCutting, -4.3, -3.9, 0.1, 0.45, 'Greenhouse cutting (west sill end)');
+  inBox(m.orchardHoney, 1.32, 3.38, -2.45, -1.75, 'Orchard honey (sideboard)');
+  inBox(m.bakeryCard, -4.55, -2.75, -2.45, -1.45, 'Bakery card (hearth mantel)');
+  inBox(m.nookBook, -4.35, -2.85, 0.6, 2.3, 'Nook book (bed quilt)');
   inBox(m.teaCaddy, -0.2, 1.1, -0.1, 1.2, 'Tea caddy (oak table)');
 
   // The diorama envelope still holds with all mementos visible
