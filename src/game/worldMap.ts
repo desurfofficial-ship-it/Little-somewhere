@@ -79,8 +79,14 @@ export const BOX_OBSTACLES: BoxObstacle[] = [
   // NPC schedules are untouchable). Door approach (-12.4, -6.75) keeps its 0.65 m
   // R3 band clearance without moving.
   { id: 'bakery', minX: -17.1, maxX: -8.1, minZ: -14.8, maxZ: -7.4 },
-  // Linden Book Nook
-  { id: 'book_nook', minX: -19.2, maxX: -12.4, minZ: -4.2, maxZ: 2.2 },
+  // Linden Book Nook — WP-B2 (2026-12-05): plot grows 6.8 x 6.4 -> 7.8 x 6.6 with
+  // the 6.4 x 5.6 core (audit Table 8). Growth goes WEST and NORTH: the EAST lane
+  // is locked by Nora's porch anchors (residents.ts -10.8/-10.6) and the R3 door
+  // approach band, and the SOUTH edge is held at z -4.2 so the recorded 3.2 m
+  // bakery-nook gap survives intact. The east face, door interactable, porch
+  // dressing, and approach/exit positions do not move. Per-building eave
+  // overhang 0.38 keeps the deeper roof inside this plot.
+  { id: 'book_nook', minX: -20.2, maxX: -12.4, minZ: -4.2, maxZ: 2.4 },
   // Copperwheel Workshop
   { id: 'workshop_arthur', minX: 9.4, maxX: 16.8, minZ: -14.8, maxZ: -8.2 },
   // Sunbeam Greenhouse

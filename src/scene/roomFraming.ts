@@ -130,7 +130,9 @@ export const INTERIOR_CEILING_HEIGHTS = {
   // WP-B1: the bakery ceiling binds to its 2.75 m exterior eave (R1 exception
   // removed; bakeryInterior.ts wall height consumes the same binding).
   bakery_interior: 2.75,
-  nook_interior: 2.85,
+  // WP-B2: the book nook ceiling binds to its 2.58 m exterior eave (R1 exception
+  // removed; bookNookInterior.ts wall height consumes the same binding).
+  nook_interior: 2.58,
   copperwheel_interior: 2.85,
   greenhouse_interior: 4.4,
 } as const satisfies Record<InteriorLocationId, number>;

@@ -37,6 +37,7 @@ import {
 import { buildWillowStepCottage, WILLOW_COTTAGE_CORE } from './prototypes/willowLaneDiorama';
 import { INTERIOR_CEILING_HEIGHTS } from './roomFraming';
 import { buildHearthCrumbInterior } from './builders/bakeryInterior';
+import { buildLindenBookNookInterior } from './builders/bookNookInterior';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -224,10 +225,11 @@ test('contract R1: greenhouse glass envelope matches its record, builder-local b
 
 /** Authorization-time ratios from the owner-approved reference audit (2026-12-04).
  *  WP-B1 removed the bakery entry: its reconciled ratio 65.28/48.0 = 1.36 sits
- *  inside the R2 band and is asserted by the generic in-band checks below. */
+ *  inside the R2 band and is asserted by the generic in-band checks below.
+ *  WP-B2 reconciled the book nook: its ratio is asserted by the dedicated
+ *  shop-with-bay test below (standing exception, bay counted). */
 const AUDITED_RATIOS: Record<string, number> = {
   willow_cottage: 3.075,
-  book_nook: 2.707,
   copperwheel_cottage: 2.315,
   greenhouse: 2.289,
 };
@@ -250,6 +252,25 @@ test('contract R2: computed enclosure ratios reproduce the audited authorization
   assert.ok(Math.abs(bakery.ratio! - 1.36) < 0.002, `bakery ratio ${bakery.ratio!.toFixed(4)} must be the audit Table 8 target 1.36`);
   assert.equal(bakery.inBand, true);
   assert.equal(bakery.exceptionId, null, 'bakery must not carry an R2 exception anymore');
+});
+
+test('contract R2: the book nook reconciles to the accepted shop-with-bay state (bay counted)', () => {
+  const reading = readEnclosureRatios().find((r) => r.buildingId === 'book_nook')!;
+  assert.ok(reading);
+  // Reference audit Table 8 target state: interior 8.8 x 6.6 = 58.08 m2 over
+  // core 6.4 x 5.6 = 35.84 m2 -> 1.621 (accepted exception, bay counted).
+  assert.ok(Math.abs(reading.ratio! - 1.621) < 0.002, `nook ratio ${reading.ratio!.toFixed(4)} must be the audit Table 8 target 1.62`);
+  const exception = DIMENSIONAL_CONTRACT_EXCEPTIONS.find(
+    (e) => e.buildingId === 'book_nook' && e.rule === 'R2',
+  );
+  assert.ok(exception, 'nook keeps an R2 exception for the accepted shop-with-bay design');
+  assert.equal(exception.standing, true, 'the nook bay-counted ratio is accepted standing design, not transitional debt');
+  assert.equal(exception.resolvedBy, undefined, 'standing exceptions carry no resolving package');
+  assert.ok(exception.measuredEnclosureRatio !== undefined);
+  assert.ok(
+    Math.abs(exception.measuredEnclosureRatio! - reading.ratio!) < 0.002,
+    'standing exception stays drift-locked to the live ratio',
+  );
 });
 
 test('contract R2: every out-of-band interior carries a dated exception; woodshop stays exterior-only', () => {
@@ -295,11 +316,11 @@ test('contract R2: woodshop core area is measurable and ready for the WP-C inter
 test('contract R1: ceilings above their eave always carry a dated exception; compliant ceilings never do', () => {
   const readings = readCeilingCompliance();
   const byId = new Map(readings.map((r) => [r.buildingId, r]));
-  // The known transitional state: three legacy 2.85 slabs over their eaves
-  // (WP-B1 removed the bakery entry — its ceiling now binds to the 2.75 eave).
+  // The known transitional state: two legacy 2.85 slabs over their eaves
+  // (WP-B1 removed the bakery entry — its ceiling now binds to the 2.75 eave;
+  //  WP-B2 removed the book nook entry — its ceiling now binds to the 2.58 eave).
   const expectedExceedances: Record<string, [number, number]> = {
     willow_cottage: [2.85, 2.52],
-    book_nook: [2.85, 2.58],
     copperwheel_cottage: [2.85, 2.62],
   };
   for (const [buildingId, [ceiling, eave]] of Object.entries(expectedExceedances)) {
@@ -315,6 +336,12 @@ test('contract R1: ceilings above their eave always carry a dated exception; com
   assert.equal(bakery.eaveM, 2.75);
   assert.equal(bakery.exceedsEave, false, 'bakery ceiling must equal its eave after WP-B1');
   assert.equal(bakery.exceptionId, null, 'bakery must not carry an R1 exception anymore');
+  // WP-B2: the book nook is R1-compliant — ceiling bound to its 2.58 eave.
+  const nook = byId.get('book_nook')!;
+  assert.equal(nook.ceilingM, 2.58);
+  assert.equal(nook.eaveM, 2.58);
+  assert.equal(nook.exceedsEave, false, 'nook ceiling must equal its eave after WP-B2');
+  assert.equal(nook.exceptionId, null, 'nook must not carry an R1 exception anymore');
   for (const reading of readings) {
     if (reading.exceedsEave === false) {
       assert.equal(reading.exceptionId, null, `${reading.buildingId}: R1 compliant but still carries an exception — prune it`);
@@ -412,10 +439,12 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
 // ---------------------------------------------------------------------------
 
 test('contract R4: window-mirroring status is registry-complete and honestly pending', () => {
+  const VALIDATED = new Set(['bakery', 'book_nook']);
   for (const record of DIMENSIONAL_CONTRACT_BUILDINGS) {
     assert.ok(record.windowMirroring.status === 'pending-wp-b' || record.windowMirroring.status === 'validated');
-    if (record.id === 'bakery') {
-      // WP-B1 flipped the bakery to validated with real descriptors.
+    if (VALIDATED.has(record.id)) {
+      // WP-B1 (bakery) and WP-B2 (book nook) flipped their records to validated
+      // with real geometry-echo descriptors.
       assert.equal(record.windowMirroring.status, 'validated');
     } else {
       assert.equal(
@@ -476,6 +505,62 @@ test('contract R5: the bakery loft-vent promise is acknowledged by a built impli
     const box = new THREE.Box3().setFromObject(atticNook!);
     assert.ok(box.min.y >= 1.6, `attic nook must not occupy floor space (min y ${box.min.y.toFixed(2)})`);
     const record = getDimensionalRecord('bakery')!;
+    assert.equal(record.attic.representation, 'implied');
+    interiorRig.dispose();
+  } finally {
+    ctx.palette.disposeAll();
+  }
+});
+
+test('contract R4: book nook facade descriptors pair exterior glazing with interior shafts by wall-line coordinate', () => {
+  const ctx = buildContext();
+  try {
+    const exterior = buildStorybookBookNook(ctx);
+    const interiorRig = buildLindenBookNookInterior(ctx.palette, new THREE.Texture(), { isSoftwareGl: false });
+    const collect = (root: THREE.Object3D, key: 'facadeWindow' | 'interiorWindowShaft') => {
+      const found: Array<{ facade: string; coord: number; runLength: number }> = [];
+      root.traverse((child) => {
+        const echo = child.userData?.[key];
+        if (echo) found.push(echo);
+      });
+      return found;
+    };
+    const exteriorGlazing = collect(exterior, 'facadeWindow');
+    const interiorShafts = collect(interiorRig.group, 'interiorWindowShaft');
+    // Core recipe: north window, west window, door-leaf window. WP-B2: east bay pane.
+    assert.ok(exteriorGlazing.length >= 4, `expected >= 4 echoed exterior glazing descriptors, got ${exteriorGlazing.length}`);
+    assert.equal(interiorShafts.length, 4, 'interior west, north alcove, east bay, and door window must all carry shaft echoes');
+    // Every interior shaft must find exterior glazing on the same facade at the
+    // same wall-line coordinate (within a hand-scale 5 cm tolerance).
+    for (const shaft of interiorShafts) {
+      const partner = exteriorGlazing.find(
+        (w) => w.facade === shaft.facade && Math.abs(w.coord - shaft.coord) <= 0.05,
+      );
+      assert.ok(partner, `interior ${shaft.facade} shaft at coord ${shaft.coord} has no exterior glazing partner`);
+    }
+    // The pairing claimed by the record must be the pairing the geometry shows.
+    const record = getDimensionalRecord('book_nook')!;
+    assert.equal(record.windowMirroring.status, 'validated');
+    interiorRig.dispose();
+  } finally {
+    ctx.palette.disposeAll();
+  }
+});
+
+test('contract R5: the book nook loft-vent promise is acknowledged by a built implied-attic nook', () => {
+  const ctx = buildContext();
+  try {
+    const interiorRig = buildLindenBookNookInterior(ctx.palette, new THREE.Texture(), { isSoftwareGl: false });
+    let atticNook: THREE.Object3D | undefined;
+    interiorRig.group.traverse((child) => {
+      if (!atticNook && child.userData?.atticRepresentation === 'implied') atticNook = child;
+    });
+    assert.ok(atticNook, 'nook interior must carry the implied-attic nook (nook_attic_nook)');
+    assert.equal(atticNook!.name, 'nook_attic_nook');
+    // Floor-space-free: every nook child hangs above the walkable head height.
+    const box = new THREE.Box3().setFromObject(atticNook!);
+    assert.ok(box.min.y >= 1.6, `attic nook must not occupy floor space (min y ${box.min.y.toFixed(2)})`);
+    const record = getDimensionalRecord('book_nook')!;
     assert.equal(record.attic.representation, 'implied');
     interiorRig.dispose();
   } finally {
@@ -569,14 +654,14 @@ test('contract registry: every exception is dated, justified, resolvable, and un
       assert.ok(exception.measuredEnclosureRatio !== undefined, `R2 exception ${key} must lock its measured ratio`);
     }
   }
-  // Registry state after WP-B1: 11 transitional (3 R1 + 4 R2 + 4 R5), 0 standing
-  // (the bakery's three entries were removed by its reconciliation package).
-  // Updated deliberately — in the same change set — as WP-B/WP-C packages land.
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 11);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 0);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 3);
+  // Registry state after WP-B2: 9 exceptions — 2 R1 + 4 R2 + 3 R5, of which the
+  // nook's R2 entry is the accepted STANDING shop-with-bay design (reviewed each
+  // WP-E). Updated deliberately — in the same change set — as WP-B/WP-C packages land.
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 9);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 1);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 2);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 4);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 4);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 3);
 });
 
 test('contract registry: full report is coherent', () => {
@@ -588,9 +673,9 @@ test('contract registry: full report is coherent', () => {
   assert.equal(report.doors.length, 6);
   assert.equal(report.ceilings.length, 6);
   assert.equal(report.attic.length, 6);
-  assert.equal(report.registry.exceptions, 11);
-  assert.equal(report.registry.transitionalExceptions, 11);
-  assert.equal(report.registry.standingExceptions, 0);
+  assert.equal(report.registry.exceptions, 9);
+  assert.equal(report.registry.transitionalExceptions, 8);
+  assert.equal(report.registry.standingExceptions, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -616,8 +701,8 @@ test('contract geometry: willow main mass agrees with WILLOW_COTTAGE_CORE', () =
 });
 
 test('contract geometry: template core constants agree with the audited registry values', () => {
-  // Bakery is the WP-B1 reconciliation (reference audit Table 8: core 8.0 x 6.0);
-  // the other three rows still record their pre-reconciliation Table 5 state.
+  // Bakery (WP-B1) and book nook (WP-B2) record their reconciled Table 8 states;
+  // copperwheel and woodshop still record their pre-reconciliation Table 5 state.
   assert.deepEqual(
     {
       bakery: [STORYBOOK_BUILDING_CORES.bakery.width, STORYBOOK_BUILDING_CORES.bakery.depth, STORYBOOK_BUILDING_CORES.bakery.wallHeight],
@@ -627,7 +712,7 @@ test('contract geometry: template core constants agree with the audited registry
     },
     {
       bakery: [8.0, 6.0, 2.75],
-      bookNook: [5.4, 5.2, 2.58],
+      bookNook: [6.4, 5.6, 2.58],
       copperwheel: [6.2, 5.4, 2.62],
       woodshop: [5.6, 5.2, 2.48],
     },
@@ -644,7 +729,8 @@ test('contract geometry: interior areas reproduce the audited room sizes', () =>
   assert.ok(Math.abs(areas.get('willow_cottage')! - 79.04) < 1e-9);
   // WP-B1: the bakery room trimmed 10.4 x 7.6 -> 9.6 x 6.8 per audit Table 8.
   assert.ok(Math.abs(areas.get('bakery')! - 65.28) < 1e-9);
-  assert.ok(Math.abs(areas.get('book_nook')! - 76.0) < 1e-9);
+  // WP-B2: the nook room trimmed 10.0 x 7.6 -> 8.8 x 6.6 per audit Table 8.
+  assert.ok(Math.abs(areas.get('book_nook')! - 58.08) < 1e-9);
   assert.ok(Math.abs(areas.get('copperwheel_cottage')! - 77.52) < 1e-9);
   assert.ok(Math.abs(areas.get('greenhouse')! - 77.52) < 1e-9);
 });
@@ -654,12 +740,29 @@ test('contract census: every storybook building builder maps to a dimensional-co
   // added to the scene without contract coverage (independent-review finding).
   // This census pins the NeighborhoodCanvas builder call sites against the
   // contract registry, following the app-shell static-source-analysis pattern.
+  // WP-B2 hardening (review finding): the pattern GENERALIZES over storybook
+  // builder names so a newly wired 7th building fails this census instead of
+  // silently shipping unregistered; known non-building call sites are excluded
+  // by name below.
   const canvasPath = fileURLToPath(new URL('./NeighborhoodCanvas.tsx', import.meta.url));
   const source = readFileSync(canvasPath, 'utf8');
   const callSites = new Set<string>();
-  const pattern = /build(?:Storybook(?:Bakery|BookNook|ArthurWorkshop|BarnabyWoodshop|Greenhouse)|WillowStepCottage)\(/g;
+  const pattern = /build(?:Storybook[A-Z]\w*|WillowStepCottage)\(/g;
+  // Known non-building call sites: characters and plaza props are not buildings
+  // and must never consume a dimensional-contract record.
+  const NON_BUILDING_SITES = new Set([
+    'Character',
+    'Bench',
+    'Fountain',
+    'Gazebo',
+    'Jun',
+    'Noticeboard',
+    'TeaCart',
+  ]);
   for (const match of source.matchAll(pattern)) {
-    callSites.add(match[0].replace('build', '').replace('Storybook', '').replace('(', ''));
+    const name = match[0].replace('build', '').replace('Storybook', '').replace('(', '');
+    if (NON_BUILDING_SITES.has(name)) continue;
+    callSites.add(name);
   }
   const expected = new Set([
     'Bakery',

@@ -408,3 +408,26 @@ Identical rows prove WP-A added zero rendering cost (it adds data only). Environ
 **Documented deviation from Table 8**: the audit proposed a bakery-nook gap of 2.4 m (plot north edge −6.6). That would put Clara's home `(-9.0, -6.4)` and four west-lane walk targets inside inflated collision (closest clearance 0.2 m < the 0.38 m NPC radius), and resident schedules are out of scope for any building package. The gap therefore stays **3.2 m**; WP-B2 must size its own east growth against the same constraint. The plot is 9.0 x 7.4 instead of 8.8 x 7.2 for the same reason plus the plot-containment contract (structure within plot + 0.05 m on non-door sides), which the 8.0-wide core meets via a per-building 0.2 eave overhang and by absorbing the east wing as the glazed bay ("cafe wing becomes a true room").
 
 **Evidence**: `download/asset-qa/wp-b1-bakery/` (pre/post telemetry + pre/post captures at 1440x900 and 390x844); WORKLOG Entry 096; HANDOVER WP-B1 addendum.
+
+---
+
+## WP-B2 addendum — Linden Book Nook reconciled (2026-12-05)
+
+Reference-audit Table 8 row: core 6.4 x 5.6, plot 7.6 x 6.8, interior 8.8 x 6.6 = 58.1 m2 (~162%, accepted shop-with-bay exception, bay counted), "grow east toward lane margin; reading alcove becomes true interior zone".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B2 | Post-WP-B2 |
+| --- | --- | --- |
+| Visible wall core | 5.4 x 5.2 (28.08 m2) | **6.4 x 5.6 (35.84 m2)**, eave 2.58 unchanged |
+| Interior room | 10.0 x 7.6 (76.0 m2), ceiling 2.85 | **8.8 x 6.6 (58.08 m2)**, ceiling **2.58 = eave** |
+| R2 enclosure | 2.707 (transitional exception) | **1.62 — accepted STANDING shop-with-bay exception** (bay counted, drift-locked; R4 + R5 mitigations landed) |
+| R5 attic | dormer + vents promise, no representation | **implied** (`nook_attic_nook`: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail beside the loft-stair deck; floor-space-free, min y 1.90) |
+| R4 windows | pending-wp-b | **validated** (echo-paired: west 0, north alcove 0, east bay −1.45, door 0) |
+| Plot (BOX_OBSTACLES) | 6.8 x 6.4 `[−19.2,−12.4] × [−4.2,2.2]` | **7.8 x 6.6** `[−20.2,−12.4] × [−4.2,2.4]` |
+| R3 door approach / exit | 0.6 / 0.85 | **unchanged** (east face, door interactable, porch dressing, approach and exit do not move) |
+| Perf (veteran save, plaza framing, 1440x900) | 1,824 draws / 376,242 tris | **1,823 draws / 374,400 tris** |
+
+**Documented deviation from Table 8 (direction of growth)**: the audit proposed growing the plot EAST toward the lane margin (east edge −11.6). Live world data locks that lane: Nora's porch/home anchors (`residents.ts` morning/golden/dusk −10.8/−10.6/−10.8, homePos −10.8) and the R3 door-approach band both live east of the old plot edge, and the door porch (stoop + awning + lower step) already projects to −10.76 under the 0.78 m door-side tolerance. Resident schedules are out of scope for any building package, so the growth goes **WEST and NORTH** instead (mount −15.8 -> −16.3 shifts the core west around an unchanged east face): the west lawn is empty (WORLD_BOUNDS minX −25, no obstacle in the strip) and the north edge moves +0.2 to cover the re-anchored south alcove roof at the 0.05 m non-door tolerance. Plot depth is 6.6 rather than the audit's 6.8 because the per-building eave overhang (0.30; the default 0.46 would push the beveled roof past the HELD south edge z −4.2 and erode the recorded 3.2 m bakery-nook gap) trims the roof envelope; the bakery-nook gap stays exactly **3.2 m** and the nook-cottage gap goes 4.6 -> 4.4 (>= 2.0 m lane). The interior follows Table 8 exactly (8.8 x 6.6); the shelf gallery shortens 5.35 -> 3.65 m so the exterior north core window (coord 0) opens onto a real floor-space-free reading alcove (window shaft + wall-hung book ledge) — the audit's "reading alcove becomes true interior zone" — and the interior east bay shaft moves to coord −1.45 to pair with the exterior bay projection.
+
+**Evidence**: `download/asset-qa/wp-b2-nook/` (pre/post telemetry + post captures at 1440x900 and 390x844); WORKLOG Entry 097; HANDOVER WP-B2 addendum.

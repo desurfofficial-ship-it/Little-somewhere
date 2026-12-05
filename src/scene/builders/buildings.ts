@@ -53,7 +53,7 @@ export const STORYBOOK_BUILDING_CORES = {
   // owner-approved reference audit Table 8 ("cafe wing becomes a true room").
   // The east cafe wing mass is absorbed into this core as an articulated bay;
   // the west bakehouse bump-out and north scullery lean-to re-anchor to the
-  // new faces. Plot: BOX_OBSTACLES['bakery'] -> 9.0 x 7.2 (north edge held at
+  // new faces. Plot: BOX_OBSTACLES['bakery'] -> 9.0 x 7.4 (north edge held at
   // z -7.4: Clara's home and the west-lane walk targets sit in the shared
   // bakery-nook gap, which therefore stays 3.2 m). Enclosure after the
   // matching interior trim: 65.28 / 48.0 = 1.36 (inside the R2 band).
@@ -65,8 +65,19 @@ export const STORYBOOK_BUILDING_CORES = {
     attic: { dormer: false, loftVents: true },
   },
   bookNook: {
-    width: 5.4,
-    depth: 5.2,
+    // WP-B2 (2026-12-05): the nook core grows 5.4x5.2 -> 6.4x5.6 per the
+    // owner-approved reference audit Table 8 ("reading alcove becomes a true
+    // interior zone" — the east bay reading projection gains real room behind
+    // it). The mount shifts WEST 0.5 instead of east: Nora's porch anchors
+    // (-10.8/-10.6, residents.ts) and the R3 door-approach band lock the east
+    // lane, while the west lawn has room (WORLD_BOUNDS minX -25), so the east
+    // face, door, porch dressing, and every lane position stay untouched.
+    // Plot: BOX_OBSTACLES['book_nook'] -> 7.8 x 6.6 (south edge held at z -4.2:
+    // the bakery-nook gap stays 3.2 m per the WP-B1 recorded deviation).
+    // Enclosure after the matching interior trim: 58.08 / 35.84 = 1.62
+    // (accepted shop-with-bay exception, bay counted, audit §10.3).
+    width: 6.4,
+    depth: 5.6,
     wallHeight: 2.58,
     doorSide: 'east',
     // dormer: the custom North Loft Ridge Dormer built inside
@@ -1192,8 +1203,11 @@ export function buildBakeryCafeTables(
 }
 
 /**
- * 2. Linden Book Nook at (-15.8, 0, -1.0) (BOX_OBSTACLES minX:-19.2, maxX:-12.4, minZ:-4.2, maxZ:2.2).
- * Sage shingle roof, supported burgundy-cream shop awning, outdoor book cart, and bay reading shelf.
+ * 2. Linden Book Nook at (-16.3, 0, -1.0) (BOX_OBSTACLES minX:-20.2, maxX:-12.4, minZ:-4.2, maxZ:2.4).
+ * Bay reading window + blade sign + tea parlor wing + reading alcove. WP-B2: core 6.4 x 5.6 —
+ * the east bay reading projection gains a true interior zone behind it; the mount shifts west
+ * 0.5 so the east face, door, porch, and Nora's lane anchors stay exactly where they were
+ * (per-building eave overhang 0.38 keeps the deeper roof inside the plot).
  */
 export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   const { palette, shadowTex } = ctx;
@@ -1209,6 +1223,10 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
       roofCacheKey: 'booknook_sage_roof',
       awning: { colorA: '#7A5463', colorB: '#F2E7D3' },
       chimneyOffset: [-1.4, 1.2],
+      // WP-B2: per-building eave overhang — the deeper 5.6 m core plus the
+      // default 0.46 overhang would cross the held south plot edge (z -4.2);
+      // 0.30 keeps the beveled roof envelope inside the 7.8 x 6.6 plot.
+      eaveOverhang: 0.30,
       // Phase B core back-port: sill band + quoins close the "recolor clone" gap;
       // box chimney kept for stack-shape variety on the lane
       craft: {
@@ -1221,15 +1239,16 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
     },
     ctx,
   );
-  group.position.set(-15.8, 0, -1.0);
+  group.position.set(-16.3, 0, -1.0);
 
   const cedarMat = palette.standard(STORYBOOK_PALETTE.cedarDark, 0.78, 0.04);
   const cedarWarmMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.74, 0.04);
   const bookColors = ['#B5544A', '#4D7B64', '#5878A3', '#D69E4E', '#836391'];
 
   // Outdoor timber rolling book cart tucked along East veranda beside doorway
+  // (WP-B2: re-anchored to the grown east face, same 0.35 offset off the wall)
   const cart = new THREE.Group();
-  cart.position.set(3.05, 0, -1.55);
+  cart.position.set(3.55, 0, -1.55);
   const cartBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 1.05), cedarWarmMat);
   cartBody.position.y = 0.56;
   cartBody.castShadow = true;
@@ -1257,9 +1276,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   }
   group.add(cart);
 
-  // Small stacked book crate on South-East corner of plinth
+  // Small stacked book crate on South-East corner of plinth (WP-B2: follows the east face)
   const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.55), cedarWarmMat);
-  crate.position.set(2.95, 0.21, 1.55);
+  crate.position.set(3.45, 0.21, 1.55);
   crate.castShadow = true;
   group.add(crate);
 
@@ -1277,8 +1296,11 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   //    the docstring's promised "bay reading shelf", delivered at last.
   //    Canted geometry: wall opening (bay-local z ±0.5) widens to the front pane
   //    (z ±0.7) at 0.45 m projection; seat + books + mug read through the glass.
+  //    WP-B2: rides the grown east face (x 2.74 -> 3.24 = face + 0.04); the front
+  //    pane carries the R4 facadeWindow echo — the interior bay shaft pairs with
+  //    it at the same east wall-line coordinate (z -1.45).
   const bay = new THREE.Group();
-  bay.position.set(2.74, 0, -1.45);
+  bay.position.set(3.24, 0, -1.45);
   addStaticContactShadow(bay, shadowTex, 1.9, 1.7, 0.42, 0.018);
   const bayBase = new THREE.Mesh(boxAt(0.84, 0.5, 1.44, 0.22, 0.28, 0, 0, 0, 0), cedarWarmMat);
   bayBase.castShadow = true;
@@ -1291,6 +1313,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   bay.add(seatBookA, seatBookB, seatMug);
   // Front pane + two canted return panes with cream mullions
   const bayFront = new THREE.Mesh(boxAt(0.06, 1.5, 1.4, 0.62, 1.32, 0, 0, 0, 0), glassMat);
+  // WP-B2 R4: exterior glazing descriptor — pairs with the interior east bay
+  // shaft at wall-line coordinate -1.45 (dimensionalContract.test.ts).
+  bayFront.userData.facadeWindow = { facade: 'east', coord: -1.45, runLength: 5.6 };
   bay.add(bayFront);
   bay.add(
     new THREE.Mesh(boxAt(0.08, 1.5, 0.07, 0.62, 1.32, 0), creamMat),
@@ -1321,8 +1346,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   group.add(bay);
 
   // 2. Hanging blade sign (stacked-books motif) on a wrought-iron bracket, south wall
+  //    (WP-B2: re-anchored to the deeper south face, same 0.1 offset off the wall)
   const bladeBracket = new THREE.Group();
-  bladeBracket.position.set(1.35, 0, 2.7);
+  bladeBracket.position.set(1.35, 0, 2.9);
   bladeBracket.add(
     new THREE.Mesh(boxAt(0.05, 0.42, 0.05, 0, 2.94, -0.16), ironMat),
     new THREE.Mesh(boxAt(0.05, 0.05, 0.4, 0, 3.1, 0.02), ironMat),
@@ -1375,7 +1401,8 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   returnsCrates.add(tippedCrate);
   group.add(returnsCrates);
 
-  // 4. West Tea Parlor Wing (mirrors the indoor West Tea Parlor) — strictly inside local x >= -3.38
+  // 4. West Tea Parlor Wing (mirrors the indoor West Tea Parlor) — strictly inside local x >= -3.88
+  //    (WP-B2: re-anchored to the grown west face, same 0.54 projection off the wall)
   const wallCreamMat = palette.standard('#E8DEC9', 0.85, 0.01);
   const stonePlinthMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
   const darkTrimMat = palette.standard('#5D4438', 0.74, 0.04);
@@ -1395,7 +1422,7 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   }
 
   const parlorWing = new THREE.Group();
-  parlorWing.position.set(-2.85, 0, 0.2);
+  parlorWing.position.set(-3.35, 0, 0.2);
   addStaticContactShadow(parlorWing, shadowTex, 1.1, 3.2, 0.4, 0.018);
   const pPlinth = new THREE.Mesh(boxAt(0.84, 0.46, 3.06, -0.02, 0.23, 0), stonePlinthMat);
   pPlinth.castShadow = true;
@@ -1429,8 +1456,9 @@ export function buildStorybookBookNook(ctx: BuildingBuildContext): THREE.Group {
   group.add(parlorWing);
 
   // 5. South Reading Alcove Projection (strictly clear of bladeBracket at x=1.35 and inside z <= 3.16)
+  //    (WP-B2: re-anchored to the deeper south face, same projection depth off the wall)
   const southAlcove = new THREE.Group();
-  southAlcove.position.set(-0.95, 0, 2.74);
+  southAlcove.position.set(-0.95, 0, 2.94);
   addStaticContactShadow(southAlcove, shadowTex, 2.4, 0.85, 0.4, 0.018);
   const sPlinth = new THREE.Mesh(boxAt(2.3, 0.46, 0.64, 0, 0.23, 0), stonePlinthMat);
   sPlinth.castShadow = true;
