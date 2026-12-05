@@ -2782,3 +2782,43 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
   - Telemetry (existing perfProbe, BUILD 03 veteran save, plaza hero framing, 1440x900, SwiftShader): pre 1,839 draws / 375,466 tris / 1,624 geoms → post **1,839 draws / 375,466 tris / 1,625 geoms** — **byte-identical draw calls and triangles** (the interior mounts hidden; +1 geometry object allocated). The roadmap-ceiling debt (1,839 > 1,350) remains the pre-existing state, reported honestly.
   - Visual captures (0 console errors, both viewports): west-door exterior, yard south, greenhouse-woodshop gap, interior spawn/plans/joinery/tea at 1440x900; west door + interior at 390x844, under `download/asset-qa/wp-c-woodshop/`. One capture-driven fix recorded: the module-local geometry merge originally concatenated indexed BoxGeometry vertex pools and rendered scrambled wall triangles — fixed by expanding to non-indexed before merging (verified in-repo by the same screenshots).
 - **Evidence**: `download/asset-qa/wp-c-woodshop/` (pre/post telemetry rows + captures); audit-doc WP-C addendum; HANDOVER WP-C addendum; this entry.
+
+---
+
+## Entry 114 — WP-D Bounded World Integration (audit + regression battery)
+- **Date**: 2026-12-05
+- **Status**: Completed & Verified (read-only world audit + regression battery; 6 net-new tests, all green; no geometry changes — every audit dimension was already carried by the per-package integration work)
+- **Authorization**: Complete-the-campaign directive (owner); scope: audit the actual world around the six completed buildings and make only bounded changes supported by actual findings.
+- **Audit performed** (read-only probe, `scripts/probe_wp_d_world.ts`, evidence `download/asset-qa/wp-d-world-integration/wp_d_probe.json` + live captures):
+  - **Building-to-building spacing**: all 15 plot pairs keep >= 2.0 m of public lane. The campaign's recorded values hold exactly: bakery-nook **3.2 m** (the WP-B1 documented deviation preserved), nook-cottage **4.4 m**, greenhouse-woodshop **4.0 m** and copperwheel-greenhouse **6.0 m** (both read their audit values minus WP-B4's authorized +0.64 north growth), all other pairs 14-25 m.
+  - **Path and approach continuity**: all **6 exterior door approach rows are exterior-walkable at the player radius (0.48) AND A*-reachable from the plaza spawn** (paths resolve through the existing nav kernel).
+  - **Door access and NPC navigation**: the exterior nav graph is a **single connected component** (62 nodes / 76 edges, zero orphans); every resident schedule anchor remains walkable at the NPC radius (0.38) — the pre-existing navigation battery stays green. One probe flag (Sora's golden tea-cart anchor unwalkable at 0.48) is a pre-existing, sanctioned NPC-vs-player-radius distinction (walkable at 0.38, pinned by `navigation.test.ts` since before the campaign; NOT campaign-introduced).
+  - **Collision boundaries**: all six interior door spawns walkable at 0.42; the WP-C porch exit walkable outside its plot; plot-containment contract green in the suite.
+  - **Props and landscaping / sightlines / clipping**: live captures at 1440x900 (west-door approach, yard south, greenhouse-woodshop gap) show the moved `lane_boulder_n` clear of the grown greenhouse plot, the staging shelf and rain barrel intact, and no clipping, overlap, floating, or z-fighting at the audited angles.
+  - **Exterior/interior presentation**: the woodshop's west facade glazing (door leaf) reads through to the interior door-leaf window in the captures (R4 pairing visible in-scene).
+- **Finding**: **zero campaign-introduced defects** — the world is coherent because each WP package moved its own props, nav nodes, and plot rows in the same change set, exactly as the campaign plan sequenced. WP-D therefore delivers the regression battery that PINS this audited state (below), not speculative edits.
+- **Regression battery** (`src/game/worldIntegration.test.ts`, 6 tests): the 15-pair gap matrix with the >= 2.0 m floor; the four audited gap pins (3.2 / 4.4 / 4.0 / 6.0); all 6 door approaches walkable + A*-reachable from the plaza; nav graph single-component with no orphan nodes; all six interior spawns walkable; the woodshop porch exit walkable outside its plot.
+- **Verification**: `npm test` **1,767 / 1,767 passed** (1,761 + 6), `tsc --noEmit` 0 errors, production build green. No geometry, collision, navigation, prop, or gameplay content was modified in this package (the battery + probe evidence + this journal entry + HANDOVER are the whole diff).
+
+---
+
+## Entry 115 — WP-E Final Campaign Validation (complete building-architecture campaign)
+- **Date**: 2026-12-05
+- **Status**: Completed & Verified — the campaign (WP-A + WP-B1..B5 + WP-C + WP-D) is integrated on mainline and validated at the final tip
+- **Engineering gates (final tip = main 014e2a2 + WP-C c0e5c63 + WP-D c0ec59a)**:
+  - Full test suite: **1,768 / 1,768 passed, 0 fail** (mainline baseline 1,735 + 33 campaign net-new: 26 WP-C, 6 WP-D, 1 WP-E whole-building plot-containment battery on the wall-core echoes).
+  - `tsc --noEmit`: **0 errors**. Production build: green (~1.0 s; pre-existing chunk-size advisory only).
+  - Layer boundaries: OK — 102 game / 103 scene / 17 component; the single sanctioned W5 (`journal.ts` localStorage, documented until Phase E5).
+  - Dimensional contract: **33 contract tests green** — R1 unit grammar + per-core built-geometry echoes + greenhouse envelope; R2 ratios (5 in-band + the 1 standing nook exception, drift-locked); R3 door facades (6/6 match) + live approach band (6/6 in band, woodshop 0.5); R4 validated for ALL SIX buildings (bakery/nook/copperwheel/greenhouse/woodshop both-direction pairings; willow honestly pending by its registry note); R5 attic truth (5 implied nooks built + greenhouse none); registry coherence (6 buildings / 6 interiors / 1 standing exception / 0 transitional); **plot containment verified against the BUILT wall-core echoes for all six buildings** (the WP-E battery builds each world-coordinate massing and measures its core echo inside its plot).
+  - Builder census: NeighborhoodCanvas builds exactly the six storybook buildings, all contract-registered.
+  - Collision/navigation: scene-collision room contracts (6 rooms), 62-node nav graph single-component, all door approaches A*-reachable (WP-D battery), interior walkability/hub batteries per room.
+  - Save/load + migration: the chain is contiguous 1→16 (migrations-guard), v15→v16 zero-backfill verified, woodshopState round-trips serialize+migrate, save-size gate < 256,000 B.
+  - Four-season runtime smoke: SMOKE OK (the CI's extra gate).
+- **Visual gates (real captures, SwiftShader, 0 console errors both viewports)**: woodshop west-door exterior, yard south, greenhouse-woodshop gap, interior spawn/plans/joinery/tea at 1440x900; west door + interior at 390x844 — mobile HUD truncates gracefully and the action button stays tappable; no clipping, z-fighting, or floating massing at the audited angles. Evidence: `download/asset-qa/wp-c-woodshop/` + `download/asset-qa/wp-e-final/` + the WP-B2..B5 per-package capture sets.
+- **Performance gates (existing perfProbe, SAME protocol every row: BUILD 03 veteran save, plaza hero framing, 1440x900, SwiftShader, 8 s warmup + 20 s measure)**:
+  - main tip 014e2a2 (pre-WP-C): **1,839 draw calls / 375,466 triangles** / 1,624 geometries / 34 textures / 59 programs.
+  - WP-C tip c0e5c63: **1,839 / 375,466** — byte-identical draws and triangles; +1 geometry object (the interior mounts hidden).
+  - final campaign tip: **1,839 / 375,466** — unchanged.
+  - Verdict: the campaign is **render-cost-neutral at the exterior framing by construction** (interiors mount hidden and swap in per location). **The roadmap-ceiling debt is real and unchanged: 1,839 active draw calls vs the 1,350 target (and 375,466 vs the 400k triangle ceiling) — a PRE-EXISTING mainline condition recorded since WP-A; this campaign neither hides it nor claims it met.** No post-processing or renderer replacement was introduced to move any number.
+- **Integration evidence**: PR #80 merged (014e2a2) with CI "test + lint + build + boundary" success on 0eb9b4d; stacked PRs #74-79 auto-marked merged by GitHub; WP-C published as PR #81; WP-D published as PR #82 (stacked on #81).
+- **Campaign ledger**: WP-A ✓ (merged) · WP-B1..B5 ✓ (merged) · WP-C ✓ (PR #81) · WP-D ✓ (PR #82) · WP-E ✓ (this entry). The exception registry carries exactly **1 standing entry** (the nook shop-with-bay design, reviewed each WP-E) and **0 transitional entries** — the shrink-only discipline ends the campaign debt-free.
