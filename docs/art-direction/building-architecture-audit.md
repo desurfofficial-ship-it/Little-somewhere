@@ -481,3 +481,28 @@ Reference-audit Table 8 row: glass 7.0 x 6.2, plot 7.6 x 7.6, interior 9.2 x 6.4
 **Documented deviation from Table 8**: none material — the plot is exactly 7.6 x 7.6, the glass exactly 7.0 x 6.2 with the northward growth the audit planned, and the boulder nudge is taken. The interior door spawn/stand spot moves 0.2-0.3 east (−4.25/−4.35 -> −4.05) purely to keep the 0.42 walkability seal against the trimmed west wall; the world-side door positions never move.
 
 **Evidence**: `download/asset-qa/wp-b4-greenhouse/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 099; HANDOVER WP-B4 addendum.
+
+
+---
+
+## WP-B5 addendum — Willow Step Cottage reconciled (2026-12-05)
+
+Reference-audit Table 8 row: core 5.9 x 5.1 (+0.86 east), plot unchanged, interior 8.4 x 6.6 = 55.4 (~123%), "trim room, widen shell modestly east, make dormer a read loft".
+
+**As-built state** (all measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-B5 | Post-WP-B5 |
+| --- | --- | --- |
+| Visible wall core (main mass) | 5.04 x 5.1 (25.704 m2) | **5.9 x 5.1 (30.09 m2)** — widened EAST +0.86 (west face held; wallCenterX −0.66 -> −0.23), eave 2.52 unchanged |
+| Interior room | 10.4 x 7.6 (79.04 m2), ceiling 2.85 | **8.4 x 5.0 (42.0 m2)**, ceiling **2.52 = eave** |
+| R2 enclosure | 3.075 (transitional exception) | **1.396 — INSIDE the band, exception removed** |
+| R5 attic | ridge dormer promise, no representation | **implied** (`cottage_attic_nook`: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail; floor-space-free) |
+| R4 windows | pending-wp-b | **honestly pending** (dimensions reconciled; the facade-descriptor export rides with the next cottage touch — noted in the registry) |
+| Plot (BOX_OBSTACLES) | 7.4 x 6.4 | **7.65 x 6.4** — east edge −10.8 -> **−10.52** (+0.28): the widened core carries the covered east porch +0.86 east, and the porch needs the 0.78 m door-side tolerance room; the brook margin (west_brook_run at z 13.3) is untouched (south edge held at 13.2, gap 0.1 preserved as built) |
+| R3 door approach / exit | 0.5 / 1.0 | **unchanged offsets** (the door interactable and porch exit migrate +0.28 east with the porch; the band pins hold exactly) |
+| Interior door | spawn (4.3, 0), door interactable (4.5, 0) | **spawn (3.7, 0), interactable (3.6, 0)** — follows the trimmed east wall |
+| Perf (veteran save, plaza framing, 1440x900) | 1,823 draws / 371,754 tris | **1,822 draws / 369,996 tris** (trimmed room sheds more than the widened shell adds) |
+
+**Documented deviation from Table 8**: the interior is 8.4 x 5.0 rather than the audit's 8.4 x 6.6 — the audit's own ratio column (~123%) is arithmetically inconsistent with its dimensions (55.44 / 30.09 = 1.84), and §10.3 holds the R2 band at 1.40 for every building except the explicitly accepted nook; 8.4 x 5.0 keeps all five zones, every interactable id, both seat spots, the wake spawn, and the runtime reading-corner decor slot, and lands inside the band so the willow R2 exception retires. The plot grows east 0.28 (7.65 x 6.4 vs 7.4 x 6.4) purely to contain the porch under the door-side tolerance.
+
+**Evidence**: `download/asset-qa/wp-b5-willow/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 100; HANDOVER WP-B5 addendum.

@@ -228,9 +228,19 @@ test('contract R1: greenhouse glass envelope matches its record, builder-local b
  *  inside the R2 band and is asserted by the generic in-band checks below.
  *  WP-B2 reconciled the book nook: its ratio is asserted by the dedicated
  *  shop-with-bay test below (standing exception, bay counted). */
-const AUDITED_RATIOS: Record<string, number> = {
-  willow_cottage: 3.075,
-};
+const AUDITED_RATIOS: Record<string, number> = {};
+
+test('contract R2: the willow cottage lands inside the band after the brook-safe trim', () => {
+  const reading = readEnclosureRatios().find((r) => r.buildingId === 'willow_cottage')!;
+  assert.ok(reading);
+  // WP-B5 reconciled state: interior 8.4 x 5.0 = 42.0 m2 over the widened main
+  // mass 5.9 x 5.1 = 30.09 m2 -> 1.396, inside the band; all five zones and
+  // every interactable id survive (the audit's 8.4 x 6.6 sketch would exceed
+  // the band at 1.84, so the south wall pulls in one span more).
+  assert.ok(Math.abs(reading.ratio! - 1.396) < 0.002, `willow ratio ${reading.ratio!.toFixed(4)} must sit inside the band at ~1.40`);
+  assert.equal(reading.inBand, true);
+  assert.equal(reading.exceptionId, null, 'willow cottage must not carry an R2 exception anymore');
+});
 
 test('contract R2: computed enclosure ratios reproduce the audited authorization values', () => {
   const readings = readEnclosureRatios();
@@ -338,9 +348,13 @@ test('contract R1: ceilings above their eave always carry a dated exception; com
   // The known transitional state: two legacy 2.85 slabs over their eaves
   // (WP-B1 removed the bakery entry — its ceiling now binds to the 2.75 eave;
   //  WP-B2 removed the book nook entry — its ceiling now binds to the 2.58 eave).
-  const expectedExceedances: Record<string, [number, number]> = {
-    willow_cottage: [2.85, 2.52],
-  };
+  const expectedExceedances: Record<string, [number, number]> = {};
+  // WP-B5: the willow cottage is R1-compliant — ceiling bound to its 2.52 eave.
+  const willow = byId.get('willow_cottage')!;
+  assert.equal(willow.ceilingM, 2.52);
+  assert.equal(willow.eaveM, 2.52);
+  assert.equal(willow.exceedsEave, false, 'willow ceiling must equal its eave after WP-B5');
+  assert.equal(willow.exceptionId, null, 'willow must not carry an R1 exception anymore');
   for (const [buildingId, [ceiling, eave]] of Object.entries(expectedExceedances)) {
     const reading = byId.get(buildingId)!;
     assert.equal(reading.exceedsEave, true, `${buildingId}: expected ceiling ${ceiling} > eave ${eave}`);
@@ -681,11 +695,11 @@ test('contract registry: every exception is dated, justified, resolvable, and un
   // Registry state after WP-B3: 6 exceptions — 1 R1 + 3 R2 + 2 R5, of which the
   // nook's R2 entry is the accepted STANDING shop-with-bay design (reviewed each
   // WP-E). Updated deliberately — in the same change set — as WP-B/WP-C packages land.
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 5);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 2);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 1);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 1);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 2);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 2);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 0);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 1);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 1);
 });
 
 test('contract registry: full report is coherent', () => {
@@ -697,8 +711,8 @@ test('contract registry: full report is coherent', () => {
   assert.equal(report.doors.length, 6);
   assert.equal(report.ceilings.length, 6);
   assert.equal(report.attic.length, 6);
-  assert.equal(report.registry.exceptions, 5);
-  assert.equal(report.registry.transitionalExceptions, 4);
+  assert.equal(report.registry.exceptions, 2);
+  assert.equal(report.registry.transitionalExceptions, 1);
   assert.equal(report.registry.standingExceptions, 1);
 });
 
@@ -750,7 +764,8 @@ test('contract geometry: interior areas reproduce the audited room sizes', () =>
       rectArea(b.door.interiorBounds!),
     ]),
   );
-  assert.ok(Math.abs(areas.get('willow_cottage')! - 79.04) < 1e-9);
+  // WP-B5: the cottage room trimmed 10.4 x 7.6 -> 8.4 x 5.0 (inside the band).
+  assert.ok(Math.abs(areas.get('willow_cottage')! - 42.0) < 1e-9);
   // WP-B1: the bakery room trimmed 10.4 x 7.6 -> 9.6 x 6.8 per audit Table 8.
   assert.ok(Math.abs(areas.get('bakery')! - 65.28) < 1e-9);
   // WP-B2: the nook room trimmed 10.0 x 7.6 -> 8.8 x 6.6 per audit Table 8.

@@ -823,12 +823,14 @@ export function getActiveDecorCornerObstacle(
 ): DecorSpatialBox | null {
   const cornerId = getPlacedDecorId(world, 'reading_corner');
   if (cornerId === 'empty') return null;
+  // WP-B5: follows the trimmed 8.4 x 5.0 cottage shell — tucked into the
+  // north wall between the hearth and the keepsake shelf.
   return {
     id: 'decor_reading_corner',
-    minX: -5.12,
-    maxX: -4.24,
-    minZ: -2.28,
-    maxZ: -1.56,
+    minX: -2.0,
+    maxX: -1.2,
+    minZ: -2.5,
+    maxZ: -1.78,
   };
 }
 

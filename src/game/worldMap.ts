@@ -69,8 +69,11 @@ export const PLAYER_SPAWN: Vec2 = { x: -8.5, z: 9.5 };
 export const PLAYER_DEFAULT_FACING = Math.PI * 0.75; // Facing northeast toward town square
 
 export const BOX_OBSTACLES: BoxObstacle[] = [
-  // Player Home (Willow Step Cottage)
-  { id: 'player_cottage', minX: -18.2, maxX: -10.8, minZ: 6.8, maxZ: 13.2 },
+  // Player Home (Willow Step Cottage) — WP-B5: the widened 5.9 core carries the
+  // covered east porch +0.86 east; the plot grows east +0.25 to keep the porch
+  // inside the 0.78 m door-side tolerance, and the door interactable migrates
+  // +0.25 east with the porch at the same 0.5 m R3 offset.
+  { id: 'player_cottage', minX: -18.2, maxX: -10.52, minZ: 6.8, maxZ: 13.2 },
   // Hearth & Crumb Bakery — WP-B1 (2026-12-05): plot grows west/east/south with the
   // 8.0 x 6.0 core (9.0 x 7.2 ≈ audit Table 8's 8.8 x 7.2). The NORTH edge is held
   // at z -7.4 on purpose: Clara's home (-9.0, -6.4) and the west-lane walk targets
@@ -364,7 +367,8 @@ export const FOUNTAIN_CENTER: Vec2 = { x: 0, z: 1.5 };
 export const POND_CENTER: Vec2 = { x: 1.6, z: 14.0 };
 
 export const PROP_INTERACTABLES: PropInteractable[] = [
-  { id: 'player_door', name: 'Cottage Porch Door', x: -10.3, z: 10.0, interactRadius: 2.5 },
+  // WP-B5: migrates +0.25 east with the porch; the 0.5 m R3 offset holds.
+  { id: 'player_door', name: 'Cottage Porch Door', x: -10.02, z: 10.0, interactRadius: 2.5 },
   { id: 'player_mailbox', name: 'Willow Mailbox', x: -9.8, z: 7.2, interactRadius: 2.3 },
   // NOTE (WP-1): player_mailbox/pond_driftwood get walkable approachPos overrides in
   // getPropInteractionMetrics below so the tap-proxy stays glued to the visual while the

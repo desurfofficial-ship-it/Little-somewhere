@@ -126,7 +126,9 @@ function interiorProfile(bounds: RoomBounds, wallHeight: number): RoomCameraProf
  * woodshop_interior) to declare its ceiling explicitly.
  */
 export const INTERIOR_CEILING_HEIGHTS = {
-  cottage_interior: 2.85,
+  // WP-B5: the cottage ceiling binds to its 2.52 m eave (R1 exception removed;
+  //  cottageInterior.ts wall height consumes the same binding).
+  cottage_interior: 2.52,
   // WP-B1: the bakery ceiling binds to its 2.75 m exterior eave (R1 exception
   // removed; bakeryInterior.ts wall height consumes the same binding).
   bakery_interior: 2.75,

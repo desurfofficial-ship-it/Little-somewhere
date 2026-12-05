@@ -176,10 +176,12 @@ function makeCloverPatch(palette: MaterialPalette, radius = 0.24, count = 4): TH
 // WP-A addendum).
 // ---------------------------------------------------------------------------
 export const WILLOW_COTTAGE_CORE = {
-  /** Main-mass center along world X in builder-local coordinates. */
-  wallCenterX: -0.66,
+  /** Main-mass center along world X in builder-local coordinates.
+   *  WP-B5: the core widens 5.04 -> 5.9 modestly EAST (audit Table 8); the
+   *  west face and the world plot hold, so the center shifts east +0.43. */
+  wallCenterX: -0.23,
   /** Core mass width along world X (metres). */
-  wallW: 5.04,
+  wallW: 5.9,
   /** Core mass depth along world Z (metres). */
   wallD: 5.1,
   /** Exterior eave height (metres) — the R1 interior-ceiling binding target. */

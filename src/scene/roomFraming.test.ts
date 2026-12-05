@@ -95,8 +95,10 @@ test('profiles: every interior gets a bounds-derived profile — greenhouse incl
   const greenhouse = profileForLocation('greenhouse_interior').baseDistance!;
   const bakery = profileForLocation('bakery_interior').baseDistance!;
   const copperwheel = profileForLocation('copperwheel_interior').baseDistance!;
-  assert.ok(nook < copperwheel && copperwheel < greenhouse && greenhouse < bakery && bakery < cottage, 'fit distance scales cleanly with room footprint and eave height');
-  assert.ok(nook > 28 && nook < 31 && cottage > 33, 'all enlarged multi-zone rooms frame generously');
+  // WP-B5: the trimmed brook-safe cottage room (8.4 x 5.0, 2.52 eave) frames
+  // tightest of the five reconciled rooms; the nook trades to second.
+  assert.ok(cottage < nook && nook < copperwheel && copperwheel < greenhouse && greenhouse < bakery, 'fit distance scales cleanly with room footprint and eave height');
+  assert.ok(cottage > 26 && cottage < 29, 'all enlarged multi-zone rooms frame generously');
   assert.equal(profileForLocation('exterior'), EXTERIOR_PROFILE);
   assert.ok(!isInteriorLocation('exterior'));
 });

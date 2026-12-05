@@ -2651,3 +2651,21 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
   - `npm test`: **1,654 / 1,654 passed** (1,653 WP-B3 + 1 net-new: R2 greenhouse in-band assertion), 0 failures. Updated pins only where the authorized geometry moved (stand spots, nav ring node, glass-envelope record test, interior areas, registry counts, roomFraming fit ordering — the greenhouse's trimmed room now trades places with the bakery between area and eave terms).
   - `npm run lint` (`tsc --noEmit`): **0 errors**. Production build: green (vite build ~1.0 s).
   - Browser: desktop 1440x900 + mobile 390x844, exterior + interior + neighbor gap, 0 console errors.
+
+
+## Entry 100 — WP-B5 Willow Step Cottage Reconciliation (Option 3, Table 8)
+- **Date**: 2026-12-05
+- **Status**: Completed & Verified (`npm test` 1,655/1,655, `tsc --noEmit` 0 errors, production build green, live desktop 1440x900 + mobile 390x844 screenshots with 0 console errors)
+- **Authorization**: Complete-the-campaign directive (owner, 2026-12-05); scope held to the Willow Step package (the brook-margin-delicate package, run last per the audit's ordering rationale).
+- **Summary**:
+  - Main-mass core 5.04 x 5.1 -> **5.9 x 5.1** (`WILLOW_COTTAGE_CORE.wallW` — single source; wallCenterX −0.66 -> −0.23): the shell widens modestly EAST exactly as Table 8 plans; the west face, the plot's west edge, and the west brook (west_brook_run at z 13.3, 0.1 off the held south plot edge) never move.
+  - Plot east edge −10.8 -> **−10.52** (+0.28, 7.65 x 6.4): contains the carried-east porch inside the 0.78 m door-side tolerance; the door interactable (−10.3 -> −10.02) and porch exit (−9.8 -> −9.52) migrate +0.28 east at unchanged R3 offsets (0.5 entry / 1.0 exit pins hold). Exterior slide-probe and cottage-side walk positions follow the grown plot.
+  - Interior 10.4 x 7.6 -> **8.4 x 5.0** (42.0 m2; ratio 1.396 — INSIDE the band; the willow R2 exception retires): all six obstacle footprints re-fit (hearth, bed, partition, table, shelf, desk), all six interactable stand spots + focuses re-fit, both oak-table seat spots unchanged, the wake spawn moves to (−3.25, −0.3) clear of the re-fitted bed, and the runtime reading-corner decor obstacle relocates to the north wall between hearth and shelf (its clearance + tap-walk + movement tests updated). Ceiling bound to the 2.52 eave (R1 exception removed — the registry now carries ZERO R1 entries).
+  - **R5 resolved**: `cottage_attic_nook` implied-attic nook (hatch, ajar lid, pull cord, folded ladder rail — floor-space-free). **R4 honestly pending**: the dimensions reconciled but the facade-descriptor export is not fabricated — the registry note documents the deferred export. Registry 5 -> 2 exceptions (0 R1 + 1 R2 + 1 R5, 1 standing).
+  - Telemetry (existing perfProbe, BUILD 03 veteran save, plaza hero framing, 1440x900, SwiftShader): 1,823 -> **1,822 draws** / 371,754 -> **369,996 tris**. Rows: `download/asset-qa/wp-b5-willow/baseline-perf.jsonl`.
+  - Visual captures (0 console errors): east porch front, west facade, roof view, interior, brook-margin view at desktop; front + interior at mobile 390x844, under `download/asset-qa/wp-b5-willow/`.
+  - Documentation: WORKLOG Entry 100 (this entry); HANDOVER WP-B5 addendum; audit-doc WP-B5 addendum (as-built table + the documented deviation).
+- **Verification**:
+  - `npm test`: **1,655 / 1,655 passed** (1,654 WP-B4 + 1 net-new: R2 willow in-band assertion), 0 failures. Updated pins only where the authorized geometry moved (stand spots, wake spawn, memento footprint boxes, reading-corner obstacle + walk probes, slide probe, template... registry counts, roomFraming fit ordering — the trimmed cottage now frames tightest of the five rooms).
+  - `npm run lint` (`tsc --noEmit`): **0 errors**. Production build: green (vite build ~0.99 s).
+  - Browser: desktop 1440x900 + mobile 390x844, exterior + interior + brook margin, 0 console errors.

@@ -322,11 +322,11 @@ export const DIMENSIONAL_CONTRACT_BUILDINGS: readonly BuildingDimensionalRecord[
     },
     windowMirroring: {
       status: 'pending-wp-b',
-      note: 'north kitchen window shaft and exterior glazing must be exported as wall-fraction descriptors by WP-B5',
+      note: 'north kitchen window shaft and exterior glazing must be exported as wall-fraction descriptors; WP-B5 reconciled the dimensions but the facade-descriptor export rides with the next cottage touch (honest pending state retained)',
     },
     attic: {
-      representation: 'none',
-      note: 'ridge dormer promises a loft; interior is a flat 2.85 slab (R5 exception filed, resolved by WP-B5)',
+      representation: 'implied',
+      note: 'WP-B5 (2026-12-05): the ridge dormer promise is acknowledged by the interior implied-attic nook (cottage_attic_nook: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail — floor-space-free); exception removed',
     },
   },
   {
@@ -515,7 +515,6 @@ export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractExcept
   // (WP-B1 removed the bakery entry: bakery_interior now binds to its 2.75 eave.
   //  WP-B2 removed the book nook entry: nook_interior now binds to its 2.58 eave.
   //  WP-B3 removed the copperwheel entry: copperwheel_interior binds to its 2.62 eave.)
-  { buildingId: 'willow_cottage', rule: 'R1', reason: 'interior ceiling is the legacy flat 2.85 slab; binding ceiling to the 2.52 eave is WP-B5 scope', filedOn: '2026-12-05', resolvedBy: 'WP-B5' },
 
   // --- R2: interiors enlarged past the band by commit 779bb07, Option 3 authorized ---
   // Target ratios are the per-building plans of the owner-approved reference
@@ -528,7 +527,6 @@ export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractExcept
   //  design exception: the bay reading projection is counted by the accepted
   //  design (§10.3), mitigated by R4 validated descriptors and the R5 implied
   //  loft. Reviewed at each WP-E per the standing-exception discipline.)
-  r2('willow_cottage', 'WP-B5', 3.075, 'interior 79.04 m2 vs 25.704 m2 main-mass core after the 779bb07 expansion; reference audit Table 8 trims the room to ~123% while keeping all five zones'),
   {
     buildingId: 'book_nook',
     rule: 'R2',
@@ -542,7 +540,6 @@ export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractExcept
   // (WP-B1 removed the bakery entry via the implied-attic nook; WP-B2 removed
   //  the book nook entry via nook_attic_nook; WP-B3 removed the copperwheel
   //  entry via cw_attic_nook.)
-  r5('willow_cottage', 'WP-B5', 'ridge dormer promises a loft the flat slab does not acknowledge; WP-B5 makes it a read loft or adjusts the dormer'),
   r5('woodshop', 'WP-C', 'ridge dormer + loft vents promise attic volume; WP-C builds the interior and must acknowledge the gable or review dormer visibility'),
 ];
 
