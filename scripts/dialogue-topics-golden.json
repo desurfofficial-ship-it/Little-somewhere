@@ -1,5 +1,5 @@
 {
- "count": 180,
+ "count": 182,
  "topics": [
   {
    "index": 0,
@@ -1249,6 +1249,35 @@
   },
   {
    "index": 81,
+   "id": "side_barnaby_woodshop_open",
+   "residentId": "barnaby",
+   "category": "personal_story",
+   "priority": 16,
+   "historyScope": null,
+   "condition": {
+    "requiresMet": true,
+    "sideFlagsFalse": [
+     "woodshopVisited"
+    ]
+   }
+  },
+  {
+   "index": 82,
+   "id": "daily_barnaby_woodshop_checkin",
+   "residentId": "barnaby",
+   "category": "daily_slice",
+   "priority": 15,
+   "historyScope": null,
+   "condition": {
+    "requiresMet": true,
+    "sideFlagsTrue": [
+     "woodshopVisited"
+    ],
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 83,
    "id": "inv_nora_indoor_reading",
    "residentId": "nora",
    "category": "invitation",
@@ -1265,7 +1294,7 @@
    }
   },
   {
-   "index": 82,
+   "index": 84,
    "id": "inv_nora_pending_offer",
    "residentId": "nora",
    "category": "invitation",
@@ -1281,7 +1310,7 @@
    }
   },
   {
-   "index": 83,
+   "index": 85,
    "id": "inv_nora_offer_reading",
    "residentId": "nora",
    "category": "invitation",
@@ -1296,7 +1325,7 @@
    }
   },
   {
-   "index": 84,
+   "index": 86,
    "id": "inv_nora_accepted_reminder",
    "residentId": "nora",
    "category": "invitation",
@@ -1312,7 +1341,7 @@
    }
   },
   {
-   "index": 85,
+   "index": 87,
    "id": "inv_clara_indoor_pastry",
    "residentId": "clara",
    "category": "invitation",
@@ -1329,7 +1358,7 @@
    }
   },
   {
-   "index": 86,
+   "index": 88,
    "id": "inv_clara_pending_offer",
    "residentId": "clara",
    "category": "invitation",
@@ -1345,7 +1374,7 @@
    }
   },
   {
-   "index": 87,
+   "index": 89,
    "id": "inv_clara_offer_pastry",
    "residentId": "clara",
    "category": "invitation",
@@ -1360,7 +1389,7 @@
    }
   },
   {
-   "index": 88,
+   "index": 90,
    "id": "inv_clara_accepted_reminder",
    "residentId": "clara",
    "category": "invitation",
@@ -1376,7 +1405,7 @@
    }
   },
   {
-   "index": 89,
+   "index": 91,
    "id": "inv_arthur_indoor_workbench",
    "residentId": "arthur",
    "category": "invitation",
@@ -1393,7 +1422,7 @@
    }
   },
   {
-   "index": 90,
+   "index": 92,
    "id": "inv_arthur_pending_offer",
    "residentId": "arthur",
    "category": "invitation",
@@ -1409,7 +1438,7 @@
    }
   },
   {
-   "index": 91,
+   "index": 93,
    "id": "inv_arthur_offer_workbench",
    "residentId": "arthur",
    "category": "invitation",
@@ -1427,7 +1456,7 @@
    }
   },
   {
-   "index": 92,
+   "index": 94,
    "id": "inv_arthur_accepted_reminder",
    "residentId": "arthur",
    "category": "invitation",
@@ -1443,7 +1472,7 @@
    }
   },
   {
-   "index": 93,
+   "index": 95,
    "id": "inv_barnaby_repair_completion",
    "residentId": "barnaby",
    "category": "invitation",
@@ -1459,7 +1488,7 @@
    }
   },
   {
-   "index": 94,
+   "index": 96,
    "id": "inv_barnaby_pending_offer",
    "residentId": "barnaby",
    "category": "invitation",
@@ -1475,7 +1504,7 @@
    }
   },
   {
-   "index": 95,
+   "index": 97,
    "id": "inv_barnaby_offer_quiet_repair",
    "residentId": "barnaby",
    "category": "invitation",
@@ -1493,7 +1522,7 @@
    }
   },
   {
-   "index": 96,
+   "index": 98,
    "id": "inv_barnaby_accepted_reminder",
    "residentId": "barnaby",
    "category": "invitation",
@@ -1509,7 +1538,7 @@
    }
   },
   {
-   "index": 97,
+   "index": 99,
    "id": "inv_sora_teacart_completion",
    "residentId": "sora",
    "category": "invitation",
@@ -1525,7 +1554,7 @@
    }
   },
   {
-   "index": 98,
+   "index": 100,
    "id": "inv_sora_pending_offer",
    "residentId": "sora",
    "category": "invitation",
@@ -1541,7 +1570,7 @@
    }
   },
   {
-   "index": 99,
+   "index": 101,
    "id": "inv_sora_offer_teacart",
    "residentId": "sora",
    "category": "invitation",
@@ -1559,7 +1588,7 @@
    }
   },
   {
-   "index": 100,
+   "index": 102,
    "id": "inv_sora_accepted_reminder",
    "residentId": "sora",
    "category": "invitation",
@@ -1575,7 +1604,7 @@
    }
   },
   {
-   "index": 101,
+   "index": 103,
    "id": "inv_toby_sketching_completion",
    "residentId": "toby",
    "category": "invitation",
@@ -1591,7 +1620,7 @@
    }
   },
   {
-   "index": 102,
+   "index": 104,
    "id": "inv_toby_pending_offer",
    "residentId": "toby",
    "category": "invitation",
@@ -1607,7 +1636,7 @@
    }
   },
   {
-   "index": 103,
+   "index": 105,
    "id": "inv_toby_offer_sketching",
    "residentId": "toby",
    "category": "invitation",
@@ -1625,7 +1654,7 @@
    }
   },
   {
-   "index": 104,
+   "index": 106,
    "id": "inv_toby_accepted_reminder",
    "residentId": "toby",
    "category": "invitation",
@@ -1641,7 +1670,7 @@
    }
   },
   {
-   "index": 105,
+   "index": 107,
    "id": "everyday_shared_visit_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1659,7 +1688,7 @@
    }
   },
   {
-   "index": 106,
+   "index": 108,
    "id": "everyday_community_basket_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1678,7 +1707,7 @@
    }
   },
   {
-   "index": 107,
+   "index": 109,
    "id": "everyday_community_completion_celebration",
    "residentId": "any",
    "category": "event_reaction",
@@ -1704,7 +1733,7 @@
    }
   },
   {
-   "index": 108,
+   "index": 110,
    "id": "everyday_community_project_pride",
    "residentId": "any",
    "category": "event_reaction",
@@ -1720,7 +1749,7 @@
    }
   },
   {
-   "index": 109,
+   "index": 111,
    "id": "everyday_photo_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1739,7 +1768,7 @@
    }
   },
   {
-   "index": 110,
+   "index": 112,
    "id": "everyday_photo_noticer",
    "residentId": "any",
    "category": "event_reaction",
@@ -1759,7 +1788,7 @@
    }
   },
   {
-   "index": 111,
+   "index": 113,
    "id": "everyday_garden_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1777,7 +1806,7 @@
    }
   },
   {
-   "index": 112,
+   "index": 114,
    "id": "everyday_garden_noticer",
    "residentId": "any",
    "category": "event_reaction",
@@ -1796,7 +1825,7 @@
    }
   },
   {
-   "index": 113,
+   "index": 115,
    "id": "everyday_fishing_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1815,7 +1844,7 @@
    }
   },
   {
-   "index": 114,
+   "index": 116,
    "id": "everyday_fishing_noticer",
    "residentId": "any",
    "category": "event_reaction",
@@ -1835,7 +1864,7 @@
    }
   },
   {
-   "index": 115,
+   "index": 117,
    "id": "everyday_encounter_witness_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1856,7 +1885,7 @@
    }
   },
   {
-   "index": 116,
+   "index": 118,
    "id": "everyday_encounter_participant_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1884,7 +1913,7 @@
    }
   },
   {
-   "index": 117,
+   "index": 119,
    "id": "everyday_encounter_reconciled_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1905,7 +1934,7 @@
    }
   },
   {
-   "index": 118,
+   "index": 120,
    "id": "everyday_encounter_friction_witness",
    "residentId": "any",
    "category": "event_reaction",
@@ -1926,7 +1955,7 @@
    }
   },
   {
-   "index": 119,
+   "index": 121,
    "id": "everyday_encounter_friction_participant",
    "residentId": "any",
    "category": "event_reaction",
@@ -1947,7 +1976,7 @@
    }
   },
   {
-   "index": 120,
+   "index": 122,
    "id": "everyday_fountain_wish_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1969,7 +1998,7 @@
    }
   },
   {
-   "index": 121,
+   "index": 123,
    "id": "everyday_pond_skip_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -1991,7 +2020,7 @@
    }
   },
   {
-   "index": 122,
+   "index": 124,
    "id": "everyday_player_blunt_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -2013,7 +2042,7 @@
    }
   },
   {
-   "index": 123,
+   "index": 125,
    "id": "everyday_player_amends_echo",
    "residentId": "any",
    "category": "event_reaction",
@@ -2035,7 +2064,7 @@
    }
   },
   {
-   "index": 124,
+   "index": 126,
    "id": "teaching_nora_featured_reading",
    "residentId": "nora",
    "category": "event_reaction",
@@ -2056,7 +2085,7 @@
    }
   },
   {
-   "index": 125,
+   "index": 127,
    "id": "teaching_arthur_escapement_basics",
    "residentId": "arthur",
    "category": "event_reaction",
@@ -2077,7 +2106,7 @@
    }
   },
   {
-   "index": 126,
+   "index": 128,
    "id": "teaching_barnaby_quiet_repair",
    "residentId": "barnaby",
    "category": "event_reaction",
@@ -2099,7 +2128,7 @@
    }
   },
   {
-   "index": 127,
+   "index": 129,
    "id": "daily_rowan_blossom_ledger",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2108,7 +2137,7 @@
    "condition": {}
   },
   {
-   "index": 128,
+   "index": 130,
    "id": "daily_rowan_crabapple_boughs",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2117,7 +2146,7 @@
    "condition": {}
   },
   {
-   "index": 129,
+   "index": 131,
    "id": "season_spring_buds",
    "residentId": "any",
    "category": "daily_slice",
@@ -2132,7 +2161,7 @@
    }
   },
   {
-   "index": 130,
+   "index": 132,
    "id": "season_summer_shade",
    "residentId": "any",
    "category": "daily_slice",
@@ -2147,7 +2176,7 @@
    }
   },
   {
-   "index": 131,
+   "index": 133,
    "id": "season_autumn_harvest",
    "residentId": "any",
    "category": "daily_slice",
@@ -2162,7 +2191,7 @@
    }
   },
   {
-   "index": 132,
+   "index": 134,
    "id": "season_winter_hearths",
    "residentId": "any",
    "category": "daily_slice",
@@ -2177,7 +2206,7 @@
    }
   },
   {
-   "index": 133,
+   "index": 135,
    "id": "everyday_accomplishment_herb_loaf_clara",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2191,7 +2220,7 @@
    }
   },
   {
-   "index": 134,
+   "index": 136,
    "id": "everyday_accomplishment_zine_pip",
    "residentId": "pip",
    "category": "relationship_tier",
@@ -2205,7 +2234,7 @@
    }
   },
   {
-   "index": 135,
+   "index": 137,
    "id": "everyday_mastery_greenhouse_mina",
    "residentId": "mina",
    "category": "relationship_tier",
@@ -2219,7 +2248,7 @@
    }
   },
   {
-   "index": 136,
+   "index": 138,
    "id": "everyday_mastery_reading_nora",
    "residentId": "nora",
    "category": "relationship_tier",
@@ -2233,7 +2262,7 @@
    }
   },
   {
-   "index": 137,
+   "index": 139,
    "id": "everyday_mastery_baking_clara",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2247,7 +2276,7 @@
    }
   },
   {
-   "index": 138,
+   "index": 140,
    "id": "everyday_mastery_tea_nora",
    "residentId": "nora",
    "category": "relationship_tier",
@@ -2261,7 +2290,7 @@
    }
   },
   {
-   "index": 139,
+   "index": 141,
    "id": "everyday_mastery_mending_arthur",
    "residentId": "arthur",
    "category": "relationship_tier",
@@ -2275,7 +2304,7 @@
    }
   },
   {
-   "index": 140,
+   "index": 142,
    "id": "everyday_mastery_fishing_toby",
    "residentId": "toby",
    "category": "relationship_tier",
@@ -2289,7 +2318,7 @@
    }
   },
   {
-   "index": 141,
+   "index": 143,
    "id": "everyday_mastery_photography_sora",
    "residentId": "sora",
    "category": "relationship_tier",
@@ -2303,7 +2332,7 @@
    }
   },
   {
-   "index": 142,
+   "index": 144,
    "id": "everyday_resident_need",
    "residentId": "any",
    "category": "daily_slice",
@@ -2316,7 +2345,7 @@
    }
   },
   {
-   "index": 143,
+   "index": 145,
    "id": "everyday_perception_friction_echo",
    "residentId": "any",
    "category": "emotion_reaction",
@@ -2330,7 +2359,7 @@
    }
   },
   {
-   "index": 144,
+   "index": 146,
    "id": "everyday_perception_clara_warming_toward_arthur",
    "residentId": "clara",
    "category": "relationship_tier",
@@ -2345,7 +2374,7 @@
    }
   },
   {
-   "index": 145,
+   "index": 147,
    "id": "everyday_perception_toby_guarded_toward_sora",
    "residentId": "toby",
    "category": "relationship_tier",
@@ -2360,7 +2389,7 @@
    }
   },
   {
-   "index": 146,
+   "index": 148,
    "id": "daily_rowan_blossom_tally",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2369,7 +2398,7 @@
    "condition": {}
   },
   {
-   "index": 147,
+   "index": 149,
    "id": "daily_rowan_skep_hum",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2378,7 +2407,7 @@
    "condition": {}
   },
   {
-   "index": 148,
+   "index": 150,
    "id": "daily_rowan_bench_journal",
    "residentId": "rowan",
    "category": "daily_slice",
@@ -2387,7 +2416,7 @@
    "condition": {}
   },
   {
-   "index": 149,
+   "index": 151,
    "id": "season_spring_planters",
    "residentId": "any",
    "category": "daily_slice",
@@ -2402,7 +2431,7 @@
    }
   },
   {
-   "index": 150,
+   "index": 152,
    "id": "season_spring_postcards",
    "residentId": "any",
    "category": "daily_slice",
@@ -2417,7 +2446,7 @@
    }
   },
   {
-   "index": 151,
+   "index": 153,
    "id": "season_summer_pond_ripples",
    "residentId": "any",
    "category": "daily_slice",
@@ -2432,7 +2461,7 @@
    }
   },
   {
-   "index": 152,
+   "index": 154,
    "id": "season_summer_greenhouse_mist",
    "residentId": "any",
    "category": "daily_slice",
@@ -2447,7 +2476,7 @@
    }
   },
   {
-   "index": 153,
+   "index": 155,
    "id": "season_autumn_crisp_morning",
    "residentId": "any",
    "category": "daily_slice",
@@ -2462,7 +2491,7 @@
    }
   },
   {
-   "index": 154,
+   "index": 156,
    "id": "season_autumn_pressed_leaves",
    "residentId": "any",
    "category": "daily_slice",
@@ -2477,7 +2506,7 @@
    }
   },
   {
-   "index": 155,
+   "index": 157,
    "id": "season_winter_pond_ice_rim",
    "residentId": "any",
    "category": "daily_slice",
@@ -2492,7 +2521,7 @@
    }
   },
   {
-   "index": 156,
+   "index": 158,
    "id": "season_winter_early_lanterns",
    "residentId": "any",
    "category": "daily_slice",
@@ -2507,7 +2536,7 @@
    }
   },
   {
-   "index": 157,
+   "index": 159,
    "id": "everyday_sora_teacart_echo",
    "residentId": "sora",
    "category": "event_reaction",
@@ -2525,7 +2554,7 @@
    }
   },
   {
-   "index": 158,
+   "index": 160,
    "id": "everyday_clara_pastry_echo",
    "residentId": "clara",
    "category": "event_reaction",
@@ -2543,7 +2572,7 @@
    }
   },
   {
-   "index": 159,
+   "index": 161,
    "id": "everyday_toby_sketching_echo",
    "residentId": "toby",
    "category": "event_reaction",
@@ -2561,7 +2590,7 @@
    }
   },
   {
-   "index": 160,
+   "index": 162,
    "id": "everyday_pursuit_arthur_stage_1",
    "residentId": "arthur",
    "category": "event_reaction",
@@ -2578,7 +2607,7 @@
    }
   },
   {
-   "index": 161,
+   "index": 163,
    "id": "everyday_pursuit_arthur_stage_2",
    "residentId": "arthur",
    "category": "event_reaction",
@@ -2595,7 +2624,7 @@
    }
   },
   {
-   "index": 162,
+   "index": 164,
    "id": "everyday_pursuit_barnaby_stage_1",
    "residentId": "barnaby",
    "category": "event_reaction",
@@ -2612,7 +2641,7 @@
    }
   },
   {
-   "index": 163,
+   "index": 165,
    "id": "everyday_pursuit_barnaby_stage_2",
    "residentId": "barnaby",
    "category": "event_reaction",
@@ -2629,7 +2658,7 @@
    }
   },
   {
-   "index": 164,
+   "index": 166,
    "id": "everyday_pursuit_clara_stage_1",
    "residentId": "clara",
    "category": "event_reaction",
@@ -2646,7 +2675,7 @@
    }
   },
   {
-   "index": 165,
+   "index": 167,
    "id": "everyday_pursuit_clara_stage_2",
    "residentId": "clara",
    "category": "event_reaction",
@@ -2663,7 +2692,7 @@
    }
   },
   {
-   "index": 166,
+   "index": 168,
    "id": "everyday_pursuit_jun_stage_1",
    "residentId": "jun",
    "category": "event_reaction",
@@ -2680,7 +2709,7 @@
    }
   },
   {
-   "index": 167,
+   "index": 169,
    "id": "everyday_pursuit_jun_stage_2",
    "residentId": "jun",
    "category": "event_reaction",
@@ -2697,7 +2726,7 @@
    }
   },
   {
-   "index": 168,
+   "index": 170,
    "id": "everyday_pursuit_mina_stage_1",
    "residentId": "mina",
    "category": "event_reaction",
@@ -2714,7 +2743,7 @@
    }
   },
   {
-   "index": 169,
+   "index": 171,
    "id": "everyday_pursuit_mina_stage_2",
    "residentId": "mina",
    "category": "event_reaction",
@@ -2731,7 +2760,7 @@
    }
   },
   {
-   "index": 170,
+   "index": 172,
    "id": "everyday_pursuit_nora_stage_1",
    "residentId": "nora",
    "category": "event_reaction",
@@ -2748,7 +2777,7 @@
    }
   },
   {
-   "index": 171,
+   "index": 173,
    "id": "everyday_pursuit_nora_stage_2",
    "residentId": "nora",
    "category": "event_reaction",
@@ -2765,7 +2794,7 @@
    }
   },
   {
-   "index": 172,
+   "index": 174,
    "id": "everyday_pursuit_pip_stage_1",
    "residentId": "pip",
    "category": "event_reaction",
@@ -2782,7 +2811,7 @@
    }
   },
   {
-   "index": 173,
+   "index": 175,
    "id": "everyday_pursuit_pip_stage_2",
    "residentId": "pip",
    "category": "event_reaction",
@@ -2799,7 +2828,7 @@
    }
   },
   {
-   "index": 174,
+   "index": 176,
    "id": "everyday_pursuit_rowan_stage_1",
    "residentId": "rowan",
    "category": "event_reaction",
@@ -2816,7 +2845,7 @@
    }
   },
   {
-   "index": 175,
+   "index": 177,
    "id": "everyday_pursuit_rowan_stage_2",
    "residentId": "rowan",
    "category": "event_reaction",
@@ -2833,7 +2862,7 @@
    }
   },
   {
-   "index": 176,
+   "index": 178,
    "id": "everyday_pursuit_sora_stage_1",
    "residentId": "sora",
    "category": "event_reaction",
@@ -2850,7 +2879,7 @@
    }
   },
   {
-   "index": 177,
+   "index": 179,
    "id": "everyday_pursuit_sora_stage_2",
    "residentId": "sora",
    "category": "event_reaction",
@@ -2867,7 +2896,7 @@
    }
   },
   {
-   "index": 178,
+   "index": 180,
    "id": "everyday_pursuit_toby_stage_1",
    "residentId": "toby",
    "category": "event_reaction",
@@ -2884,7 +2913,7 @@
    }
   },
   {
-   "index": 179,
+   "index": 181,
    "id": "everyday_pursuit_toby_stage_2",
    "residentId": "toby",
    "category": "event_reaction",

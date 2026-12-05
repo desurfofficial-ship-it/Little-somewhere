@@ -8,11 +8,13 @@ import { buildHearthCrumbInterior } from './builders/bakeryInterior';
 import { buildLindenBookNookInterior } from './builders/bookNookInterior';
 import { buildCopperwheelInterior } from './builders/copperwheelInterior';
 import { buildSunbeamGreenhouseInterior } from './builders/greenhouseInterior';
+import { buildWoodshopInterior } from './builders/woodshopInterior';
 import { COTTAGE_INTERIOR_OBSTACLES, COTTAGE_INTERACTABLES } from '../game/cottage';
 import { BAKERY_INTERIOR_OBSTACLES, BAKERY_INTERACTABLES } from '../game/bakery';
 import { NOOK_INTERIOR_OBSTACLES, NOOK_INTERACTABLES } from '../game/bookNook';
 import { COPPERWHEEL_INTERIOR_OBSTACLES, COPPERWHEEL_INTERACTABLES } from '../game/copperwheel';
 import { GREENHOUSE_INTERIOR_OBSTACLES, GREENHOUSE_INTERACTABLES } from '../game/greenhouse';
+import { WOODSHOP_INTERIOR_OBSTACLES, WOODSHOP_INTERACTABLES } from '../game/woodshop';
 import { CIRCLE_OBSTACLES, BOX_OBSTACLES } from '../game/worldMap';
 import {
   buildStorybookBakery,
@@ -70,6 +72,9 @@ const PROXY_CONTRACT_EXCEPTIONS: Record<string, { id: string; reason: string }[]
   ],
   greenhouse_interior: [
     { id: 'greenhouse_partition', reason: 'static cedar conservatory trellis dividing potting hall from east glasshouse' },
+  ],
+  woodshop_interior: [
+    { id: 'woodshop_lathe', reason: 'static turning bench with head/tail stock — blocking furniture; the shop layer works the west workbench run, the plans wall, the joinery wing, and the tea corner' },
   ],
 };
 
@@ -136,6 +141,12 @@ const ROOM_CONTRACTS: RoomContract[] = [
     obstacles: GREENHOUSE_INTERIOR_OBSTACLES,
     interactables: GREENHOUSE_INTERACTABLES,
     build: (palette) => buildSunbeamGreenhouseInterior(palette, new THREE.Texture(), {}),
+  },
+  {
+    id: 'woodshop_interior',
+    obstacles: WOODSHOP_INTERIOR_OBSTACLES,
+    interactables: WOODSHOP_INTERACTABLES,
+    build: (palette) => buildWoodshopInterior(palette, new THREE.Texture()),
   },
 ];
 

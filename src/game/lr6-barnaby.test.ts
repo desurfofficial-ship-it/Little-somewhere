@@ -196,7 +196,7 @@ test('LR6-D5: favorsCompleted not incremented by shared activity', () => {
 
 test('LR6-13: schema tip pinned (the LR-6 slices themselves add no bump)', () => {
   // Stage 2 shipped v14; Stage 4 WP-A owns the v14->v15 bump — the LR-6 slice remains schema-neutral.
-  assert.equal(CURRENT_SCHEMA_VERSION, 15, 'WorldState tip is v15 (Stage 4 WP-A)');
+  assert.equal(CURRENT_SCHEMA_VERSION, 16, 'WorldState tip is v16 (WP-C Pinecone Woodshop)');
 });
 
 test('LR6-14: golden snapshot count + tail', () => {

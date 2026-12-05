@@ -54,6 +54,7 @@ import { BAKERY_BOUNDS, BAKERY_DOOR_SPAWN, BAKERY_PORCH_EXIT_POS } from '../game
 import { NOOK_BOUNDS, NOOK_DOOR_SPAWN, NOOK_PORCH_EXIT_POS } from '../game/bookNook';
 import { COPPERWHEEL_BOUNDS, COPPERWHEEL_DOOR_SPAWN, COPPERWHEEL_PORCH_EXIT_POS } from '../game/copperwheel';
 import { GREENHOUSE_BOUNDS, GREENHOUSE_DOOR_SPAWN, GREENHOUSE_PORCH_EXIT_POS } from '../game/greenhouse';
+import { WOODSHOP_BOUNDS, WOODSHOP_DOOR_SPAWN, WOODSHOP_PORCH_EXIT_POS } from '../game/woodshop';
 import {
   DOOR_LEAF_HEIGHT_M,
   GREENHOUSE_GLASS_ENVELOPE,
@@ -78,10 +79,12 @@ export type InteriorLocationId = Exclude<PlayerLocation, 'exterior'>;
 
 /**
  * Compile-time interior coverage map: every non-exterior PlayerLocation MUST
- * map to a building record below. Adding a new interior location (WP-C adds
- * `woodshop_interior`) fails compilation here until its dimensional record,
- * ceiling entry, and exception status are declared — the contract cannot be
- * silently bypassed by new rooms.
+ * map to a building record below. Adding a new interior location fails
+ * compilation here until its dimensional record, ceiling entry, and exception
+ * status are declared — the contract cannot be silently bypassed by new
+ * rooms. (WP-C 2026-12-05: the map's sixth entry, woodshop_interior, landed
+ * with the Pinecone Woodshop package; the former absence guard is inverted
+ * into an existence proof below.)
  */
 export const INTERIOR_LOCATION_TO_BUILDING: Record<InteriorLocationId, string> = {
   cottage_interior: 'willow_cottage',
@@ -89,16 +92,20 @@ export const INTERIOR_LOCATION_TO_BUILDING: Record<InteriorLocationId, string> =
   nook_interior: 'book_nook',
   copperwheel_interior: 'copperwheel_cottage',
   greenhouse_interior: 'greenhouse',
+  woodshop_interior: 'woodshop',
 };
 
 /**
- * Compile-time proof that the Pinecone Woodshop still has no interior: if a
- * future change adds `woodshop_interior` to PlayerLocation (WP-C), this
- * assignment stops compiling and forces the contract to be extended
- * deliberately instead of being bypassed.
+ * WP-C (2026-12-05): the Pinecone Woodshop interior now EXISTS, so the WP-A
+ * absence guard ("'woodshop_interior' extends InteriorLocationId ? never :
+ * true") can no longer hold. It is retired by FULFILLMENT, not bypass: the
+ * guard inverts into a compile-time existence proof. (The record mapping is
+ * separately compile-enforced: INTERIOR_LOCATION_TO_BUILDING is a total
+ * Record over InteriorLocationId, so removing the woodshop entry — or the
+ * location — fails compilation just as loudly.)
  */
-type WoodshopInteriorMustNotExist = 'woodshop_interior' extends InteriorLocationId ? never : true;
-const WOODSHOP_INTERIOR_COMPILE_GUARD: WoodshopInteriorMustNotExist = true;
+type WoodshopInteriorMustExist = 'woodshop_interior' extends InteriorLocationId ? true : never;
+const WOODSHOP_INTERIOR_COMPILE_GUARD: WoodshopInteriorMustExist = true;
 void WOODSHOP_INTERIOR_COMPILE_GUARD;
 
 // ---------------------------------------------------------------------------
@@ -124,6 +131,7 @@ export const DOOR_INTERACTABLE_IDS = {
   book_nook: 'nook_door',
   copperwheel_cottage: 'copperwheel_door',
   greenhouse: 'greenhouse_door',
+  woodshop: 'woodshop_door',
 } as const satisfies Record<string, string>;
 
 // ---------------------------------------------------------------------------
@@ -435,24 +443,24 @@ export const DIMENSIONAL_CONTRACT_BUILDINGS: readonly BuildingDimensionalRecord[
     id: 'woodshop',
     displayName: 'Pinecone Woodshop',
     plotObstacleId: 'workshop_barnaby',
-    interiorLocation: null,
+    interiorLocation: 'woodshop_interior',
     exterior: coreSpec(
       STORYBOOK_BUILDING_CORES.woodshop,
       'cottage-core wall box (STORYBOOK_BUILDING_CORES.woodshop); east joinery cross-wing and north lathe lean-to excluded',
     ),
     door: {
-      interiorSpawn: null,
-      interiorBounds: null,
-      entryInteractableId: null,
-      exitPos: null,
+      interiorSpawn: WOODSHOP_DOOR_SPAWN,
+      interiorBounds: WOODSHOP_BOUNDS,
+      entryInteractableId: DOOR_INTERACTABLE_IDS.woodshop,
+      exitPos: WOODSHOP_PORCH_EXIT_POS,
     },
     windowMirroring: {
-      status: 'pending-wp-b',
-      note: 'WP-C exports the west and north interior shafts mapped to the existing exterior glazing (reference audit 2026-12-04, Table 9)',
+      status: 'validated',
+      note: 'WP-C (2026-12-05) exported facade descriptors as geometry echoes: exterior glazing (core north window coord 0 + core east window coord 0 + west door-leaf window coord 0) pairs with the interior north plans-wall shaft (coord 0), east joinery-wing shaft (coord 0), and the interior west door-leaf window (coord 0 — the west facade\'s only glazing is the glazed door leaf, which doubles as the Table 9 "west shaft over the workbench": the workbench run sits directly beside the door) by shared wall-line coordinates — asserted in dimensionalContract.test.ts',
     },
     attic: {
-      representation: 'none',
-      note: 'ridge dormer + loft vents promise attic volume; WP-C builds the interior and must acknowledge the gable or review dormer visibility in that package (R5 exception filed, resolved by WP-C)',
+      representation: 'implied',
+      note: 'WP-C (2026-12-05): the recipe dormer + loft-vent promise is acknowledged by the interior implied-attic nook (woodshop_attic_nook: boarded ceiling hatch, ajar lid, pull cord, folded ladder rail on the lathe beam — floor-space-free); exception removed',
     },
   },
 ];
@@ -539,8 +547,8 @@ export const DIMENSIONAL_CONTRACT_EXCEPTIONS: readonly DimensionalContractExcept
   // --- R5: attic promises without interior representation yet ---
   // (WP-B1 removed the bakery entry via the implied-attic nook; WP-B2 removed
   //  the book nook entry via nook_attic_nook; WP-B3 removed the copperwheel
-  //  entry via cw_attic_nook.)
-  r5('woodshop', 'WP-C', 'ridge dormer + loft vents promise attic volume; WP-C builds the interior and must acknowledge the gable or review dormer visibility'),
+  //  entry via cw_attic_nook; WP-C removed the woodshop entry via
+  //  woodshop_attic_nook. The registry now carries ZERO R5 entries.)
 ];
 
 // ---------------------------------------------------------------------------

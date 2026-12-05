@@ -22,6 +22,18 @@ export const NOOK_OCCUPANT_APPROACH_POS: Vec2 = { x: -2.68, z: 1.25 };
 /** Seated facing forward-east out of the parlor armchair toward the tea sanctuary. */
 export const NOOK_OCCUPANT_FACING = 0.25;
 
+/**
+ * WP-C: Barnaby's tea-corner station in Pinecone Woodshop. He sits on the
+ * settle's north stool facing the room (north), kettle and tin at his elbow.
+ * The generic occupancy slot, the LR invitation pipeline and the canvas
+ * occupant-rig config consume these verbatim — no bespoke framework.
+ */
+export const WOODSHOP_TEA_STATION_ID = 'woodshop_tea';
+export const WOODSHOP_OCCUPANT_POS: Vec2 = { x: 0.55, z: 2.15 };
+export const WOODSHOP_OCCUPANT_APPROACH_POS: Vec2 = { x: 0.55, z: 1.15 };
+/** Seated facing north into the workshop from the tea corner stool. */
+export const WOODSHOP_OCCUPANT_FACING = Math.PI;
+
 export function createInitialOccupancy(): InteriorOccupant | null {
   return null;
 }

@@ -22,6 +22,7 @@ import {
   GreenhouseInteractableId,
   NookInteractableId,
   CopperwheelInteractableId,
+  WoodshopInteractableId,
   InteractiveTarget,
   PersonalItemId,
   PlayerLocation,
@@ -65,10 +66,12 @@ import {
   enterGreenhouseAction,
   enterNookAction,
   enterCopperwheelAction,
+  enterWoodshopAction,
   exitBakeryAction,
   exitGreenhouseAction,
   exitNookAction,
   exitCopperwheelAction,
+  exitWoodshopAction,
   giveInventoryItemAction,
   harvestPlotAction,
   interactWithCottageProp,
@@ -76,6 +79,7 @@ import {
   interactWithGreenhouseProp,
   interactWithNookProp,
   interactWithCopperwheelProp,
+  interactWithWoodshopProp,
   interactWithProp,
   markResidentMet,
   performFountainWishAction,
@@ -111,6 +115,7 @@ import {
   subjectKeyForGreenhouseProp,
   subjectKeyForNookProp,
   subjectKeyForPropId,
+  subjectKeyForWoodshopProp,
 } from './game/dialogue/assets';
 import { getLandmarkAt, getPropInteractionMetrics } from './game/worldMap';
 import { cozyAudio } from './game/audio';
@@ -695,6 +700,29 @@ export default function App() {
           cozyAudio.playMemoryChime();
           showToast(`Memory saved: ${res.memoryUnlockedTitle}`);
         }
+      } else if (target.kind === 'woodshop_prop') {
+        const wid = target.woodshopPropId ?? (target.id as WoodshopInteractableId);
+        const res = interactWithWoodshopProp(current, wid);
+        if (res.actionType === 'exit_woodshop') {
+          playSceneVeil(() => {
+            commitWorld(res.nextWorld);
+            cozyAudio.playUiTap(0.98);
+            showToast('Stepped out beside Pinecone Woodshop.');
+          });
+          return;
+        }
+        if (res.nextWorld !== current) {
+          commitWorld(res.nextWorld);
+        }
+        triggerPlayerPulse('interact', target.worldPos);
+        cozyAudio.playUiTap(1.04);
+        setDialogueSession(null);
+        setActivePropId(null);
+        setPropCard({ ...res, subjectImageKey: subjectKeyForWoodshopProp(wid) });
+        if (res.memoryUnlockedTitle) {
+          cozyAudio.playMemoryChime();
+          showToast(`Memory saved: ${res.memoryUnlockedTitle}`);
+        }
       } else if (target.kind === 'bakery_prop') {
         const bid = target.bakeryPropId ?? (target.id as BakeryInteractableId);
         const res = interactWithBakeryProp(current, bid);
@@ -767,6 +795,17 @@ export default function App() {
         if (pid === 'copperwheel_door') {
           playSceneVeil(() => {
             const enteredNow = enterCopperwheelAction(worldRef.current);
+            commitWorld(enteredNow.nextWorld);
+            cozyAudio.playUiTap(1.06);
+            if (enteredNow.toast) {
+              showToast(enteredNow.toast);
+            }
+          });
+          return;
+        }
+        if (pid === 'woodshop_door') {
+          playSceneVeil(() => {
+            const enteredNow = enterWoodshopAction(worldRef.current);
             commitWorld(enteredNow.nextWorld);
             cozyAudio.playUiTap(1.06);
             if (enteredNow.toast) {
@@ -1221,6 +1260,24 @@ export default function App() {
           cozyAudio.playUiTap(0.98);
           showToast(exited.toast);
         });
+      } else if (actionType === 'enter_woodshop') {
+        playSceneVeil(() => {
+          const entered = enterWoodshopAction(worldRef.current);
+          commitWorld(entered.nextWorld);
+          setActivePropId(null);
+          setPropCard(null);
+          cozyAudio.playUiTap(1.06);
+          showToast(entered.toast);
+        });
+      } else if (actionType === 'exit_woodshop') {
+        playSceneVeil(() => {
+          const exited = exitWoodshopAction(worldRef.current);
+          commitWorld(exited.nextWorld);
+          setActivePropId(null);
+          setPropCard(null);
+          cozyAudio.playUiTap(0.98);
+          showToast(exited.toast);
+        });
       } else if (actionType === 'enter_bakery') {
         playSceneVeil(() => {
           const entered = enterBakeryAction(worldRef.current);
@@ -1303,7 +1360,8 @@ export default function App() {
       } else if (
         actionType === 'share_featured_reading' ||
         actionType === 'share_morning_pastry' ||
-        actionType === 'share_workbench_hour'
+        actionType === 'share_workbench_hour' ||
+        actionType === 'share_shop_tea'
       ) {
         // LR-3 / LR-5 dual-surface completion (QA-07 / LR3-36; proposal constraint F-P4):
         // the activityId derives from the LIVE accepted invitation — never a
@@ -1692,6 +1750,8 @@ export default function App() {
       ? 'Linden Book Nook'
       : playerLocation === 'copperwheel_interior'
       ? 'Copperwheel Cottage'
+      : playerLocation === 'woodshop_interior'
+      ? 'Pinecone Woodshop'
       : landmark.name;
   const isAtWillowHomeOrPorch =
     playerLocation === 'cottage_interior' ||

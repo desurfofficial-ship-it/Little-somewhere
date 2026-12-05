@@ -506,3 +506,29 @@ Reference-audit Table 8 row: core 5.9 x 5.1 (+0.86 east), plot unchanged, interi
 **Documented deviation from Table 8**: the interior is 8.4 x 5.0 rather than the audit's 8.4 x 6.6 — the audit's own ratio column (~123%) is arithmetically inconsistent with its dimensions (55.44 / 30.09 = 1.84), and §10.3 holds the R2 band at 1.40 for every building except the explicitly accepted nook; 8.4 x 5.0 keeps all five zones, every interactable id, both seat spots, the wake spawn, and the runtime reading-corner decor slot, and lands inside the band so the willow R2 exception retires. The plot grows east 0.28 (7.65 x 6.4 vs 7.4 x 6.4) purely to contain the porch under the door-side tolerance.
 
 **Evidence**: `download/asset-qa/wp-b5-willow/` (post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 100; HANDOVER WP-B5 addendum.
+
+
+---
+
+## WP-C addendum — Pinecone Woodshop interior built (2026-12-05)
+
+Reference-audit Table 9: room [-3.5, 3.5] x [-2.8, 2.8] = 7.0 x 5.6 = 39.2 m2 (~118% of the audit's core+wings reading), ceiling 2.48 per R1, 4-6 box obstacles, 4 hubs, west spawn facing east, north + west window shafts, under 1,500 triangles.
+
+**As-built state** (measurements from the exported contract constants; the contract test verifies declared-vs-built):
+
+| Datum | Pre-WP-C | Post-WP-C |
+| --- | --- | --- |
+| Visible wall core (cottage-core box) | 5.6 x 5.2 (29.12 m2), eave 2.48 | **unchanged** — the exterior, yard, plot and LR-6 are untouched |
+| Interior room | none (the audit's one remaining building) | **7.0 x 5.6 (39.2 m2)**, ceiling **2.48 = core wall height** |
+| R2 enclosure | null (no interior) | **1.346 — INSIDE the band, no exception filed** |
+| R3 door | decorative west door | **functional**: entry interactable 0.5 m west of the plot edge (in band), exit pinned 0.85, spawn (-2.6, 0) facing east |
+| R4 windows | pending-wp-b (Table 9 promised north + west shafts) | **validated BOTH directions**: north plans-wall shaft (0), east joinery-wing shaft (0, added beyond Table 9's two), west door-leaf window (0 — the west facade's only glazing, documented as the "west shaft over the workbench") |
+| R5 attic | dated exception (dormer + vents promise) | **implied** (`woodshop_attic_nook`: boarded hatch, ajar lid, pull cord, folded ladder rail); exception REMOVED — the registry now carries exactly 1 entry (the nook's standing R2) |
+| Collision / routing | — | 5 box obstacles (Table 9: 4-6), 6 hubs, INTERIOR_RADIUS walkability, mirrored by the scene contract with one reviewed static exception (lathe) |
+| Persistence | — | WorldState **v16**: additive `woodshopState` visit counters (bakeryState pattern), zero-backfill migration, preserve-if-present |
+| Occupancy | — | Barnaby hosts at the tea-corner stool through the GENERIC occupancy + invitation pipeline (`share_shop_tea`, morning offers); LR-6 yard activity untouched |
+| Perf (veteran save, plaza framing, 1440x900) | 1,839 draws / 375,466 tris | **1,839 draws / 375,466 tris** — byte-identical (the interior mounts hidden; triangles budget ~1,300 when the room is visible) |
+
+**Documented deviations from Table 9**: (1) the "west shaft over the workbench" is realized as the interior door-leaf window (the west facade's only glazing), with the workbench run directly beside it; (2) an east shaft was added so the exterior east core window is paired too; (3) `WoodshopState` carries day stamps + lifetime counters per the audit's bakeryState pattern — one schema bump (v16), documented migration/rollback.
+
+**Evidence**: `download/asset-qa/wp-c-woodshop/` (pre/post telemetry + captures at 1440x900 and 390x844); WORKLOG Entry 113; HANDOVER WP-C addendum.
