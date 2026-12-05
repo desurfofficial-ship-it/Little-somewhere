@@ -1,0 +1,211 @@
+{
+  "blocking": 1,
+  "nonBlocking": 0,
+  "findings": {
+    "gaps": [
+      {
+        "pair": "willow_cottage|bakery",
+        "gapM": 14.2
+      },
+      {
+        "pair": "willow_cottage|book_nook",
+        "gapM": 4.4
+      },
+      {
+        "pair": "willow_cottage|copperwheel",
+        "gapM": 24.62
+      },
+      {
+        "pair": "willow_cottage|greenhouse",
+        "gapM": 21.34
+      },
+      {
+        "pair": "willow_cottage|woodshop",
+        "gapM": 19.52
+      },
+      {
+        "pair": "bakery|book_nook",
+        "gapM": 3.2
+      },
+      {
+        "pair": "bakery|copperwheel",
+        "gapM": 17.4
+      },
+      {
+        "pair": "bakery|greenhouse",
+        "gapM": 19.71
+      },
+      {
+        "pair": "bakery|woodshop",
+        "gapM": 24.25
+      },
+      {
+        "pair": "book_nook|copperwheel",
+        "gapM": 22
+      },
+      {
+        "pair": "book_nook|greenhouse",
+        "gapM": 23.2
+      },
+      {
+        "pair": "book_nook|woodshop",
+        "gapM": 22.64
+      },
+      {
+        "pair": "copperwheel|greenhouse",
+        "gapM": 6
+      },
+      {
+        "pair": "copperwheel|woodshop",
+        "gapM": 17.6
+      },
+      {
+        "pair": "greenhouse|woodshop",
+        "gapM": 4
+      }
+    ],
+    "doorApproaches": [
+      {
+        "id": "player_door",
+        "pos": {
+          "x": -10.02,
+          "z": 10
+        },
+        "walkable": true,
+        "astarReachable": true,
+        "pathLength": 1
+      },
+      {
+        "id": "greenhouse_door",
+        "pos": {
+          "x": 10.15,
+          "z": 3.2
+        },
+        "walkable": true,
+        "astarReachable": true,
+        "pathLength": 1
+      },
+      {
+        "id": "bakery_door",
+        "pos": {
+          "x": -12.4,
+          "z": -6.75
+        },
+        "walkable": true,
+        "astarReachable": true,
+        "pathLength": 3
+      },
+      {
+        "id": "nook_door",
+        "pos": {
+          "x": -11.8,
+          "z": -1
+        },
+        "walkable": true,
+        "astarReachable": true,
+        "pathLength": 3
+      },
+      {
+        "id": "copperwheel_door",
+        "pos": {
+          "x": 13.6,
+          "z": -7.15
+        },
+        "walkable": true,
+        "astarReachable": true,
+        "pathLength": 1
+      },
+      {
+        "id": "woodshop_door",
+        "pos": {
+          "x": 8.5,
+          "z": 13
+        },
+        "walkable": true,
+        "astarReachable": true,
+        "pathLength": 1
+      }
+    ],
+    "porchExits": [
+      {
+        "id": "woodshop_porch_exit",
+        "pos": {
+          "x": 8.15,
+          "z": 13
+        },
+        "walkable": true
+      }
+    ],
+    "navGraph": {
+      "nodes": 62,
+      "edges": 76,
+      "largestComponent": 62,
+      "orphans": []
+    },
+    "scheduleAnchors": {
+      "checked": 1,
+      "unwalkable": [
+        {
+          "resident": "sora",
+          "phase": "golden",
+          "target": {
+            "x": -5,
+            "z": -1.8
+          },
+          "walkable": false,
+          "finding": "BLOCKING: anchor unwalkable"
+        }
+      ]
+    },
+    "interiorSpawns": [
+      {
+        "building": "willow_cottage",
+        "spawn": {
+          "x": 3.7,
+          "z": 0
+        },
+        "walkable": true
+      },
+      {
+        "building": "bakery",
+        "spawn": {
+          "x": 0,
+          "z": 2.85
+        },
+        "walkable": true
+      },
+      {
+        "building": "book_nook",
+        "spawn": {
+          "x": 3.8,
+          "z": 0
+        },
+        "walkable": true
+      },
+      {
+        "building": "copperwheel_cottage",
+        "spawn": {
+          "x": 1,
+          "z": 2.85
+        },
+        "walkable": true
+      },
+      {
+        "building": "greenhouse",
+        "spawn": {
+          "x": -4.05,
+          "z": 1.5
+        },
+        "walkable": true
+      },
+      {
+        "building": "woodshop",
+        "spawn": {
+          "x": -2.6,
+          "z": 0
+        },
+        "walkable": true
+      }
+    ]
+  }
+}
