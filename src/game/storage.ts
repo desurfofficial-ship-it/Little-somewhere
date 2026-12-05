@@ -39,6 +39,7 @@ import {
   COPPERWHEEL_PORCH_EXIT_POS,
   createInitialCopperwheelState,
 } from './copperwheel';
+import { WOODSHOP_PORCH_EXIT_FACING, WOODSHOP_PORCH_EXIT_POS } from './woodshop';
 import { reconcileLivingRelationshipsOnDayAdvance } from './invitations';
 import { driftNpcPerceptionsInPlace, reconcileSocialGroupsInPlace, cloneNpcPerceptions } from './perceptions';
 import { cloneGardens, advanceAllGardensNightlyGrowthInPlace } from './gardens';
@@ -1065,6 +1066,7 @@ export function advanceToNextDay(state: WorldState): WorldState {
   const wokeInsideBakery = state.playerLocation === 'bakery_interior';
   const wokeInsideNook = state.playerLocation === 'nook_interior';
   const wokeInsideCopperwheel = state.playerLocation === 'copperwheel_interior';
+  const wokeInsideWoodshop = state.playerLocation === 'woodshop_interior';
   const prevCottage = state.cottageState ?? createInitialCottageState();
   const prevGreenhouse = state.greenhouseState ?? createInitialGreenhouseState();
   const prevBakery = state.bakeryState ?? createInitialBakeryState();
@@ -1114,6 +1116,12 @@ export function advanceToNextDay(state: WorldState): WorldState {
     ? copperwheelExitPos
     : { ...COPPERWHEEL_PORCH_EXIT_POS };
 
+  // WP-C: same for Pinecone Woodshop — waking there lands on the west yard path.
+  const woodshopExitPos = state.exteriorPlayerPos ?? WOODSHOP_PORCH_EXIT_POS;
+  const safeWoodshopExit = isPointWalkable(woodshopExitPos.x, woodshopExitPos.z, 0.48)
+    ? woodshopExitPos
+    : { ...WOODSHOP_PORCH_EXIT_POS };
+
   const rolled: WorldState = {
     ...state,
     day: nextDay,
@@ -1131,6 +1139,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
       ? safeNookExit
       : wokeInsideCopperwheel
       ? safeCopperwheelExit
+      : wokeInsideWoodshop
+      ? safeWoodshopExit
       : { ...PLAYER_SPAWN },
     playerFacing: wokeInsideCottage
       ? COTTAGE_WAKE_FACING
@@ -1142,6 +1152,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
       ? NOOK_PORCH_EXIT_FACING
       : wokeInsideCopperwheel
       ? COPPERWHEEL_PORCH_EXIT_FACING
+      : wokeInsideWoodshop
+      ? WOODSHOP_PORCH_EXIT_FACING
       : PLAYER_DEFAULT_FACING,
     exteriorPlayerPos: wokeInsideGreenhouse
       ? safeGreenhouseExit
@@ -1151,6 +1163,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
       ? safeNookExit
       : wokeInsideCopperwheel
       ? safeCopperwheelExit
+      : wokeInsideWoodshop
+      ? safeWoodshopExit
       : { ...PLAYER_SPAWN },
     exteriorPlayerFacing: wokeInsideGreenhouse
       ? GREENHOUSE_PORCH_EXIT_FACING
@@ -1160,6 +1174,8 @@ export function advanceToNextDay(state: WorldState): WorldState {
       ? NOOK_PORCH_EXIT_FACING
       : wokeInsideCopperwheel
       ? COPPERWHEEL_PORCH_EXIT_FACING
+      : wokeInsideWoodshop
+      ? WOODSHOP_PORCH_EXIT_FACING
       : PLAYER_DEFAULT_FACING,
     playerPosture: 'standing',
     // Overhaul G-13: held props are day-scoped — nobody wakes up still

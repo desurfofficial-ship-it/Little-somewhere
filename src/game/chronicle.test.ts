@@ -102,7 +102,7 @@ test('WS4 GOLDEN TABLE (fail-loud): every mem_ id literal and template family in
   const knownFamilies = [
     'mem_photo_first_', 'mem_fish_first_', 'mem_explored_', 'mem_side_', 'mem_teatable_',
     'mem_lr_', 'mem_inv_', 'mem_festival_', 'mem_recipe_first_', 'mem_bakery_',
-    'mem_greenhouse_', 'mem_nook_', 'mem_cw_', 'mem_book_', 'mem_community_',
+    'mem_greenhouse_', 'mem_nook_', 'mem_cw_', 'mem_woodshop_', 'mem_book_', 'mem_community_',
     'mem_garden_share_', 'mem_arrival', 'mem_fountain_wish', 'mem_pond_skip',
     // Read-scan prefixes (consumers, not producers — classified by their families):
     'mem_photo_',

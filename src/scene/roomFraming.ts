@@ -21,6 +21,7 @@ import { COTTAGE_BOUNDS } from '../game/cottage';
 import { NOOK_BOUNDS } from '../game/bookNook';
 import { COPPERWHEEL_BOUNDS } from '../game/copperwheel';
 import { GREENHOUSE_BOUNDS } from '../game/greenhouse';
+import { WOODSHOP_BOUNDS } from '../game/woodshop';
 
 /** Interior member of PlayerLocation (WP-A dimensional contract helper type). */
 type InteriorLocationId = Exclude<PlayerLocation, 'exterior'>;
@@ -138,6 +139,11 @@ export const INTERIOR_CEILING_HEIGHTS = {
   // WP-B3: the copperwheel ceiling binds to its 2.62 m exterior eave (R1
   // exception removed; copperwheelInterior.ts wall height consumes the binding).
   copperwheel_interior: 2.62,
+  // WP-C: the woodshop ceiling binds to its 2.48 m exterior core wall height
+  // (STORYBOOK_BUILDING_CORES.woodshop.wallHeight — R1 rule-as-written; the
+  // cottage-core gable box has no raised eave, and woodshopInterior.ts wall
+  // height consumes the same binding).
+  woodshop_interior: 2.48,
   greenhouse_interior: 4.4,
 } as const satisfies Record<InteriorLocationId, number>;
 
@@ -145,6 +151,7 @@ const COTTAGE_PROFILE = interiorProfile(COTTAGE_BOUNDS, INTERIOR_CEILING_HEIGHTS
 const BAKERY_PROFILE = interiorProfile(BAKERY_BOUNDS, INTERIOR_CEILING_HEIGHTS.bakery_interior);
 const NOOK_PROFILE = interiorProfile(NOOK_BOUNDS, INTERIOR_CEILING_HEIGHTS.nook_interior);
 const COPPERWHEEL_PROFILE = interiorProfile(COPPERWHEEL_BOUNDS, INTERIOR_CEILING_HEIGHTS.copperwheel_interior);
+const WOODSHOP_PROFILE = interiorProfile(WOODSHOP_BOUNDS, INTERIOR_CEILING_HEIGHTS.woodshop_interior);
 const GREENHOUSE_PROFILE = interiorProfile(GREENHOUSE_BOUNDS, INTERIOR_CEILING_HEIGHTS.greenhouse_interior);
 
 const INTERIOR_LOCATIONS: ReadonlySet<PlayerLocation> = new Set<PlayerLocation>([
@@ -152,6 +159,7 @@ const INTERIOR_LOCATIONS: ReadonlySet<PlayerLocation> = new Set<PlayerLocation>(
   'bakery_interior',
   'nook_interior',
   'copperwheel_interior',
+  'woodshop_interior',
   'greenhouse_interior',
 ]);
 
@@ -169,6 +177,8 @@ export function profileForLocation(location: PlayerLocation): RoomCameraProfile 
       return NOOK_PROFILE;
     case 'copperwheel_interior':
       return COPPERWHEEL_PROFILE;
+    case 'woodshop_interior':
+      return WOODSHOP_PROFILE;
     case 'greenhouse_interior':
       return GREENHOUSE_PROFILE;
     default:

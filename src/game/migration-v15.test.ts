@@ -107,7 +107,7 @@ test('WP-A migration: preserve-if-present — a record-shaped residentPursuits r
 test('WP-A migration: the full chain lands a v14 payload on the v15 tip with the field sanitized', () => {
   const result = migrateWorldState(makeV14Payload({ day: 42 }));
   assert.equal(result.state.schemaVersion, CURRENT_SCHEMA_VERSION, 'state lands on the runtime tip');
-  assert.equal(CURRENT_SCHEMA_VERSION, 15, 'the runtime tip is v15 (Stage 4 WP-A)');
+  assert.equal(CURRENT_SCHEMA_VERSION, 16, 'the runtime tip is v16 (WP-C Pinecone Woodshop)');
   for (const id of RESIDENT_ORDER) {
     assert.equal(result.state.residentPursuits[id]?.stage, 0);
     assert.equal(result.state.residentPursuits[id]?.stageStartedDay, 42);
@@ -209,7 +209,8 @@ test('WP-A guard: the migration chain is contiguous through the v15 tip (migrati
   const v14 = makeV14Payload({ day: 3 });
   const result = migrateWorldState(v14);
   assert.equal(result.migratedFromVersion, 14);
-  assert.equal(result.state.schemaVersion, 15);
+  // WP-C owns the v15 -> v16 tip; the chain passes through it additively.
+  assert.equal(result.state.schemaVersion, 16);
 });
 
 // ===========================================================================

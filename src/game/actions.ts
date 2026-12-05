@@ -136,6 +136,16 @@ import {
   createInitialCopperwheelState,
   getProjectForDay,
 } from './copperwheel';
+import {
+  WOODSHOP_DOOR_DEFAULT_FACING,
+  WOODSHOP_DOOR_SPAWN,
+  WOODSHOP_PLANS_MINUTES,
+  WOODSHOP_PORCH_EXIT_FACING,
+  WOODSHOP_PORCH_EXIT_POS,
+  WOODSHOP_TEA_MINUTES,
+  WOODSHOP_WORKBENCH_MINUTES,
+  createInitialWoodshopState,
+} from './woodshop';
 import { DAY_END_MINUTE, EVENING_SLIPPED_NOTE, isDoneToday, spendMinutes } from './time';
 import { describeCommunityNoticeboard } from './community';
 import { COMMUNITY_STAGE_PROJECTS, getNextCommunityStageLabel } from './communityProjects';
@@ -163,6 +173,7 @@ import {
   BakeryInteractableId,
   NookInteractableId,
   CopperwheelInteractableId,
+  WoodshopInteractableId,
   CarryableItemId,
   CottageInteractableId,
   DialogueChoice,
@@ -187,6 +198,7 @@ import {
 } from './invitations';
 import {
   NOOK_CHAIR_STATION_ID,
+  WOODSHOP_TEA_STATION_ID,
   clearOccupant,
   isStationOccupied,
   setOccupant,
@@ -227,6 +239,8 @@ export interface PropInteractionResult {
     | 'exit_nook'
     | 'enter_copperwheel'
     | 'exit_copperwheel'
+    | 'enter_woodshop'
+    | 'exit_woodshop'
     | 'greenhouse_planting_panel'
     | 'greenhouse_harvest_panel'
     | 'garden_panel'
@@ -234,7 +248,8 @@ export interface PropInteractionResult {
     | 'postal_panel'
     | 'share_featured_reading'
     | 'share_morning_pastry'
-    | 'share_workbench_hour';
+    | 'share_workbench_hour'
+    | 'share_shop_tea';
   memoryUnlockedTitle?: string;
   /** Explicit item-gain readout rendered as chips above the prose (everyday-life polish). */
   gainedItems?: GainedItemChip[];
@@ -1479,6 +1494,19 @@ export function interactWithProp(
       body: 'Paper-and-lamp-oil hush drifts under the sage door. Nora’s bookshelf wall, lending desk, reading armchair, and a warm tea tray wait inside.',
       actionLabel: 'Step Inside',
       actionType: 'enter_nook',
+    };
+  }
+
+  // WP-C: the Pinecone Woodshop west door becomes functional — the interior
+  // this card announces is built by woodshopInterior.ts and wired through the
+  // same enter/exit action flow as the other five rooms.
+  if (propId === 'woodshop_door') {
+    return {
+      nextWorld: world,
+      title: 'Pinecone Woodshop Door',
+      body: 'Cedar shavings and warm glue smell drift under the cedar door. Barnaby’s lathe corner, workbench run, plans wall, joinery wing, and a kettle that is always on wait inside.',
+      actionLabel: 'Step Inside',
+      actionType: 'enter_woodshop',
     };
   }
 
@@ -4329,6 +4357,366 @@ export function interactWithCopperwheelProp(
 
   // cw_bed
   return peekNightstandAction(world);
+}
+
+// ---------------------------------------------------------------------------
+// WP-C — Pinecone Woodshop visitable interior (WorldState v16, 2026-12-05)
+// Mirrors the nook/bakery/copperwheel action contracts: pure reducers, day-
+// stamped station rituals, one-time memories routed through the generic
+// journal append, occupancy shared with Barnaby through the LR pipeline.
+// ---------------------------------------------------------------------------
+
+function getWoodshopStateSafe(world: WorldState) {
+  return world.woodshopState ?? createInitialWoodshopState();
+}
+
+function addWoodshopMemory(
+  world: WorldState,
+  memId: string,
+  title: string,
+  summary: string,
+): {
+  memories: WorldState['memories'];
+  chronicle: WorldState['chronicle'];
+  unlocked: boolean;
+} {
+  // Same routing contract as addNookMemory: classification table owns the
+  // container choice, cross-container dedup owned by appendJournalMemoryRow.
+  const phase = getTimePhase(world.minuteOfDay);
+  const memAppend = appendJournalMemoryRow(world, {
+    id: memId,
+    day: world.day,
+    phase,
+    title,
+    summary,
+  });
+  return { memories: memAppend.memories, chronicle: memAppend.chronicle, unlocked: memAppend.appended };
+}
+
+export function enterWoodshopAction(world: WorldState): { nextWorld: WorldState; toast: string } {
+  if (world.playerLocation === 'woodshop_interior') {
+    return { nextWorld: world, toast: '' };
+  }
+  let working = world;
+  if (working.playerHeldItem && working.worldProps?.[working.playerHeldItem]) {
+    working = placeWorldPropAction(working).nextWorld;
+  }
+  const safeExteriorPos = isPointWalkable(working.playerPos.x, working.playerPos.z, 0.48)
+    ? { ...working.playerPos }
+    : { ...WOODSHOP_PORCH_EXIT_POS };
+
+  // F-ENTER-1 shared reconciliation: a live accepted shop-tea invitation
+  // resolves to Barnaby at the tea corner with his def arrival line; a live
+  // but non-woodshop invite survives to be honored at its own door.
+  const reconciled = reconcileInvitedInteriorEntry(working, 'woodshop_interior');
+  working = reconciled.world;
+
+  let toast = 'Stepped inside Pinecone Woodshop.';
+  if (reconciled.arrivalToast) {
+    toast = `Stepped inside Pinecone Woodshop — ${reconciled.arrivalToast}`;
+  } else if (reconciled.expiryToast) {
+    toast = `Stepped inside Pinecone Woodshop. ${reconciled.expiryToast}`;
+  }
+
+  return {
+    nextWorld: {
+      ...working,
+      playerLocation: 'woodshop_interior',
+      exteriorPlayerPos: safeExteriorPos,
+      exteriorPlayerFacing: working.playerFacing,
+      playerPos: { ...WOODSHOP_DOOR_SPAWN },
+      playerFacing: WOODSHOP_DOOR_DEFAULT_FACING,
+      playerPosture: 'standing',
+      playerSeatId: null,
+    },
+    toast,
+  };
+}
+
+export function exitWoodshopAction(world: WorldState): { nextWorld: WorldState; toast: string } {
+  if (world.playerLocation !== 'woodshop_interior') {
+    return { nextWorld: world, toast: '' };
+  }
+  const cleared = clearOccupant(world, 'woodshop_interior');
+  const exPos = cleared.exteriorPlayerPos ?? WOODSHOP_PORCH_EXIT_POS;
+  const safePos = isPointWalkable(exPos.x, exPos.z, 0.48) ? { ...exPos } : { ...PLAYER_SPAWN };
+  return {
+    nextWorld: {
+      ...cleared,
+      playerLocation: 'exterior',
+      playerPos: safePos,
+      playerFacing: cleared.exteriorPlayerFacing ?? PLAYER_DEFAULT_FACING,
+      playerPosture: 'standing',
+      playerSeatId: null,
+      activeActivity: null,
+    },
+    toast: 'Stepped out beside Pinecone Woodshop.',
+  };
+}
+
+function isWoodshopSessionClaimingStation(world: WorldState): boolean {
+  return (
+    isStationOccupied(world, 'woodshop_interior', WOODSHOP_TEA_STATION_ID) ||
+    world.activeActivity?.activityId === 'share_shop_tea'
+  );
+}
+
+export function interactWithWoodshopProp(
+  world: WorldState,
+  woodshopPropId: WoodshopInteractableId,
+): PropInteractionResult {
+  if (woodshopPropId === 'woodshop_door') {
+    const exited = exitWoodshopAction(world);
+    return {
+      nextWorld: exited.nextWorld,
+      title: 'Pinecone Woodshop Door',
+      body: 'The scent of cedar shavings follows you out beside the Pinecone Woodshop.',
+      actionType: 'exit_woodshop',
+    };
+  }
+
+  if (woodshopPropId === 'woodshop_workbench') {
+    return workWoodshopBenchAction(world);
+  }
+
+  if (woodshopPropId === 'woodshop_plans') {
+    return readWoodshopPlansAction(world);
+  }
+
+  if (woodshopPropId === 'woodshop_joinery') {
+    return checkGazeboBenchAction(world);
+  }
+
+  // woodshop_tea
+  const active = world.invitations?.active;
+  if (
+    isStationOccupied(world, 'woodshop_interior', WOODSHOP_TEA_STATION_ID) &&
+    active?.status === 'accepted' &&
+    active.activityId === 'share_shop_tea' &&
+    isInvitationLive(active, world.day, world.minuteOfDay)
+  ) {
+    return {
+      nextWorld: world,
+      title: 'Tea Corner — Shared Shop Tea',
+      body: 'Barnaby has already warmed the kettle and set the second stool with his tin. Settle in together for your shop tea hour?',
+      actionLabel: 'Share Shop Tea',
+      actionType: 'share_shop_tea',
+    };
+  }
+  return pourWorkshopCupAction(world);
+}
+
+/**
+ * Work the hand tools at the bench run — once per day, +15m. The first
+ * session saves its one-time memory; later days keep the quiet ritual.
+ */
+export function workWoodshopBenchAction(world: WorldState): PropInteractionResult {
+  if (isWoodshopSessionClaimingStation(world)) {
+    return {
+      nextWorld: world,
+      title: 'Workbench Run',
+      body: 'Barnaby already has the bench cleared for your shared shop tea hour — share the kettle with him first.',
+    };
+  }
+  const ws = getWoodshopStateSafe(world);
+  const alreadyWorked = ws.workbenchDay === world.day;
+  const workedBefore = hasJournalMemory(world, 'mem_woodshop_bench_first');
+
+  const benchLead =
+    world.season === 'winter'
+      ? 'Frost ferns the door glass while the vice grips its offcut; the glue pots hold their warmth like small stoves.'
+      : 'Door light falls in long cedar-colored stripes across the bench, and the hand planes wait in their row.';
+
+  if (alreadyWorked) {
+    return {
+      nextWorld: world,
+      title: 'Workbench Run',
+      body: `The bench is already tended today — edges honed, pots capped, shavings swept into the bin. ${benchLead}`,
+    };
+  }
+
+  const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + WOODSHOP_WORKBENCH_MINUTES);
+  const { memories: afterMemory, chronicle: afterChronicle, unlocked } = workedBefore
+    ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }
+    : addWoodshopMemory(
+        { ...world, minuteOfDay: nextMin },
+        'mem_woodshop_bench_first',
+        'Sawdust and Honest Edges',
+        'Worked the hand tools at Barnaby’s Pinecone Woodshop bench — honed a chisel to a whisper, planed an offcut true, and left the glue pots warming for tomorrow.',
+      );
+
+  return {
+    nextWorld: {
+      ...world,
+      minuteOfDay: nextMin,
+      memories: afterMemory,
+      chronicle: afterChronicle,
+      woodshopState: {
+        ...ws,
+        workbenchDay: world.day,
+        workbenchSessions: Math.min(9999, ws.workbenchSessions + 1),
+      },
+    },
+    title: 'Workbench Run',
+    body: workedBefore
+      ? `A quiet session at the bench — fifteen unhurried minutes of shavings and true edges. ${benchLead}`
+      : `First session at the bench run: the vice grips, the planes sing, and Barnaby’s shadow board shows you exactly where every tool sleeps. ${benchLead}`,
+    actionLabel: 'Worked the Hand Tools',
+    memoryUnlockedTitle: unlocked ? 'Sawdust and Honest Edges' : undefined,
+  };
+}
+
+/**
+ * Study the plans wall — once per day, +8m. The chalkboard carries a
+ * deterministic day-rotated drawing subject (pure function of world.day, no
+ * extra state). The first reading saves its one-time memory.
+ */
+export function readWoodshopPlansAction(world: WorldState): PropInteractionResult {
+  if (isWoodshopSessionClaimingStation(world)) {
+    return {
+      nextWorld: world,
+      title: 'Plans Wall',
+      body: 'Barnaby already has the bench cleared for your shared shop tea hour — share the kettle with him first.',
+    };
+  }
+  const ws = getWoodshopStateSafe(world);
+  const alreadyRead = ws.plansWallDay === world.day;
+  const readBefore = hasJournalMemory(world, 'mem_woodshop_plans_first');
+
+  const drawings = [
+    'today’s chalk drawing is the gazebo bench — seat slats, knee braces, and Barnaby’s pencil note: “let the ivy win on the north rail”',
+    'today’s chalk drawing is the orchard crate lid — peg spacing worked and reworked in three faint sets of lines',
+    'today’s chalk drawing is the porch board pattern — the worn step copied over so the creak never comes back',
+  ];
+  const drawing = drawings[world.day % drawings.length];
+
+  if (alreadyRead) {
+    return {
+      nextWorld: world,
+      title: 'Plans Wall',
+      body: `The blueprint shelf still holds the gazebo bench sheets and the pencil cup sits exactly where it always does. ${drawing.charAt(0).toUpperCase()}${drawing.slice(1)}.`,
+    };
+  }
+
+  const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + WOODSHOP_PLANS_MINUTES);
+  const { memories: afterMemory, chronicle: afterChronicle, unlocked } = readBefore
+    ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }
+    : addWoodshopMemory(
+        { ...world, minuteOfDay: nextMin },
+        'mem_woodshop_plans_first',
+        'Read at the Plans Wall',
+        'Studied the plans wall at the Pinecone Woodshop — blueprint sheets, a chalkboard of measurements, and a pencil cup that has clearly outlived several rulers.',
+      );
+
+  return {
+    nextWorld: {
+      ...world,
+      minuteOfDay: nextMin,
+      memories: afterMemory,
+      chronicle: afterChronicle,
+      woodshopState: {
+        ...ws,
+        plansWallDay: world.day,
+        plansWallReadings: Math.min(9999, ws.plansWallReadings + 1),
+      },
+    },
+    title: 'Plans Wall',
+    body: readBefore
+      ? `Eight quiet minutes with the blueprints. ${drawing.charAt(0).toUpperCase()}${drawing.slice(1)}.`
+      : `The plans wall reads like Barnaby’s whole career: blueprint sheets on the shelf, a chalkboard of measurements, and ${drawing}.`,
+    actionLabel: 'Studied the Plans',
+    memoryUnlockedTitle: unlocked ? 'Read at the Plans Wall' : undefined,
+  };
+}
+
+/**
+ * Pour a cup at the tea corner — once per day, +6m. The kettle is always on;
+ * Barnaby's tin holds the cedar blend. The first cup saves its one-time
+ * memory; when Barnaby occupies the corner the card offers the shared hour.
+ */
+export function pourWorkshopCupAction(world: WorldState): PropInteractionResult {
+  const ws = getWoodshopStateSafe(world);
+  const alreadyPoured = ws.teaCornerDay === world.day;
+  const pouredBefore = hasJournalMemory(world, 'mem_woodshop_tea_first');
+
+  const cornerLead =
+    world.season === 'winter'
+      ? 'Steam beads the window above the settle while the kettle mutters to itself.'
+      : 'Afternoon light leans across the settle, and the kettle keeps its low warm mutter.';
+
+  if (alreadyPoured) {
+    return {
+      nextWorld: world,
+      title: 'Tea Corner Kettle',
+      body: `The corner is already tended today — kettle warm, tin shut, two stools brushed clear of shavings. ${cornerLead}`,
+    };
+  }
+
+  const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + WOODSHOP_TEA_MINUTES);
+  const { memories: afterMemory, chronicle: afterChronicle, unlocked } = pouredBefore
+    ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }
+    : addWoodshopMemory(
+        { ...world, minuteOfDay: nextMin },
+        'mem_woodshop_tea_first',
+        'A Cup from the Shop Tin',
+        'Poured a cup from Barnaby’s tin at the Pinecone Woodshop tea corner — cedar and chamomile from the kettle that is, apparently, always on.',
+      );
+
+  return {
+    nextWorld: {
+      ...world,
+      minuteOfDay: nextMin,
+      memories: afterMemory,
+      chronicle: afterChronicle,
+      woodshopState: {
+        ...ws,
+        teaCornerDay: world.day,
+        teaCups: Math.min(9999, ws.teaCups + 1),
+      },
+    },
+    title: 'Tea Corner Kettle',
+    body: pouredBefore
+      ? `Six unhurried minutes by the settle with a fresh cup. ${cornerLead}`
+      : 'First cup from the shop tin: cedar and chamomile, poured at the settle while the kettle keeps its low warm mutter. The second stool is worn smooth — you are not the first guest, and Barnaby clearly hopes you will not be the last.',
+    actionLabel: 'Poured a Cup',
+    memoryUnlockedTitle: unlocked ? 'A Cup from the Shop Tin' : undefined,
+  };
+}
+
+/**
+ * Check the half-built gazebo bench in the joinery wing — a stateless look,
+ * no time cost. It references the LR-6 arc: the bench the player has already
+ * helped Barnaby build outside reads as the same project, half finished and
+ * waiting on its clamps. The first look saves its one-time memory.
+ */
+export function checkGazeboBenchAction(world: WorldState): PropInteractionResult {
+  const readBefore = hasJournalMemory(world, 'mem_woodshop_joinery_first');
+  const repairDone = hasJournalMemory(world, 'mem_lr_barnaby_quiet_repair');
+
+  const lead = repairDone
+    ? 'The half-built gazebo bench on the trestles is the twin of the one you helped Barnaby true up in the yard — same slats, same cedar smell, same patient joinery.'
+    : 'A half-built gazebo bench waits on its clamps in the joinery wing — seat slats shaped, knee braces cut, a workmanlike pencil note on the rail: “let the ivy win.”';
+
+  const { memories: afterMemory, chronicle: afterChronicle, unlocked } = readBefore
+    ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }
+    : addWoodshopMemory(
+        world,
+        'mem_woodshop_joinery_first',
+        'The Bench on the Trestles',
+        'Checked the half built gazebo bench in the Pinecone Woodshop joinery wing — the LR-6 project mid-birth, clamps patient, ivy instructions penciled right on the rail.',
+      );
+
+  return {
+    nextWorld: {
+      ...world,
+      memories: afterMemory,
+      chronicle: afterChronicle,
+    },
+    title: 'Joinery Wing Bench',
+    body: `${lead} Board rack, clamp rack, and a shingle stack that waits by the door for the yard work.`,
+    actionLabel: 'Checked the Bench',
+    memoryUnlockedTitle: unlocked ? 'The Bench on the Trestles' : undefined,
+  };
 }
 
 /**

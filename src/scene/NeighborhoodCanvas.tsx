@@ -77,11 +77,13 @@ import {
   occupantApproachPos,
 } from '../game/walkability';
 import { COPPERWHEEL_INTERACTABLES } from '../game/copperwheel';
+import { WOODSHOP_INTERACTABLES } from '../game/woodshop';
 import type {
   BakeryInteractableId,
   GreenhouseInteractableId,
   NookInteractableId,
   CopperwheelInteractableId,
+  WoodshopInteractableId,
 } from '../game/types';
 import { computeWaypointPath } from '../game/navigation';
 import { EXPLORATION_DISCOVERIES } from '../game/exploration';
@@ -155,6 +157,7 @@ import {
   buildCopperwheelInterior,
   buildCopperwheelPorchDressing,
 } from './builders/copperwheelInterior';
+import { buildWoodshopInterior } from './builders/woodshopInterior';
 import {
   buildCarryablePropMesh,
   buildStorybookBench,
@@ -1068,6 +1071,34 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       copperwheelOccupantHitProxy,
     ];
 
+    // WP-C: Pinecone Woodshop Interior Cutaway Diorama — same cutaway contract,
+    // Barnaby hosts through the generic occupancy slot when a shop-tea invite
+    // is live (work pose at the tea-corner stool).
+    const woodshopInteriorRig = buildWoodshopInterior(palette, shadowTex, { isSoftwareGl });
+    woodshopInteriorRig.group.visible = false;
+    interiorRoot.add(woodshopInteriorRig.group);
+    woodshopInteriorRig.group.userData.contactBatchRoot = true;
+
+    // Living Relationships (WP-C): indoor Barnaby rig at the tea corner stool
+    const woodshopOccupantRig = buildStorybookCharacter(
+      RESIDENTS.barnaby.appearance,
+      palette,
+      shadowTex,
+      'barnaby',
+    );
+    woodshopOccupantRig.root.visible = false;
+    const woodshopOccupantHitGeo = new THREE.CylinderGeometry(0.65, 0.65, 1.85, 8);
+    const woodshopOccupantHitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const woodshopOccupantHitProxy = new THREE.Mesh(woodshopOccupantHitGeo, woodshopOccupantHitMat);
+    woodshopOccupantHitProxy.position.y = 0.92;
+    woodshopOccupantHitProxy.userData = { targetKind: 'resident', targetId: 'barnaby' };
+    woodshopOccupantRig.root.add(woodshopOccupantHitProxy);
+    woodshopInteriorRig.group.add(woodshopOccupantRig.root);
+    const woodshopInteractablesWithOccupant: THREE.Object3D[] = [
+      ...woodshopInteriorRig.hitProxies,
+      woodshopOccupantHitProxy,
+    ];
+
     const occupantRigConfigs: ReadonlyArray<{
       venue: PlayerLocation;
       rig: ReturnType<typeof buildStorybookCharacter>;
@@ -1077,6 +1108,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       { venue: 'nook_interior', rig: nookOccupantRig, pose: 'sit', seatedReading: true },
       { venue: 'bakery_interior', rig: bakeryOccupantRig, pose: 'sit', seatedReading: true },
       { venue: 'copperwheel_interior', rig: copperwheelOccupantRig, pose: 'work', seatedReading: false },
+      { venue: 'woodshop_interior', rig: woodshopOccupantRig, pose: 'work', seatedReading: false },
     ];
 
     // Collect the tagged shell walls once per interior
@@ -1086,6 +1118,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     const bakeryShellSides = collectShellSides(bakeryInteriorRig.group);
     const nookShellSides = collectShellSides(nookInteriorRig.group);
     const copperwheelShellSides = collectShellSides(copperwheelInteriorRig.group);
+    const woodshopShellSides = collectShellSides(woodshopInteriorRig.group);
 
     // Exterior Sunbeam Greenhouse doorway on the west glass wall (M3 Build 6).
     // Phase A reconciliation: the leaf now sits IN the west glazing plane
@@ -1543,6 +1576,10 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         ? worldRef.current.occupancy?.location === 'copperwheel_interior'
           ? copperwheelInteractablesWithOccupant
           : copperwheelInteriorRig.hitProxies
+        : worldRef.current.playerLocation === 'woodshop_interior'
+        ? worldRef.current.occupancy?.location === 'woodshop_interior'
+          ? woodshopInteractablesWithOccupant
+          : woodshopInteriorRig.hitProxies
         : cottageInteriorRig.hitProxies;
       const hits = _raycaster.intersectObjects(activeInteractables, false);
       if (hits.length > 0) {
@@ -1555,7 +1592,9 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           (worldRef.current.playerLocation === 'bakery_interior' &&
             worldRef.current.occupancy?.location === 'bakery_interior') ||
           (worldRef.current.playerLocation === 'copperwheel_interior' &&
-            worldRef.current.occupancy?.location === 'copperwheel_interior')
+            worldRef.current.occupancy?.location === 'copperwheel_interior') ||
+          (worldRef.current.playerLocation === 'woodshop_interior' &&
+            worldRef.current.occupancy?.location === 'woodshop_interior')
         ) {
           const occupantHit = hits.find((h) => h.object.userData.targetKind === 'resident');
           if (occupantHit) chosen = occupantHit;
@@ -1581,7 +1620,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
             | 'greenhouse_prop'
             | 'bakery_prop'
             | 'nook_prop'
-            | 'copperwheel_prop';
+            | 'copperwheel_prop'
+            | 'woodshop_prop';
           targetId: string;
         };
         const pPos = worldRef.current.playerPos;
@@ -1652,6 +1692,20 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         } else if (ud.targetKind === 'copperwheel_prop') {
           const wid = ud.targetId as CopperwheelInteractableId;
           const prop = COPPERWHEEL_INTERACTABLES.find((p) => p.id === wid);
+          if (!prop) return null;
+          tPos = { x: prop.focusX, z: prop.focusZ };
+          walkDest = { x: prop.x, z: prop.z };
+          label = prop.name;
+          actionLabel = prop.actionLabel;
+          const effDist = Math.min(
+            distance2D(pPos, { x: prop.x, z: prop.z }),
+            distance2D(pPos, { x: prop.focusX, z: prop.focusZ }),
+          );
+          scoreDist = effDist;
+          isImmediate = effDist <= prop.interactRadius;
+        } else if (ud.targetKind === 'woodshop_prop') {
+          const wid = ud.targetId as WoodshopInteractableId;
+          const prop = WOODSHOP_INTERACTABLES.find((p) => p.id === wid);
           if (!prop) return null;
           tPos = { x: prop.focusX, z: prop.focusZ };
           walkDest = { x: prop.x, z: prop.z };
@@ -1760,6 +1814,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
             ud.targetKind === 'copperwheel_prop'
               ? (ud.targetId as CopperwheelInteractableId)
               : undefined,
+          woodshopPropId:
+            ud.targetKind === 'woodshop_prop' ? (ud.targetId as WoodshopInteractableId) : undefined,
         };
 
         if (isImmediate) {
@@ -2093,6 +2149,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         bakeryInteriorRig.group.visible = curLoc === 'bakery_interior';
         nookInteriorRig.group.visible = curLoc === 'nook_interior';
         copperwheelInteriorRig.group.visible = curLoc === 'copperwheel_interior';
+        woodshopInteriorRig.group.visible = curLoc === 'woodshop_interior';
         (scene.background as THREE.Color).set('#2C221B');
         if (scene.fog instanceof THREE.Fog) {
           scene.fog.near = 200;
@@ -2140,6 +2197,19 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           scene.environmentIntensity =
             indoorPhase === 'dusk' ? 0.48 : indoorPhase === 'golden' ? 0.52 : 0.62;
           nookInteriorRig.update(world, indoorPhase, elapsed);
+        } else if (curLoc === 'woodshop_interior') {
+          // Workshop cedar (WP-C): pale plaster daylight over warm cedar, the
+          // rig's own bench lamp carries the room toward dusk.
+          hemiLight.color.set('#F2E8D4');
+          hemiLight.groundColor.set('#6A5340');
+          hemiLight.intensity =
+            indoorPhase === 'dusk' ? 0.66 : indoorPhase === 'golden' ? 0.72 : 0.85;
+          sunLight.color.set(indoorPhase === 'dusk' ? '#FFD9A6' : '#FFEBC8');
+          sunLight.intensity = indoorPhase === 'dusk' ? 0.55 : indoorPhase === 'golden' ? 0.8 : 1.16;
+          sunLight.position.set(10, 16, 11);
+          scene.environmentIntensity =
+            indoorPhase === 'dusk' ? 0.49 : indoorPhase === 'golden' ? 0.53 : 0.63;
+          woodshopInteriorRig.update(world, indoorPhase, elapsed);
         } else if (curLoc === 'copperwheel_interior') {
           // Workshop brass (M3 Build 9): pale plaster daylight with a cool stone floor note,
           // while the rig's own bench lamp + porch-lantern line carry the room toward dusk.
@@ -2173,6 +2243,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         bakeryInteriorRig.group.visible = false;
         nookInteriorRig.group.visible = false;
         copperwheelInteriorRig.group.visible = false;
+        woodshopInteriorRig.group.visible = false;
         // Pass 10: the chimney advertises the hearth — smoke only while the fire is
         // lit, breathing harder while the kettle is warm (zero-GC strength value).
         updateWillowPrototypeMotion(
@@ -3202,6 +3273,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         applyShellCutaway(nookShellSides, cameraController.getYaw());
       } else if (curLocation === 'copperwheel_interior') {
         applyShellCutaway(copperwheelShellSides, cameraController.getYaw());
+      } else if (curLocation === 'woodshop_interior') {
+        applyShellCutaway(woodshopShellSides, cameraController.getYaw());
       }
       cameraSnapshot.playerX = world.playerPos.x;
       cameraSnapshot.playerZ = world.playerPos.z;

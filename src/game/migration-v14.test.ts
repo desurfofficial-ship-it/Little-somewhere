@@ -192,7 +192,7 @@ test('v14 CHAIN: a v13 save migrates to v14 with all four new fields materialize
   assert.equal(result.migratedFromVersion, 13, 'the migration actually ran');
   assert.equal(result.state.schemaVersion, CURRENT_SCHEMA_VERSION, 'state lands on the runtime tip');
   // Stage 4 WP-A owns the v14->v15 bump; the chain walks v13 payloads to the new tip.
-  assert.equal(CURRENT_SCHEMA_VERSION, 15, 'the runtime tip is v15 (Stage 4 WP-A)');
+  assert.equal(CURRENT_SCHEMA_VERSION, 16, 'the runtime tip is v16 (WP-C Pinecone Woodshop)');
   assert.deepEqual(result.state.collections, { photos: [], fish: [] }, 'collections default — manufactures nothing');
   assert.ok(Array.isArray(result.state.chronicle), 'chronicle present');
   assert.deepEqual(result.state.almanac, {}, 'day 1 → no completed years, empty almanac (quiet, not missing)');

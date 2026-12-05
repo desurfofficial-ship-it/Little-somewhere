@@ -50,6 +50,7 @@ import { BAKERY_TOPICS } from './interiors/bakery';
 import { BOOK_NOOK_TOPICS } from './interiors/bookNook';
 import { COPPERWHEEL_TOPICS } from './interiors/copperwheel';
 import { WILDS_TOPICS } from './interiors/wilds';
+import { WOODSHOP_TOPICS } from './interiors/woodshop';
 import { INVITATION_TOPICS } from './invitations';
 import { SHARED_VISIT_ECHO_TOPICS } from './everyday/sharedVisitEcho';
 import { PURSUIT_ECHO_TOPICS } from './everyday/pursuitEcho';
@@ -76,6 +77,12 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...BOOK_NOOK_TOPICS, // 2 topics
   ...COPPERWHEEL_TOPICS, // 2 topics (Milestone 3 Build 9 — Copperwheel Cottage, Arthur)
   ...WILDS_TOPICS, // 2 topics (Build 10 — The Wild Hollows exploration check-ins)
+  // WP-C (2026-12-05): Pinecone Woodshop visitable interior (Barnaby) — the
+  // invite + daily check-in pair in the Copperwheel pattern, appended after
+  // the interiors block per the append-only ordering contract. Golden
+  // snapshot regenerated 180 → 182 with justification recorded in
+  // scripts/dialogue-topics-golden-justification.md.
+  ...WOODSHOP_TOPICS, // 2 topics (WP-C — Pinecone Woodshop, Barnaby)
   ...INVITATION_TOPICS, // Living Relationships LR-1 / LR-2
   // Social Foundation SF-4 (2026-11): memory-callback reflections, appended
   // at the registry tail per the append-only ordering contract. Golden

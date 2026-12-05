@@ -282,10 +282,16 @@ test('LR8-08: existing hosts unaffected and invitation capability rows grow by o
   for (const host of earlierHosts) {
     assert.ok(rows.some((r) => r.hostId === host), `${host} capability row survives`);
   }
+  // WP-C added Barnaby's interior shop-tea def alongside his LR-6 yard def,
+  // so the non-Toby rows count is the five hosts plus that one extra row.
   assert.equal(
     rows.filter((r) => r.hostId !== 'toby').length,
-    earlierHosts.length,
-    'capability rows grew by exactly one (Toby)',
+    earlierHosts.length + 1,
+    'non-Toby capability rows = 5 hosts + the WP-C Barnaby shop-tea row',
+  );
+  assert.ok(
+    rows.some((r) => r.activityId === 'share_shop_tea' && r.hostId === 'barnaby'),
+    'the WP-C shop-tea capability row survives Toby’s addition',
   );
 
   // Sora's LR-7 def is unaffected by Toby's addition: spot check her golden
@@ -325,7 +331,7 @@ test('LR8-08: existing hosts unaffected and invitation capability rows grow by o
 });
 
 test('LR8-09: zero schema bump and the Toby invitation round-trips the save sanitizer', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 15, 'WorldState tip is v15 (Stage 4 WP-A); LR-8 adds no bump');
+  assert.equal(CURRENT_SCHEMA_VERSION, 16, 'WorldState tip is v16 (WP-C); LR-8 adds no bump');
 
   // Round-trip a live accepted Toby invitation through serialize/deserialize.
   const world = stageAcceptedTobyInvite(stageTobyWorld());
