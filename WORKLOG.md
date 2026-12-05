@@ -2570,7 +2570,7 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 ### 5. Known limitations & disclosures (honest)
 
 - **Pre-existing `B_twin_continuity` reload divergence** (longrun_stress --quick) exists at baseline and is NOT caused by WP-A; it needs its own root-cause slice (suspect: harness checkpoint semantics vs. the WS4.5 compact wire) before the Stage 4 campaign's final audit sign-off.
-- **Echo cap-eviction guarantee is honest, not absolute**: stage-turn rows author at importance 5 (dominate all ≤4 permanents under the 6-permanent cap), and the cap-pressure test pins survival; the People-card line + chronicle milestone carry the milestone in all cases (A4 wording).
+- **Echo cap-eviction guarantee is honest, not absolute**: stage-turn rows author at importance 5, which out-scores importance ≤ 4 permanents of the same era, and the cap-pressure test pins short-run survival; under long-run pressure a newer importance ≤ 4 permanent with a ≥ 101-day fresher createdDay out-scores and evicts an older pursuit row (score = importance × 100 + createdDay, memories.ts) — the accepted echo-silence path, now pinned by a long-run test (Correction 2026-12-06, Stage 4 closure remediation Condition 3: the original "(dominate all ≤4 permanents under the 6-permanent cap)" was mathematically overstated); the People-card line + chronicle milestone carry the milestone in all cases (A4 wording).
 - **Witness semantics are talk-shaped by design**: shared-activity completions witness (both surfaces now), gifts and mail replies do not (A4b, the R1 ruling; owned decision, not an omission).
 - **Device matrix**: desktop 1440×900 + 390×844 headless Chromium only (unchanged posture from Stages 1-3).
 
@@ -2638,7 +2638,7 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
 
 - `npm test` → **1,706 / 1,706 pass / 0 fail** (main 1,692 + 14 WP-B; original campaign's 1,704 = 1,691 + 13 against the then-baseline); `tsc` 0 errors; build green (1.01 s); boundaries OK (100 game / 99 scene / 17 component, sanctioned W5 note); save-size gate **103,360 B < 256,000 PASS — byte-identical to the audited number** (zero persisted state); `F_deterministic_replay` byte-identical = true; longrun = the single PRE-EXISTING `B_twin_continuity` violation (audit-verified at baseline).
 - **Winter byte-identity, three independent levels**: (1) `computeWinterKnitTint` untouched; (2) rules parity pinned; (3) paired production-build rows — winter **draws 1268→1268, programs 44→44, triangles 296,565→296,565 (byte-equal)**; pixel compare 469/540 tiles ≤ 1/255, hot tiles crop-verified as NPC wander/bird animation, character rendering identical.
-- **Draw-call budget**: paired BEFORE/AFTER rows (same protocol as `audit_perf_prewpb.sh`): spring +7, summer **+9**, autumn **+9**, winter **+0** — within the R1 ≤ +12 budget; **+0 shader programs** (49 non-winter / 44 winter both trees); accent materials share the winter collar's clay program-cache key (pinned).
+- **Draw-call budget**: paired BEFORE/AFTER rows (same protocol as `audit_perf_prewpb.sh`): spring +7, summer **+9**, autumn **+9**, winter **+0** — within the R1 ≤ +12 budget; shader programs **+0 in summer/autumn/winter** (49→49, 49→49, 44→44; winter byte-equal) and the before-spring capture (a 3-frame outlier) recorded 50 programs vs 49 after — no season gained programs, direction favorable (Correction 2026-12-06, Stage 4 closure remediation Condition 1: the original "**+0 shader programs** (49 non-winter / 44 winter both trees)" was contradicted by the before-spring row — programs 50, frames 3); accent materials share the winter collar's clay program-cache key (pinned).
 - **Browser gate** (SwiftShader probed both trees, errors=0): four-season plaza frames + closeups + mobile 390×844; same-resident four-season comparison (clara): spring blossom/summer straw ribbon/autumn rust drape/winter heather+collar — mutually distinct, identity preserved, no clipping or hat interference. Evidence: `download/stage4-wpb-recovery/browser/`.
 - **Live in-UI rest transition NOT re-driven** (disclosed): the crafted interior-rest save had `playerLocation` reverted to exterior on load (interior-staging details of the original session did not survive); the unit 4×4 transition matrix + idempotence pins + four live boot-edge applications (production build, real canvas, one per season) carry the transition evidence. Root-cause note filed for a future slice.
 
@@ -2822,3 +2822,37 @@ The reviewer independently verified: scope compliance (schema still v14, `types.
   - Verdict: the campaign is **render-cost-neutral at the exterior framing by construction** (interiors mount hidden and swap in per location). **The roadmap-ceiling debt is real and unchanged: 1,839 active draw calls vs the 1,350 target (and 375,466 vs the 400k triangle ceiling) — a PRE-EXISTING mainline condition recorded since WP-A; this campaign neither hides it nor claims it met.** No post-processing or renderer replacement was introduced to move any number.
 - **Integration evidence**: PR #80 merged (014e2a2) with CI "test + lint + build + boundary" success on 0eb9b4d; stacked PRs #74-79 auto-marked merged by GitHub; WP-C published as PR #81; WP-D published as PR #82 (stacked on #81).
 - **Campaign ledger**: WP-A ✓ (merged) · WP-B1..B5 ✓ (merged) · WP-C ✓ (PR #81) · WP-D ✓ (PR #82) · WP-E ✓ (this entry). The exception registry carries exactly **1 standing entry** (the nook shop-with-bay design, reviewed each WP-E) and **0 transitional entries** — the shrink-only discipline ends the campaign debt-free.
+
+## Entry 116 — Stage 4 Closure Conditions Remediation (2026-12-06)
+
+**Branch:** `fix/stage4-closure-conditions` (from main @ `4e02a8e`). **Purpose:** resolve the three non-blocking closure conditions left by the Stage 4 post-merge closure audit (2026-12-05, CONDITIONALLY CLOSED), advancing Stage 4 toward CLOSED with evidence instead of paperwork. Executed under the owner's explicit push authorization ("I have authorized it push now" + push-capable PAT provided). Investigation read-only until this entry; the full authorization package (findings table, per-change spec, risk assessment, verification plan, dispositions) is preserved out-of-repo at `download/stage4-remediation/STAGE4-REMEDIATION-AUTHORIZATION-PACKAGE.md`.
+
+### Phase 0 baseline (live, not assumed)
+
+- origin/main @ `4e02a8e` = merge of PR #82 (building-architecture WP-D); audited baseline `27c916d1` verified as an ancestor. PRs #71/#72/#73 confirmed merged; CI + Pages green on main. Local sandbox had been rebuilt (audited clone destroyed; restored by fresh public clone; upstream untouched during investigation). The intervening PRs #74–#82 touched none of the three conditions' targets except shifting canvas line numbers (2697→2764).
+
+### Findings (all three conditions verified STILL PRESENT on current main — not inherited from summaries)
+
+- **Condition 1 / R1**: the three cited battery logs (`battery_final_rows.log`, `battery_wpb_branch.log`, `npm_test_full.log`) and `scripts/wpb_browser_verify.sh` were never committed (`git log --all` empty for all four) and are unrecoverable — the disclosed C7 sandbox rebuilds destroyed the local originals.
+- **Condition 1 / R4**: "+0 shader programs (49 non-winter / 44 winter, both trees)" is contradicted by the surviving `perf_rows_before.txt` before-spring row (programs 50, frames 3). Re-verified arithmetic: draws +7/+9/+9/+0 hold exactly; programs 50→49 / 49→49 / 49→49 / 44→44; winter byte-equal; direction favorable.
+- **Condition 2 / R2+F3**: the canvas season-edge block (now `NeighborhoodCanvas.tsx:2764–2789`, logic unchanged) remains unpinned by unit tests; no test reads the canvas source.
+- **Condition 3 / R3**: the absolute "importance-5 dominates every importance ≤ 4 permanent" wording persists in the module header and Entry 105; actual eviction math `importance × 100 + createdDay` (`memories.ts:490`) lets a newer importance-4 permanent with a ≥ 101-day fresher createdDay evict an older pursuit row. The blessed in-code hedge (residentPursuits.ts:442–446) was left untouched.
+
+### Changes (documentation + comments + tests only; zero production behavior, zero schema impact)
+
+1. **Condition 1 — FIX (formal retraction + wording correction, the audit's sanctioned Option B)**: evidence-pack README log citations replaced by a dated retraction (no replacement files fabricated); perf wording corrected in evidence README, report 08 (rows 13 + 16 + evidence paragraph), and Entry 106 below; the frozen historical artifact `scripts/audit/audit_report_generate.js` Table 4-2 (which transcribes before-spring as 1,253/49) is disclosed here rather than silently rewritten.
+2. **Condition 2 — FIX (source-scan regression pin)**: NEW `src/scene/seasonalWardrobeCanvasWiring.test.ts` pins the exact shipped anchors: helper import, `lastKnitSeason` latch declaration, edge trigger, call site with all five rig families, latch assignment. Mutation-verified before trust: deleting the block fails the pin; breaking the trigger fails the pin. Test 11 needs no rename — its helper-only power is now complemented by a true wiring pin.
+3. **Condition 3 — FIX (wording + long-run pin)**: module header claim softened to the in-code hedge's scoped truth; Entry 105 parenthetical corrected below; NEW long-run cap-pressure test in `residentPursuits.test.ts` pins that a newer importance-4 permanent (day ≥ 142, score 542–547) evicts an older pursuit row (day 41, score 541) — the accepted echo-silence path — while the WS5 biography fold still runs (lastNotableDay = 41) and A4c still holds (no `pursuit_` tag reaches notableTags).
+
+### Corrections to prior entries (dated, in place)
+
+- **Entry 105 (§5)**: "(dominate all ≤4 permanents under the 6-permanent cap)" → scoped statement + pointer to the new long-run pin (mathematically overstated as absolute).
+- **Entry 106 (§2)**: "**+0 shader programs** (49 non-winter / 44 winter both trees)" → programs +0 in summer/autumn/winter with the before-spring 50-program/3-frame outlier disclosed.
+
+### Verification (executed, not assumed)
+
+- `npm test`: **1,770 / 1,770 pass / 0 fail** (61.4 s) = 1,768 mainline baseline (Entry 115) + 2 net-new pins. `tsc --noEmit`: **0 errors**. `npm run build`: **green (1.12 s**; pre-existing chunk-size advisory only). Mutation checks for the Condition 2 pin: block-deleted → FAIL (as designed), trigger-broken → FAIL (as designed), unmutated → PASS. `git diff` scope check: exactly 5 modified files + 1 new test file; `residentPursuits.ts` diff confirmed comment-only. No WorldState schema change; no migration; determinism, saves, mobile, and software-WebGL posture untouched.
+
+### Closure status
+
+- With this entry, all three audit conditions are resolved by evidence (retraction + corrected wording in-repo; two new executable pins; full gate green on the remediation branch). Stage 4's CONDITIONAL basis is discharged pending merge + CI on this branch. No WP-C work was started by this campaign (the building-architecture WP-C/D labels belong to a separate campaign, already merged via PRs #81/#82).
