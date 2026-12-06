@@ -329,4 +329,47 @@ export const MASTERY_ECHO_TOPICS: readonly DialogueTopic[] = [
       },
     },
   ),
+
+  // Barnaby acknowledges the woodshop bench habit (Living Depth WP-α —
+  // 4+ hand-tool sessions). Gates on: woodshopMilestone sideFlag (set by
+  // workWoodshopBenchAction when the session counter crosses four).
+  makeSimpleTopic(
+    'everyday_mastery_woodshop_barnaby',
+    'barnaby',
+    'relationship_tier',
+    7,
+    {
+      sideFlagsTrue: ['woodshopMilestone'],
+      notSeenToday: true,
+    },
+    {
+      moodLabel: 'Gruffly pleased',
+      buildText: () =>
+        `Four sessions at my bench now. I counted. You rack the chisels bevel up and you sweep before the glue skins over, which is more than most folks manage in a year. The tin stays where guests can reach it, and the door latch lifts easy for you.`,
+      choices: [
+        {
+          id: 'ev_mastery_woodshop_warm',
+          label: `Your shop feels like somewhere I have always worked.`,
+          tone: 'warm',
+          nextNodeId: 'ev_mastery_woodshop_end',
+          trustDelta: 1,
+          setEmotion: 'happy',
+        },
+        {
+          id: 'ev_mastery_woodshop_curious',
+          label: `What is on the trestles tomorrow?`,
+          tone: 'curious',
+          nextNodeId: 'ev_mastery_woodshop_end',
+          trustDelta: 0,
+          setEmotion: 'curious',
+        },
+      ],
+      endings: {
+        ev_mastery_woodshop_end: {
+          moodLabel: 'Gruffly pleased',
+          text: `The chalkboard will tell you before I do. A good shop keeps its plans where the shavings cannot reach them.`,
+        },
+      },
+    },
+  ),
 ];

@@ -36,6 +36,7 @@ import { createInitialGreenhouseState, summarizeGreenhousePlots } from './greenh
 import { createInitialBakeryState, getBakeForDay } from './bakery';
 import { createInitialNookState, getFeaturedBookForDay } from './bookNook';
 import { createInitialCopperwheelState, getProjectForDay } from './copperwheel';
+import { createInitialWoodshopState, getWorkshopPieceForDay } from './woodshop';
 import {
   STORYLINES,
   getActiveStorylineCue,
@@ -1076,6 +1077,10 @@ function buildDiscoveriesSection(
   // M3 Build 9: the Copperwheel row reads only the player-observed workshop state.
   const cwToday = world.copperwheelState ?? createInitialCopperwheelState();
   const todayProject = getProjectForDay(world.day);
+  // Living Depth WP-α: the Pinecone Woodshop joins the landmark rows with the
+  // same state-shaped live labels the other visitable rooms carry.
+  const wsToday = world.woodshopState ?? createInitialWoodshopState();
+  const todayPiece = getWorkshopPieceForDay(world.day);
 
   const landmarksRaw: Array<Omit<JournalDiscoveryLandmark, 'entryKey' | 'isNew'>> = [
     {
@@ -1259,6 +1264,30 @@ function buildDiscoveriesSection(
           : cwToday.projectsAdmired > 0
           ? 'One bench project rests on the felt each day; the mending ledger remembers every piece that came back to ticking.'
           : 'A warm brass-and-oakwood workshop behind the south door — check the bench, share the kettle, settle into the armchair.',
+    },
+    {
+      id: 'pinecone_woodshop',
+      name: 'Pinecone Woodshop',
+      statusKind:
+        wsToday.workbenchDay > 0 || wsToday.plansWallDay > 0 || wsToday.teaCornerDay > 0
+          ? 'active'
+          : 'quiet',
+      statusLabel:
+        wsToday.workbenchDay === world.day
+          ? `At the bench: ${todayPiece.label}`
+          : wsToday.plansWallDay === world.day
+          ? `Chalkboard: ${todayPiece.label}`
+          : wsToday.teaCornerDay === world.day
+          ? 'Shop tea poured'
+          : wsToday.workbenchSessions > 0
+          ? `${wsToday.workbenchSessions} ${wsToday.workbenchSessions === 1 ? 'session' : 'sessions'} at the bench`
+          : `On the trestles: ${todayPiece.label}`,
+      summary:
+        wsToday.workbenchDay === world.day
+          ? `The trestles hold ${todayPiece.blurb} today, and the hand planes wait in their row beside the glazed west door.`
+          : wsToday.plansWallReadings > 0
+          ? 'The chalkboard and the trestles agree on what the shop is building; the plans wall changes with the day.'
+          : `Barnaby’s cedar shop behind the west door — the trestles hold ${todayPiece.blurb}.`,
     },
   ];
 

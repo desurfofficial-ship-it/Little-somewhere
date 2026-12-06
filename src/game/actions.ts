@@ -139,12 +139,14 @@ import {
 import {
   WOODSHOP_DOOR_DEFAULT_FACING,
   WOODSHOP_DOOR_SPAWN,
+  WOODSHOP_MILESTONE_SESSIONS,
   WOODSHOP_PLANS_MINUTES,
   WOODSHOP_PORCH_EXIT_FACING,
   WOODSHOP_PORCH_EXIT_POS,
   WOODSHOP_TEA_MINUTES,
   WOODSHOP_WORKBENCH_MINUTES,
   createInitialWoodshopState,
+  getWorkshopPieceForDay,
 } from './woodshop';
 import { DAY_END_MINUTE, EVENING_SLIPPED_NOTE, isDoneToday, spendMinutes } from './time';
 import { describeCommunityNoticeboard } from './community';
@@ -4545,6 +4547,14 @@ export function workWoodshopBenchAction(world: WorldState): PropInteractionResul
         'Worked the hand tools at Barnaby’s Pinecone Woodshop bench — honed a chisel to a whisper, planed an offcut true, and left the glue pots warming for tomorrow.',
       );
 
+  // Living Depth WP-α: the bench session advances Barnaby's quiet
+  // apprenticeship pin (woodshopMilestone sideFlag, sanitizer-safe, zero
+  // schema bump) consumed by his mastery echo topic. Sessions cross the
+  // threshold in the same writer that counts them, mirroring the
+  // mendingMilestone / bakingMilestone pattern.
+  const nextSessions = Math.min(9999, ws.workbenchSessions + 1);
+  const piece = getWorkshopPieceForDay(world.day);
+
   return {
     nextWorld: {
       ...world,
@@ -4554,12 +4564,16 @@ export function workWoodshopBenchAction(world: WorldState): PropInteractionResul
       woodshopState: {
         ...ws,
         workbenchDay: world.day,
-        workbenchSessions: Math.min(9999, ws.workbenchSessions + 1),
+        workbenchSessions: nextSessions,
+      },
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        ...(nextSessions >= WOODSHOP_MILESTONE_SESSIONS ? { woodshopMilestone: true } : {}),
       },
     },
     title: 'Workbench Run',
     body: workedBefore
-      ? `A quiet session at the bench — fifteen unhurried minutes of shavings and true edges. ${benchLead}`
+      ? `A quiet session at the bench — fifteen unhurried minutes of shavings and true edges, with ${piece.blurb} on the trestles within sight. ${benchLead}`
       : `First session at the bench run: the vice grips, the planes sing, and Barnaby’s shadow board shows you exactly where every tool sleeps. ${benchLead}`,
     actionLabel: 'Worked the Hand Tools',
     memoryUnlockedTitle: unlocked ? 'Sawdust and Honest Edges' : undefined,
@@ -4662,24 +4676,53 @@ export function pourWorkshopCupAction(world: WorldState): PropInteractionResult 
         'Poured a cup from Barnaby’s tin at the Pinecone Woodshop tea corner — cedar and chamomile from the kettle that is, apparently, always on.',
       );
 
+  // Living Depth WP-α: the shop tin pours into your satchel like Nora's tray
+  // and Arthur's copper kettle, joining the sit-and-sip ritual and the
+  // teaMilestone's village-wide cup count. GA-4 honesty: one grant path —
+  // the chip reflects only what truly entered the satchel (a full stack of
+  // cups refuses politely without lying about it).
+  const nextTeaCups = Math.min(9999, ws.teaCups + 1);
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: NOOK_TEA_ITEM_ID, amount: 1 },
+  ]);
+
   return {
     nextWorld: {
       ...world,
       minuteOfDay: nextMin,
-      memories: afterMemory,
-      chronicle: afterChronicle,
+      inventory: invRes.inventory,
+      discoveredItemIds: invRes.discoveredItemIds,
       woodshopState: {
         ...ws,
         teaCornerDay: world.day,
-        teaCups: Math.min(9999, ws.teaCups + 1),
+        teaCups: nextTeaCups,
       },
+      // Stage 1 C-03 (extended by Living Depth WP-α): tea_tables mastery
+      // acknowledgment counts cups across all three village kettles. The nook
+      // and copperwheel writers keep their historical two-venue sums so their
+      // unlock timing is byte-identical for existing saves; this writer reads
+      // the honest full total.
+      sideFlags: {
+        ...(world.sideFlags ?? {}),
+        ...(
+          nextTeaCups +
+            (world.nookState?.teasShared ?? 0) +
+            (world.copperwheelState?.teasShared ?? 0) >=
+          5
+            ? { teaMilestone: true }
+            : {}
+        ),
+      },
+      memories: afterMemory,
+      chronicle: afterChronicle,
     },
     title: 'Tea Corner Kettle',
     body: pouredBefore
-      ? `Six unhurried minutes by the settle with a fresh cup. ${cornerLead}`
-      : 'First cup from the shop tin: cedar and chamomile, poured at the settle while the kettle keeps its low warm mutter. The second stool is worn smooth — you are not the first guest, and Barnaby clearly hopes you will not be the last.',
+      ? `Six unhurried minutes by the settle with a fresh cup from the shop tin (+${WOODSHOP_TEA_MINUTES}m). ${cornerLead}`
+      : `First cup from the shop tin: cedar and chamomile, poured at the settle while the kettle keeps its low warm mutter (+${WOODSHOP_TEA_MINUTES}m). The second stool is worn smooth — you are not the first guest, and Barnaby clearly hopes you will not be the last.`,
     actionLabel: 'Poured a Cup',
     memoryUnlockedTitle: unlocked ? 'A Cup from the Shop Tin' : undefined,
+    gainedItems: invRes.gainedItems,
   };
 }
 
@@ -4693,9 +4736,19 @@ export function checkGazeboBenchAction(world: WorldState): PropInteractionResult
   const readBefore = hasJournalMemory(world, 'mem_woodshop_joinery_first');
   const repairDone = hasJournalMemory(world, 'mem_lr_barnaby_quiet_repair');
 
-  const lead = repairDone
-    ? 'The half-built gazebo bench on the trestles is the twin of the one you helped Barnaby true up in the yard — same slats, same cedar smell, same patient joinery.'
-    : 'A half-built gazebo bench waits on its clamps in the joinery wing — seat slats shaped, knee braces cut, a workmanlike pencil note on the rail: “let the ivy win.”';
+  // Living Depth WP-α: the trestles carry today's piece from the same
+  // rotation the plans-wall chalkboard follows. On gazebo days the familiar
+  // LR-6 leads apply; on the other two days the bench describes what
+  // Barnaby actually has in the clamps today.
+  const piece = getWorkshopPieceForDay(world.day);
+  const lead =
+    piece.id === 'gazebo_bench'
+      ? repairDone
+        ? 'The half-built gazebo bench on the trestles is the twin of the one you helped Barnaby true up in the yard — same slats, same cedar smell, same patient joinery.'
+        : 'A half-built gazebo bench waits on its clamps in the joinery wing — seat slats shaped, knee braces cut, a workmanlike pencil note on the rail: “let the ivy win.”'
+      : repairDone
+      ? `Today the trestles carry ${piece.blurb}. The finished gazebo bench you helped with waits out in the yard, holding its own weight at last.`
+      : `Today the trestles carry ${piece.blurb}. The gazebo bench sheets stay pinned to the plans wall for the day the clamps come off.`;
 
   const { memories: afterMemory, chronicle: afterChronicle, unlocked } = readBefore
     ? { memories: world.memories, chronicle: world.chronicle, unlocked: false }

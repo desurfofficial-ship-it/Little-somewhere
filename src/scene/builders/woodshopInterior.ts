@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { WOODSHOP_INTERACTABLES } from '../../game/woodshop';
+import {
+  WOODSHOP_INTERACTABLES,
+  WOODSHOP_SEAT_SPOTS,
+  getWorkshopPieceForDay,
+  type WoodshopPieceId,
+} from '../../game/woodshop';
 import { TimePhase, WorldState } from '../../game/types';
 import { MaterialPalette, STORYBOOK_PALETTE } from '../materials';
 import { buildCopperKettle } from './interiorKit';
@@ -313,15 +318,65 @@ export function buildWoodshopInterior(
   tagShell(clampMesh, 'E', false);
   // The half-built gazebo bench (LR-6 twin): two trestles + slatted seat top,
   // knee braces cut, unclamped — clamps rest on the rack beside it.
+  // Living Depth WP-α: the trestles stay mounted; the WORKPIECE on them is one
+  // of three prebuilt pieces swapped by the reactive update() from the same
+  // day rotation `getWorkshopPieceForDay` gives the reducers and the journal
+  // (chalkboard and trestles always agree). All three pieces mount hidden at
+  // build time and exactly one is visible per day — zero cost while the
+  // interior itself is hidden, zero per-frame allocation in update().
   const gazeboParts: THREE.BufferGeometry[] = [];
-  gazeboParts.push(boxAt(0.9, 0.07, 0.5, 2.75, 0.5, -0.7)); // seat slat panel
-  gazeboParts.push(boxAt(0.07, 0.46, 0.44, 2.4, 0.25, -0.7)); // trestle A
-  gazeboParts.push(boxAt(0.07, 0.46, 0.44, 3.1, 0.25, -0.7)); // trestle B
-  gazeboParts.push(boxAt(0.8, 0.06, 0.06, 2.75, 0.62, -0.48)); // knee brace rail
-  gazeboParts.push(boxAt(0.5, 0.07, 0.4, 2.7, 0.5, 0.15)); // second slat blank
+  gazeboParts.push(boxAt(0.9, 0.07, 0.5, 2.75, 0.53, -0.7)); // seat slat panel
+  gazeboParts.push(boxAt(0.8, 0.06, 0.06, 2.75, 0.65, -0.48)); // knee brace rail
+  gazeboParts.push(boxAt(0.5, 0.07, 0.4, 2.7, 0.53, 0.15)); // second slat blank
   const gazeboMesh = new THREE.Mesh(mergeGeos(gazeboParts), plankMat);
   gazeboMesh.castShadow = true;
   group.add(gazeboMesh);
+
+  // Orchard crate lid: wide pegged lid blank with two rows of peg holes hinted
+  // by small peg stubs — the plans wall's "peg spacing worked and reworked".
+  const crateParts: THREE.BufferGeometry[] = [];
+  crateParts.push(boxAt(0.92, 0.06, 0.56, 2.75, 0.53, -0.7)); // lid blank
+  crateParts.push(boxAt(0.92, 0.04, 0.08, 2.75, 0.6, -0.92)); // cleat rail north
+  crateParts.push(boxAt(0.92, 0.04, 0.08, 2.75, 0.6, -0.48)); // cleat rail south
+  for (let i = 0; i < 3; i++) {
+    crateParts.push(boxAt(0.05, 0.03, 0.05, 2.45 + i * 0.3, 0.6, -0.7)); // peg row
+  }
+  const crateMesh = new THREE.Mesh(mergeGeos(crateParts), plankDarkMat);
+  crateMesh.castShadow = true;
+  group.add(crateMesh);
+
+  // Porch board pattern: two matched step boards laid across the trestles with
+  // a chalk-marked wear line, "the worn step copied over so the creak never
+  // comes back".
+  const porchParts: THREE.BufferGeometry[] = [];
+  porchParts.push(boxAt(0.86, 0.05, 0.3, 2.72, 0.53, -0.85)); // step board A
+  porchParts.push(boxAt(0.86, 0.05, 0.3, 2.78, 0.53, -0.52)); // step board B
+  porchParts.push(boxAt(0.1, 0.02, 0.26, 2.72, 0.57, -0.85)); // wear-line marker
+  const porchMesh = new THREE.Mesh(mergeGeos(porchParts), plankMat);
+  porchMesh.castShadow = true;
+  group.add(porchMesh);
+
+  const workpieces = new Map<WoodshopPieceId, THREE.Mesh>([
+    ['gazebo_bench', gazeboMesh],
+    ['orchard_crate', crateMesh],
+    ['porch_board', porchMesh],
+  ]);
+  // Trestles support whichever piece the day carries; they never swap.
+  const trestleParts: THREE.BufferGeometry[] = [];
+  trestleParts.push(boxAt(0.07, 0.46, 0.44, 2.4, 0.25, -0.7)); // trestle A
+  trestleParts.push(boxAt(0.07, 0.46, 0.44, 3.1, 0.25, -0.7)); // trestle B
+  const trestleMesh = new THREE.Mesh(mergeGeos(trestleParts), plankMat);
+  trestleMesh.castShadow = true;
+  group.add(trestleMesh);
+
+  const applyWorkpieceVisibility = (day: number) => {
+    const today = getWorkshopPieceForDay(day);
+    for (const [pieceId, mesh] of workpieces) {
+      mesh.visible = pieceId === today.id;
+    }
+  };
+  // Initial state matches the build-day default before the first update().
+  applyWorkpieceVisibility(0);
 
   // 5e. S tea corner [-1.6,1.6] x [1.85,2.8]: settle bench, copper kettle on
   // the shelf, two stools (one is Barnaby's hosting station), his tin.
@@ -447,11 +502,25 @@ export function buildWoodshopInterior(
     group.add(proxy);
     hitProxies.push(proxy);
   }
+  // Tea-corner guest stool hit proxy (Living Depth WP-α) — same convention as
+  // the bakery café chair: clicks on the stool resolve to the shared seat
+  // registry via resolveAnySeatById.
+  const woodshopSeatProxyGeo = trackGeo(new THREE.BoxGeometry(0.56, 0.9, 0.56));
+  const woodshopSeatProxy = new THREE.Mesh(woodshopSeatProxyGeo, hitProxyMat);
+  const woodshopSeat = WOODSHOP_SEAT_SPOTS[0];
+  woodshopSeatProxy.position.set(woodshopSeat.seatPos.x, 0.6, woodshopSeat.seatPos.z);
+  woodshopSeatProxy.userData = { targetKind: 'seat', targetId: woodshopSeat.id };
+  group.add(woodshopSeatProxy);
+  hitProxies.push(woodshopSeatProxy);
 
   // ---------------------------------------------------------------------
   // 8. Reactive layer
   // ---------------------------------------------------------------------
   const update = (world: WorldState, phase: TimePhase, elapsed: number) => {
+    // Living Depth WP-α: the joinery workpiece follows the day rotation — the
+    // same pure function the reducers and the journal landmark row read, so
+    // chalkboard, trestles, and journal always agree.
+    applyWorkpieceVisibility(world.day);
     // Kettle steams on days a workshop cup was poured (tea corner ritual).
     const ws = world.woodshopState;
     teaSteamGroup.visible = Boolean(ws && ws.teaCornerDay === world.day);
