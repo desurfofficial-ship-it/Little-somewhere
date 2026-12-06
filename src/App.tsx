@@ -213,6 +213,10 @@ export default function App() {
   // Overhaul G-13: autosave failure surfaces once per session, not every 5 s.
   const saveFailureToastedRef = useRef(false);
 
+  // Living Depth WP-zeta: bumping this key remounts the canvas after a WebGL
+  // context loss (webglcontextrestored or the recovery overlay tap), so React
+  // runs the full dispose path and rebuilds a healthy context.
+  const [sceneMountEpoch, setSceneMountEpoch] = useState(0);
   const [screenState, setScreenState] = useState<GameScreenState>(
     initialAutostart ? 'playing' : 'title',
   );
@@ -1773,6 +1777,7 @@ export default function App() {
       {/* Persistent 3D Isometric World Viewport */}
       <SceneErrorBoundary>
         <NeighborhoodCanvas
+          key={sceneMountEpoch}
           screenState={screenState}
           worldRef={worldRef}
           joystickVectorRef={joystickVectorRef}
@@ -1788,6 +1793,7 @@ export default function App() {
           onDiscoveryFound={handleDiscoveryFound}
           onFeedbackToast={showToast}
           onSelectTarget={openTargetInteraction}
+          onContextLossRestart={() => setSceneMountEpoch((e) => e + 1)}
         />
       </SceneErrorBoundary>
 

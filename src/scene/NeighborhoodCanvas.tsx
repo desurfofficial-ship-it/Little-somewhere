@@ -229,6 +229,18 @@ export interface NeighborhoodCanvasProps {
   onDiscoveryFound?: (discoveryName: string) => void;
   onFeedbackToast?: (message: string) => void;
   onSelectTarget: (target: InteractiveTarget) => void;
+  /**
+   * Living Depth WP-ζ (2026-12-06): WebGL context-loss recovery. Fires when
+   * the canvas wants a fresh mount — on `webglcontextrestored` or when the
+   * player taps the recovery overlay. App re-keys the canvas so React runs
+   * the full dispose path and rebuilds a healthy context (the renderer-level
+   * restore path cannot rebuild program caches or scene resources reliably
+   * across a lost context). Previously context loss was a silent brick: no
+   * listener existed, the loop kept rendering into a dead context, and no
+   * recovery UI existed (the React error boundary only sees render errors,
+   * not rAF throws).
+   */
+  onContextLossRestart?: () => void;
 }
 
 declare global {
@@ -304,6 +316,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
   onDiscoveryFound,
   onFeedbackToast,
   onSelectTarget,
+  onContextLossRestart,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const screenStateRef = useRef<GameScreenState>(screenState);
@@ -450,6 +463,51 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
+
+    // -----------------------------------------------------------------
+    // Living Depth WP-ζ: WebGL context-loss recovery. iOS Safari and
+    // Android Chrome kill GL contexts under memory pressure or prolonged
+    // backgrounding; without listeners the loop kept rendering into a dead
+    // context (uncaught rAF throws brick the game silently). Now: prevent
+    // default (enables restore), stop the loop, show a storybook overlay;
+    // restore or tap remounts the canvas through React.
+    // -----------------------------------------------------------------
+    let contextLost = false;
+    const contextOverlay = document.createElement('div');
+    contextOverlay.style.cssText =
+      'position:absolute;inset:0;z-index:30;display:none;flex-direction:column;' +
+      'align-items:center;justify-content:center;gap:14px;background:#FAF5ECF2;' +
+      'font-family:Fraunces, Georgia, serif;color:#2D241E;text-align:center;padding:24px;';
+    const contextTitle = document.createElement('p');
+    contextTitle.style.cssText = 'margin:0;font-size:18px;font-weight:600;';
+    contextTitle.textContent = 'The neighborhood paused for a breath';
+    const contextButton = document.createElement('button');
+    contextButton.type = 'button';
+    contextButton.style.cssText =
+      'min-height:44px;min-width:44px;padding:10px 22px;border-radius:14px;border:1px solid #D4C4AE;' +
+      'background:#C86446;color:#FAF5EC;font-size:15px;cursor:pointer;';
+    contextButton.textContent = 'Tap to return';
+    contextButton.addEventListener('click', () => {
+      onContextLossRestart?.();
+    });
+    contextOverlay.appendChild(contextTitle);
+    contextOverlay.appendChild(contextButton);
+    contextOverlay.setAttribute('role', 'alert');
+    container.appendChild(contextOverlay);
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      contextOverlay.style.display = 'flex';
+    };
+    const handleContextRestored = () => {
+      // Hide the overlay optimistically; the remount (fresh context, fresh
+      // scene build) is the reliable recovery path.
+      onContextLossRestart?.();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#DCEBF2');
@@ -2745,7 +2803,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     }
 
     function tick() {
-      if (disposed) return;
+      if (disposed || contextLost) return;
       timer.update();
       const rawDt = timer.getDelta();
       // Camera Professionalization: use the same dt budget as movement (250ms)
@@ -3350,6 +3408,10 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       renderer.domElement.removeEventListener('pointercancel', handlePointerCancel);
       renderer.domElement.removeEventListener('wheel', handleWheel);
+      // Living Depth WP-ζ: detach the recovery listeners and overlay.
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      contextOverlay.remove();
       disposeOcclusion(occlusion);
       // module-level ambient registries must clear on teardown
       // or every remount (StrictMode double-mount, error-boundary recovery)
