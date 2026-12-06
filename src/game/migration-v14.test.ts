@@ -254,15 +254,37 @@ test('RC-3: a v13 save whose completion evidence survives migrates to a state th
   const migrated = migrateWorldState(v13payload);
   assert.equal(migrated.warnings.some((w) => w.includes('lrCompleted_* backfill: 1')), true, 'exactly one marker backfilled');
 
-  // The exploit window is genuinely open again: ≥3 days later the framework
-  // re-offers the same shared activity.
+  // Living Depth WP-epsilon: the exploit window is closed at the OFFER layer —
+  // the migrated evidence (backfilled lrCompleted_* marker + chronicle row)
+  // refuses the re-offer outright.
   const world: WorldState = { ...migrated.state, day: migrated.state.day + 3 };
   const reoffer = offerInvitation(world, 'nora', 'share_featured_reading');
-  assert.ok(reoffer.ok, 're-offer eligible (the exploit window is open — the guard is what closes it)');
-  const accepted = acceptInvitation(reoffer.world);
-  assert.ok(accepted.ok, 're-invitation accepted');
+  assert.equal(reoffer.ok, false, 'offer layer refuses migrated completion evidence');
+  assert.equal(reoffer.reason, 'already_completed');
+
+  // Defense in depth: the completion-layer guard holds even for a stale frame
+  // staged directly through the real accept reducer (offer gate bypassed).
+  const staged: WorldState = {
+    ...world,
+    invitations: {
+      active: {
+        id: 'inv_share_featured_reading_staged',
+        status: 'offered',
+        hostId: 'nora',
+        activityId: 'share_featured_reading',
+        offeredDay: world.day,
+        expiresDay: world.day + 1,
+        windowStartMinute: 360,
+        windowEndMinute: 1290,
+      },
+      history: world.invitations?.history ?? [],
+      lastOfferDayByHost: { ...(world.invitations?.lastOfferDayByHost ?? {}), nora: world.day },
+    },
+  };
+  const accepted = acceptInvitation(staged);
+  assert.ok(accepted.ok, 'staged re-invitation accepted');
   const active = accepted.world.invitations.active;
-  assert.ok(active, 're-offer produced an active invitation');
+  assert.ok(active, 'staged invitation active');
   const entered: WorldState = {
     ...accepted.world,
     playerLocation: 'nook_interior',

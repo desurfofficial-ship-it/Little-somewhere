@@ -3001,8 +3001,12 @@ export function readGreenhouseNotesAction(world: WorldState): PropInteractionRes
     };
   }
 
-  const firstSeedRes = addItemToInventory(world.inventory, world.discoveredItemIds, 'chamomile_seeds', 1);
-  const secondSeedRes = addItemToInventory(firstSeedRes.inventory, firstSeedRes.discoveredItemIds, 'thyme_seeds', 1);
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path — the chips
+  // reflect only what truly entered the satchel.
+  const seedGrants = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: 'chamomile_seeds', amount: 1 },
+    { itemId: 'thyme_seeds', amount: 1 },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + GREENHOUSE_NOTE_READ_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addGreenhouseMemory(
     { ...world, minuteOfDay: nextMin },
@@ -3015,8 +3019,8 @@ export function readGreenhouseNotesAction(world: WorldState): PropInteractionRes
     nextWorld: {
       ...world,
       minuteOfDay: nextMin,
-      inventory: secondSeedRes.inventory,
-      discoveredItemIds: secondSeedRes.discoveredItemIds,
+      inventory: seedGrants.inventory,
+      discoveredItemIds: seedGrants.discoveredItemIds,
       greenhouseState: {
         ...gh,
         noteReadDay: world.day,
@@ -3028,10 +3032,7 @@ export function readGreenhouseNotesAction(world: WorldState): PropInteractionRes
     body:
       '“This corner is yours too. Water each pot once a day — what is watered grows, and what waits simply waits. Nothing dies of patience here.” A paper packet of Chamomile and Lemon Thyme seeds is tucked beside the notebook (+8m).',
     memoryUnlockedTitle: unlocked ? 'The Shared Glass Corner' : undefined,
-    gainedItems: [
-      { itemId: 'chamomile_seeds', count: 1 },
-      { itemId: 'thyme_seeds', count: 1 },
-    ],
+    gainedItems: seedGrants.gainedItems,
   };
 }
 
@@ -3806,12 +3807,10 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
 
   const kneaded = bk.kneadedDay === world.day;
   const shareCount = kneaded ? 2 : 1;
-  const invRes = addItemToInventory(
-    world.inventory,
-    world.discoveredItemIds,
-    shareItemId,
-    shareCount,
-  );
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path.
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: shareItemId, amount: shareCount },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_SHARE_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addBakeryMemory(
     { ...world, minuteOfDay: nextMin },
@@ -3821,7 +3820,7 @@ export function shareMorningLoafAction(world: WorldState): PropInteractionResult
   );
 
   const shareDef = PERSONAL_ITEM_MAP[shareItemId];
-  const gainedItems: GainedItemChip[] = [{ itemId: shareItemId, count: shareCount }];
+  const gainedItems = invRes.gainedItems;
   return {
     nextWorld: {
       ...world,
@@ -3863,7 +3862,10 @@ export function readBakeryNotesAction(world: WorldState): PropInteractionResult 
     };
   }
 
-  const invRes = addItemToInventory(world.inventory, world.discoveredItemIds, 'herb_loaf', 1);
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path.
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: 'herb_loaf', amount: 1 },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + BAKERY_NOTES_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addBakeryMemory(
     { ...world, minuteOfDay: nextMin },
@@ -3889,7 +3891,7 @@ export function readBakeryNotesAction(world: WorldState): PropInteractionResult 
     title: 'Clara’s Recipe Notes Shelf',
     body: `Small oilcloth-bound notebooks, margins dusted with flour. “Warm hands make soft bread — take this one for the road.” A starter Herb & Honey Loaf is tucked beside the shelf (+${BAKERY_NOTES_MINUTES}m).`,
     memoryUnlockedTitle: unlocked ? 'Clara’s Kitchen Margins' : undefined,
-    gainedItems: [{ itemId: 'herb_loaf', count: 1 }],
+    gainedItems: invRes.gainedItems,
   };
 }
 
@@ -4124,7 +4126,10 @@ export function pourReaderCupAction(world: WorldState): PropInteractionResult {
     };
   }
 
-  const invRes = addItemToInventory(world.inventory, world.discoveredItemIds, NOOK_TEA_ITEM_ID, 1);
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path.
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: NOOK_TEA_ITEM_ID, amount: 1 },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + NOOK_TEA_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addNookMemory(
     { ...world, minuteOfDay: nextMin },
@@ -4160,7 +4165,7 @@ export function pourReaderCupAction(world: WorldState): PropInteractionResult {
     title: 'Reader’s Tea Tray',
     body: `You tip the little kettle over Nora’s stoneware cup — chamomile and pear, warm enough to hold all chapter long (+${NOOK_TEA_MINUTES}m).`,
     memoryUnlockedTitle: unlocked ? 'A Reader’s Cup' : undefined,
-    gainedItems: [{ itemId: NOOK_TEA_ITEM_ID, count: 1 }],
+    gainedItems: invRes.gainedItems,
   };
 }
 
@@ -4184,7 +4189,10 @@ export function readLendingNotesAction(world: WorldState): PropInteractionResult
     };
   }
 
-  const invRes = addItemToInventory(world.inventory, world.discoveredItemIds, NOOK_TEA_ITEM_ID, 1);
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path.
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: NOOK_TEA_ITEM_ID, amount: 1 },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + NOOK_NOTES_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addNookMemory(
     { ...world, minuteOfDay: nextMin },
@@ -4210,7 +4218,7 @@ export function readLendingNotesAction(world: WorldState): PropInteractionResult
     title: 'Nora’s Lending Desk',
     body: `An oilcloth ledger of who borrowed what, margins dusted with tea rings. “Welcome, reader — take this warm cup for the chair” (+${NOOK_NOTES_MINUTES}m).`,
     memoryUnlockedTitle: unlocked ? 'The Lending Ledger' : undefined,
-    gainedItems: [{ itemId: NOOK_TEA_ITEM_ID, count: 1 }],
+    gainedItems: invRes.gainedItems,
   };
 }
 
@@ -4867,12 +4875,10 @@ export function pourKettleCupAction(world: WorldState): PropInteractionResult {
     };
   }
 
-  const invRes = addItemToInventory(
-    world.inventory,
-    world.discoveredItemIds,
-    COPPERWHEEL_TEA_ITEM_ID,
-    1,
-  );
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path.
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: COPPERWHEEL_TEA_ITEM_ID, amount: 1 },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + COPPERWHEEL_TEA_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addCopperwheelMemory(
     { ...world, minuteOfDay: nextMin },
@@ -4908,7 +4914,7 @@ export function pourKettleCupAction(world: WorldState): PropInteractionResult {
     title: 'Copper Kettle Stove',
     body: `You tip the little copper kettle over a stoneware cup — chamomile, warm enough to hold all afternoon (+${COPPERWHEEL_TEA_MINUTES}m). A brass-edged card by the stove reads: “for visitors — take a cup, wind nothing, touch the loupe.”`,
     memoryUnlockedTitle: unlocked ? 'A Cup at the Copper Kettle' : undefined,
-    gainedItems: [{ itemId: COPPERWHEEL_TEA_ITEM_ID, count: 1 }],
+    gainedItems: invRes.gainedItems,
   };
 }
 
@@ -4932,12 +4938,10 @@ export function readMendingLedgerAction(world: WorldState): PropInteractionResul
     };
   }
 
-  const invRes = addItemToInventory(
-    world.inventory,
-    world.discoveredItemIds,
-    COPPERWHEEL_TEA_ITEM_ID,
-    1,
-  );
+  // GA-4 honesty (Living Depth WP-epsilon): one grant path.
+  const invRes = applyItemGrants(world.inventory, world.discoveredItemIds, [
+    { itemId: COPPERWHEEL_TEA_ITEM_ID, amount: 1 },
+  ]);
   const nextMin = Math.min(DAY_END_MINUTE, world.minuteOfDay + COPPERWHEEL_NOTES_MINUTES);
   const { memories: nextMemories, chronicle: nextMemoriesChronicle, unlocked } = addCopperwheelMemory(
     { ...world, minuteOfDay: nextMin },
@@ -4963,7 +4967,7 @@ export function readMendingLedgerAction(world: WorldState): PropInteractionResul
     title: 'Mended Pieces Shelf',
     body: `A cloth-bound ledger of every clock that came back to ticking — entries in careful pencil, successes and stubborn failures alike. “First visit? Take a warm cup to the armchair” (+${COPPERWHEEL_NOTES_MINUTES}m).`,
     memoryUnlockedTitle: unlocked ? 'The Mending Ledger' : undefined,
-    gainedItems: [{ itemId: COPPERWHEEL_TEA_ITEM_ID, count: 1 }],
+    gainedItems: invRes.gainedItems,
   };
 }
 
@@ -5406,12 +5410,20 @@ export function giveInventoryItemAction(
     nextPlayerRel.affinity >= reward.minAffinity &&
     !nextNeighborGifts.includes(residentId)
   ) {
+    // GA-4 honesty (Living Depth WP-epsilon): a keepsake refused by a full
+    // satchel must NOT be marked as given — the previous code recorded the
+    // reward in nextNeighborGifts even when `added` was 0, permanently losing
+    // a milestone keepsake. Deferring the mark keeps the award eligible, so
+    // the next gift that finds satchel space delivers it (fair retry, nothing
+    // lost forever — Pillar 6).
     const addedKeepsake = addItemToInventory(nextInventory, nextDiscovered, reward.itemId, 1);
-    nextInventory = addedKeepsake.inventory;
-    nextDiscovered = addedKeepsake.discoveredItemIds;
-    nextNeighborGifts.push(residentId);
-    keepsakeAwardedId = reward.itemId;
-    keepsakeNote = `  ${reward.note}`;
+    if (addedKeepsake.added > 0) {
+      nextInventory = addedKeepsake.inventory;
+      nextDiscovered = addedKeepsake.discoveredItemIds;
+      nextNeighborGifts.push(residentId);
+      keepsakeAwardedId = reward.itemId;
+      keepsakeNote = `  ${reward.note}`;
+    }
   }
 
   const roundedMinute = Math.round(world.minuteOfDay);

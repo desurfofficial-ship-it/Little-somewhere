@@ -20,6 +20,7 @@ import {
 } from './memories';
 import { createInitialNpcRuntime, applyStaggeredWakeInPlace, applyFestivalAttendanceSeam } from './simulation';
 import { npcCommunityDayTick } from './community';
+import { hasUnreadVillageMail } from './mail';
 import {
   COTTAGE_WAKE_FACING,
   COTTAGE_WAKE_SPAWN,
@@ -1216,12 +1217,21 @@ export function advanceToNextDay(state: WorldState): WorldState {
       // AFTER createInitialNpcRuntime so late risers start at home instead of
       // at their schedule target. The staggering is applied here (not in
       // createInitialNpcRuntime) to keep the sanitizer's defaults stable.
-      const rt = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled, state.season);
+      // Living Depth WP-epsilon: the rolled world already carries nextSeason
+      // (the season-boundary flip happens above); building the runtime with
+      // the OUTGOING season made residents read previous-season schedule
+      // anchors for up to ~55 sim-minutes on season-boundary days (11/21/31/41).
+      const rt = createInitialNpcRuntime(NEXT_DAY_WAKE_MINUTE, state.flags.claraArthurReconciled, nextSeason);
       applyStaggeredWakeInPlace(rt, NEXT_DAY_WAKE_MINUTE);
       return rt;
     })(),
     activeEncounters: [],
-    mailboxUnread: true,
+    // Living Depth WP-epsilon: the blanket daily `true` was a false "something
+    // to do" ping on most mornings. The honest value is computed after the
+    // full seam chain below (hasUnreadVillageMail), so the badge lights only
+    // when a letter is actually unlocked and unread — the exact opposite of
+    // a login obligation (Pillar 6).
+    mailboxUnread: false,
     cottageState: {
       ...prevCottage,
       almanacReadToday: false,
@@ -1250,5 +1260,10 @@ export function advanceToNextDay(state: WorldState): WorldState {
   // Stage 2 Community Projects advance: NPC autonomous daily contributions —
   // thanksFrom neighbors help advance community shelves during the day roll,
   // leaving the finishing touch for the player. Deterministic + bounded.
-  return npcCommunityDayTick(reconciled);
+  const ticked = npcCommunityDayTick(reconciled);
+  // Living Depth WP-epsilon: honest mailbox badge — computed against the
+  // POST-seam world so letters that unlock with the new day badge correctly
+  // (their isUnlocked predicates read the new day), and days with nothing
+  // new stay silent.
+  return { ...ticked, mailboxUnread: hasUnreadVillageMail(ticked) };
 }
