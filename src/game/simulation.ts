@@ -4,6 +4,7 @@ import {
   NpcAnimationState,
   NpcMemoryEntry,
   NpcNeeds,
+  NpcRelationTier,
   NpcRuntimeState,
   ResidentBiography,
   ResidentId,
@@ -41,6 +42,7 @@ import {
 } from './relationships';
 import {
   adjustNpcPerceptionInPlace,
+  areInSameSocialGroup,
   cloneNpcPerceptions,
   getPerceivedTierFast,
 } from './perceptions';
@@ -117,6 +119,36 @@ function getInitialEmotionForResident(id: ResidentId, reconciled: boolean): Char
     return def.preFlagEmotion.emotion;
   }
   return def.initialEmotion ?? 'relaxed';
+}
+
+/**
+ * NPC↔NPC encounter pairing chance (Living Depth WP-γ — extracted from the
+ * pairing loop into a pure, testable helper without behavior change).
+ *
+ * Stage 6/S6: residents who share an emergent social circle
+ * (`areInSameSocialGroup`, re-derived daily from mutual-confidant cliques)
+ * pair +0.10 more often — cliques visibly chat more, which is what makes the
+ * persisted-but-previously-unread `npcSocialGroups` data observable in play.
+ * The floor keeps even strained pairs mildly social; suppression
+ * (`shouldSuppressNpcSocial`) still hard-blocks guarded pairs before this
+ * helper is consulted.
+ */
+export function computeNpcPairChance(
+  sociabilityA: number,
+  sociabilityB: number,
+  tier: NpcRelationTier,
+  sameGroup: boolean,
+): number {
+  const tierBonus =
+    tier === 'confidant'
+      ? 0.2
+      : tier === 'warm'
+      ? 0.1
+      : tier === 'guarded'
+      ? -0.18
+      : 0;
+  const groupBonus = sameGroup ? 0.1 : 0;
+  return Math.max(0.12, 0.32 + (sociabilityA + sociabilityB) * 0.25 + tierBonus + groupBonus);
 }
 
 function getGreetingBubbleText(
@@ -1578,17 +1610,11 @@ export function stepSimulationInPlace(
         if (recordedEventIds.has(encId)) continue;
 
         const pairRand = mulberry32(hashSeed(world.simSeed, world.day, socialSlot, a, b))();
-        const tierBonus =
-          npcTierAB === 'confidant'
-            ? 0.2
-            : npcTierAB === 'warm'
-            ? 0.1
-            : npcTierAB === 'guarded'
-            ? -0.18
-            : 0;
-        const pairChance = Math.max(
-          0.12,
-          0.32 + (RESIDENTS[a].traits.sociability + RESIDENTS[b].traits.sociability) * 0.25 + tierBonus,
+        const pairChance = computeNpcPairChance(
+          RESIDENTS[a].traits.sociability,
+          RESIDENTS[b].traits.sociability,
+          npcTierAB,
+          areInSameSocialGroup(world, a, b),
         );
         if (pairRand > pairChance) continue;
 

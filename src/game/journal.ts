@@ -31,6 +31,7 @@ import {
 } from './emergentStories';
 import { isInvitationLive } from './invitations';
 import { derivePursuitLine } from './residentPursuits';
+import { getResidentGroupIds } from './perceptions';
 import { describePlacedFlower } from './cottage';
 import { createInitialGreenhouseState, summarizeGreenhousePlots } from './greenhouse';
 import { createInitialBakeryState, getBakeForDay } from './bakery';
@@ -193,6 +194,15 @@ export interface JournalPersonCard {
    * for met residents so a returning player can see what changed in Year 2+.
    */
   pursuitLine?: string;
+  /**
+   * Living Depth WP-gamma: the derive-only social-circle line — the label of
+   * the first emergent circle the resident currently belongs to
+   * (world.npcSocialGroups, re-derived each day seam from mutual-confidant
+   * cliques). Display-only, never persisted UI state; absent when the
+   * resident is in no circle yet, so the card renders nothing rather than
+   * inventing social history.
+   */
+  circleLine?: string;
   isNew: boolean;
 }
 
@@ -1023,6 +1033,16 @@ function buildPeopleList(
     // stage label, shown for met residents. Qualitative, season-neutral, no
     // numbers; derive-only so it can never drift from the registry.
     const pursuitLine = derivePursuitLine(world, id);
+    // Living Depth WP-gamma: the social-circle line. The groups ledger has
+    // been persisted since the NPC Intelligence merge but was readable by
+    // nothing; this is its first player-facing surface (the pairing bias in
+    // simulation.ts is the behavioral one). Degrades silently when empty.
+    const circleGroupIds = getResidentGroupIds(world, id);
+    const circleGroup =
+      circleGroupIds.length > 0
+        ? (world.npcSocialGroups ?? []).find((g) => g.id === circleGroupIds[0])
+        : undefined;
+    const circleLine = circleGroup ? `Part of ${circleGroup.label}` : undefined;
 
     return {
       id,
@@ -1046,6 +1066,7 @@ function buildPeopleList(
       bondLines,
       ...(biographyLine ? { biographyLine } : {}),
       ...(pursuitLine ? { pursuitLine } : {}),
+      ...(circleLine ? { circleLine } : {}),
       isNew,
     };
   });

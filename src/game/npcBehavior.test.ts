@@ -894,3 +894,63 @@ test('staggered wake: advanceToNextDay produces staggered runtime', () => {
   }
   assert.ok(atHome > 0, `${atHome} NPCs are at home after advanceToNextDay (staggered wake)`);
 });
+
+// ---------------------------------------------------------------------------
+// Living Depth WP-gamma (2026-12-06): social circles become observable.
+// The npcSocialGroups ledger (persisted since the NPC Intelligence merge)
+// gains its two consumers: a +0.10 encounter pairing bias for same-circle
+// pairs (behavioral surface) and a People-card circle line (readable
+// surface). Fresh worlds carry no groups, so the pairing math is
+// byte-identical to the pre-WP-gamma formula in that state.
+// ---------------------------------------------------------------------------
+
+import { computeNpcPairChance } from './simulation';
+import { buildPocketJournalView } from './journal';
+import type { SocialGroup } from './types';
+
+test('WP-gamma: pairing chance keeps its exact pre-extraction math without groups and adds +0.10 within one', () => {
+  // Neutral tiers, no group: the historical formula, byte-for-byte.
+  assert.equal(computeNpcPairChance(0.5, 0.5, 'acquainted', false), 0.32 + 0.25);
+  // Same pair inside an emergent circle: exactly +0.10.
+  assert.equal(computeNpcPairChance(0.5, 0.5, 'acquainted', true), 0.32 + 0.25 + 0.1);
+  // Tier bonuses survive the extraction unchanged.
+  assert.equal(computeNpcPairChance(0.5, 0.5, 'confidant', false), 0.32 + 0.25 + 0.2);
+  assert.equal(computeNpcPairChance(0.5, 0.5, 'warm', false), 0.32 + 0.25 + 0.1);
+  assert.equal(computeNpcPairChance(0.5, 0.5, 'guarded', false), 0.32 + 0.25 - 0.18);
+  // With real-range traits the floor never binds: the minimum is the
+  // zero-sociability guarded pair at 0.14.
+  assert.equal(computeNpcPairChance(0.0, 0.0, 'guarded', false), 0.14);
+  // The defensive floor still engages for out-of-range inputs.
+  assert.equal(computeNpcPairChance(-2, -2, 'guarded', false), 0.12);
+});
+
+test('WP-gamma: the People card surfaces a circle line only when a real circle exists', () => {
+  const world = createFreshWorldState();
+  // Met residents only (the card is a met-resident surface).
+  world.residents.clara.met = true;
+  world.residents.toby.met = true;
+  // No groups yet: no line (the card renders nothing rather than inventing
+  // social history).
+  let view = buildPocketJournalView(world);
+  let clara = view.people.find((p) => p.id === 'clara');
+  assert.equal(clara?.circleLine, undefined, 'no circle line before any group exists');
+
+  // An authored circle (the sanitizer-preserved shape) becomes legible.
+  const group: SocialGroup = {
+    id: 'circle_bakery_mornings',
+    label: 'Bakery Mornings Circle',
+    kind: 'regular_gathering',
+    members: [
+      { residentId: 'clara', joinedDay: world.day, cohesion: 0.8 },
+      { residentId: 'mina', joinedDay: world.day, cohesion: 0.8 },
+      { residentId: 'rowan', joinedDay: world.day, cohesion: 0.8 },
+    ],
+    authored: true,
+  };
+  world.npcSocialGroups = [group];
+  view = buildPocketJournalView(world);
+  clara = view.people.find((p) => p.id === 'clara');
+  assert.equal(clara?.circleLine, 'Part of Bakery Mornings Circle');
+  const toby = view.people.find((p) => p.id === 'toby');
+  assert.equal(toby?.circleLine, undefined, 'residents outside the circle stay un-labeled');
+});
