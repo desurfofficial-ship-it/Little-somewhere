@@ -241,3 +241,122 @@ test('woodshop bounds and porch constants agree with the exterior geometry', () 
   // The porch exit stands west of the workshop_barnaby plot edge (x 9.0).
   assert.ok(WOODSHOP_PORCH_EXIT_POS.x < 9.0, 'exit must sit outside the plot');
 });
+
+// ---------------------------------------------------------------------------
+// Living Depth WP-α (2026-12-06): exhibit rotation, tea-corner seat, tea
+// grant + teaMilestone, woodshopMilestone + reflection economy wiring.
+// ---------------------------------------------------------------------------
+
+import {
+  WOODSHOP_MILESTONE_SESSIONS,
+  WOODSHOP_SEAT_SPOTS,
+  getWorkshopPieceForDay,
+} from './woodshop';
+import { resolveAnySeatById } from './cottage';
+import { togglePlayerSitAction } from './actions';
+import { deriveEverydayPracticeProfile } from './everyday';
+import { buildPocketJournalView } from './journal';
+import { DIALOGUE_TOPICS } from './narrative';
+
+test('WP-α: the joinery exhibit rotates through the three-piece canon deterministically', () => {
+  assert.equal(getWorkshopPieceForDay(0).id, 'gazebo_bench');
+  assert.equal(getWorkshopPieceForDay(1).id, 'orchard_crate');
+  assert.equal(getWorkshopPieceForDay(2).id, 'porch_board');
+  assert.equal(getWorkshopPieceForDay(3).id, 'gazebo_bench', 'rotation wraps every 3 days');
+  assert.equal(getWorkshopPieceForDay(11).id, 'porch_board', '11 % 3 = 2');
+  // The same canon the plans-wall chalkboard rotates through (day%3 order:
+  // gazebo bench, orchard crate, porch board) — the two surfaces must agree.
+  const labels = [0, 1, 2].map((d) => getWorkshopPieceForDay(d).label);
+  assert.deepEqual(labels, ['Gazebo Bench', 'Orchard Crate Lid', 'Porch Board Pattern']);
+});
+
+test('WP-α: the joinery look describes today\u2019s trestle piece and keeps its one-time memory', () => {
+  // Day 1 rotates to the orchard crate (1 % 3).
+  const worldDay1 = { ...freshInsideWoodshop(1), day: 1 };
+  const res = interactWithWoodshopProp(worldDay1, 'woodshop_joinery');
+  assert.ok(
+    res.body.includes('orchard crate lid'),
+    'on crate days the trestles carry the orchard crate (got: ' + res.body.slice(0, 90) + ')',
+  );
+  assert.equal(res.memoryUnlockedTitle, 'The Bench on the Trestles');
+  // Day 2 is the porch board: the body swaps without re-saving the memory.
+  const worldDay2 = { ...worldDay1, day: 2, memories: res.nextWorld.memories, chronicle: res.nextWorld.chronicle };
+  const res2 = interactWithWoodshopProp(worldDay2, 'woodshop_joinery');
+  assert.ok(res2.body.includes('porch board pattern'));
+  assert.equal(res2.memoryUnlockedTitle, undefined, 'joinery memory stays one-time across pieces');
+});
+
+test('WP-α: the tea-corner guest stool is registry-wired, reachable, and sittable', () => {
+  const seat = WOODSHOP_SEAT_SPOTS[0];
+  assert.equal(seat.zoneId, 'woodshop_interior');
+  assert.equal(resolveAnySeatById(seat.id)?.id, seat.id, 'universal seat registry resolves the stool');
+  // Approach lane north of the settle stays interior-walkable at the player radius.
+  assert.equal(isWoodshopInteriorWalkable(seat.approachPos.x, seat.approachPos.z, 0.42), true, 'approach must be walkable');
+  // Hub routing reaches the stool from the west door spawn.
+  const waypoints = computeWoodshopWaypoints(WOODSHOP_DOOR_SPAWN, seat.approachPos);
+  assert.ok(waypoints.length >= 1, 'hub route to the tea stool must resolve');
+  // Same-location sit works from inside the woodshop (QA-03 location guard).
+  const staged = {
+    ...freshInsideWoodshop(),
+    playerPos: { ...seat.approachPos },
+    playerPosture: 'standing' as const,
+    playerSeatId: null,
+  };
+  const sit = togglePlayerSitAction(staged, seat.id);
+  assert.equal(satOf(sit), true, 'guest stool accepts a same-location sit');
+  assert.equal(sit.nextWorld.playerPos.x, seat.seatPos.x);
+});
+
+function satOf(res: { nextWorld: WorldState }): boolean {
+  return res.nextWorld.playerPosture === 'sitting';
+}
+
+test('WP-α: pourWorkshopCupAction grants the shop cup into the satchel honestly', () => {
+  const world = freshInsideWoodshop();
+  const res = pourWorkshopCupAction(world);
+  assert.equal(res.nextWorld.inventory['chamomile_pear_tea'], 1, 'cup enters the satchel');
+  assert.deepEqual(res.gainedItems, [{ itemId: 'chamomile_pear_tea', count: 1 }]);
+  // Once-per-day repeat grants nothing more.
+  const res2 = pourWorkshopCupAction(res.nextWorld);
+  assert.equal(res2.gainedItems, undefined, 'same-day repeat pours no second cup');
+});
+
+test('WP-α: woodshop tea joins the village teaMilestone count', () => {
+  const world = {
+    ...freshInsideWoodshop(),
+    nookState: { ...(freshInsideWoodshop().nookState ?? {}), teasShared: 4 },
+  } as WorldState;
+  const res = pourWorkshopCupAction(world);
+  assert.equal(res.nextWorld.sideFlags?.teaMilestone, true, '1 shop cup + 4 nook cups cross the five-cup pin');
+});
+
+test('WP-α: bench sessions set the woodshopMilestone pin at the threshold', () => {
+  let world = freshInsideWoodshop();
+  for (let i = 0; i < WOODSHOP_MILESTONE_SESSIONS; i++) {
+    world = { ...workWoodshopBenchAction(world).nextWorld, day: world.day + 1 };
+  }
+  assert.equal(world.sideFlags?.woodshopMilestone, true, 'four sessions light the apprenticeship pin');
+});
+
+test('WP-α: Barnaby\u2019s mastery echo topic is registered and gated on the pin', () => {
+  const topic = DIALOGUE_TOPICS.find((t) => t.id === 'everyday_mastery_woodshop_barnaby');
+  assert.ok(topic, 'Barnaby woodshop mastery topic must be registered');
+  assert.equal(topic?.residentId, 'barnaby');
+});
+
+test('WP-α: tea_tables practice and the journal landmark row read the woodshop', () => {
+  let world = freshInsideWoodshop();
+  world = pourWorkshopCupAction(world).nextWorld;
+  const profile = deriveEverydayPracticeProfile(world);
+  const tea = profile.practices.find((p) => p.id === 'tea_tables');
+  assert.equal(tea?.count, 1, 'shop tin cup counts toward Tea & Small Tables');
+
+  const view = buildPocketJournalView(world);
+  const row = view.landmarks.find((l) => l.id === 'pinecone_woodshop');
+  assert.ok(row, 'Pinecone Woodshop landmark row exists');
+  assert.equal(row?.statusKind, 'active', 'row turns active after the first ritual');
+  assert.ok(
+    (row?.statusLabel ?? '').length > 0 && !(row?.statusLabel ?? '').includes('-'),
+    'status label is non-empty and hyphen-free',
+  );
+});

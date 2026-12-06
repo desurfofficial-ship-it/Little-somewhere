@@ -351,3 +351,15 @@ WILDS_TOPICS per the append-only ordering contract
 Copperwheel Cottage invite + daily pair pattern, Barnaby voice, zero
 hyphens/dashes in player-facing strings). Authorization: WP-C Pinecone
 Woodshop interior construction (owner campaign charter, 2026-12-05).
+
+## Living Depth WP-α — Pinecone Woodshop gameplay completion (2026-12-06)
+
+Golden snapshot regenerated 182 → 183: one new topic appended after the
+pursuit-echo tail per the append-only ordering contract
+(`everyday_mastery_woodshop_barnaby` — the masteryEcho pattern, Barnaby
+voice per `skills/cozy-character-dialogue/SKILL.md`, zero hyphens/dashes in
+player-facing strings). Gates on the new `woodshopMilestone` sideFlag (set by
+`workWoodshopBenchAction` at four bench sessions), `notSeenToday: true`,
+category `relationship_tier`, priority 7 — identical shape to the seven
+existing mastery acknowledgments. Authorization: Living Depth campaign
+(owner charter, 2026-12-06). No existing entries changed; pure tail append.

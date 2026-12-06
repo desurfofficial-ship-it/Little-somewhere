@@ -20,7 +20,7 @@ import { completeSharedActivity, SHARED_ACTIVITIES, KNOWN_KNOWLEDGE_IDS } from '
 import { RESIDENTS } from './residents';
 import { DIALOGUE_TOPICS } from './dialogue';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
-import type { WorldState } from './types';
+import type { ResidentId, WorldState } from './types';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -54,6 +54,31 @@ function stageBarnabyWorld(overrides?: { affinity?: number; reliability?: number
   // Place player near Barnaby
   world.playerPos = { x: homePos.x + 1.5, z: homePos.z };
   return world;
+}
+
+/** Attach an offered invitation directly (bypasses the offer gate for
+ * completion-layer tests); the real accept reducer does the transition. */
+function stageAcceptedInviteDirect(world: WorldState, hostId: ResidentId, activityId: string): WorldState {
+  const staged = {
+    ...world,
+    invitations: {
+      active: {
+        id: `inv_${activityId}_staged`,
+        status: 'offered' as const,
+        hostId,
+        activityId,
+        offeredDay: world.day,
+        expiresDay: world.day + 1,
+        windowStartMinute: 360,
+        windowEndMinute: 1290,
+      },
+      history: [],
+      lastOfferDayByHost: { [hostId]: world.day },
+    },
+  };
+  const accepted = acceptInvitation(staged);
+  assert.equal(accepted.ok, true, 'staging accept succeeds');
+  return accepted.world;
 }
 
 function stageAcceptedBarnabyInvite(world: WorldState): WorldState {
@@ -159,7 +184,10 @@ test('LR6-09: duplicate completion is blocked by pre-seeded memory', () => {
     { id: 'mem_lr_barnaby_quiet_repair', day: world.day, phase: 'morning', title: 'Cedar Shavings and Steady Hands', summary: 'Pre-seeded.' },
     ...world.memories,
   ];
-  const withInvite = stageAcceptedBarnabyInvite(world);
+  // Living Depth WP-epsilon: the offer layer refuses completed activities, so
+  // the completion-layer guard is staged directly through the real accept
+  // reducer (offer gate bypassed by attaching an offered invitation by hand).
+  const withInvite = stageAcceptedInviteDirect(world, 'barnaby', 'share_quiet_repair');
   const res = completeSharedActivity(withInvite, 'share_quiet_repair');
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'already_completed');
@@ -228,7 +256,7 @@ test('LR6-14: golden snapshot count + tail', () => {
   );
   assert.equal(
     golden.topics.at(-1)?.id,
-    'everyday_pursuit_toby_stage_2',
-    'golden tail follows append-only registry order (Stage 4 WP-A pursuit echoes)',
+    'everyday_festival_toby',
+    'golden tail follows append-only registry order (Living Depth WP-β festival echoes)',
   );
 });

@@ -29,7 +29,7 @@ import { RESIDENTS, getTimePhase } from './residents';
 import { DIALOGUE_TOPICS } from './dialogue';
 import { evaluateDialogueCondition } from './dialogueEngine';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
-import type { WorldState } from './types';
+import type { ResidentId, WorldState } from './types';
 
 // --- helpers ----------------------------------------------------------------
 
@@ -70,6 +70,31 @@ function stageTobyWorld(overrides?: {
   world.npcRuntime.toby.posture = 'standing';
   world.playerPos = { x: oakPos.x, z: oakPos.z - 1.5 };
   return world;
+}
+
+/** Attach an offered invitation directly (bypasses the offer gate for
+ * completion-layer tests); the real accept reducer does the transition. */
+function stageAcceptedInviteDirect(world: WorldState, hostId: ResidentId, activityId: string): WorldState {
+  const staged = {
+    ...world,
+    invitations: {
+      active: {
+        id: `inv_${activityId}_staged`,
+        status: 'offered' as const,
+        hostId,
+        activityId,
+        offeredDay: world.day,
+        expiresDay: world.day + 1,
+        windowStartMinute: 360,
+        windowEndMinute: 1290,
+      },
+      history: [],
+      lastOfferDayByHost: { [hostId]: world.day },
+    },
+  };
+  const accepted = acceptInvitation(staged);
+  assert.equal(accepted.ok, true, 'staging accept succeeds');
+  return accepted.world;
 }
 
 function stageAcceptedTobyInvite(world: WorldState): WorldState {
@@ -247,7 +272,9 @@ test('LR8-06: duplicate completion blocked by pre-seeded memory id (already_comp
     },
     ...world.memories,
   ];
-  const withInvite = stageAcceptedTobyInvite(world);
+  // Living Depth WP-epsilon: offer gate bypassed — direct staging for the
+  // completion-layer guard (see stageAcceptedInviteDirect).
+  const withInvite = stageAcceptedInviteDirect(world, 'toby', 'share_sketching_hour');
   const res = completeSharedActivity(withInvite, 'share_sketching_hour');
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'already_completed');

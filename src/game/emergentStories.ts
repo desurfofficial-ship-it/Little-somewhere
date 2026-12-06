@@ -295,9 +295,12 @@ function deriveCommunityPulseSeeds(world: WorldState): EmergentStorySeed[] {
   const harvests = world.greenhouseState?.totalHarvests ?? 0;
   const projects = world.copperwheelState?.projectsAdmired ?? 0;
   const loavesShared = world.bakeryState?.loavesShared ?? 0;
+  // Living Depth WP-α: bench sessions at the Pinecone Woodshop are quiet
+  // shared doings like the rest of the pulse inputs.
+  const benchSessions = world.woodshopState?.workbenchSessions ?? 0;
   // Stage 2 / WS4 (F-19): the community pulse aggregates BOTH containers.
   const remembered = countJournalMemories(world);
-  const pulse = booksRead + harvests + projects + loavesShared + remembered;
+  const pulse = booksRead + harvests + projects + loavesShared + benchSessions + remembered;
   if (pulse < 8) return [];
   return [
     {

@@ -868,6 +868,17 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                               {person.pursuitLine}
                             </p>
                           )}
+
+                          {/* Living Depth WP-gamma: the social-circle line —
+                             derived in journal.ts from world.npcSocialGroups
+                             (re-derived each day seam from mutual-confidant
+                             cliques). Renders nothing until a circle exists;
+                             descriptive only, never a checklist. */}
+                          {person.circleLine && (
+                            <p className="text-xs text-espresso-muted leading-relaxed">
+                              {person.circleLine}
+                            </p>
+                          )}
                         </>
                       )}
                     </div>

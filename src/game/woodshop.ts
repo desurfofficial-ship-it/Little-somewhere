@@ -164,10 +164,89 @@ export function createInitialWoodshopState(): WoodshopState {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Joinery exhibit rotation (Living Depth WP-α, 2026-12-06)
+// ---------------------------------------------------------------------------
+
+/**
+ * The piece resting on the joinery trestles today. Mirrors the proven
+ * day-cycle registry pattern of the sibling rooms (`getBakeForDay`,
+ * `getFeaturedBookForDay`, `getProjectForDay`): a pure function of
+ * `world.day` with no extra state. The three pieces are Barnaby's own
+ * canon — the same subjects the plans-wall chalkboard rotates and the
+ * exterior `share_quiet_repair` subjects name — so the chalk drawing and
+ * the trestles always agree on what the shop is working on today.
+ *
+ * Determinism: no RNG, no state write; safe to call from reducers, the
+ * journal, and the scene's reactive `update()` alike.
+ */
+export type WoodshopPieceId = 'gazebo_bench' | 'orchard_crate' | 'porch_board';
+
+export interface WoodshopPieceDef {
+  id: WoodshopPieceId;
+  label: string;
+  /** Scene-visible description of the workpiece as it rests on the trestles. */
+  blurb: string;
+}
+
+const WOODSHOP_PIECES: readonly WoodshopPieceDef[] = [
+  {
+    id: 'gazebo_bench',
+    label: 'Gazebo Bench',
+    blurb: 'the gazebo bench twin, seat slats shaped and knee braces cut, waiting on its clamps',
+  },
+  {
+    id: 'orchard_crate',
+    label: 'Orchard Crate Lid',
+    blurb: 'the orchard crate lid, peg spacing worked and reworked in three faint sets of lines',
+  },
+  {
+    id: 'porch_board',
+    label: 'Porch Board Pattern',
+    blurb: 'the porch board pattern, a worn step copied over so the creak never comes back',
+  },
+];
+
+/** The workpiece on the joinery trestles today (pure function of the day). */
+export function getWorkshopPieceForDay(day: number): WoodshopPieceDef {
+  return WOODSHOP_PIECES[((day % WOODSHOP_PIECES.length) + WOODSHOP_PIECES.length) % WOODSHOP_PIECES.length];
+}
+
+/**
+ * Tea corner mastery threshold (Living Depth WP-α): Barnaby's quiet
+ * apprenticeship pin. Set by `workWoodshopBenchAction` once the bench
+ * sessions cross it; consumed by the Barnaby mastery echo topic.
+ */
+export const WOODSHOP_MILESTONE_SESSIONS = 4;
+
 /** In-game minutes spent at each woodshop ritual. */
 export const WOODSHOP_WORKBENCH_MINUTES = 15;
 export const WOODSHOP_PLANS_MINUTES = 8;
 export const WOODSHOP_TEA_MINUTES = 6;
+
+// ---------------------------------------------------------------------------
+// Tea-corner seating (Living Depth WP-α) — mirrors BAKERY_SEAT_SPOTS
+// ---------------------------------------------------------------------------
+
+/**
+ * The guest stool at the tea corner (visual mesh lives in the interior rig at
+ * the same spot; Barnaby's own hosting stool is NOT a player seat — it is the
+ * occupancy station when a shop-tea invitation is live). The approach position
+ * is a verified interior-walkable standing spot north of the settle, inside
+ * the south-center lane the walkability battery pins.
+ */
+export const WOODSHOP_SEAT_SPOTS = [
+  {
+    id: 'woodshop_seat_tea_guest',
+    label: 'Tea Corner Stool',
+    seatPos: { x: 1.25, z: 2.15 },
+    approachPos: { x: 1.25, z: 1.3 },
+    facingAngle: Math.atan2(0 - 1.25, 2.55 - 2.15), // Facing the settle and kettle
+    seatHeight: 0.46,
+    zoneId: 'woodshop_interior',
+    indoor: true,
+  },
+] as const;
 
 // ---------------------------------------------------------------------------
 // Interior walkability & routing (mirrors the cottage / bakery / nook contract)
@@ -248,6 +327,31 @@ export function selectBestWoodshopTarget(world: WorldState): InteractiveTarget |
         worldPos: { x: prop.focusX, z: prop.focusZ },
       },
       effDist + facingPenalty,
+    );
+  }
+
+  // Tea-corner guest stool (Living Depth WP-α): offered like the bakery café
+  // chair, weighted slightly behind props so aiming at the bench/plans wall is
+  // never stolen by the stool.
+  for (const seat of WOODSHOP_SEAT_SPOTS) {
+    const dist = Math.min(
+      distance2D(world.playerPos, seat.seatPos),
+      distance2D(world.playerPos, seat.approachPos) + 0.35,
+    );
+    if (dist > 2.0) continue;
+    const align = computeFacingAlignment(world.playerPos, world.playerFacing, seat.seatPos);
+    const facingPenalty = (1 - align) * 0.45;
+    evaluateCandidate(
+      {
+        kind: 'seat',
+        id: seat.id,
+        seatId: seat.id,
+        label: seat.label,
+        actionLabel: `Sit on ${seat.label}`,
+        distance: dist,
+        worldPos: { ...seat.seatPos },
+      },
+      dist + facingPenalty + 0.22,
     );
   }
 
