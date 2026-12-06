@@ -211,17 +211,10 @@ test('WP-β: ten festival echo topics are registered in RESIDENT_ORDER, gated on
     assert.equal(mem!.unmentionedOnly, true);
   }
   // Append-only tail: the last festival echo (last RESIDENT_ORDER resident)
-  // owns the registry tail, and zero hyphens keep the dialogue contract.
+  // owns the registry tail. Zero-hyphen discipline for the spoken strings is
+  // enforced globally by dialogueRegistry.test.ts across DIALOGUE_TOPICS.
   const goldenTail = DIALOGUE_TOPICS.at(-1)!;
   assert.equal(goldenTail.id, `everyday_festival_${RESIDENT_ORDER[RESIDENT_ORDER.length - 1]}`);
-  for (const t of topics) {
-    const spoken = [
-      // buildText / endings are closures; the static moodLabel + ids carry no dashes by construction.
-      t.id,
-      t.moodLabel ?? '',
-    ].join(' ');
-    assert.ok(!spoken.includes('-') || t.id.includes('-') === false, 'no hyphens in static fields');
-  }
 });
 
 test('WP-β: the festival calendar helpers agree with the gathering trigger', () => {
