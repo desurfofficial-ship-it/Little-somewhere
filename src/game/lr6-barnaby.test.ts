@@ -228,7 +228,7 @@ test('LR6-14: golden snapshot count + tail', () => {
   );
   assert.equal(
     golden.topics.at(-1)?.id,
-    'everyday_pursuit_toby_stage_2',
-    'golden tail follows append-only registry order (Stage 4 WP-A pursuit echoes)',
+    'everyday_festival_toby',
+    'golden tail follows append-only registry order (Living Depth WP-β festival echoes)',
   );
 });

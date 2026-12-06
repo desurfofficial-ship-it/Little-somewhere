@@ -54,6 +54,7 @@ import { WOODSHOP_TOPICS } from './interiors/woodshop';
 import { INVITATION_TOPICS } from './invitations';
 import { SHARED_VISIT_ECHO_TOPICS } from './everyday/sharedVisitEcho';
 import { PURSUIT_ECHO_TOPICS } from './everyday/pursuitEcho';
+import { FESTIVAL_ECHO_TOPICS } from './everyday/festivalEcho';
 
 export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   ...BELL_QUEST_TOPICS, // 5 topics
@@ -169,4 +170,12 @@ export const DIALOGUE_TOPICS: readonly DialogueTopic[] = [
   // golden snapshot regenerated 160 → 180 with written justification in
   // scripts/dialogue-topics-golden-justification.md.
   ...PURSUIT_ECHO_TOPICS,
+  // Living Depth WP-β — festival plaza gatherings: the ten per-resident
+  // festival echoes (RESIDENT_ORDER order) in the same proven reflections
+  // pattern, gated on the speaker's own firsthand attendance memory
+  // (festival_gathering, durable 18d; maxDaysOld 6 keeps the afterlife
+  // fresh). Appended at the registry tail per the append-only ordering
+  // contract; golden snapshot regenerated 183 → 193 with written
+  // justification in scripts/dialogue-topics-golden-justification.md.
+  ...FESTIVAL_ECHO_TOPICS,
 ];

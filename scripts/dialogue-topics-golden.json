@@ -1,5 +1,5 @@
 {
- "count": 183,
+ "count": 193,
  "topics": [
   {
    "index": 0,
@@ -2938,6 +2938,186 @@
      "tags": [
       "pursuit_toby_stage_2"
      ],
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 183,
+   "id": "everyday_festival_arthur",
+   "residentId": "arthur",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 184,
+   "id": "everyday_festival_barnaby",
+   "residentId": "barnaby",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 185,
+   "id": "everyday_festival_clara",
+   "residentId": "clara",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 186,
+   "id": "everyday_festival_jun",
+   "residentId": "jun",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 187,
+   "id": "everyday_festival_mina",
+   "residentId": "mina",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 188,
+   "id": "everyday_festival_nora",
+   "residentId": "nora",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 189,
+   "id": "everyday_festival_pip",
+   "residentId": "pip",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 190,
+   "id": "everyday_festival_rowan",
+   "residentId": "rowan",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 191,
+   "id": "everyday_festival_sora",
+   "residentId": "sora",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
+     "unmentionedOnly": true
+    },
+    "notSeenToday": true
+   }
+  },
+  {
+   "index": 192,
+   "id": "everyday_festival_toby",
+   "residentId": "toby",
+   "category": "event_reaction",
+   "priority": 8,
+   "historyScope": null,
+   "condition": {
+    "requiresNpcMemory": {
+     "tags": [
+      "festival_gathering"
+     ],
+     "maxDaysOld": 6,
      "unmentionedOnly": true
     },
     "notSeenToday": true

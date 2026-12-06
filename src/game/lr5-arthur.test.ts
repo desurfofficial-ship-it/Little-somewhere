@@ -558,5 +558,6 @@ test('LR5-14: dawn sleep clears active Copperwheel session cleanly + both LR-3 &
   // topic; the seasonal-voice tail milestone is preserved by existence.
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
   // Stage 4 WP-A: tail migrated to the last pursuit echo topic (append-only).
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_pursuit_toby_stage_2');
+  // Living Depth WP-β: tail migrated to the last festival echo topic.
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_festival_toby');
 });

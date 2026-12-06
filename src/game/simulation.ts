@@ -2,8 +2,10 @@ import {
   ActiveSocialEncounter,
   CharacterEmotion,
   NpcAnimationState,
+  NpcMemoryEntry,
   NpcNeeds,
   NpcRuntimeState,
+  ResidentBiography,
   ResidentId,
   SeasonType,
   StoryFlags,
@@ -18,6 +20,7 @@ import {
   RESIDENTS,
   RESIDENT_EXTRA_ACTIVITIES,
   RESIDENT_ORDER,
+  FESTIVAL_GATHER_SPOTS,
   getResidentScheduleSlot,
 } from './residents';
 import { DAY_END_MINUTE, advanceSimulationClock, getTimePhase } from './time';
@@ -61,8 +64,8 @@ import {
 import { cloneStorylines } from './storylines';
 import { expireInvitationsInPlace } from './invitations';
 import { discoverExplorationInPlace } from './exploration';
-import { getSeasonalGreeting } from './seasonalRotation';
-import { distance2D, getLandmarkAt, getSeatById, isPointWalkable } from './worldMap';
+import { getFestivalYear, getSeasonalGreeting, getTodayFestival } from './seasonalRotation';
+import { distance2D, FOUNTAIN_CENTER, getLandmarkAt, getSeatById, isPointWalkable } from './worldMap';
 
 export interface SimulationStepOptions {
   paused?: boolean;
@@ -468,6 +471,33 @@ function selectActivityForResident(
     };
   }
 
+  // Festival gathering (Living Depth WP-β): on the first day of each season
+  // the whole cast drifts to Fountain Square for the afternoon and golden
+  // phases — the plaza fills the way the festival records have always
+  // described. Checked AFTER the reconciled beat (Clara + Arthur keep their
+  // golden gazebo hour; the festival still holds their afternoon) and AFTER
+  // the late-dusk wind-down, so lantern-curfew rest always wins. Needs-driven
+  // event re-evaluation still applies, so an urgent need honestly pulls a
+  // resident out of the crowd for a few minutes. No RNG: the gathering is
+  // pure state derivation (day + phase).
+  const festival = getTodayFestival(world.day);
+  if (festival && (phase === 'afternoon' || phase === 'golden')) {
+    const gatherSpot = FESTIVAL_GATHER_SPOTS[id];
+    if (gatherSpot && isPointWalkable(gatherSpot.x, gatherSpot.z, 0.38)) {
+      return {
+        id: `${phase}:festival_gathering`,
+        target: gatherSpot,
+        placeName: 'Fountain Square',
+        activity: `Celebrating the ${festival.name} on the plaza`,
+        facingAngle: Math.atan2(FOUNTAIN_CENTER.x - gatherSpot.x, FOUNTAIN_CENTER.z - gatherSpot.z),
+        animState: 'admire',
+        durationMinutes: 75,
+        seatId: null,
+        utility: 2.4,
+      };
+    }
+  }
+
   const blockIndex = Math.floor(minuteOfDay / 45);
   const rand = mulberry32(hashSeed(world.simSeed, world.day, blockIndex, id));
 
@@ -834,6 +864,67 @@ export function applyStaggeredWakeInPlace(
       }
     }
   }
+}
+
+/**
+ * Festival attendance seam (Living Depth WP-β). Called from the single day
+ * seam (storage.ts advanceToNextDay) when the COMPLETED day carried a
+ * seasonal festival: each resident forms one firsthand participant memory of
+ * the gathering (importance 2, durable — the same shape and cap discipline as
+ * the encounter participant writer). Epistemic honesty: the memory records
+ * attendance that actually happened during the outgoing day, formed as the
+ * day folds into the next morning — exactly the pursuit-seam precedent. The
+ * fold-parity contract holds: the resident's biography clone rides along so
+ * any 14-cap eviction folds its facts instead of dropping them.
+ *
+ * Determinism: no RNG; the festival-day check is pure day arithmetic, the
+ * memory ids are year-scoped, and `recordNpcMemoryInPlace` dedupes by id so
+ * a repeated seam over the same day can never double-write.
+ */
+export function applyFestivalAttendanceSeam(input: {
+  day: number;
+  createdMinute: number;
+  npcMemories: Record<ResidentId, NpcMemoryEntry[]>;
+  npcBiographies: Partial<Record<ResidentId, ResidentBiography>>;
+}): {
+  npcMemories: Record<ResidentId, NpcMemoryEntry[]>;
+  npcBiographies: Partial<Record<ResidentId, ResidentBiography>>;
+} {
+  const festival = getTodayFestival(input.day);
+  if (!festival) {
+    return { npcMemories: input.npcMemories, npcBiographies: input.npcBiographies };
+  }
+  const year = getFestivalYear(input.day);
+  const npcMemories = input.npcMemories;
+  const npcBiographies = input.npcBiographies;
+  for (const id of RESIDENT_ORDER) {
+    const others = RESIDENT_ORDER.filter((r) => r !== id);
+    recordNpcMemoryInPlace(
+      npcMemories,
+      id,
+      createNpcMemoryEntry({
+        id: `mem_festival_gathering_${id}_y${year}`,
+        eventId: `festival_gathering_${festival.id}_y${year}`,
+        tag: 'festival_gathering',
+        category: 'interaction',
+        subjectPlayer: false,
+        subjectResidents: others,
+        provenance: 'firsthand',
+        sourceKind: 'participant',
+        createdDay: input.day + 1,
+        learnedDay: input.day + 1,
+        createdMinute: input.createdMinute,
+        importance: 2,
+        retention: 'durable',
+        valence: 'warm',
+        emotionalWeight: 40,
+        detail: { placeName: 'Fountain Square' },
+      }),
+      input.day + 1,
+      npcBiographies,
+    );
+  }
+  return { npcMemories, npcBiographies };
 }
 
 export function createInitialNpcRuntime(

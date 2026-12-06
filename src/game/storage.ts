@@ -18,7 +18,7 @@ import {
   foldNpcMemoriesIntoBiographies,
   pruneExpiredNpcMemoriesInPlace,
 } from './memories';
-import { createInitialNpcRuntime, applyStaggeredWakeInPlace } from './simulation';
+import { createInitialNpcRuntime, applyStaggeredWakeInPlace, applyFestivalAttendanceSeam } from './simulation';
 import { npcCommunityDayTick } from './community';
 import {
   COTTAGE_WAKE_FACING,
@@ -1060,6 +1060,17 @@ export function advanceToNextDay(state: WorldState): WorldState {
     },
     nextDay,
   );
+  // Living Depth WP-β: when the completed day carried a seasonal festival,
+  // the cast forms one firsthand attendance memory each (fold-parity with
+  // the biographies clone rides along). Runs on the same already-pruned
+  // clone the pursuit seam hands forward; no-op unless the outgoing day
+  // was a festival day.
+  const festivalSeam = applyFestivalAttendanceSeam({
+    day: state.day,
+    createdMinute: NEXT_DAY_WAKE_MINUTE,
+    npcMemories: pursuitSeam.npcMemories,
+    npcBiographies: pursuitSeam.npcBiographies,
+  });
   const nextSeason = getSeasonForDay(nextDay).season;
   const wokeInsideCottage = state.playerLocation === 'cottage_interior';
   const wokeInsideGreenhouse = state.playerLocation === 'greenhouse_interior';
@@ -1188,12 +1199,14 @@ export function advanceToNextDay(state: WorldState): WorldState {
     // Stage 4 WP-A: the pursuit seam result (unchanged reference unless a
     // stage turned; the speaker rows already live in nextNpcMemories).
     residentPursuits: pursuitSeam.residentPursuits,
-    npcMemories: pursuitSeam.npcMemories,
+    // Living Depth WP-β: the pursuit rows plus (on festival days) the ten
+    // attendance memories formed at the same seam.
+    npcMemories: festivalSeam.npcMemories,
     memories: pursuitSeam.memories,
     chronicle: pursuitSeam.chronicle,
     // Stage 2 / WS5: the folded biographies (fresh clone; evicted rows' facts
     // kept — including any row the pursuit cap pressure evicted this seam).
-    npcBiographies: pursuitSeam.npcBiographies,
+    npcBiographies: festivalSeam.npcBiographies,
     // Stage 2 / WS6: the GC'd sideFlags record (fresh clone; stale day keys removed).
     sideFlags: gcSideFlags.record,
     // Stage 2 / WS4: the rolled almanac (unchanged reference unless a year completed).
