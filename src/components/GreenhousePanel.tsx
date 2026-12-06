@@ -1,6 +1,5 @@
 import React, { useMemo, useRef } from 'react';
-import { X } from 'lucide-react';
-import { PlantIcon, ShearsIcon, SproutIcon, WateringIcon } from './icons';
+import { Droplets, Leaf, Scissors, Sprout, X } from 'lucide-react';
 import {
   GREENHOUSE_CROPS,
   describeCareStreak,
@@ -82,9 +81,8 @@ export const GreenhousePanel: React.FC<GreenhousePanelProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E5D9C7]">
           <div className="min-w-0">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-espresso leading-tight flex items-center gap-2">
-              <PlantIcon className="w-5 h-5 text-sage-deep shrink-0" />
-              <span>{title}</span>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-espresso leading-tight">
+              {title}
             </h2>
             <p className="text-xs text-espresso-muted mt-0.5 leading-snug">
               Sunbeam Greenhouse · Mina's shared growing corner
@@ -103,16 +101,16 @@ export const GreenhousePanel: React.FC<GreenhousePanelProps> = ({
         {/* Shared plot overview */}
         <div className="px-4 sm:px-5 py-3 border-b border-[#EFE5D6] flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-linen-deep text-[#4E4036] font-medium">
-            <SproutIcon className="w-3.5 h-3.5 text-sage shrink-0" />
+            <Sprout className="w-3.5 h-3.5 text-sage shrink-0" />
             <span className="font-mono-nums">{summary.growingPlots}</span> growing
           </span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-linen-deep text-[#4E4036] font-medium">
-            <ShearsIcon className="w-3.5 h-3.5 text-terracotta shrink-0" />
+            <Scissors className="w-3.5 h-3.5 text-terracotta shrink-0" />
             <span className="font-mono-nums">{summary.readyPlots}</span> ready
           </span>
           {summary.thirstyPlots > 0 && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#EAF0EA] text-[#3E5A44] font-semibold">
-              <WateringIcon className="w-3.5 h-3.5 shrink-0" />
+              <Droplets className="w-3.5 h-3.5 shrink-0" />
               <span className="font-mono-nums">{summary.thirstyPlots}</span> thirsty
             </span>
           )}
@@ -141,7 +139,7 @@ export const GreenhousePanel: React.FC<GreenhousePanelProps> = ({
 
               {ownedSeeds.length === 0 ? (
                 <div className="p-5 rounded-xl bg-card-warm border border-parchment text-center space-y-2">
-                  <SproutIcon className="w-6 h-6 text-[#8C7D6F] mx-auto" />
+                  <Leaf className="w-6 h-6 text-[#8C7D6F] mx-auto" />
                   <p className="text-sm font-medium text-espresso">No seed folds in your satchel</p>
                   <p className="text-xs text-umber max-w-md mx-auto leading-relaxed">
                     Read Mina's planting notes on the worktable — she keeps a starter packet of
@@ -181,10 +179,9 @@ export const GreenhousePanel: React.FC<GreenhousePanelProps> = ({
                               key={idx}
                               type="button"
                               onClick={() => onPlantSeed(crop.seedItemId, idx)}
-                              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sage-deep hover:bg-sage text-xs sm:text-sm font-semibold text-linen inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sage-deep hover:bg-sage text-xs sm:text-sm font-semibold text-linen transition-colors cursor-pointer"
                             >
-                              <PlantIcon className="w-4 h-4 shrink-0" />
-                              <span>Sow in Pot {idx + 1}</span>
+                              Sow in Pot {idx + 1}
                             </button>
                           ))}
                         </div>
@@ -200,7 +197,7 @@ export const GreenhousePanel: React.FC<GreenhousePanelProps> = ({
             <>
               {summary.readyPlots === 0 ? (
                 <div className="p-5 rounded-xl bg-card-warm border border-parchment text-center space-y-2">
-                  <PlantIcon className="w-6 h-6 text-[#8C7D6F] mx-auto" />
+                  <Sprout className="w-6 h-6 text-[#8C7D6F] mx-auto" />
                   <p className="text-sm font-medium text-espresso">Nothing is ready just yet</p>
                   <p className="text-xs text-umber max-w-md mx-auto leading-relaxed">
                     Keep watering at the rain barrel each day — watered pots grow one bright step

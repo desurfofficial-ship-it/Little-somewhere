@@ -30,6 +30,9 @@ import {
   selectBestCopperwheelTarget,
 } from './copperwheel';
 import {
+  selectBestWoodshopTarget,
+} from './woodshop';
+import {
   PROP_INTERACTABLES,
   SEAT_SPOTS,
   computeFacingAlignment,
@@ -133,7 +136,8 @@ export function isInteriorLocation(location?: PlayerLocation): boolean {
     location === 'greenhouse_interior' ||
     location === 'bakery_interior' ||
     location === 'nook_interior' ||
-    location === 'copperwheel_interior'
+    location === 'copperwheel_interior' ||
+    location === 'woodshop_interior'
   );
 }
 
@@ -603,6 +607,13 @@ export function selectBestInteractiveTarget(
       }
     }
     return selectBestCopperwheelTarget(world);
+  }
+
+  if (world.playerLocation === 'woodshop_interior') {
+    // WP-C: Pinecone Woodshop stations. The tea corner is Barnaby's hosting
+    // station; with a live accepted shop-tea invite the occupied host click
+    // routes through the resident branch below (occupancy is set on entry).
+    return selectBestWoodshopTarget(world);
   }
 
   if (world.playerPosture === 'sitting') {

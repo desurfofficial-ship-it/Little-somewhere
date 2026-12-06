@@ -77,11 +77,13 @@ import {
   occupantApproachPos,
 } from '../game/walkability';
 import { COPPERWHEEL_INTERACTABLES } from '../game/copperwheel';
+import { WOODSHOP_INTERACTABLES } from '../game/woodshop';
 import type {
   BakeryInteractableId,
   GreenhouseInteractableId,
   NookInteractableId,
   CopperwheelInteractableId,
+  WoodshopInteractableId,
 } from '../game/types';
 import { computeWaypointPath } from '../game/navigation';
 import { EXPLORATION_DISCOVERIES } from '../game/exploration';
@@ -155,6 +157,7 @@ import {
   buildCopperwheelInterior,
   buildCopperwheelPorchDressing,
 } from './builders/copperwheelInterior';
+import { buildWoodshopInterior } from './builders/woodshopInterior';
 import {
   buildCarryablePropMesh,
   buildStorybookBench,
@@ -226,6 +229,18 @@ export interface NeighborhoodCanvasProps {
   onDiscoveryFound?: (discoveryName: string) => void;
   onFeedbackToast?: (message: string) => void;
   onSelectTarget: (target: InteractiveTarget) => void;
+  /**
+   * Living Depth WP-ζ (2026-12-06): WebGL context-loss recovery. Fires when
+   * the canvas wants a fresh mount — on `webglcontextrestored` or when the
+   * player taps the recovery overlay. App re-keys the canvas so React runs
+   * the full dispose path and rebuilds a healthy context (the renderer-level
+   * restore path cannot rebuild program caches or scene resources reliably
+   * across a lost context). Previously context loss was a silent brick: no
+   * listener existed, the loop kept rendering into a dead context, and no
+   * recovery UI existed (the React error boundary only sees render errors,
+   * not rAF throws).
+   */
+  onContextLossRestart?: () => void;
 }
 
 declare global {
@@ -301,6 +316,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
   onDiscoveryFound,
   onFeedbackToast,
   onSelectTarget,
+  onContextLossRestart,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const screenStateRef = useRef<GameScreenState>(screenState);
@@ -447,6 +463,51 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
+
+    // -----------------------------------------------------------------
+    // Living Depth WP-ζ: WebGL context-loss recovery. iOS Safari and
+    // Android Chrome kill GL contexts under memory pressure or prolonged
+    // backgrounding; without listeners the loop kept rendering into a dead
+    // context (uncaught rAF throws brick the game silently). Now: prevent
+    // default (enables restore), stop the loop, show a storybook overlay;
+    // restore or tap remounts the canvas through React.
+    // -----------------------------------------------------------------
+    let contextLost = false;
+    const contextOverlay = document.createElement('div');
+    contextOverlay.style.cssText =
+      'position:absolute;inset:0;z-index:30;display:none;flex-direction:column;' +
+      'align-items:center;justify-content:center;gap:14px;background:#FAF5ECF2;' +
+      'font-family:Fraunces, Georgia, serif;color:#2D241E;text-align:center;padding:24px;';
+    const contextTitle = document.createElement('p');
+    contextTitle.style.cssText = 'margin:0;font-size:18px;font-weight:600;';
+    contextTitle.textContent = 'The neighborhood paused for a breath';
+    const contextButton = document.createElement('button');
+    contextButton.type = 'button';
+    contextButton.style.cssText =
+      'min-height:44px;min-width:44px;padding:10px 22px;border-radius:14px;border:1px solid #D4C4AE;' +
+      'background:#C86446;color:#FAF5EC;font-size:15px;cursor:pointer;';
+    contextButton.textContent = 'Tap to return';
+    contextButton.addEventListener('click', () => {
+      onContextLossRestart?.();
+    });
+    contextOverlay.appendChild(contextTitle);
+    contextOverlay.appendChild(contextButton);
+    contextOverlay.setAttribute('role', 'alert');
+    container.appendChild(contextOverlay);
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      contextOverlay.style.display = 'flex';
+    };
+    const handleContextRestored = () => {
+      // Hide the overlay optimistically; the remount (fresh context, fresh
+      // scene build) is the reliable recovery path.
+      onContextLossRestart?.();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#DCEBF2');
@@ -1068,6 +1129,34 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       copperwheelOccupantHitProxy,
     ];
 
+    // WP-C: Pinecone Woodshop Interior Cutaway Diorama — same cutaway contract,
+    // Barnaby hosts through the generic occupancy slot when a shop-tea invite
+    // is live (work pose at the tea-corner stool).
+    const woodshopInteriorRig = buildWoodshopInterior(palette, shadowTex, { isSoftwareGl });
+    woodshopInteriorRig.group.visible = false;
+    interiorRoot.add(woodshopInteriorRig.group);
+    woodshopInteriorRig.group.userData.contactBatchRoot = true;
+
+    // Living Relationships (WP-C): indoor Barnaby rig at the tea corner stool
+    const woodshopOccupantRig = buildStorybookCharacter(
+      RESIDENTS.barnaby.appearance,
+      palette,
+      shadowTex,
+      'barnaby',
+    );
+    woodshopOccupantRig.root.visible = false;
+    const woodshopOccupantHitGeo = new THREE.CylinderGeometry(0.65, 0.65, 1.85, 8);
+    const woodshopOccupantHitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const woodshopOccupantHitProxy = new THREE.Mesh(woodshopOccupantHitGeo, woodshopOccupantHitMat);
+    woodshopOccupantHitProxy.position.y = 0.92;
+    woodshopOccupantHitProxy.userData = { targetKind: 'resident', targetId: 'barnaby' };
+    woodshopOccupantRig.root.add(woodshopOccupantHitProxy);
+    woodshopInteriorRig.group.add(woodshopOccupantRig.root);
+    const woodshopInteractablesWithOccupant: THREE.Object3D[] = [
+      ...woodshopInteriorRig.hitProxies,
+      woodshopOccupantHitProxy,
+    ];
+
     const occupantRigConfigs: ReadonlyArray<{
       venue: PlayerLocation;
       rig: ReturnType<typeof buildStorybookCharacter>;
@@ -1077,6 +1166,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       { venue: 'nook_interior', rig: nookOccupantRig, pose: 'sit', seatedReading: true },
       { venue: 'bakery_interior', rig: bakeryOccupantRig, pose: 'sit', seatedReading: true },
       { venue: 'copperwheel_interior', rig: copperwheelOccupantRig, pose: 'work', seatedReading: false },
+      { venue: 'woodshop_interior', rig: woodshopOccupantRig, pose: 'work', seatedReading: false },
     ];
 
     // Collect the tagged shell walls once per interior
@@ -1086,6 +1176,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     const bakeryShellSides = collectShellSides(bakeryInteriorRig.group);
     const nookShellSides = collectShellSides(nookInteriorRig.group);
     const copperwheelShellSides = collectShellSides(copperwheelInteriorRig.group);
+    const woodshopShellSides = collectShellSides(woodshopInteriorRig.group);
 
     // Exterior Sunbeam Greenhouse doorway on the west glass wall (M3 Build 6).
     // Phase A reconciliation: the leaf now sits IN the west glazing plane
@@ -1543,6 +1634,10 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         ? worldRef.current.occupancy?.location === 'copperwheel_interior'
           ? copperwheelInteractablesWithOccupant
           : copperwheelInteriorRig.hitProxies
+        : worldRef.current.playerLocation === 'woodshop_interior'
+        ? worldRef.current.occupancy?.location === 'woodshop_interior'
+          ? woodshopInteractablesWithOccupant
+          : woodshopInteriorRig.hitProxies
         : cottageInteriorRig.hitProxies;
       const hits = _raycaster.intersectObjects(activeInteractables, false);
       if (hits.length > 0) {
@@ -1555,7 +1650,9 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           (worldRef.current.playerLocation === 'bakery_interior' &&
             worldRef.current.occupancy?.location === 'bakery_interior') ||
           (worldRef.current.playerLocation === 'copperwheel_interior' &&
-            worldRef.current.occupancy?.location === 'copperwheel_interior')
+            worldRef.current.occupancy?.location === 'copperwheel_interior') ||
+          (worldRef.current.playerLocation === 'woodshop_interior' &&
+            worldRef.current.occupancy?.location === 'woodshop_interior')
         ) {
           const occupantHit = hits.find((h) => h.object.userData.targetKind === 'resident');
           if (occupantHit) chosen = occupantHit;
@@ -1581,7 +1678,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
             | 'greenhouse_prop'
             | 'bakery_prop'
             | 'nook_prop'
-            | 'copperwheel_prop';
+            | 'copperwheel_prop'
+            | 'woodshop_prop';
           targetId: string;
         };
         const pPos = worldRef.current.playerPos;
@@ -1652,6 +1750,20 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         } else if (ud.targetKind === 'copperwheel_prop') {
           const wid = ud.targetId as CopperwheelInteractableId;
           const prop = COPPERWHEEL_INTERACTABLES.find((p) => p.id === wid);
+          if (!prop) return null;
+          tPos = { x: prop.focusX, z: prop.focusZ };
+          walkDest = { x: prop.x, z: prop.z };
+          label = prop.name;
+          actionLabel = prop.actionLabel;
+          const effDist = Math.min(
+            distance2D(pPos, { x: prop.x, z: prop.z }),
+            distance2D(pPos, { x: prop.focusX, z: prop.focusZ }),
+          );
+          scoreDist = effDist;
+          isImmediate = effDist <= prop.interactRadius;
+        } else if (ud.targetKind === 'woodshop_prop') {
+          const wid = ud.targetId as WoodshopInteractableId;
+          const prop = WOODSHOP_INTERACTABLES.find((p) => p.id === wid);
           if (!prop) return null;
           tPos = { x: prop.focusX, z: prop.focusZ };
           walkDest = { x: prop.x, z: prop.z };
@@ -1760,6 +1872,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
             ud.targetKind === 'copperwheel_prop'
               ? (ud.targetId as CopperwheelInteractableId)
               : undefined,
+          woodshopPropId:
+            ud.targetKind === 'woodshop_prop' ? (ud.targetId as WoodshopInteractableId) : undefined,
         };
 
         if (isImmediate) {
@@ -2093,6 +2207,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         bakeryInteriorRig.group.visible = curLoc === 'bakery_interior';
         nookInteriorRig.group.visible = curLoc === 'nook_interior';
         copperwheelInteriorRig.group.visible = curLoc === 'copperwheel_interior';
+        woodshopInteriorRig.group.visible = curLoc === 'woodshop_interior';
         (scene.background as THREE.Color).set('#2C221B');
         if (scene.fog instanceof THREE.Fog) {
           scene.fog.near = 200;
@@ -2140,6 +2255,19 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
           scene.environmentIntensity =
             indoorPhase === 'dusk' ? 0.48 : indoorPhase === 'golden' ? 0.52 : 0.62;
           nookInteriorRig.update(world, indoorPhase, elapsed);
+        } else if (curLoc === 'woodshop_interior') {
+          // Workshop cedar (WP-C): pale plaster daylight over warm cedar, the
+          // rig's own bench lamp carries the room toward dusk.
+          hemiLight.color.set('#F2E8D4');
+          hemiLight.groundColor.set('#6A5340');
+          hemiLight.intensity =
+            indoorPhase === 'dusk' ? 0.66 : indoorPhase === 'golden' ? 0.72 : 0.85;
+          sunLight.color.set(indoorPhase === 'dusk' ? '#FFD9A6' : '#FFEBC8');
+          sunLight.intensity = indoorPhase === 'dusk' ? 0.55 : indoorPhase === 'golden' ? 0.8 : 1.16;
+          sunLight.position.set(10, 16, 11);
+          scene.environmentIntensity =
+            indoorPhase === 'dusk' ? 0.49 : indoorPhase === 'golden' ? 0.53 : 0.63;
+          woodshopInteriorRig.update(world, indoorPhase, elapsed);
         } else if (curLoc === 'copperwheel_interior') {
           // Workshop brass (M3 Build 9): pale plaster daylight with a cool stone floor note,
           // while the rig's own bench lamp + porch-lantern line carry the room toward dusk.
@@ -2173,6 +2301,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         bakeryInteriorRig.group.visible = false;
         nookInteriorRig.group.visible = false;
         copperwheelInteriorRig.group.visible = false;
+        woodshopInteriorRig.group.visible = false;
         // Pass 10: the chimney advertises the hearth — smoke only while the fire is
         // lit, breathing harder while the kettle is warm (zero-GC strength value).
         updateWillowPrototypeMotion(
@@ -2674,7 +2803,7 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
     }
 
     function tick() {
-      if (disposed) return;
+      if (disposed || contextLost) return;
       timer.update();
       const rawDt = timer.getDelta();
       // Camera Professionalization: use the same dt budget as movement (250ms)
@@ -3202,6 +3331,8 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
         applyShellCutaway(nookShellSides, cameraController.getYaw());
       } else if (curLocation === 'copperwheel_interior') {
         applyShellCutaway(copperwheelShellSides, cameraController.getYaw());
+      } else if (curLocation === 'woodshop_interior') {
+        applyShellCutaway(woodshopShellSides, cameraController.getYaw());
       }
       cameraSnapshot.playerX = world.playerPos.x;
       cameraSnapshot.playerZ = world.playerPos.z;
@@ -3277,6 +3408,10 @@ export const NeighborhoodCanvas: React.FC<NeighborhoodCanvasProps> = ({
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       renderer.domElement.removeEventListener('pointercancel', handlePointerCancel);
       renderer.domElement.removeEventListener('wheel', handleWheel);
+      // Living Depth WP-ζ: detach the recovery listeners and overlay.
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      contextOverlay.remove();
       disposeOcclusion(occlusion);
       // module-level ambient registries must clear on teardown
       // or every remount (StrictMode double-mount, error-boundary recovery)

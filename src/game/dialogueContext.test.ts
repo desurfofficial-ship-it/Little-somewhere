@@ -293,7 +293,8 @@ test('SF4-07: the echo topic is registered at the tail and golden-pinned (anti-f
   // topic (append-only, 160 -> 180; see dialogue-topics-golden-justification.md).
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
   assert.ok(golden.topics.some((t) => t.id === 'everyday_toby_sketching_echo'));
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_pursuit_toby_stage_2');
+  // Living Depth WP-β: tail migrated to the last festival echo topic.
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_festival_toby');
 });
 
 // ---------------------------------------------------------------------------

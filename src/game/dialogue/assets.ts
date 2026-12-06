@@ -8,6 +8,7 @@ import type {
   PersonalItemId,
   PropInteractableId,
   ResidentId,
+  WoodshopInteractableId,
 } from '../types';
 
 /**
@@ -352,6 +353,7 @@ export function subjectKeyForPropId(propId: PropInteractableId): string {
     case 'bakery_door':
     case 'nook_door':
     case 'copperwheel_door':
+    case 'woodshop_door':
       return SUBJECT_IMAGE_KEYS.doorway;
     case 'old_stone_well':
       return SUBJECT_IMAGE_KEYS.stone_well;
@@ -452,6 +454,22 @@ export function subjectKeyForCopperwheelProp(id: CopperwheelInteractableId): str
       return SUBJECT_IMAGE_KEYS.reading_chair;
     case 'cw_door':
       return SUBJECT_IMAGE_KEYS.doorway;
+  }
+}
+
+/** WP-C: Pinecone Woodshop interior interactions → their subject key. */
+export function subjectKeyForWoodshopProp(id: WoodshopInteractableId): string | undefined {
+  switch (id) {
+    case 'woodshop_door':
+      return SUBJECT_IMAGE_KEYS.doorway;
+    case 'woodshop_workbench':
+      return SUBJECT_IMAGE_KEYS.workbench;
+    case 'woodshop_plans':
+      return SUBJECT_IMAGE_KEYS.book_shelf;
+    case 'woodshop_joinery':
+      return SUBJECT_IMAGE_KEYS.oak_table;
+    case 'woodshop_tea':
+      return SUBJECT_IMAGE_KEYS.teacup;
   }
 }
 

@@ -29,7 +29,7 @@ import { RESIDENTS, getTimePhase } from './residents';
 import { DIALOGUE_TOPICS } from './dialogue';
 import { evaluateDialogueCondition } from './dialogueEngine';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
-import type { WorldState } from './types';
+import type { ResidentId, WorldState } from './types';
 
 // --- helpers ----------------------------------------------------------------
 
@@ -70,6 +70,31 @@ function stageTobyWorld(overrides?: {
   world.npcRuntime.toby.posture = 'standing';
   world.playerPos = { x: oakPos.x, z: oakPos.z - 1.5 };
   return world;
+}
+
+/** Attach an offered invitation directly (bypasses the offer gate for
+ * completion-layer tests); the real accept reducer does the transition. */
+function stageAcceptedInviteDirect(world: WorldState, hostId: ResidentId, activityId: string): WorldState {
+  const staged = {
+    ...world,
+    invitations: {
+      active: {
+        id: `inv_${activityId}_staged`,
+        status: 'offered' as const,
+        hostId,
+        activityId,
+        offeredDay: world.day,
+        expiresDay: world.day + 1,
+        windowStartMinute: 360,
+        windowEndMinute: 1290,
+      },
+      history: [],
+      lastOfferDayByHost: { [hostId]: world.day },
+    },
+  };
+  const accepted = acceptInvitation(staged);
+  assert.equal(accepted.ok, true, 'staging accept succeeds');
+  return accepted.world;
 }
 
 function stageAcceptedTobyInvite(world: WorldState): WorldState {
@@ -247,7 +272,9 @@ test('LR8-06: duplicate completion blocked by pre-seeded memory id (already_comp
     },
     ...world.memories,
   ];
-  const withInvite = stageAcceptedTobyInvite(world);
+  // Living Depth WP-epsilon: offer gate bypassed — direct staging for the
+  // completion-layer guard (see stageAcceptedInviteDirect).
+  const withInvite = stageAcceptedInviteDirect(world, 'toby', 'share_sketching_hour');
   const res = completeSharedActivity(withInvite, 'share_sketching_hour');
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'already_completed');
@@ -282,10 +309,16 @@ test('LR8-08: existing hosts unaffected and invitation capability rows grow by o
   for (const host of earlierHosts) {
     assert.ok(rows.some((r) => r.hostId === host), `${host} capability row survives`);
   }
+  // WP-C added Barnaby's interior shop-tea def alongside his LR-6 yard def,
+  // so the non-Toby rows count is the five hosts plus that one extra row.
   assert.equal(
     rows.filter((r) => r.hostId !== 'toby').length,
-    earlierHosts.length,
-    'capability rows grew by exactly one (Toby)',
+    earlierHosts.length + 1,
+    'non-Toby capability rows = 5 hosts + the WP-C Barnaby shop-tea row',
+  );
+  assert.ok(
+    rows.some((r) => r.activityId === 'share_shop_tea' && r.hostId === 'barnaby'),
+    'the WP-C shop-tea capability row survives Toby’s addition',
   );
 
   // Sora's LR-7 def is unaffected by Toby's addition: spot check her golden
@@ -325,7 +358,7 @@ test('LR8-08: existing hosts unaffected and invitation capability rows grow by o
 });
 
 test('LR8-09: zero schema bump and the Toby invitation round-trips the save sanitizer', () => {
-  assert.equal(CURRENT_SCHEMA_VERSION, 15, 'WorldState tip is v15 (Stage 4 WP-A); LR-8 adds no bump');
+  assert.equal(CURRENT_SCHEMA_VERSION, 16, 'WorldState tip is v16 (WP-C); LR-8 adds no bump');
 
   // Round-trip a live accepted Toby invitation through serialize/deserialize.
   const world = stageAcceptedTobyInvite(stageTobyWorld());

@@ -515,7 +515,7 @@ test('LR5-12: active occupancy exempts Arthur from exterior wandering & encounte
 
 test('LR5-13: save/load round-trip preserves active session, teaching grant, and catches stale cross-venue occupancy (schema pinned per Stage 2)', () => {
   // Stage 2 shipped v14; Stage 4 WP-A owns the v14->v15 bump — the LR-5 slices remain schema-neutral.
-  assert.equal(CURRENT_SCHEMA_VERSION, 15, 'WorldState tip is v15 (Stage 4 WP-A)');
+  assert.equal(CURRENT_SCHEMA_VERSION, 16, 'WorldState tip is v16 (WP-C Pinecone Woodshop)');
   const session = stageCopperwheelSession({ day: 3, minuteOfDay: 540 });
   const saved = deserializeWorldState(serializeWorldState(session));
   assert.equal(saved.warnings?.length ?? 0, 0);
@@ -558,5 +558,6 @@ test('LR5-14: dawn sleep clears active Copperwheel session cleanly + both LR-3 &
   // topic; the seasonal-voice tail milestone is preserved by existence.
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
   // Stage 4 WP-A: tail migrated to the last pursuit echo topic (append-only).
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_pursuit_toby_stage_2');
+  // Living Depth WP-β: tail migrated to the last festival echo topic.
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_festival_toby');
 });

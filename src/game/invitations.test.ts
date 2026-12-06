@@ -562,7 +562,11 @@ test('LR1-11b: sleep archives an offered (not accepted) invite without reward', 
   attachInvitationState(world, craftInvitation(world, { status: 'offered' }));
   const affinityBefore = world.playerRelations.nora.affinity;
   const memoriesBefore = countJournalMemories(world);
-  const noraMemoriesBefore = world.npcMemories.nora?.length ?? 0;
+  // Living Depth WP-β: day 1 is the spring festival, so the day seam
+  // legitimately forms one attendance memory per resident. The no-reward
+  // assertion must scope to invitation-related memories only.
+  const isInvitationMemory = (m: { id: string }) => !m.id.startsWith('mem_festival_gathering_');
+  const noraMemoriesBefore = (world.npcMemories.nora ?? []).filter(isInvitationMemory).length;
 
   const next = advanceToNextDay(world as WorldState) as unknown as LrWorld;
 
@@ -576,7 +580,11 @@ test('LR1-11b: sleep archives an offered (not accepted) invite without reward', 
   );
   assert.equal(next.playerRelations.nora.affinity, affinityBefore, 'no affinity change');
   assert.equal(countJournalMemories(next), memoriesBefore, 'no journal memory');
-  assert.equal(next.npcMemories.nora?.length ?? 0, noraMemoriesBefore, 'no host memory');
+  assert.equal(
+    (next.npcMemories.nora ?? []).filter(isInvitationMemory).length,
+    noraMemoriesBefore,
+    'no host memory from the archived invite',
+  );
 });
 
 test('LR1-12: sleep does not punish an expiring invite', () => {

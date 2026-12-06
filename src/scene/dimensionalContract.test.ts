@@ -38,6 +38,8 @@ import { buildWillowStepCottage, WILLOW_COTTAGE_CORE } from './prototypes/willow
 import { INTERIOR_CEILING_HEIGHTS } from './roomFraming';
 import { buildHearthCrumbInterior } from './builders/bakeryInterior';
 import { buildLindenBookNookInterior } from './builders/bookNookInterior';
+import { buildWoodshopInterior } from './builders/woodshopInterior';
+import { BOX_OBSTACLES } from '../game/worldMap';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -106,10 +108,12 @@ test('contract R1: the world is authored in metres and door leaves stay human-sc
 
 test('contract R1: ceiling registry covers every interior location with plausible heights', () => {
   const entries = Object.entries(INTERIOR_CEILING_HEIGHTS);
-  assert.equal(entries.length, 5, 'every interior location must declare a ceiling (compile-enforced)');
+  assert.equal(entries.length, 6, 'every interior location must declare a ceiling (compile-enforced)');
   const byId = new Map(entries);
   // The greenhouse 4.4 m glass volume is the rule-as-written R1 exception.
   assert.equal(byId.get('greenhouse_interior'), 4.4);
+  // WP-C: the woodshop binds to its 2.48 exterior core wall height.
+  assert.equal(byId.get('woodshop_interior'), 2.48);
   for (const [location, height] of entries) {
     assert.ok(height >= 2 && height <= 6, `${location} ceiling ${height} m outside metre plausibility`);
     assert.ok(
@@ -330,12 +334,17 @@ test('contract R2: every out-of-band interior carries a dated exception; woodsho
   }
 });
 
-test('contract R2: woodshop core area is measurable and ready for the WP-C interior', () => {
+test('contract R2: the woodshop interior lands inside the band without an exception (WP-C)', () => {
   const reading = readEnclosureRatios().find((r) => r.buildingId === 'woodshop');
   assert.ok(reading);
-  assert.equal(reading.interiorAreaM2, null);
-  // Reference audit (2026-12-04) Table 8 target: core 5.6 x 5.2 = 29.12 m2; interior ~39.2 m2 (~118%, inside R2).
+  // WP-C (audit Table 9): room [-3.5,3.5] x [-2.8,2.8] = 7.0 x 5.6 = 39.2 m2
+  // over the unchanged 5.6 x 5.2 = 29.12 m2 core — ratio ~= 1.346, INSIDE the
+  // 1.00-1.40 band, so no R2 exception is filed (and none may be).
+  assert.ok(Math.abs(reading.interiorAreaM2! - 39.2) < 1e-9);
   assert.ok(Math.abs(reading.coreAreaM2 - 29.12) < 1e-9);
+  assert.ok(Math.abs(reading.ratio! - 1.3456) < 0.001, `woodshop ratio ${reading.ratio} drifted from the Table 9 target 1.3456`);
+  assert.equal(reading.inBand, true);
+  assert.equal(reading.exceptionId, null, 'in-band buildings must not carry exceptions');
 });
 
 // ---------------------------------------------------------------------------
@@ -385,8 +394,13 @@ test('contract R1: ceilings above their eave always carry a dated exception; com
       assert.equal(reading.exceptionId, null, `${reading.buildingId}: R1 compliant but still carries an exception — prune it`);
     }
   }
-  const woodshop = byId.get('woodshop');
-  assert.ok(woodshop && woodshop.exceedsEave === null, 'woodshop has no interior ceiling yet');
+  // WP-C: the woodshop is R1-compliant — ceiling bound to its 2.48 core wall
+  // height (the cottage-core gable box's eave), no exception.
+  const woodshop = byId.get('woodshop')!;
+  assert.equal(woodshop.ceilingM, 2.48);
+  assert.equal(woodshop.eaveM, 2.48);
+  assert.equal(woodshop.exceedsEave, false, 'woodshop ceiling must equal its eave after WP-C');
+  assert.equal(woodshop.exceptionId, null, 'woodshop must not carry an R1 exception anymore');
   const greenhouse = byId.get('greenhouse');
   assert.ok(greenhouse && greenhouse.exceedsEave === null, 'greenhouse glass volume carries no eave binding');
   assert.equal(greenhouse.exceptionId, null, 'greenhouse needs no R1 exception (rule-as-written glass volume)');
@@ -423,7 +437,9 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
     book_nook: 0.6,
     copperwheel_cottage: 0.65,
     greenhouse: 0.65,
-    woodshop: null,
+    // WP-C: the woodshop west-door approach sits 0.5 m west of the
+    // workshop_barnaby plot edge (x 9.0) at the door's world z (13.0).
+    woodshop: 0.5,
   };
   for (const [buildingId, expectedDistance] of Object.entries(expectedEntry)) {
     const reading = byId.get(buildingId);
@@ -454,7 +470,9 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
     book_nook: 0.85,
     copperwheel_cottage: 0.6,
     greenhouse: 0.9,
-    woodshop: null,
+    // WP-C: the woodshop exit stands 0.85 m west of the plot edge, clear of
+    // the door swing and the yard props — pinned, no band obligation.
+    woodshop: 0.85,
   };
   for (const [buildingId, expectedDistance] of Object.entries(expectedExit)) {
     const reading = byId.get(buildingId)!;
@@ -477,7 +495,7 @@ test('contract R3: live entry interactables sit inside the band; exit re-entry p
 // ---------------------------------------------------------------------------
 
 test('contract R4: window-mirroring status is registry-complete and honestly pending', () => {
-  const VALIDATED = new Set(['bakery', 'book_nook', 'copperwheel_cottage', 'greenhouse']);
+  const VALIDATED = new Set(['bakery', 'book_nook', 'copperwheel_cottage', 'greenhouse', 'woodshop']);
   for (const record of DIMENSIONAL_CONTRACT_BUILDINGS) {
     assert.ok(record.windowMirroring.status === 'pending-wp-b' || record.windowMirroring.status === 'validated');
     if (VALIDATED.has(record.id)) {
@@ -606,6 +624,73 @@ test('contract R5: the book nook loft-vent promise is acknowledged by a built im
   }
 });
 
+test('contract R4: woodshop facade descriptors pair exterior glazing with interior shafts by wall-line coordinate (WP-C)', () => {
+  const ctx = buildContext();
+  try {
+    const exterior = buildStorybookBarnabyWoodshop(ctx);
+    const interiorRig = buildWoodshopInterior(ctx.palette, new THREE.Texture(), { isSoftwareGl: false });
+    const collect = (root: THREE.Object3D, key: 'facadeWindow' | 'interiorWindowShaft') => {
+      const found: Array<{ facade: string; coord: number; runLength: number }> = [];
+      root.traverse((child) => {
+        const echo = child.userData?.[key];
+        if (echo) found.push(echo);
+      });
+      return found;
+    };
+    const exteriorGlazing = collect(exterior, 'facadeWindow');
+    const interiorShafts = collect(interiorRig.group, 'interiorWindowShaft');
+    // Core recipe echoes: north window, east window, west door-leaf window.
+    assert.equal(exteriorGlazing.length, 3, 'the woodshop exterior carries exactly the three core-recipe echoes');
+    assert.equal(
+      interiorShafts.length,
+      3,
+      'interior north plans-wall shaft, east joinery-wing shaft, and west door-leaf window must all carry shaft echoes',
+    );
+    // Every interior shaft must find exterior glazing on the same facade at the
+    // same wall-line coordinate (within a hand-scale 5 cm tolerance).
+    for (const shaft of interiorShafts) {
+      const partner = exteriorGlazing.find(
+        (w) => w.facade === shaft.facade && Math.abs(w.coord - shaft.coord) <= 0.05,
+      );
+      assert.ok(partner, `interior ${shaft.facade} shaft at coord ${shaft.coord} has no exterior glazing partner`);
+    }
+    // And every exterior window is paired (the woodshop is the first room small
+    // enough that the correspondence reads both ways).
+    for (const glazing of exteriorGlazing) {
+      const partner = interiorShafts.find(
+        (s) => s.facade === glazing.facade && Math.abs(s.coord - glazing.coord) <= 0.05,
+      );
+      assert.ok(partner, `exterior ${glazing.facade} window at coord ${glazing.coord} has no interior shaft partner`);
+    }
+    const record = getDimensionalRecord('woodshop')!;
+    assert.equal(record.windowMirroring.status, 'validated');
+    interiorRig.dispose();
+  } finally {
+    ctx.palette.disposeAll();
+  }
+});
+
+test('contract R5: the woodshop dormer + vent promise is acknowledged by a built implied-attic nook (WP-C)', () => {
+  const ctx = buildContext();
+  try {
+    const interiorRig = buildWoodshopInterior(ctx.palette, new THREE.Texture(), { isSoftwareGl: false });
+    let atticNook: THREE.Object3D | undefined;
+    interiorRig.group.traverse((child) => {
+      if (!atticNook && child.userData?.atticRepresentation === 'implied') atticNook = child;
+    });
+    assert.ok(atticNook, 'woodshop interior must carry the implied-attic nook (woodshop_attic_nook)');
+    assert.equal(atticNook!.name, 'woodshop_attic_nook');
+    // Floor-space-free: every nook child hangs above the walkable head height.
+    const box = new THREE.Box3().setFromObject(atticNook!);
+    assert.ok(box.min.y >= 1.6, `attic nook must not occupy floor space (min y ${box.min.y.toFixed(2)})`);
+    const record = getDimensionalRecord('woodshop')!;
+    assert.equal(record.attic.representation, 'implied');
+    interiorRig.dispose();
+  } finally {
+    ctx.palette.disposeAll();
+  }
+});
+
 test('contract R4: wall-fraction helpers map interior positions onto exterior facades', () => {
   // Reference audit (2026-12-04) §5.2: bakery west kitchen window at wall-fraction ~0.29 of its run.
   const run: Rect = { minX: -3.8, maxX: 3.8, minZ: 0, maxZ: 0 };
@@ -692,27 +777,28 @@ test('contract registry: every exception is dated, justified, resolvable, and un
       assert.ok(exception.measuredEnclosureRatio !== undefined, `R2 exception ${key} must lock its measured ratio`);
     }
   }
-  // Registry state after WP-B3: 6 exceptions — 1 R1 + 3 R2 + 2 R5, of which the
-  // nook's R2 entry is the accepted STANDING shop-with-bay design (reviewed each
-  // WP-E). Updated deliberately — in the same change set — as WP-B/WP-C packages land.
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 2);
+  // Registry state after WP-C: 1 exception — the nook's accepted STANDING R2
+  // shop-with-bay design (reviewed each WP-E). ZERO R1 and ZERO R5 entries
+  // remain: WP-C removed the woodshop R5 entry via woodshop_attic_nook.
+  // Updated deliberately — in the same change set — as WP-B/WP-C packages land.
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.length, 1);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.standing).length, 1);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R1').length, 0);
   assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R2').length, 1);
-  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 1);
+  assert.equal(DIMENSIONAL_CONTRACT_EXCEPTIONS.filter((e) => e.rule === 'R5').length, 0);
 });
 
 test('contract registry: full report is coherent', () => {
   const report = evaluateDimensionalContract();
   assert.equal(report.registry.buildings, 6);
-  assert.equal(report.registry.interiorBuildings, 5);
-  assert.equal(report.registry.exteriorOnlyBuildings, 1);
+  assert.equal(report.registry.interiorBuildings, 6);
+  assert.equal(report.registry.exteriorOnlyBuildings, 0);
   assert.equal(report.enclosure.length, 6);
   assert.equal(report.doors.length, 6);
   assert.equal(report.ceilings.length, 6);
   assert.equal(report.attic.length, 6);
-  assert.equal(report.registry.exceptions, 2);
-  assert.equal(report.registry.transitionalExceptions, 1);
+  assert.equal(report.registry.exceptions, 1);
+  assert.equal(report.registry.transitionalExceptions, 0);
   assert.equal(report.registry.standingExceptions, 1);
 });
 
@@ -774,6 +860,8 @@ test('contract geometry: interior areas reproduce the audited room sizes', () =>
   assert.ok(Math.abs(areas.get('copperwheel_cottage')! - 65.8) < 1e-9);
   // WP-B4: the greenhouse room trimmed 10.2 x 7.6 -> 9.2 x 6.4 (inside the band).
   assert.ok(Math.abs(areas.get('greenhouse')! - 58.88) < 1e-9);
+  // WP-C: the woodshop room opened at 7.0 x 5.6 = 39.2 per audit Table 9.
+  assert.ok(Math.abs(areas.get('woodshop')! - 39.2) < 1e-9);
 });
 
 test('contract census: every storybook building builder maps to a dimensional-contract record', () => {
@@ -818,4 +906,61 @@ test('contract census: every storybook building builder maps to a dimensional-co
     [...expected].sort(),
     'NeighborhoodCanvas must build exactly the six storybook buildings — if a new building builder is wired into the scene, it MUST get a DIMENSIONAL_CONTRACT_BUILDINGS record in the same change',
   );
+});
+
+test('WP-E containment: every campaign building\'s visible wall core sits inside its plot', () => {
+  // The plot-containment discipline (reference audit 7.2): the visible wall
+  // core (the userData.exteriorWallCore echo - the massing the contract
+  // governs; the greenhouse's exteriorGlassEnvelope counts fully) must sit
+  // inside its BOX_OBSTACLES plot. Decorative overhangs (awnings, roof paper,
+  // planter blooms) intentionally read past the plot edge and are excluded,
+  // exactly as in the per-package containment claims (WP-B1..B5; WP-C's plot
+  // is untouched).
+  const TOLERANCE = 0.1;
+  const cases: Array<{
+    id: string;
+    plotId: string;
+    build: (ctx: BuildingBuildContext) => unknown;
+    echoKey: 'exteriorWallCore' | 'exteriorGlassEnvelope';
+    mount?: [number, number];
+  }> = [
+    { id: 'bakery', plotId: 'bakery', build: (ctx) => buildStorybookBakery(ctx), echoKey: 'exteriorWallCore' },
+    { id: 'book_nook', plotId: 'book_nook', build: (ctx) => buildStorybookBookNook(ctx), echoKey: 'exteriorWallCore' },
+    { id: 'copperwheel_cottage', plotId: 'workshop_arthur', build: (ctx) => buildStorybookArthurWorkshop(ctx), echoKey: 'exteriorWallCore' },
+    { id: 'greenhouse', plotId: 'greenhouse', build: (ctx) => buildStorybookGreenhouse(ctx), echoKey: 'exteriorGlassEnvelope' },
+    { id: 'woodshop', plotId: 'workshop_barnaby', build: (ctx) => buildStorybookBarnabyWoodshop(ctx), echoKey: 'exteriorWallCore' },
+    {
+      id: 'willow_cottage',
+      plotId: 'player_cottage',
+      build: (ctx) => buildWillowStepCottage(ctx),
+      echoKey: 'exteriorWallCore',
+      mount: [-14.5, 10.0],
+    },
+  ];
+  for (const c of cases) {
+    const plot = BOX_OBSTACLES.find((b) => b.id === c.plotId);
+    assert.ok(plot, `${c.id}: plot ${c.plotId} missing`);
+    const ctx = buildContext();
+    try {
+      const built = c.build(ctx) as unknown as { group?: THREE.Group } & THREE.Group;
+      const group = ((built as { group?: THREE.Group }).group ?? (built as unknown as THREE.Group)) as THREE.Group;
+      if (c.mount) group.position.set(c.mount[0], 0, c.mount[1]);
+      group.updateMatrixWorld(true);
+      let echo: THREE.Mesh | undefined;
+      group.traverse((o) => {
+        if (!echo && (o as THREE.Mesh).userData?.[c.echoKey]) echo = o as THREE.Mesh;
+      });
+      assert.ok(echo, `${c.id}: builder did not tag the ${c.echoKey} echo mesh`);
+      const box = new THREE.Box3().setFromObject(echo!);
+      const msg =
+        `${c.id}: core bbox x[${box.min.x.toFixed(2)},${box.max.x.toFixed(2)}] ` +
+        `z[${box.min.z.toFixed(2)},${box.max.z.toFixed(2)}] vs plot x[${plot.minX},${plot.maxX}] z[${plot.minZ},${plot.maxZ}]`;
+      assert.ok(box.min.x >= plot.minX - TOLERANCE, `${c.id} core west edge outside plot: ${msg}`);
+      assert.ok(box.max.x <= plot.maxX + TOLERANCE, `${c.id} core east edge outside plot: ${msg}`);
+      assert.ok(box.min.z >= plot.minZ - TOLERANCE, `${c.id} core north edge outside plot: ${msg}`);
+      assert.ok(box.max.z <= plot.maxZ + TOLERANCE, `${c.id} core south edge outside plot: ${msg}`);
+    } finally {
+      ctx.palette.disposeAll();
+    }
+  }
 });

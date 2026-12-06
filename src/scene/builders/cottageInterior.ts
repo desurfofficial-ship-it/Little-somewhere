@@ -258,11 +258,11 @@ export function buildWillowCottageInterior(
       color: '#FFD27F',
       emissive: '#FFB050',
       emissiveIntensity: 0.3,
-      roughness: 0.35,
+      roughness: 0.5,
       metalness: 0.02,
     }),
   );
-  const honeyAmberMat = palette.standard('#D9A441', 0.22, 0.04, { envMapIntensity: 0.9 });
+  const honeyAmberMat = palette.standard('#D9A441', 0.5, 0.02);
   const strawHatMat = palette.standard('#C9A85C', 0.85, 0.0);
   const teaBrewMat = palette.standard('#B97F4A', 0.6, 0.0);
   // Round-4 Pass 13: soft glass for the greenhouse cutting jar memento
@@ -273,7 +273,6 @@ export function buildWillowCottageInterior(
       opacity: 0.42,
       roughness: 0.18,
       metalness: 0.04,
-      envMapIntensity: 0.9,
     }),
   );
   const paperCardMat = palette.standard('#F7F1E3', 0.9, 0.0);
@@ -1229,7 +1228,7 @@ export function buildWillowCottageInterior(
   greenhouseCutting.visible = false;
   const jarBody = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.13, 10)), jarGlassMat);
   jarBody.position.y = 0.065;
-  const jarWater = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.042, 0.046, 0.07, 10)), palette.standard('#B9DAD6', 0.14, 0.04, { envMapIntensity: 0.9 }));
+  const jarWater = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.042, 0.046, 0.07, 10)), palette.standard('#B9DAD6', 0.5, 0.0));
   jarWater.position.y = 0.042;
   const cuttingStem = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.008, 0.011, 0.16, 6)), foliageMat);
   cuttingStem.position.set(0.008, 0.16, 0);

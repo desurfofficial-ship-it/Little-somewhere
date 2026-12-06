@@ -31,6 +31,10 @@ export type PropInteractableId =
   | 'bakery_door'
   | 'nook_door'
   | 'copperwheel_door'
+  // WP-C — the Pinecone Woodshop west door becomes functional (R3 approach
+  // row in PROP_INTERACTABLES, worldMap.ts; enter action flows through
+  // enterWoodshopAction like the other five rooms).
+  | 'woodshop_door'
   | 'old_stone_well'
   | 'rise_vista'
   | 'marigold_bank'
@@ -54,7 +58,8 @@ export type PlayerLocation =
   | 'greenhouse_interior'
   | 'bakery_interior'
   | 'nook_interior'
-  | 'copperwheel_interior';
+  | 'copperwheel_interior'
+  | 'woodshop_interior';
 
 export type CottageInteractableId =
   | 'interior_door'
@@ -138,6 +143,13 @@ export type CopperwheelInteractableId =
   | 'cw_bed'
   | 'cw_chair';
 
+export type WoodshopInteractableId =
+  | 'woodshop_door'
+  | 'woodshop_workbench'
+  | 'woodshop_plans'
+  | 'woodshop_joinery'
+  | 'woodshop_tea';
+
 export type CopperwheelProjectId =
   | 'orchard_pendulum'
   | 'music_box_comb'
@@ -165,6 +177,29 @@ export interface CopperwheelState {
   windingSessions: number;
   /** Lifetime count of chamomile cups shared at Arthur's kettle. */
   teasShared: number;
+}
+
+/**
+ * Pinecone Woodshop interior state (WP-C, WorldState v16).
+ *
+ * Visit-counter pattern mirroring `BakeryState`: one last-visit day per
+ * station gates the once-per-day ritual, lifetime counters carry the
+ * workshop history. Persisted additively; the v15→v16 migration backfills
+ * zeros, so every legacy save keeps its exact behavior.
+ */
+export interface WoodshopState {
+  /** Last in-game day the workbench hand-tool ritual was worked. */
+  workbenchDay: number;
+  /** Last in-game day the plans wall drawings were studied. */
+  plansWallDay: number;
+  /** Last in-game day a cup was poured at the tea corner. */
+  teaCornerDay: number;
+  /** Lifetime count of workbench sessions. */
+  workbenchSessions: number;
+  /** Lifetime count of plans-wall readings. */
+  plansWallReadings: number;
+  /** Lifetime count of tea-corner cups. */
+  teaCups: number;
 }
 
 /**
@@ -958,6 +993,8 @@ export interface WorldState {
   nookState: NookState;
   // Milestone 3 Build 9 — Copperwheel Cottage visitable interior (WorldState v10)
   copperwheelState: CopperwheelState;
+  // WP-C — Pinecone Woodshop visitable interior (WorldState v16)
+  woodshopState: WoodshopState;
   simSeed: number;
   regionId: string;
   day: number;
@@ -1299,7 +1336,8 @@ export interface InteractiveTarget {
     | 'greenhouse_prop'
     | 'bakery_prop'
     | 'nook_prop'
-    | 'copperwheel_prop';
+    | 'copperwheel_prop'
+    | 'woodshop_prop';
   id: string;
   label: string;
   actionLabel: string;
@@ -1312,6 +1350,7 @@ export interface InteractiveTarget {
   bakeryPropId?: BakeryInteractableId;
   nookPropId?: NookInteractableId;
   copperwheelPropId?: CopperwheelInteractableId;
+  woodshopPropId?: WoodshopInteractableId;
   /** Set on seated cottage-seat targets when a sipable drink is in the satchel: primary action becomes the sip ritual. */
   sipItemId?: PersonalItemId;
 }

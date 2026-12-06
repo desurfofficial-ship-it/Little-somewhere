@@ -26,6 +26,9 @@ import {
   NOOK_CHAIR_STATION_ID,
   NOOK_OCCUPANT_FACING,
   NOOK_OCCUPANT_POS,
+  WOODSHOP_OCCUPANT_FACING,
+  WOODSHOP_OCCUPANT_POS,
+  WOODSHOP_TEA_STATION_ID,
 } from './occupancy';
 
 /**
@@ -268,6 +271,43 @@ export const SHARED_ACTIVITIES: Readonly<Record<string, SharedActivityDef>> = {
       ];
       return summaries[subject];
     },
+  },
+  // WP-C (2026-12-05): Barnaby's shop-tea hour INSIDE Pinecone Woodshop —
+  // the interior counterpart that the LR-6 yard activity deliberately never
+  // had (activities.ts historically recorded "no interior, no occupancy, no
+  // scene builder"; WP-C builds the room and hosts Barnaby through the SAME
+  // generic occupancy + invitation pipeline as Arthur's workbench hour).
+  // Gate: morning only — Barnaby's morning schedule slot targets his own
+  // homePos (7.5, 11.8), so isHostAvailableForActivity reads honestly; the
+  // afternoon gazebo / golden bridge / dusk lane slots all fall far outside
+  // the invitation home radius. No knowledgeGranted: workshop tea is
+  // companionship, not teaching (LR-4 discipline). Station data is IMPORTED
+  // from the occupancy constants (no re-typed literals).
+  share_shop_tea: {
+    id: 'share_shop_tea',
+    hostId: 'barnaby',
+    title: 'Shared Shop Tea',
+    location: 'woodshop_interior',
+    stationId: WOODSHOP_TEA_STATION_ID,
+    seatPos: { ...WOODSHOP_OCCUPANT_POS },
+    seatFacing: WOODSHOP_OCCUPANT_FACING,
+    minTier: 'friendly',
+    minAffinity: 45,
+    defaultDurationMinutes: 180,
+    minutesSpent: 15,
+    affinityDelta: 6,
+    reliabilityDelta: 2,
+    memoryId: 'mem_lr_barnaby_shop_tea',
+    memoryTitle: 'The Kettle Is Always On',
+    npcMemoryTag: 'shared_shop_tea',
+    activityNoun: 'shop tea',
+    offerPhases: ['morning'],
+    arrivalLine: (hostName) =>
+      `${hostName} wipes the shavings off the corner stool and reaches for the tin — the kettle, as always, is already on.`,
+    summaryCompose: (world) => ({
+      memorySummary: `Shared an unhurried shop tea hour with ${RESIDENTS.barnaby.name} at the Pinecone Woodshop tea corner — cedar on the breeze, the half built gazebo bench waiting on its clamps, and two stools that have clearly held a lifetime of quiet arguments with glue pots.`,
+      eventSummary: `Shared shop tea with ${RESIDENTS.barnaby.name} at Pinecone Woodshop.`,
+    }),
   },
   // LR-7 Sora / South Lantern Caravan — exterior shared activity (tea cart).
   // Mirrors the LR-6 exterior chassis field-for-field: proximity is checked

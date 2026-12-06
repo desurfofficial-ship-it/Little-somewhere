@@ -1,23 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
+  Bookmark,
   CalendarHeart,
   Check,
+  Clock,
   Compass,
   Feather,
+  Fish,
   Heart,
+  Leaf,
   PartyPopper,
   Sparkles,
+  Sprout,
+  Users,
   X,
 } from 'lucide-react';
-import {
-  BookmarkIcon,
-  BuildingGlyph,
-  FishingIcon,
-  JournalIcon,
-  NeighborsIcon,
-  PlantIcon,
-  WatchIcon,
-} from './icons';
 import {
   JournalTabId,
   buildPocketJournalView,
@@ -46,9 +44,9 @@ const TAB_DEFS: ReadonlyArray<{
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'stories', label: 'Stories', Icon: JournalIcon },
+  { id: 'stories', label: 'Stories', Icon: BookOpen },
   { id: 'memories', label: 'Memories', Icon: Feather },
-  { id: 'people', label: 'People', Icon: NeighborsIcon },
+  { id: 'people', label: 'People', Icon: Users },
   { id: 'discoveries', label: 'Discoveries', Icon: Compass },
 ];
 
@@ -220,9 +218,8 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
         {/* Notebook Header */}
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E5D9C7]">
           <div className="min-w-0">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-espresso leading-tight flex items-center gap-2">
-              <JournalIcon className="w-5 h-5 text-terracotta shrink-0" />
-              <span>Pocket Journal</span>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-espresso leading-tight">
+              Pocket Journal
             </h2>
             <p className="text-xs text-espresso-muted mt-0.5 leading-snug">
               <span className="font-mono-nums">Day {journal.day}</span> ({journal.seasonLabel}) ·{' '}
@@ -692,7 +689,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                          marker for rows kept in the durable chronicle. */}
                       {mem.isMilestone && (
                         <p className="text-[11px] text-honey-deep mt-1.5 flex items-center gap-1">
-                          <BookmarkIcon className="w-3 h-3" />
+                          <Bookmark className="w-3 h-3" aria-hidden="true" />
                           Kept in the neighborhood record
                         </p>
                       )}
@@ -871,6 +868,17 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                               {person.pursuitLine}
                             </p>
                           )}
+
+                          {/* Living Depth WP-gamma: the social-circle line —
+                             derived in journal.ts from world.npcSocialGroups
+                             (re-derived each day seam from mutual-confidant
+                             cliques). Renders nothing until a circle exists;
+                             descriptive only, never a checklist. */}
+                          {person.circleLine && (
+                            <p className="text-xs text-espresso-muted leading-relaxed">
+                              {person.circleLine}
+                            </p>
+                          )}
                         </>
                       )}
                     </div>
@@ -916,7 +924,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                   }}
                   className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-sage-deep hover:bg-sage text-sm font-semibold text-linen flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <WatchIcon className="w-4 h-4" />
+                  <Clock className="w-4 h-4" />
                   <span>Advance 2 Hours</span>
                 </button>
               </div>
@@ -980,7 +988,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                 </p>
                 <ul className="text-sm text-[#3D3128] space-y-2">
                   <li className="flex items-start gap-2">
-                    <FishingIcon className="w-4 h-4 text-sage-deep mt-0.5 shrink-0" />
+                    <Fish className="w-4 h-4 text-sage-deep mt-0.5 shrink-0" aria-hidden="true" />
                     <span>
                       Featured catch: <strong>{seasonalView.featuredFishLabel}</strong>{' '}
                       <span className="text-xs text-umber">(more often at the jetty this season)</span>
@@ -1001,7 +1009,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                   )}
                   {seasonalView.bonusCropLabels.length > 0 && (
                     <li className="flex items-start gap-2">
-                      <PlantIcon className="w-4 h-4 text-sage mt-0.5 shrink-0" />
+                      <Sprout className="w-4 h-4 text-sage mt-0.5 shrink-0" aria-hidden="true" />
                       <span>
                         Bonus harvest:{' '}
                         <strong>{seasonalView.bonusCropLabels.join(', ')}</strong>{' '}
@@ -1011,7 +1019,7 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                   )}
                   {seasonalView.forageLabel && (
                     <li className="flex items-start gap-2">
-                      <PlantIcon className="w-4 h-4 text-sage-deep mt-0.5 shrink-0" />
+                      <Leaf className="w-4 h-4 text-sage-deep mt-0.5 shrink-0" aria-hidden="true" />
                       <span>
                         Forage find: <strong>{seasonalView.forageLabel}</strong>{' '}
                         <span className="text-xs text-umber">(along the pond and orchard)</span>
@@ -1295,12 +1303,8 @@ export const JournalDrawer: React.FC<JournalDrawerProps> = ({
                       }`}
                     >
                       <div className="flex items-baseline justify-between gap-2">
-                        <h4 className="font-display text-base font-semibold text-espresso flex items-center gap-1.5 min-w-0">
-                          <BuildingGlyph
-                            landmarkId={lm.id}
-                            className="w-4 h-4 text-terracotta shrink-0"
-                          />
-                          <span className="truncate">{lm.name}</span>
+                        <h4 className="font-display text-base font-semibold text-espresso">
+                          {lm.name}
                         </h4>
                         <span
                           className={`text-xs font-medium shrink-0 ${

@@ -2,14 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Gift,
   Heart,
   HeartHandshake,
   History,
+  Smile,
   Sparkles,
+  Sprout,
   UserRound,
   X,
 } from 'lucide-react';
-import { GiftIcon, InspectIcon, KeepsakeIcon, SproutIcon, TalkIcon } from './icons';
 import {
   CharacterEmotion,
   DialogueChoice,
@@ -90,7 +92,7 @@ function renderRelationshipTierIcon(tier: RelationshipTier, label: string) {
           aria-label={title}
           data-relationship-tier={tier}
         >
-          <TalkIcon className="w-3.5 h-3.5" />
+          <Smile className="w-3.5 h-3.5" />
         </span>
       );
     case 'acquaintance':
@@ -101,7 +103,7 @@ function renderRelationshipTierIcon(tier: RelationshipTier, label: string) {
           aria-label={title}
           data-relationship-tier={tier}
         >
-          <SproutIcon className="w-3.5 h-3.5" />
+          <Sprout className="w-3.5 h-3.5" />
         </span>
       );
     case 'stranger':
@@ -234,9 +236,8 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
             </div>
             <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
               <div className="min-w-0 pt-1.5">
-                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-espresso-muted flex items-center gap-1.5">
-                  <InspectIcon className="w-3.5 h-3.5 text-terracotta shrink-0" />
-                  <span>Taking a closer look</span>
+                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-espresso-muted">
+                  Taking a closer look
                 </p>
                 <h2 className="font-display text-lg sm:text-xl font-semibold text-espresso leading-snug break-words">
                   {propCard.title}
@@ -265,7 +266,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
                     key={`${chip.itemId}-${chip.count}`}
                     className="inline-flex items-center gap-1 rounded-lg bg-[#EEF3EC] border border-[#A7C0A8] px-2 py-1 text-xs font-semibold text-[#38553C]"
                   >
-                    <KeepsakeIcon className="w-3.5 h-3.5 text-sage shrink-0" />
+                    <Sparkles className="w-3 h-3 text-sage" aria-hidden="true" />
                     +{chip.count} {PERSONAL_ITEM_MAP[chip.itemId]?.label ?? chip.itemId}
                   </span>
                 ))}
@@ -378,7 +379,6 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
               <div className="text-[11px] sm:text-xs text-espresso-muted flex items-center gap-x-1.5 flex-wrap leading-tight mt-1">
                 {/* WP2: separators ride at the END of each unit so a wrap never opens
                     with a dangling leading "·" (live-verified mobile wrap defect) */}
-                <TalkIcon className="w-3.5 h-3.5 text-terracotta/80 shrink-0" />
                 <span className="whitespace-nowrap">{node.speakerRole} ·</span>
                 <span className="whitespace-nowrap">{emotionLabel} ·</span>
                 <span className="font-medium text-sage-deep whitespace-nowrap">{tierLabel}</span>
@@ -469,7 +469,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
             <span
               aria-hidden="true"
               data-testid="dialogue-continue-hint"
-              className="animate-continue-hint absolute bottom-0.5 right-0 bg-linen/85 rounded-lg shadow-sm p-0.5 text-terracotta-deep"
+              className="animate-continue-hint absolute bottom-0.5 right-0 bg-linen/85 rounded-full shadow-sm p-0.5 text-terracotta-deep"
             >
               <ChevronDown className="w-4 h-4" />
             </span>
@@ -497,7 +497,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
               >
                 <span className="leading-snug">{choice.label}</span>
                 {isGift ? (
-                  <GiftIcon className="w-4 h-4 text-sage shrink-0" />
+                  <Gift className="w-4 h-4 text-sage shrink-0" aria-hidden="true" />
                 ) : (
                   <ChevronRight
                     className={`w-4 h-4 shrink-0 ${toneChevron}`}
@@ -516,7 +516,7 @@ export const DialogueSheet: React.FC<DialogueSheetProps> = ({
                   onClick={() => setGiftPickerOpen((v) => !v)}
                   className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#EEF3EC] hover:bg-[#E2ECE0] border border-[#B6CBB5] text-[#263829] text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <GiftIcon className="w-4 h-4 text-sage shrink-0" />
+                  <Gift className="w-4 h-4 text-sage shrink-0" />
                   <span>{giftPickerOpen ? 'Hide Satchel Gifts' : 'Offer Gift from Satchel'}</span>
                 </button>
               </div>
