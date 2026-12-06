@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Clock, Download, History, Mail, Upload, Volume2, VolumeX } from 'lucide-react';
+import { Download, History, Upload, Volume2, VolumeX } from 'lucide-react';
+import { CameraIcon, PostIcon, WatchIcon } from './icons';
 import { RESIDENT_ORDER } from '../game/residents';
 import {
   exportWorldSaveEnvelope,
@@ -173,7 +174,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               onClick={onOpenMailbox}
               className="min-h-[44px] w-full px-4 py-2.5 rounded-xl border border-stone-line bg-card-warm hover:bg-linen-deep text-sm font-medium text-espresso transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              <Mail className="w-4 h-4 text-terracotta" />
+              <PostIcon className="w-4 h-4 text-terracotta" />
               Village Post &amp; Stamp Folio
             </button>
           )}
@@ -193,7 +194,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               onClick={onAdvanceTwoHours}
               className="min-h-[44px] w-full px-4 py-2.5 rounded-xl border border-stone-line bg-card-warm hover:bg-linen-deep text-sm font-medium text-espresso transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              <Clock className="w-4 h-4 text-terracotta" />
+              <WatchIcon className="w-4 h-4 text-terracotta" />
               Advance time 2 hours
             </button>
           )}
@@ -203,7 +204,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               onClick={onOpenCamera}
               className="sm:hidden min-h-[44px] w-full px-4 py-2.5 rounded-xl border border-stone-line bg-card-warm hover:bg-linen-deep text-sm font-medium text-espresso transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              <Camera className="w-4 h-4 text-terracotta" />
+              <CameraIcon className="w-4 h-4 text-terracotta" />
               Camera Viewfinder
             </button>
           )}

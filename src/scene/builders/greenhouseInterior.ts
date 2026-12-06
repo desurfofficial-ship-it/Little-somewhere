@@ -195,7 +195,7 @@ export function buildSunbeamGreenhouseInterior(
       color: '#FFD9A0',
       emissive: '#FF9A3C',
       emissiveIntensity: 0.55,
-      roughness: 0.5,
+      roughness: 0.38,
       metalness: 0.0,
     }),
   );

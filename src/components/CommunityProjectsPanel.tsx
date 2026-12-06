@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
-import { Check, MapPin, Users, X } from 'lucide-react';
+import { Check, MapPin, X } from 'lucide-react';
+import { NeighborsIcon } from './icons';
 import { getCommunityProjectsView } from '../game/community';
 import { getItemCount } from '../game/inventory';
 import { PersonalItemId, WorldState } from '../game/types';
@@ -88,7 +89,7 @@ export const CommunityProjectsPanel: React.FC<CommunityProjectsPanelProps> = ({
         {/* Fixed summary strip — totals across every open shelf */}
         <div className="px-4 sm:px-5 py-3 border-b border-[#EFE5D6] flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-lg bg-linen-deep text-[#4E4036] font-medium">
-            <Users className="w-3.5 h-3.5 text-terracotta shrink-0" />
+            <NeighborsIcon className="w-3.5 h-3.5 text-terracotta shrink-0" />
             <span>
               <span className="font-mono-nums">{totals.contributed}</span> of{' '}
               <span className="font-mono-nums">{totals.goal}</span> strands gathered across town

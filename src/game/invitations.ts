@@ -4,7 +4,6 @@ import { DAY_END_MINUTE, advanceSimulationClock } from './time';
 import { distance2D } from './worldMap';
 import { getSharedActivityDef } from './activities';
 import { getBakeForDay } from './bakery';
-import { hasJournalMemory } from './chronicle';
 import { setOccupant } from './occupancy';
 import {
   InvitationHistoryEntry,
@@ -172,23 +171,6 @@ export function canOfferInvitation(
   const activity = getSharedActivityDef(activityId);
   if (!activity || activity.hostId !== hostId) {
     return { eligible: false, reason: 'invalid_activity' };
-  }
-
-  // Living Depth WP-epsilon: one-time shared activities are refused at the
-  // OFFER layer once completed, not only at the completion layer. Before this
-  // gate, a completed host could re-offer days later, accept, occupy their
-  // station, and then strand the player with a completion choice that
-  // `completeSharedActivity` silently refuses (reason 'already_completed') —
-  // the host stayed seated over a no-op card. The topics already hide offers
-  // when eligibility fails (`requiresInvitationEligible`), so this single
-  // check removes the dead-end from every interior host room. The flag half
-  // is eviction-immune by design (LR2-07b), so the memory check alone would
-  // re-open the offer after journal trimming.
-  if (
-    hasJournalMemory(world, activity.memoryId) ||
-    world.sideFlags?.[`lrCompleted_${activity.id}`] === true
-  ) {
-    return { eligible: false, reason: 'already_completed' };
   }
 
   const lastOfferDay = invState.lastOfferDayByHost?.[hostId];

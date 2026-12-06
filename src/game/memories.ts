@@ -515,21 +515,6 @@ export function enforceResidentMemoryCapInPlace(
   }
 }
 
-/**
- * Records one NPC memory row (dedupe/upgrade/cap semantics above). Fold-parity
- * contract (Living Depth WP-epsilon): ANY path that can evict — new entry,
- * provenance upgrade, or intra-day cap pressure — must pass `biographies` (and
- * the resident) so evicted facts fold instead of vanishing. Honored by: the
- * encounter participant/witness writers and the gossip transfer (simulation
- * layer, in-place), the pursuit stage-turn seam, the festival attendance seam,
- * and the day-advance prune. KNOWN REMAINING GAP (bounded, low-frequency):
- * the pure action/activity reducers (dialogue choices, gifts, milestones,
- * community/fishing/gardens/mail/photography writers) do not pass biographies
- * — a row they evict intra-day skips its fold until the next day seam's
- * prune, which cannot see already-removed rows. Closing that gap requires a
- * clone-and-spread change across ~19 reducer sites; deferred with the Living
- * Depth campaign's follow-up notes.
- */
 export function recordNpcMemoryInPlace(
   npcMemories: Record<ResidentId, NpcMemoryEntry[]>,
   residentId: ResidentId,
@@ -581,10 +566,7 @@ export function recordNpcMemoryInPlace(
       delete upgraded.expiresDay;
     }
     list[existingIdx] = upgraded;
-    // Living Depth WP-epsilon (fold parity): the upgrade path can evict just
-    // like the new-entry path, so it folds with the same discipline — the
-    // caller's biographies ride along when provided.
-    enforceResidentMemoryCapInPlace(list, currentDay, biographies, residentId);
+    enforceResidentMemoryCapInPlace(list, currentDay);
     return upgraded;
   }
 
@@ -1381,10 +1363,7 @@ export function propagateEncounterGossipInPlace(
       detail: chosen.detail ? stripAcousticOnly(chosen.detail) : undefined,
     });
 
-    // Living Depth WP-epsilon (fold parity): the transfer can evict the
-    // listener's oldest row; fold with the same discipline as the encounter
-    // participant writer (sim-layer in-place ownership of both containers).
-    recordNpcMemoryInPlace(npcMemories, listenerId, transferredEntry, world.day, world.npcBiographies);
+    recordNpcMemoryInPlace(npcMemories, listenerId, transferredEntry, world.day);
 
     // Increment sharedCount on speaker's entry cleanly
     const speakerIdx = speakerList.findIndex(

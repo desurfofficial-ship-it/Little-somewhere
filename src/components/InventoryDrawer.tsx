@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Home, PackageOpen, X } from 'lucide-react';
-import { KeepsakeIcon, SproutIcon } from './icons';
+import { X } from 'lucide-react';
+import { CottageIcon, GiftIcon, KeepsakeIcon, PlantIcon, SatchelIcon } from './icons';
 import { SubjectCanvas } from './DialogueVisuals';
 import { subjectForItem } from '../game/dialogue/assets';
 import { useDialogA11y } from './useDialogA11y';
@@ -84,8 +84,9 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E5D9C7]">
           <div className="min-w-0">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-espresso leading-tight">
-              Satchel &amp; Keepsakes
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-espresso leading-tight flex items-center gap-2">
+              <SatchelIcon className="w-5 h-5 text-sage shrink-0" />
+              <span>Satchel &amp; Keepsakes</span>
             </h2>
             <p className="text-xs text-espresso-muted mt-0.5 leading-snug">
               <span className="font-mono-nums">{totalCarried}</span>{' '}
@@ -107,7 +108,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                 aria-label="Open Willow Step Home Studio"
                 className="min-h-[44px] px-3 py-1.5 rounded-xl bg-linen-deep hover:bg-[#E7DAC5] border border-stone-line text-xs font-semibold text-espresso flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Home className="w-4 h-4 text-terracotta shrink-0" />
+                <CottageIcon className="w-4 h-4 text-terracotta shrink-0" />
                 <span className="hidden sm:inline">Decorate</span>
               </button>
             )}
@@ -153,7 +154,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
         <div tabIndex={0} className="flex-1 overflow-y-auto storybook-scroll p-4 sm:p-5 space-y-3">
           {ownedItems.length === 0 ? (
             <div className="p-5 rounded-xl bg-card-warm border border-parchment text-center space-y-2">
-              <PackageOpen className="w-6 h-6 text-[#8C7D6F] mx-auto" />
+              <SatchelIcon className="w-6 h-6 text-[#8C7D6F] mx-auto" />
               <p className="text-sm font-medium text-espresso">
                 Nothing tucked under this pocket right now.
               </p>
@@ -224,12 +225,12 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                           </>
                         ) : !def.giftable ? (
                           <>
-                            <SproutIcon className="w-3.5 h-3.5 text-sage shrink-0" />
+                            <PlantIcon className="w-3.5 h-3.5 text-sage shrink-0" />
                             <span>For sowing at Sunbeam Greenhouse</span>
                           </>
                         ) : (
                           <>
-                            <KeepsakeIcon className="w-3.5 h-3.5 text-terracotta shrink-0" />
+                            <GiftIcon className="w-3.5 h-3.5 text-terracotta shrink-0" />
                             <span>
                               {def.homeDisplayable === 'vase'
                                 ? 'Giftable · Fits table vase'

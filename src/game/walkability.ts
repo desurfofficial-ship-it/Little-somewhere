@@ -2,7 +2,7 @@ import { PlayerLocation, SeatSpot, Vec2 } from './types';
 import { COTTAGE_ZONE, computeInteriorWaypoints } from './cottage';
 import { BAKERY_SEAT_SPOTS } from './bakery';
 import { CW_OCCUPANT_APPROACH_POS } from './copperwheel';
-import { NOOK_OCCUPANT_APPROACH_POS, WOODSHOP_OCCUPANT_APPROACH_POS } from './occupancy';
+import { NOOK_OCCUPANT_APPROACH_POS } from './occupancy';
 import { isPointWalkable, resolveMovement } from './worldMap';
 import { interiorZoneFor } from './spatial/zones';
 import { walkablePoint, resolveZoneMovement, computeZoneWaypoints } from './spatial/query';
@@ -128,7 +128,6 @@ export function seatLocation(seat: SeatSpot): PlayerLocation {
     case 'bakery_interior':
     case 'nook_interior':
     case 'copperwheel_interior':
-    case 'woodshop_interior':
     case 'greenhouse_interior':
       return seat.zoneId;
     default:
@@ -151,9 +150,6 @@ export function occupantApproachPos(location: PlayerLocation): Vec2 | null {
       return { ...BAKERY_SEAT_SPOTS[0].approachPos };
     case 'copperwheel_interior':
       return { ...CW_OCCUPANT_APPROACH_POS };
-    case 'woodshop_interior':
-      // WP-C: Barnaby's tea-corner stool approach aisle.
-      return { ...WOODSHOP_OCCUPANT_APPROACH_POS };
     default:
       return null;
   }

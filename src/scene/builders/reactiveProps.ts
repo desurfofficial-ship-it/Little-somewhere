@@ -152,7 +152,7 @@ export function buildGreenhouseStageRig(palette: MaterialPalette): GreenhouseSta
     color: '#D9C8F0',
     emissive: new THREE.Color('#B48FE0'),
     emissiveIntensity: 0.55,
-    roughness: 0.5,
+    roughness: 0.68,
     metalness: 0.02,
   });
 
@@ -346,6 +346,7 @@ export function buildPuddleRig(palette: MaterialPalette): PuddleRig {
     color: '#8AA5B5',
     roughness: 0.1,
     metalness: 0.18,
+    envMapIntensity: 0.95,
     transparent: true,
     opacity: 0.6,
     depthWrite: false,

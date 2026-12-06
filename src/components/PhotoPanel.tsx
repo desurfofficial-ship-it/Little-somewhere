@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
-import { Aperture, Camera, Check, ImageIcon, MapPin, X } from 'lucide-react';
+import { Aperture, Check, ImageIcon, MapPin, X } from 'lucide-react';
+import { CameraIcon } from './icons';
 import { PHOTO_SUBJECTS, PhotoSubjectDef, getPhotoSubjectDef } from '../game/photography';
 import { WorldState } from '../game/types';
 import { useDialogA11y } from './useDialogA11y';
@@ -35,10 +36,10 @@ const CATEGORY_STYLE: Record<
   PhotoSubjectDef['category'],
   { label: string; swatch: string }
 > = {
-  landmark: { label: 'Landmark', swatch: '#C9A253' },
-  community: { label: 'Community', swatch: '#A7C0A8' },
-  water: { label: 'Quiet Water', swatch: '#7FB5C4' },
-  scenery: { label: 'Scenery', swatch: '#9B8BC4' },
+  landmark: { label: 'Landmark', swatch: '#E5A93C' },
+  community: { label: 'Community', swatch: '#5E8062' },
+  water: { label: 'Quiet Water', swatch: '#6F92C4' },
+  scenery: { label: 'Scenery', swatch: '#C86446' },
 };
 
 function distanceTo(
@@ -146,7 +147,7 @@ export const PhotoPanel: React.FC<PhotoPanelProps> = ({
                 : 'bg-linen-deep text-[#4E4036] hover:bg-[#EFE5D5]'
             }`}
           >
-            <Camera className="w-4 h-4 shrink-0" />
+            <CameraIcon className="w-4 h-4 shrink-0" />
             Viewfinder
           </button>
           <button
@@ -191,7 +192,7 @@ export const PhotoPanel: React.FC<PhotoPanelProps> = ({
                         <div className="min-w-0 flex items-start gap-2">
                           <span
                             aria-hidden="true"
-                            className="mt-1 inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                            className="mt-1 inline-block w-2.5 h-2.5 rounded-[3px] shrink-0"
                             style={{ backgroundColor: style.swatch }}
                           />
                           <div className="min-w-0">
@@ -224,7 +225,7 @@ export const PhotoPanel: React.FC<PhotoPanelProps> = ({
                           aria-label={`Capture photograph of ${subject.name}`}
                           className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors bg-sage-deep hover:bg-sage text-linen cursor-pointer flex items-center gap-1.5"
                         >
-                          <Camera className="w-3.5 h-3.5 shrink-0" />
+                          <CameraIcon className="w-3.5 h-3.5 shrink-0" />
                           {captured ? 'Capture again' : 'Capture'}
                         </button>
                       </div>
@@ -258,7 +259,7 @@ export const PhotoPanel: React.FC<PhotoPanelProps> = ({
                         <div className="flex items-start gap-2">
                           <span
                             aria-hidden="true"
-                            className="mt-1 inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                            className="mt-1 inline-block w-2.5 h-2.5 rounded-[3px] shrink-0"
                             style={{ backgroundColor: style.swatch }}
                           />
                           <div className="min-w-0">

@@ -356,10 +356,8 @@ test('SC-A-06: COMMUNITY_ECHO_TOPICS are contiguous, photo echoes follow at the 
   // shared-visit echo tail milestone is preserved by existence (append-only).
   assert.ok(golden.topics.some((t) => t.id === 'everyday_toby_sketching_echo'),
     'Stage 3 shared-visit echo tail milestone still registered');
-  // Living Depth WP-β: the tail migrated again — the ten festival echo
-  // topics now follow the pursuit echoes (append-only).
-  assert.equal(golden.topics.at(-1)!.id, 'everyday_festival_toby',
-    'golden tail is the last festival echo topic (appended at registry tail)');
+  assert.equal(golden.topics.at(-1)!.id, 'everyday_pursuit_toby_stage_2',
+    'golden tail is the last pursuit echo topic (appended at registry tail)');
 
   // Field-for-field pin on the three community echo topics (anti-fraud backstop).
   for (const expected of [

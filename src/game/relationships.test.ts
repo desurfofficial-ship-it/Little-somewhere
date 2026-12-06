@@ -39,18 +39,6 @@ test('relationship tiers, canonical pair keys, and baseline lore bonds initializ
 
 test('daily small-talk cap prevents Day 1 trust-farming exploit while milestones still award hearts', () => {
   let world = createFreshWorldState();
-  // WP-C: Barnaby's shop now opens with an interior invite topic (priority 16)
-  // and a daily check-in (priority 15). This test exercises the SMALL-TALK cap
-  // specifically, so seed the world as a player who has already visited the
-  // shop and already heard today's check-in — exactly the state after a first
-  // visit — leaving the small-talk rotation as the live top topic.
-  world.sideFlags = { ...world.sideFlags, woodshopVisited: true };
-  world.topicHistory['daily_barnaby_woodshop_checkin'] = {
-    seenCount: 1,
-    lastSeenDay: world.day,
-    lastSeenPhase: 'morning',
-    chosenChoiceIds: [],
-  };
   // Speak to Barnaby repeatedly using small-talk choice (barnaby_craft)
   for (let i = 0; i < 6; i++) {
     const session = buildResidentDialogue('barnaby', world, 'morning');

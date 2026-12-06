@@ -487,38 +487,17 @@ test('LR-EXP-01 (Stage 2): completion survives journal eviction — re-completio
   let world = evicted;
   for (let i = 0; i < 3; i++) world = { ...world, day: world.day + 1 };
 
-  // 4. Living Depth WP-epsilon: the OFFER layer now closes the exploit window
-  // outright — a completed one-time activity is refused at offer time (the
-  // durable chronicle row survives the everyday eviction).
+  // 4. Re-offer must be eligible (the exploit window is genuinely open).
   const reoffer = offerInvitation(world, 'nora', 'share_featured_reading');
-  assert.equal(reoffer.ok, false, 'offer layer refuses the re-offer (exploit window closed at the source)');
-  assert.equal(reoffer.reason, 'already_completed');
+  assert.equal(reoffer.ok, true, 're-offer eligible after eviction (exploit window open)');
 
-  // 5. Defense in depth: the COMPLETION layer still refuses with nothing
-  // granted even if a stale client reaches the frame. Staged directly through
-  // the real accept reducer (offer gate bypassed by attaching an offered
-  // invitation by hand), then the real enter reducer's outcome shape.
-  const directWorld: WorldState = {
-    ...world,
-    invitations: {
-      active: {
-        id: 'inv_share_featured_reading_staged',
-        status: 'offered',
-        hostId: 'nora',
-        activityId: 'share_featured_reading',
-        offeredDay: world.day,
-        expiresDay: world.day + 1,
-        windowStartMinute: 360,
-        windowEndMinute: 1290,
-      },
-      history: world.invitations?.history ?? [],
-      lastOfferDayByHost: { ...(world.invitations?.lastOfferDayByHost ?? {}), nora: world.day },
-    },
-  };
-  const accepted = acceptInvitation(directWorld);
-  assert.equal(accepted.ok, true, 'staged re-invitation accepted (defense-in-depth frame)');
+  // 5. Completion must be refused with nothing granted. The completion frame
+  // (accepted invite + occupant present) mirrors exactly what the real
+  // offer→accept→enter reducers produce; the guard sits after those checks.
+  const accepted = acceptInvitation(reoffer.world);
+  assert.equal(accepted.ok, true, 're-invitation accepted (staging)');
   const reActive = accepted.world.invitations.active;
-  assert.ok(reActive, 'staged invitation active');
+  assert.ok(reActive, 're-offer produced an active invitation');
   const entered: WorldState = {
     ...accepted.world,
     playerLocation: 'nook_interior',

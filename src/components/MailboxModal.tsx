@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Mail, Send, Sparkles, Stamp, X } from 'lucide-react';
+import { Check, Send, Sparkles, X } from 'lucide-react';
+import { PostIcon, StampIcon } from './icons';
 import {
   POSTCARD_MOTIFS,
   PostcardMotifId,
@@ -263,7 +264,7 @@ export const MailboxModal: React.FC<MailboxModalProps> = ({
         <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-stone-line bg-linen-deep flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Mail className="w-5 h-5 text-terracotta shrink-0" aria-hidden="true" />
+              <PostIcon className="w-5 h-5 text-terracotta shrink-0" />
               <h2 className="font-display text-lg sm:text-2xl font-bold text-espresso leading-tight">
                 Willow Mailbox &amp; Village Post
               </h2>
@@ -299,10 +300,10 @@ export const MailboxModal: React.FC<MailboxModalProps> = ({
                   : 'bg-linen text-espresso border-stone-line hover:bg-linen-deep'
               }`}
             >
-              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <PostIcon className="w-4 h-4 shrink-0" />
               <span>Inbox ({desk.unlockedCount})</span>
               {desk.unreadCount > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-honey text-espresso text-[10px] font-bold font-mono-nums">
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-md bg-honey text-espresso text-[10px] font-bold font-mono-nums">
                   {desk.unreadCount} new
                 </span>
               )}
@@ -340,7 +341,7 @@ export const MailboxModal: React.FC<MailboxModalProps> = ({
                   : 'bg-linen text-espresso border-stone-line hover:bg-linen-deep'
               }`}
             >
-              <Stamp className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <StampIcon className="w-4 h-4 shrink-0" />
               <span>
                 Stamp Folio ({desk.stampsCollected}/{desk.totalStamps})
               </span>

@@ -388,12 +388,6 @@ export const PROP_INTERACTABLES: PropInteractable[] = [
   { id: 'nook_door', name: 'Linden Book Nook Door', x: -11.8, z: -1.0, interactRadius: 2.2 },
   // WP-B3: migrated +0.5 east with the mount; the 0.65 m R3 band offset is unchanged.
   { id: 'copperwheel_door', name: 'Copperwheel Cottage Door', x: 13.6, z: -7.15, interactRadius: 2.2 },
-  // WP-C: the Pinecone Woodshop west door becomes functional. Approach sits
-  // 0.5 m west of the workshop_barnaby plot edge (x 9.0) at the door's world
-  // z (13.0) — inside the 0.3-0.7 m R3 band; the core west face (door leaf at
-  // x ~9.56) is east of the plot edge, so the approach reads the plot datum
-  // like every other door row.
-  { id: 'woodshop_door', name: 'Pinecone Woodshop Door', x: 8.5, z: 13.0, interactRadius: 2.2 },
   { id: 'old_stone_well', name: 'Old Stone Well', x: -20.2, z: 18.3, interactRadius: 2.5 },
   { id: 'rise_vista', name: 'Foxglove Rise Panorama', x: 22.0, z: 19.3, interactRadius: 2.6 },
   { id: 'marigold_bank', name: 'Wildflower Bank', x: 20.3, z: 3.3, interactRadius: 2.4 },
@@ -569,8 +563,6 @@ export function getPropInteractionMetrics(
       ? { x: -13.1, z: -1.0 }
       : propId === 'copperwheel_door'
       ? { x: 13.1, z: -9.4 }
-      : propId === 'woodshop_door'
-      ? { x: 9.8, z: 13.0 }
       : propId === 'cottage_window_box'
       ? { x: -10.8, z: 12.1 }
       : propId === 'greenhouse_planters'

@@ -6,7 +6,8 @@
  * prop so it works for any registered garden.
  */
 import React, { useMemo } from 'react';
-import { Droplets, Leaf, Scissors, Sprout, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { PlantIcon, ShearsIcon, SproutIcon, WateringIcon } from './icons';
 import {
   GREENHOUSE_CROPS,
   isLushStreak,
@@ -95,12 +96,12 @@ export function GardenPanel({
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-stone-line/50">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <Sprout className="w-5 h-5 text-sage-deep shrink-0" />
+            <PlantIcon className="w-5 h-5 text-sage-deep shrink-0" />
             <h2 className="font-display text-lg sm:text-xl font-bold text-espresso leading-tight">
               {def.label}
             </h2>
             {isResidentOwned && (
-              <span className="px-2 py-0.5 rounded-full bg-terracotta/15 text-xs font-semibold text-terracotta shrink-0">
+              <span className="px-2 py-0.5 rounded-lg bg-terracotta/15 text-xs font-semibold text-terracotta shrink-0">
                 Resident&apos;s bed
               </span>
             )}
@@ -122,21 +123,21 @@ export function GardenPanel({
 
           {/* Summary chips */}
           <div className="flex flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-full bg-sage-deep/15 text-xs font-semibold text-sage-deep">
+            <span className="px-3 py-1 rounded-lg bg-sage-deep/15 text-xs font-semibold text-sage-deep">
               {summary.emptyPlots} empty
             </span>
             {summary.growingPlots > 0 && (
-              <span className="px-3 py-1 rounded-full bg-honey/20 text-xs font-semibold text-honey-ink">
+              <span className="px-3 py-1 rounded-lg bg-honey/20 text-xs font-semibold text-honey-ink">
                 {summary.growingPlots} growing
               </span>
             )}
             {summary.thirstyPlots > 0 && (
-              <span className="px-3 py-1 rounded-full bg-terracotta/15 text-xs font-semibold text-terracotta">
+              <span className="px-3 py-1 rounded-lg bg-terracotta/15 text-xs font-semibold text-terracotta">
                 {summary.thirstyPlots} thirsty
               </span>
             )}
             {summary.readyPlots > 0 && (
-              <span className="px-3 py-1 rounded-full bg-sage-deep/25 text-xs font-semibold text-sage-deep">
+              <span className="px-3 py-1 rounded-lg bg-sage-deep/25 text-xs font-semibold text-sage-deep">
                 {summary.readyPlots} ready
               </span>
             )}
@@ -163,7 +164,7 @@ export function GardenPanel({
             onClick={() => onWaterAll(gardenId)}
             className="min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl bg-sage-deep hover:bg-sage text-linen text-sm font-semibold transition-colors"
           >
-            <Droplets className="w-4 h-4" />
+            <WateringIcon className="w-4 h-4" />
             {world.weather === 'light_rain' ? 'Water all thirsty plots (rain helps — free!)' : 'Water all thirsty plots (+8m)'}
           </button>
         )}
@@ -185,7 +186,7 @@ export function GardenPanel({
                       onClick={() => onPlantSeed(gardenId, crop.seedItemId, idx)}
                       className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sage-deep/15 hover:bg-sage-deep/25 text-xs sm:text-sm font-semibold text-espresso transition-colors"
                     >
-                      <Sprout className="w-3.5 h-3.5 inline mr-1 text-sage-deep" />
+                      <PlantIcon className="w-3.5 h-3.5 inline mr-1 text-sage-deep" />
                       {crop.label}
                       <span className="ml-1 text-espresso-muted">
                         ({getItemCount(world.inventory, crop.seedItemId)})
@@ -239,13 +240,13 @@ function PlotRow({
   return (
     <div className="flex items-center justify-between rounded-xl bg-linen-deep px-3 py-2.5">
       <div className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-linen">
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-linen">
           {isReady ? (
-            <Leaf className="w-4 h-4 text-sage-deep" />
+            <PlantIcon className="w-4 h-4 text-sage-deep" />
           ) : isGrowing ? (
-            <Sprout className="w-4 h-4 text-honey" />
+            <SproutIcon className="w-4 h-4 text-honey" />
           ) : (
-            <div className="w-3 h-3 rounded-full bg-stone-line" />
+            <div className="w-2.5 h-2.5 rounded-[3px] bg-stone-line" />
           )}
         </div>
         <div>
@@ -267,7 +268,7 @@ function PlotRow({
           onClick={() => onHarvest(gardenId, plotIndex)}
           className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sage-deep hover:bg-sage text-linen text-xs font-semibold transition-colors flex items-center gap-1.5"
         >
-          <Scissors className="w-3.5 h-3.5" />
+          <ShearsIcon className="w-3.5 h-3.5" />
           Harvest
         </button>
       )}

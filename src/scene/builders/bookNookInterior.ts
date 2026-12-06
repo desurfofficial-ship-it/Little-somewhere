@@ -1338,10 +1338,10 @@ export function buildLindenBookNookPorchDressing(
   const soilMat = palette.standard('#4A3527', 0.92, 0.0);
   const blossomMat = palette.standard('#EFA7B4', 0.72, 0.0);
   const leafMat = palette.standard('#5F8F5C', 0.78, 0.0);
-  const frostMat = palette.standard('#EAF2F6', 0.5, 0.06);
+  const frostMat = palette.standard('#EAF2F6', 0.32, 0.04);
   const snowMat = palette.standard('#F4F8FA', 0.62, 0.04);
   const evergreenMat = palette.standard('#3F6B4F', 0.8, 0.0);
-  const copperMat = palette.standard('#A96B4C', 0.5, 0.72);
+  const copperMat = palette.standard('#A96B4C', 0.28, 0.76, { envMapIntensity: 0.95 });
   const cushionMat = palette.standard('#8E5D74', 0.86, 0.0);
 
   // Spring: a copper bud vase with a blossom sprig on the step's north end.

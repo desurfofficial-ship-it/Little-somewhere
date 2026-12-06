@@ -728,33 +728,6 @@ export const RESIDENT_ORDER: ResidentId[] = (
   Object.keys(RESIDENTS) as ResidentId[]
 ).sort();
 
-/**
- * Festival gathering anchors (Living Depth WP-β, 2026-12-06). On the first
- * day of each season (`getTodayFestival(day) !== null`) the whole cast
- * gathers on Fountain Square for the afternoon and golden phases — the
- * world-side half of the seasonal festival, which the Journal Attend button
- * has always described ("the plaza fills with crates...") without staging.
- *
- * The anchors ring the Mossy Stone Fountain (`FOUNTAIN_CENTER`, basin circle
- * r 2.46) with >= 2.84 m clearance (2.46 basin + 0.38 NPC radius), stay clear
- * of every plaza circle obstacle (benches, tea cart, noticeboard) and keep
- * >= 1.2 m of pairwise spacing so rigs never overlap. Walkability at the NPC
- * radius is pinned by the festival battery test — do not move a spot without
- * re-pinning it. Determinism: the registry is static data; no RNG anywhere.
- */
-export const FESTIVAL_GATHER_SPOTS: Record<ResidentId, Vec2> = {
-  arthur: { x: -2.6, z: -1.6 },
-  barnaby: { x: -2.9, z: 2.2 },
-  clara: { x: 2.6, z: -1.6 },
-  jun: { x: 0.9, z: 5.0 },
-  mina: { x: 2.9, z: 2.2 },
-  nora: { x: -3.6, z: 0.6 },
-  pip: { x: 1.6, z: -2.4 },
-  rowan: { x: -1.6, z: -2.4 },
-  sora: { x: -0.9, z: 5.0 },
-  toby: { x: 3.6, z: 0.6 },
-};
-
 export function getResidentScheduleSlot(
   id: ResidentId,
   phase: TimePhase,

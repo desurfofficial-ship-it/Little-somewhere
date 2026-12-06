@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Flame, Flower2, Frame, Home, Sparkles, X } from 'lucide-react';
+import { Check, Sparkles, X } from 'lucide-react';
+import { CottageIcon, HearthIcon, ShelfIcon, VaseIcon } from './icons';
 import {
   HEARTH_RECIPES,
   PERSONAL_ITEM_MAP,
@@ -31,10 +32,10 @@ const STATION_TABS: ReadonlyArray<{
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'hearth', label: 'Hearth & Kettle', Icon: Flame },
-  { id: 'vase', label: 'Table Vase', Icon: Flower2 },
-  { id: 'shelf', label: 'Keepsake Shelf', Icon: Frame },
-  { id: 'decorate', label: 'Decorate Home', Icon: Home },
+  { id: 'hearth', label: 'Hearth & Kettle', Icon: HearthIcon },
+  { id: 'vase', label: 'Table Vase', Icon: VaseIcon },
+  { id: 'shelf', label: 'Keepsake Shelf', Icon: ShelfIcon },
+  { id: 'decorate', label: 'Decorate Home', Icon: CottageIcon },
 ];
 
 export const CottageStationModal: React.FC<CottageStationModalProps> = ({
@@ -402,7 +403,7 @@ export const CottageStationModal: React.FC<CottageStationModalProps> = ({
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-linen/94 p-5">
             {brewSteps ? (
               <div className="w-full max-w-sm text-center space-y-3" aria-live="polite">
-                <Flame className="w-6 h-6 text-terracotta mx-auto animate-pulse" />
+                <HearthIcon className="w-6 h-6 text-terracotta mx-auto" />
                 <h3 className="font-display text-lg font-semibold text-espresso">
                   Hearth &amp; Kettle at work
                 </h3>
@@ -410,7 +411,7 @@ export const CottageStationModal: React.FC<CottageStationModalProps> = ({
                   {getRecipeActivitySteps(brewSteps.recipeId).map((_, idx) => (
                     <span
                       key={idx}
-                      className={`w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
+                      className={`w-2.5 h-2.5 rounded-[3px] transition-colors duration-300 ${
                         idx <= brewSteps.stepIndex ? 'bg-terracotta' : 'bg-parchment'
                       }`}
                     />

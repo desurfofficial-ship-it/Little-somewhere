@@ -558,7 +558,7 @@ export function buildProgressionPresentation(
   barnabyDishGroup.name = 'prog_echo_barnaby_dish';
   {
     const dish = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.1, 0.075, 0.045, 8)), cedarMat);
-    const beeswax = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.075, 0.06, 0.012, 8)), palette.standard('#E9C97E', 0.5, 0.05));
+    const beeswax = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.075, 0.06, 0.012, 8)), palette.standard('#E9C97E', 0.42, 0.05));
     beeswax.position.y = 0.024;
     barnabyDishGroup.add(dish, beeswax);
     barnabyDishGroup.position.set(13.45, 1.06, 15.6);

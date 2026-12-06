@@ -1,17 +1,23 @@
 import { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  Camera,
-  Clock,
-  Home,
-  MessageCircle,
   Pause,
-  ShoppingBag,
   Sparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { SeasonGlyph, WeatherGlyph } from './components/icons';
+import {
+  CameraIcon,
+  CottageIcon,
+  InspectIcon,
+  JournalIcon,
+  PlantIcon,
+  SatchelIcon,
+  SeasonGlyph,
+  SitIcon,
+  TalkIcon,
+  WatchIcon,
+  WeatherGlyph,
+} from './components/icons';
 import {
   CarryableItemId,
   CottageInteractableId,
@@ -22,7 +28,6 @@ import {
   GreenhouseInteractableId,
   NookInteractableId,
   CopperwheelInteractableId,
-  WoodshopInteractableId,
   InteractiveTarget,
   PersonalItemId,
   PlayerLocation,
@@ -66,12 +71,10 @@ import {
   enterGreenhouseAction,
   enterNookAction,
   enterCopperwheelAction,
-  enterWoodshopAction,
   exitBakeryAction,
   exitGreenhouseAction,
   exitNookAction,
   exitCopperwheelAction,
-  exitWoodshopAction,
   giveInventoryItemAction,
   harvestPlotAction,
   interactWithCottageProp,
@@ -79,7 +82,6 @@ import {
   interactWithGreenhouseProp,
   interactWithNookProp,
   interactWithCopperwheelProp,
-  interactWithWoodshopProp,
   interactWithProp,
   markResidentMet,
   performFountainWishAction,
@@ -115,7 +117,6 @@ import {
   subjectKeyForGreenhouseProp,
   subjectKeyForNookProp,
   subjectKeyForPropId,
-  subjectKeyForWoodshopProp,
 } from './game/dialogue/assets';
 import { getLandmarkAt, getPropInteractionMetrics } from './game/worldMap';
 import { cozyAudio } from './game/audio';
@@ -213,10 +214,6 @@ export default function App() {
   // Overhaul G-13: autosave failure surfaces once per session, not every 5 s.
   const saveFailureToastedRef = useRef(false);
 
-  // Living Depth WP-zeta: bumping this key remounts the canvas after a WebGL
-  // context loss (webglcontextrestored or the recovery overlay tap), so React
-  // runs the full dispose path and rebuilds a healthy context.
-  const [sceneMountEpoch, setSceneMountEpoch] = useState(0);
   const [screenState, setScreenState] = useState<GameScreenState>(
     initialAutostart ? 'playing' : 'title',
   );
@@ -704,29 +701,6 @@ export default function App() {
           cozyAudio.playMemoryChime();
           showToast(`Memory saved: ${res.memoryUnlockedTitle}`);
         }
-      } else if (target.kind === 'woodshop_prop') {
-        const wid = target.woodshopPropId ?? (target.id as WoodshopInteractableId);
-        const res = interactWithWoodshopProp(current, wid);
-        if (res.actionType === 'exit_woodshop') {
-          playSceneVeil(() => {
-            commitWorld(res.nextWorld);
-            cozyAudio.playUiTap(0.98);
-            showToast('Stepped out beside Pinecone Woodshop.');
-          });
-          return;
-        }
-        if (res.nextWorld !== current) {
-          commitWorld(res.nextWorld);
-        }
-        triggerPlayerPulse('interact', target.worldPos);
-        cozyAudio.playUiTap(1.04);
-        setDialogueSession(null);
-        setActivePropId(null);
-        setPropCard({ ...res, subjectImageKey: subjectKeyForWoodshopProp(wid) });
-        if (res.memoryUnlockedTitle) {
-          cozyAudio.playMemoryChime();
-          showToast(`Memory saved: ${res.memoryUnlockedTitle}`);
-        }
       } else if (target.kind === 'bakery_prop') {
         const bid = target.bakeryPropId ?? (target.id as BakeryInteractableId);
         const res = interactWithBakeryProp(current, bid);
@@ -799,17 +773,6 @@ export default function App() {
         if (pid === 'copperwheel_door') {
           playSceneVeil(() => {
             const enteredNow = enterCopperwheelAction(worldRef.current);
-            commitWorld(enteredNow.nextWorld);
-            cozyAudio.playUiTap(1.06);
-            if (enteredNow.toast) {
-              showToast(enteredNow.toast);
-            }
-          });
-          return;
-        }
-        if (pid === 'woodshop_door') {
-          playSceneVeil(() => {
-            const enteredNow = enterWoodshopAction(worldRef.current);
             commitWorld(enteredNow.nextWorld);
             cozyAudio.playUiTap(1.06);
             if (enteredNow.toast) {
@@ -1264,24 +1227,6 @@ export default function App() {
           cozyAudio.playUiTap(0.98);
           showToast(exited.toast);
         });
-      } else if (actionType === 'enter_woodshop') {
-        playSceneVeil(() => {
-          const entered = enterWoodshopAction(worldRef.current);
-          commitWorld(entered.nextWorld);
-          setActivePropId(null);
-          setPropCard(null);
-          cozyAudio.playUiTap(1.06);
-          showToast(entered.toast);
-        });
-      } else if (actionType === 'exit_woodshop') {
-        playSceneVeil(() => {
-          const exited = exitWoodshopAction(worldRef.current);
-          commitWorld(exited.nextWorld);
-          setActivePropId(null);
-          setPropCard(null);
-          cozyAudio.playUiTap(0.98);
-          showToast(exited.toast);
-        });
       } else if (actionType === 'enter_bakery') {
         playSceneVeil(() => {
           const entered = enterBakeryAction(worldRef.current);
@@ -1364,8 +1309,7 @@ export default function App() {
       } else if (
         actionType === 'share_featured_reading' ||
         actionType === 'share_morning_pastry' ||
-        actionType === 'share_workbench_hour' ||
-        actionType === 'share_shop_tea'
+        actionType === 'share_workbench_hour'
       ) {
         // LR-3 / LR-5 dual-surface completion (QA-07 / LR3-36; proposal constraint F-P4):
         // the activityId derives from the LIVE accepted invitation — never a
@@ -1754,8 +1698,6 @@ export default function App() {
       ? 'Linden Book Nook'
       : playerLocation === 'copperwheel_interior'
       ? 'Copperwheel Cottage'
-      : playerLocation === 'woodshop_interior'
-      ? 'Pinecone Woodshop'
       : landmark.name;
   const isAtWillowHomeOrPorch =
     playerLocation === 'cottage_interior' ||
@@ -1777,7 +1719,6 @@ export default function App() {
       {/* Persistent 3D Isometric World Viewport */}
       <SceneErrorBoundary>
         <NeighborhoodCanvas
-          key={sceneMountEpoch}
           screenState={screenState}
           worldRef={worldRef}
           joystickVectorRef={joystickVectorRef}
@@ -1793,7 +1734,6 @@ export default function App() {
           onDiscoveryFound={handleDiscoveryFound}
           onFeedbackToast={showToast}
           onSelectTarget={openTargetInteraction}
-          onContextLossRestart={() => setSceneMountEpoch((e) => e + 1)}
         />
       </SceneErrorBoundary>
 
@@ -1843,7 +1783,7 @@ export default function App() {
                   className="mt-1 flex items-center gap-1 text-xs sm:text-[11px] text-terracotta font-semibold hover:text-terracotta/80 transition-colors min-h-[44px] min-w-0 max-w-full"
                   aria-label={`Open Journal — ${nextHint.label}${nextHint.detail ? `, ${nextHint.detail}` : ''}`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-terracotta shrink-0" aria-hidden="true" />
+                  <JournalIcon className="w-3.5 h-3.5 text-terracotta shrink-0" />
                   <span className="truncate">{nextHint.label}</span>
                   {nextHint.detail && (
                     <>
@@ -1863,7 +1803,7 @@ export default function App() {
                 title="Advance time 2 hours"
                 className="flex min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-2 justify-center rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs font-semibold items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Clock className="w-4 h-4 text-terracotta" />
+                <WatchIcon className="w-4 h-4 text-terracotta" />
                 <span className="hidden sm:inline">+2h</span>
               </button>
 
@@ -1893,7 +1833,7 @@ export default function App() {
                       : 'bg-linen/95 hover:bg-linen-deep border-stone-line text-espresso'
                   }`}
                 >
-                  <Home className={`w-4 h-4 shrink-0 ${decorateOpen ? 'text-linen' : 'text-terracotta'}`} />
+                  <CottageIcon className={`w-4 h-4 shrink-0 ${decorateOpen ? 'text-linen' : 'text-terracotta'}`} />
                   <span className="hidden sm:inline">Decorate</span>
                 </button>
               )}
@@ -1915,7 +1855,7 @@ export default function App() {
                 title="Satchel & Keepsakes [I]"
                 className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <ShoppingBag className="w-4 h-4 text-sage shrink-0" />
+                <SatchelIcon className="w-4 h-4 text-sage shrink-0" />
                 <span className="hidden sm:inline">Satchel</span>
               </button>
 
@@ -1944,7 +1884,7 @@ export default function App() {
                 title="Camera [F]"
                 className="flex min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Camera className="w-4 h-4 text-terracotta shrink-0" />
+                <CameraIcon className="w-4 h-4 text-terracotta shrink-0" />
                 <span className="hidden sm:inline">Camera</span>
               </button>
 
@@ -1970,13 +1910,13 @@ export default function App() {
                 title="Pocket Journal [J]"
                 className="relative min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <BookOpen className="w-4 h-4 text-terracotta shrink-0" />
+                <JournalIcon className="w-4 h-4 text-terracotta shrink-0" />
                 <span className="hidden sm:inline">Journal</span>
                 {journalUnreadCount > 0 && (
                   <span
                     data-testid="journal-unread-badge"
                     aria-hidden="true"
-                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta-deep text-linen text-[10px] font-bold font-mono-nums flex items-center justify-center shadow-sm"
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-md bg-terracotta-deep text-linen text-[10px] font-bold font-mono-nums flex items-center justify-center shadow-sm"
                   >
                     {journalUnreadCount > 99 ? '99+' : journalUnreadCount}
                   </span>
@@ -2068,7 +2008,8 @@ export default function App() {
                     }
                     className="min-h-[44px] px-3.5 py-2 rounded-xl bg-linen/95 hover:bg-linen-deep border border-stone-line text-espresso text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Stand Up
+                    <SitIcon className="w-4 h-4 text-terracotta shrink-0" />
+                    <span>Stand Up</span>
                   </button>
                 )}
                 {!introTipDismissed && (
@@ -2105,9 +2046,16 @@ export default function App() {
                     className="min-h-[48px] max-w-full px-4 sm:px-5 py-3 rounded-2xl bg-terracotta-deep hover:bg-terracotta active:scale-[0.98] text-linen font-semibold text-sm sm:text-base shadow-elevation-sheet flex items-center gap-2 sm:gap-2.5 transition-all cursor-pointer"
                   >
                     {nearestTarget.kind === 'resident' ? (
-                      <MessageCircle className="w-4 h-4 shrink-0" />
+                      <TalkIcon className="w-4 h-4 shrink-0" />
+                    ) : nearestTarget.kind === 'seat' ? (
+                      <SitIcon className="w-4 h-4 shrink-0" />
+                    ) : nearestTarget.id.startsWith('garden_') ||
+                      nearestTarget.greenhousePropId === 'greenhouse_potting' ||
+                      nearestTarget.greenhousePropId === 'greenhouse_shelf' ||
+                      nearestTarget.greenhousePropId === 'greenhouse_water' ? (
+                      <PlantIcon className="w-4 h-4 shrink-0" />
                     ) : (
-                      <Sparkles className="w-4 h-4 shrink-0" />
+                      <InspectIcon className="w-4 h-4 shrink-0" />
                     )}
                     <span className="truncate">{nearestTarget.actionLabel}</span>
                     <span className="hidden sm:inline text-xs opacity-80 font-mono-nums shrink-0">[E]</span>

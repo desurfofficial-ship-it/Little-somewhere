@@ -309,7 +309,7 @@ export function buildStorybookGazebo(
   // 6. Nora's Marigold Festival Bunting & Ribbon Ring (toggled on reconciliation)
   const ribbonMesh = new THREE.Mesh(
     new THREE.TorusGeometry(2.36, 0.065, 6, 24),
-    palette.standard('#EFA93B', 0.5, 0.06),
+    palette.standard('#EFA93B', 0.82, 0.02, { mapSet: 'fabric' }),
   );
   ribbonMesh.rotation.x = Math.PI / 2;
   ribbonMesh.position.y = 4.26;

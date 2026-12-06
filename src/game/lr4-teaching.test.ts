@@ -342,9 +342,8 @@ test('LR4-04: Nora teaching topic stays hidden before grant, surfaces immediatel
   // topic; the seasonal-voice tail milestone is preserved by existence.
   assert.ok(golden.topics.some((t) => t.id === 'season_winter_early_lanterns'));
   assert.ok(golden.topics.some((t) => t.id === 'everyday_toby_sketching_echo'));
-  // Stage 4 WP-A: tail migrated to the last pursuit echo topic; Living Depth
-  // WP-β appended the ten festival echoes after them (append-only).
-  assert.equal(golden.topics.at(-1)?.id, 'everyday_festival_toby');
+  // Stage 4 WP-A: tail migrated to the last pursuit echo topic (append-only).
+  assert.equal(golden.topics.at(-1)?.id, 'everyday_pursuit_toby_stage_2');
 });
 
 test('LR4-05: sanitizer strips unknown knowledge ids with warning, dedupes valid ids, and preserves schema v13', () => {

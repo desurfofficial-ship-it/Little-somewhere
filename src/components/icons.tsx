@@ -16,6 +16,15 @@
  *
  * Interaction (4-Knives atlas, 2026-12-05):
  *   TalkIcon · GiftIcon · InspectIcon · SitIcon · PlantIcon · JournalIcon
+ *
+ * Village Buildings (4-Knives 3×2 atlas, 2026-12-05):
+ *   CottageIcon · BakeryIcon · GreenhouseIcon · BookNookIcon · WorkshopIcon · GazeboIcon
+ *
+ * Cozy Activity & Tool icons — 4-Knives 3×2 atlas (2026-12-05):
+ *   HearthIcon · CameraIcon · PostIcon · WateringIcon · FishingIcon · VaseIcon
+ *
+ * Storybook Keepsake & Utility icons — 4-Knives 3×2 atlas (2026-12-05):
+ *   WatchIcon · StampIcon · NeighborsIcon · ShelfIcon · ShearsIcon · BookmarkIcon
  */
 
 interface StorybookIconProps {
@@ -261,6 +270,296 @@ export function JournalIcon({ className }: StorybookIconProps) {
       <path d="M14.2 12.4l1.1-2.6" />
     </svg>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Village building icons — 4-Knives 3×2 atlas (2026-12-05)            */
+/* Generated in building_icons_atlas under locked palette + 3×2 rules, */
+/* then translated into the project SVG style for crisp UI rendering.  */
+/* ------------------------------------------------------------------ */
+
+/** Willow Step Cottage — gable roof, stone chimney, timber porch & door. */
+export function CottageIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3.8 11.2L12 4.8l8.2 6.4" />
+      <path d="M16 7.8V5.2h2.2v4.1" />
+      <path d="M5.6 10.6v8.8h12.8v-8.8" />
+      <path d="M10.2 19.4v-5.1h3.6v5.1" />
+      <path d="M7.6 12.6h2.2v2.2H7.6z" />
+    </svg>
+  );
+}
+
+/** Hearth & Crumb Bakery — stone bakehouse with arched hearth oven opening. */
+export function BakeryIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 11.2L12 5l8 6.2" />
+      <path d="M16.2 7.6V5.2h2v3.8" />
+      <path d="M5.8 10.8v8.6h12.4v-8.6" />
+      <path d="M8.8 19.4v-3.5a3.2 3.2 0 0 1 6.4 0v3.5" />
+      <path d="M7.8 19.4h8.4" />
+    </svg>
+  );
+}
+
+/** Sunbeam Greenhouse — pitched glass conservatory with timber mullions. */
+export function GreenhouseIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 11L12 5.2 20 11" />
+      <path d="M5.6 10.6v8.8h12.8v-8.8" />
+      <path d="M5.6 11h12.8" />
+      <path d="M12 5.2v14.2" />
+      <path d="M8.6 11v8.4" />
+      <path d="M15.4 11v8.4" />
+    </svg>
+  );
+}
+
+/** Linden Book Nook — wooden bookshop with scalloped awning & bay window. */
+export function BookNookIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4.4 9.8L12 4.8l7.6 5" />
+      <path d="M4.6 10h14.8l-.8 2.8c-1.1.7-2.4.7-3.4 0-1 .7-2.2.7-3.2 0-1 .7-2.2.7-3.2 0-1 .7-2.3.7-3.4 0L4.6 10Z" />
+      <path d="M5.8 13.2v6.2h12.4v-6.2" />
+      <path d="M7.6 19.4v-3.6h2.6v3.6" />
+      <path d="M12.4 15.2h3.8v2.6h-3.8z" />
+    </svg>
+  );
+}
+
+/** Copperwheel Cottage — timber workshop with brass gear medallion. */
+export function WorkshopIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 11.2L12 4.8l8 6.4" />
+      <path d="M5.8 10.6v8.8h12.4v-8.8" />
+      <circle cx="12" cy="10.8" r="2.1" />
+      <path d="M12 7.8v.9" />
+      <path d="M12 12.9v.9" />
+      <path d="M9 10.8h.9" />
+      <path d="M14.1 10.8h.9" />
+      <path d="M10.1 19.4v-3.8h3.8v3.8" />
+    </svg>
+  );
+}
+
+/** Old Bell Gazebo — octagonal spire pavilion with hanging brass bell. */
+export function GazeboIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3.8v1.4" />
+      <path d="M4.2 10.6L12 5.2l7.8 5.4H4.2Z" />
+      <path d="M6.6 10.6v6.6" />
+      <path d="M17.4 10.6v6.6" />
+      <path d="M5.4 17.2h13.2v2.2H5.4z" />
+      <path d="M12 10.6v1.1" />
+      <path d="M10.1 14.8c.2-1.7.8-2.7 1.9-2.7s1.7 1 1.9 2.7h-3.8Z" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Cozy Activity & Tool icons — 4-Knives 3×2 atlas (2026-12-05)        */
+/* Derived from cozy_activity_atlas under locked palette + 3×2 grid,   */
+/* rendered in the storybook 24-viewBox 1.8-stroke SVG voice.          */
+/* ------------------------------------------------------------------ */
+
+/** Hearth & Kettle — copper tea kettle warming over hearth embers. */
+export function HearthIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7.6 10.2c0-2.6 2-4.6 4.4-4.6s4.4 2 4.4 4.6" />
+      <path d="M6.6 10.4h10.8l.8 5.2c.2 1-.6 1.8-1.6 1.8H7.4c-1 0-1.8-.8-1.6-1.8l.8-5.2Z" />
+      <path d="M17.6 12.2l2.6-1.4-.4 2.4-1.8.8" />
+      <path d="M9.6 10.4c.5-.8 1.4-1.2 2.4-1.2s1.9.4 2.4 1.2" />
+      <path d="M6.2 20.2h11.6" />
+      <path d="M10.2 20.2c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8" />
+    </svg>
+  );
+}
+
+/** Folding Bellows Camera — weathered oak & brass camera with lens. */
+export function CameraIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4.6 7.8h14.8c.9 0 1.6.7 1.6 1.6v8.4c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6V9.4c0-.9.7-1.6 1.6-1.6Z" />
+      <path d="M8.8 7.8l1.1-2.2h4.2l1.1 2.2" />
+      <circle cx="12" cy="13.6" r="3.4" />
+      <circle cx="12" cy="13.6" r="1.2" />
+      <path d="M6.2 10.6h1.2" />
+    </svg>
+  );
+}
+
+/** Village Post — linen envelope sealed with a wax stamp. */
+export function PostIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3.8" y="6.2" width="16.4" height="11.6" rx="1.8" />
+      <path d="M4.4 7.2l7.6 5.6 7.6-5.6" />
+      <circle cx="12" cy="12.8" r="1.9" />
+    </svg>
+  );
+}
+
+/** Watering Can — copper & sage can with brass rose spout. */
+export function WateringIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M8.4 10.4h6.8l.8 7.8c.1.7-.5 1.3-1.2 1.3H8.8c-.7 0-1.3-.6-1.2-1.3l.8-7.8Z" />
+      <path d="M9.6 10.4V8.6c0-1.4 1-2.4 2.4-2.4s2.4 1 2.4 2.4v1.8" />
+      <path d="M15.4 14l4-3.2" />
+      <path d="M18.8 9.6l2 2.4" />
+      <path d="M8 12.2c-1.8.2-3 1.4-3 3s1.1 2.6 2.6 2.8" />
+    </svg>
+  );
+}
+
+/** Quiet Pond Fishing — bent bamboo rod, line, bobber, and water ripple. */
+export function FishingIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4.2 18.8C6.6 11.4 11.4 6.4 17.8 4.8" />
+      <path d="M17.8 4.8v7.4" />
+      <circle cx="17.8" cy="14" r="1.6" />
+      <path d="M12.6 18.2c1.4-.9 3.1-1.2 5.2-1.2s3.8.3 5.2 1.2" />
+      <path d="M14.4 20.4c1.1-.5 2.2-.7 3.4-.7s2.3.2 3.4.7" />
+    </svg>
+  );
+}
+
+/** Stoneware Table Vase — ceramic vase holding two chamomile blossoms. */
+export function VaseIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M9.4 12.6h5.2c1.2 1.8 1.6 3.8.8 6-.3.7-.9 1.2-1.7 1.2h-3.4c-.8 0-1.4-.5-1.7-1.2-.8-2.2-.4-4.2.8-6Z" />
+      <path d="M9 12.6h6" />
+      <path d="M11 12.6l-1.4-4.2" />
+      <path d="M13 12.6l1.6-4.8" />
+      <circle cx="9.2" cy="6.6" r="1.8" />
+      <circle cx="15" cy="6" r="1.8" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Storybook Keepsake & Utility icons — 4-Knives 3×2 atlas (2026-12-05)*/
+/* Derived from story_keepsake_atlas under locked palette + 3×2 grid, */
+/* rendered in the storybook 24-viewBox 1.8-stroke SVG voice.          */
+/* ------------------------------------------------------------------ */
+
+/** Brass Pocket Watch — round dial, crown ring, and hands. */
+export function WatchIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="13.2" r="7.2" />
+      <path d="M12 13.2V9.4" />
+      <path d="M12 13.2l2.8 1.6" />
+      <path d="M10.4 6h3.2" />
+      <circle cx="12" cy="4.2" r="1.6" />
+    </svg>
+  );
+}
+
+/** Village Wax Stamp — carved handle stamp beside a scalloped wax seal. */
+export function StampIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M9.6 4.6c1.5 0 2.4 1 2.2 2.4l-.8 3.6H8.2l-.8-3.6c-.2-1.4.7-2.4 2.2-2.4Z" />
+      <path d="M5.6 13.2h8v2.2h-8z" />
+      <path d="M7.6 10.6h4l1 2.6h-6l1-2.6Z" />
+      <circle cx="16.6" cy="16.6" r="3.4" />
+      <circle cx="16.6" cy="16.6" r="1.2" />
+    </svg>
+  );
+}
+
+/** Neighbors Gathering — paired miniature cottages joined by a winding lane. */
+export function NeighborsIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3.6 10.4L7.8 6.8l4.2 3.6" />
+      <path d="M4.8 9.6v6h6v-6" />
+      <path d="M12 10.4l4.2-3.6 4.2 3.6" />
+      <path d="M13.2 9.6v6h6v-6" />
+      <path d="M7.8 15.6c0 2.4 2 3.6 4.2 3.6s4.2-1.2 4.2-3.6" />
+    </svg>
+  );
+}
+
+/** Oak Keepsake Shelf — two-tier wooden shelf with mug and trinket box. */
+export function ShelfIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4.2 5.4h15.6v2.2H4.2z" />
+      <path d="M5.6 7.6v11.6" />
+      <path d="M18.4 7.6v11.6" />
+      <path d="M5.6 12.8h12.8" />
+      <path d="M5.6 17.6h12.8" />
+      <path d="M8.2 14.4h3v3.2h-3z" />
+      <path d="M13.2 14.8h3.4v2.8h-3.4z" />
+    </svg>
+  );
+}
+
+/** Garden Shears — crossed steel blades with curved cedar handles. */
+export function ShearsIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7.8 4.4c2.8 1.6 4.2 4.2 4.2 7.2" />
+      <path d="M16.2 4.4c-2.8 1.6-4.2 4.2-4.2 7.2" />
+      <circle cx="12" cy="11.6" r="1.2" />
+      <path d="M11 12.6l-4.2 6.8" />
+      <path d="M13 12.6l4.2 6.8" />
+    </svg>
+  );
+}
+
+/** Linen Bookmark — stitched ribbon bookmark with notched tail. */
+export function BookmarkIcon({ className }: StorybookIconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7.2 4.8h9.6c.7 0 1.2.5 1.2 1.2v13.8l-6-3.8-6 3.8V6c0-.7.5-1.2 1.2-1.2Z" />
+      <path d="M10.2 8.4h3.6" />
+    </svg>
+  );
+}
+
+/** Landmark building glyph switch (renders null for non-building wilds). */
+export function BuildingGlyph({
+  landmarkId,
+  className,
+}: {
+  landmarkId: string;
+  className?: string;
+}) {
+  switch (landmarkId) {
+    case 'home':
+    case 'willow_cottage':
+      return <CottageIcon className={className} />;
+    case 'bakery':
+    case 'bakery_plaza':
+    case 'claras_kitchen':
+      return <BakeryIcon className={className} />;
+    case 'greenhouse':
+    case 'sunbeam_greenhouse':
+      return <GreenhouseIcon className={className} />;
+    case 'book_nook':
+    case 'linden_book_nook':
+      return <BookNookIcon className={className} />;
+    case 'workshop_arthur':
+    case 'copperwheel_cottage':
+      return <WorkshopIcon className={className} />;
+    case 'gazebo':
+    case 'gazebo_bell':
+      return <GazeboIcon className={className} />;
+    default:
+      return null;
+  }
 }
 
 /** Season glyph switch for the HUD (falls back to no glyph for unknown values). */

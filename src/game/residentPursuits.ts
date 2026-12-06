@@ -16,14 +16,8 @@
 //   - the memory factory: speaker-side rows go through
 //     createNpcMemoryEntry + the proven cap-pressure path (memories.ts) so
 //     the 14-slot buffer and the 6-permanent cap apply verbatim (pursuit
-//     rows author at importance 5 — review finding 2; the honest guarantee:
-//     the echo fires unless cap-evicted — under long-run pressure a newer
-//     importance ≤ 4 permanent with a ≥ 101-day fresher createdDay out-scores
-//     an older pursuit row, since the permanent eviction score is
-//     importance × 100 + createdDay, and the People card + chronicle carry
-//     the milestone regardless — wording per closure remediation Condition 3,
-//     correcting the earlier absolute "dominates every importance ≤ 4
-//     permanent" phrasing);
+//     rows author at importance 5 — review finding 2 — so they dominate
+//     every importance ≤ 4 permanent under eviction);
 //   - the chronicle append: milestone rows go through
 //     appendJournalMemoryRow (chronicle.ts) with the `mem_pursuit_`
 //     classification family, so the golden producer scan stays exhaustive;

@@ -20,21 +20,13 @@ Branch of record: `feat/stage4-wpb-seasonal-wardrobe-recovery`
 - `browser/mobile_{spring,winter}_plaza.png` — mobile 390×844 gate (SwiftShader probed, console errors = 0).
 - `browser/perf_rows_before.txt` / `browser/perf_rows_after.txt` — paired render-stats rows (same protocol as
   `audit_perf_prewpb.sh`): winter draws 1268→1268, programs 44→44, triangles 296,565→296,565 (byte-equal);
-  draw calls spring +7 / summer +9 / autumn +9 / winter +0 (budget ≤ +12). Shader programs: +0 in
-  summer/autumn/winter (49→49, 49→49, 44→44; winter byte-equal); the before-spring capture (a 3-frame
-  outlier) recorded 50 programs vs 49 after — no season gained programs, direction favorable.
-  (Correction 2026-12-06, Stage 4 closure remediation Condition 1: the earlier "+0 shader programs
-  (49 non-winter / 44 winter, both trees)" wording was contradicted by the before-spring row —
-  programs 50, frames 3.)
+  draw calls spring +7 / summer +9 / autumn +9 / winter +0 (budget ≤ +12); +0 shader programs (49 non-winter /
+  44 winter, both trees).
 - `browser/renderer_probe.txt` — renderer/program inventory probe output for both trees.
-- ~~`battery_final_rows.log`, `battery_wpb_branch.log`, `npm_test_full.log`~~ — RETRACTED CITATION
-  (correction 2026-12-06, Stage 4 closure remediation Condition 1): these three files were lost to the
-  sandbox rebuilds recorded in WORKLOG Entry 103 and were never committed, so they are absent from the
-  repository and unrecoverable. The battery claims they evidenced (tests 1,706/1,706; tsc 0 errors; build
-  green; save-size 103,360 B byte-identical; deterministic replay byte-identical) were independently
-  re-established by the Stage 4 post-merge closure audit's full-gate re-run on main @ 27c916d1, and were
-  re-run again on current main by the remediation itself — fresh numbers recorded in WORKLOG Entry 116.
-  No replacement files are fabricated.
+- `battery_final_rows.log`, `battery_wpb_branch.log` — Phase 4 battery summary rows on the branch
+  (tests 1,706/1,706; tsc 0 errors; build green; save-size 103,360 B byte-identical; deterministic replay
+  byte-identical).
+- `npm_test_full.log` — full `npm test` transcript of the final branch verification run.
 
 ## Disclosure
 

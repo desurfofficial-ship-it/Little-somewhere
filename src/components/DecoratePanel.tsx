@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Flame, Flower2, Frame, Home, Lock, Sparkles, X } from 'lucide-react';
+import { Check, Lock, Sparkles, X } from 'lucide-react';
+import { CottageIcon, HearthIcon, ShelfIcon, VaseIcon } from './icons';
 import {
   DECOR_CATEGORIES,
   DecorCategoryId,
@@ -82,7 +83,7 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
         <div className="flex items-start justify-between gap-2.5 px-4 py-3 border-b border-[#E5D9C7] shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Home className="w-4 h-4 text-terracotta shrink-0" aria-hidden="true" />
+              <CottageIcon className="w-4 h-4 text-terracotta shrink-0" />
               <h2 className="font-display text-lg sm:text-xl font-bold text-espresso leading-tight truncate">
                 Willow Step Studio
               </h2>
@@ -151,7 +152,7 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
               }}
               className="min-h-[44px] px-3 py-1.5 rounded-lg bg-linen hover:bg-linen-deep border border-stone-line text-[11px] font-semibold text-espresso flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Flower2 className="w-3.5 h-3.5 text-sage" />
+              <VaseIcon className="w-3.5 h-3.5 text-sage" />
               Vase
             </button>
             <button
@@ -162,7 +163,7 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
               }}
               className="min-h-[44px] px-3 py-1.5 rounded-lg bg-linen hover:bg-linen-deep border border-stone-line text-[11px] font-semibold text-espresso flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Frame className="w-3.5 h-3.5 text-terracotta" />
+              <ShelfIcon className="w-3.5 h-3.5 text-terracotta" />
               Shelf
             </button>
             <button
@@ -173,7 +174,7 @@ export const DecoratePanel: React.FC<DecoratePanelProps> = ({
               }}
               className="min-h-[44px] px-3 py-1.5 rounded-lg bg-linen hover:bg-linen-deep border border-stone-line text-[11px] font-semibold text-espresso flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Flame className="w-3.5 h-3.5 text-terracotta" />
+              <HearthIcon className="w-3.5 h-3.5 text-terracotta" />
               Hearth
             </button>
           </div>

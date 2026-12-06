@@ -928,7 +928,7 @@ export function buildWildHollows(
   beeLog.add(logMoss);
   const beeDots = new THREE.InstancedMesh(
     own(new THREE.SphereGeometry(0.035, 5, 4)),
-    palette.get('wilds_bee', { color: '#E5A93C', roughness: 0.5, metalness: 0.1 }),
+    palette.get('wilds_bee', { color: '#E5A93C', roughness: 0.72, metalness: 0.02 }),
     4,
   );
   for (let i = 0; i < 4; i++) {
