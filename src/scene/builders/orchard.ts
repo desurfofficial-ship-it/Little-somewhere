@@ -230,7 +230,7 @@ export function buildFernHollowOrchard(ctx: OrchardBuildContext): OrchardRig {
     metalness: 0.0,
   });
   const fruitMat = palette.standard('#FFFFFF', 0.52, 0.02);
-  const looseFruitMat = palette.standard('#B8492F', 0.34, 0.02);
+  const looseFruitMat = palette.standard('#B8492F', 0.5, 0.02);
   const fieldstoneMat = palette.standard(STORYBOOK_PALETTE.fieldstoneDark, 0.9, 0.02);
   const limestoneMat = palette.standard(STORYBOOK_PALETTE.limestone, 0.9, 0.02);
   const cedarWarmMat = palette.standard(STORYBOOK_PALETTE.cedarWarm, 0.76, 0.04);

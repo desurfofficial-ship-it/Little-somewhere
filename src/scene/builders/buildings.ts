@@ -2127,12 +2127,11 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   const leafMat = palette.standard(STORYBOOK_PALETTE.foliageMid, 0.84, 0.0);
   const soilMat = palette.standard('#5B4635', 0.9, 0.0);
   const copperMat = palette.standard('#A8663B', 0.34, 0.78);
-  const linenMat = palette.standard(STORYBOOK_PALETTE.ceramicCream, 0.88, 0.01, { mapSet: 'fabric' });
+  const linenMat = palette.standard(STORYBOOK_PALETTE.ceramicCream, 0.5, 0.03);
   const glassMat = new THREE.MeshStandardMaterial({
     color: '#D2ECEB',
     roughness: 0.12,
     metalness: 0.1,
-    envMapIntensity: 0.9,
     transparent: true,
     opacity: 0.44,
     depthWrite: false,
@@ -2670,7 +2669,7 @@ export function buildStorybookGreenhouse(ctx: BuildingBuildContext): THREE.Group
   addMerged(bloomLeafGeos, leafMat);
   addMerged(
     bloomHeadGeos,
-    new THREE.MeshStandardMaterial({ color: '#FFFFFF', vertexColors: true, roughness: 0.74, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#FFFFFF', vertexColors: true, roughness: 0.6, metalness: 0.02 }),
   );
 
   // Warm conservatory pendant hung from the clerestory lantern ridge

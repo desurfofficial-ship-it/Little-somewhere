@@ -1338,7 +1338,7 @@ export function buildHearthCrumbPorchDressing(
   const soilMat = palette.standard('#4A3527', 0.92, 0.0);
   const leafMat = palette.standard('#5F8F5C', 0.78, 0.0);
   const blossomMat = palette.standard('#EFA7B4', 0.72, 0.0);
-  const frostMat = palette.standard('#EAF2F6', 0.32, 0.04);
+  const frostMat = palette.standard('#EAF2F6', 0.5, 0.06);
   const snowMat = palette.standard('#F4F8FA', 0.62, 0.04);
   const evergreenMat = palette.standard('#3F6B4F', 0.8, 0.0);
   const pumpkinMat = palette.standard('#D98A3D', 0.78, 0.0);

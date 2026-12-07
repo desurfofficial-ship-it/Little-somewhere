@@ -123,7 +123,7 @@ export function buildCopperKettle(
       opts.glowKnobMat ??
       palette.get('kit_glow_knob', {
         color: '#E8843C',
-        roughness: 0.28,
+        roughness: 0.5,
         metalness: 0.0,
         emissive: '#FF9A3C',
         emissiveIntensity: 0.6,

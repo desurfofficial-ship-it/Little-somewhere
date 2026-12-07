@@ -342,3 +342,24 @@ All twenty reuse the proven shared-visit echo shape exactly (category `event_rea
 - Golden tail id is now `everyday_pursuit_toby_stage_2` (RESIDENT_ORDER's last resident × last stage); the prior milestones (`season_winter_early_lanterns`, `everyday_toby_sketching_echo`) remain pinned by existence in `dialogueContext.test.ts` / `community-dialogue.test.ts` / `lr4-teaching.test.ts` / `lr6-barnaby.test.ts` (pins migrated per the established append-only pattern in `scripts/migrate_tail_pins.py`).
 - Zero-hyphen rule: the registry dash scan (`dialogueRegistry.test.ts`) covers all 20 new topics and passes.
 - The schema side of this slice (v15) is separate dialogue-neutral state; no condition vocabulary was added or changed (the echo gate reuses `requiresNpcMemory` array form verbatim).
+
+## WP-C — Pinecone Woodshop interior topics (2026-12-05)
+
+Golden snapshot regenerated 180 → 182: two new topics appended after
+WILDS_TOPICS per the append-only ordering contract
+(`side_barnaby_woodshop_open`, `daily_barnaby_woodshop_checkin` — the
+Copperwheel Cottage invite + daily pair pattern, Barnaby voice, zero
+hyphens/dashes in player-facing strings). Authorization: WP-C Pinecone
+Woodshop interior construction (owner campaign charter, 2026-12-05).
+
+## Living Depth WP-α — Pinecone Woodshop gameplay completion (2026-12-06)
+
+Golden snapshot regenerated 182 → 183: one new topic appended after the
+pursuit-echo tail per the append-only ordering contract
+(`everyday_mastery_woodshop_barnaby` — the masteryEcho pattern, Barnaby
+voice per `skills/cozy-character-dialogue/SKILL.md`, zero hyphens/dashes in
+player-facing strings). Gates on the new `woodshopMilestone` sideFlag (set by
+`workWoodshopBenchAction` at four bench sessions), `notSeenToday: true`,
+category `relationship_tier`, priority 7 — identical shape to the seven
+existing mastery acknowledgments. Authorization: Living Depth campaign
+(owner charter, 2026-12-06). No existing entries changed; pure tail append.

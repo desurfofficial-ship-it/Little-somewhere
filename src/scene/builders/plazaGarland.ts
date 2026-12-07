@@ -13,7 +13,7 @@ export interface PlazaGarlandRig {
 
 export function buildPlazaGarlandRig(palette: MaterialPalette): PlazaGarlandRig {
   const garlandSageMat = palette.standard('#5E8062', 0.82, 0.0);
-  const garlandMarigoldMat = palette.standard('#E5A93C', 0.78, 0.0);
+  const garlandMarigoldMat = palette.standard('#E5A93C', 0.5, 0.0);
   const garlandChamomileMat = palette.standard('#F0E6C8', 0.6, 0.0);
   const garlandLavenderMat = palette.standard('#9B7FB8', 0.55, 0.0);
   const garlandY = 3.15;

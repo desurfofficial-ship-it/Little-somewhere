@@ -6,6 +6,7 @@ import { BAKERY_SEAT_SPOTS } from './bakery';
 import { NOOK_SEAT_SPOTS } from './bookNook';
 import { COTTAGE_SEAT_SPOTS } from './cottage';
 import { COPPERWHEEL_SEAT_SPOTS } from './copperwheel';
+import { WOODSHOP_SEAT_SPOTS } from './woodshop';
 import { SEAT_SPOTS as OUTDOOR_SEAT_SPOTS } from './worldMap';
 import type { PlayerLocation, SeatSpot, WorldState } from './types';
 
@@ -32,6 +33,7 @@ const INTERIORS: PlayerLocation[] = [
   'nook_interior',
   'copperwheel_interior',
   'greenhouse_interior',
+  'woodshop_interior',
 ];
 
 const INDOOR_SEATS: ReadonlyArray<{ location: PlayerLocation; seats: readonly SeatSpot[] }> = [
@@ -39,6 +41,7 @@ const INDOOR_SEATS: ReadonlyArray<{ location: PlayerLocation; seats: readonly Se
   { location: 'bakery_interior', seats: BAKERY_SEAT_SPOTS },
   { location: 'nook_interior', seats: NOOK_SEAT_SPOTS },
   { location: 'copperwheel_interior', seats: COPPERWHEEL_SEAT_SPOTS },
+  { location: 'woodshop_interior', seats: WOODSHOP_SEAT_SPOTS },
 ];
 
 /** A world staged so the player stands at `pos` inside `location` (standing, unseated). */

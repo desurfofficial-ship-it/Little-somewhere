@@ -40,10 +40,12 @@ import {
   WeatherType,
   NookState,
   CopperwheelState,
+  WoodshopState,
   WorldEventRecord,
   WorldPropPlacement,
   WorldState,
 } from './types';
+
 import {
   INVITATION_HISTORY_CAP,
   createInitialInvitationState,
@@ -151,6 +153,11 @@ import {
   isCopperwheelInteriorWalkable,
 } from './copperwheel';
 import {
+  WOODSHOP_DOOR_SPAWN,
+  createInitialWoodshopState,
+  isWoodshopInteriorWalkable,
+} from './woodshop';
+import {
   createInitialCommunityProjectsState,
   sanitizeCommunityProjectsState,
 } from './community';
@@ -159,7 +166,7 @@ import {
   MAX_PURSUIT_STAGE_INDEX,
 } from './residentPursuits';
 
-export const CURRENT_SCHEMA_VERSION = 15;
+export const CURRENT_SCHEMA_VERSION = 16;
 export const DEFAULT_SIM_SEED = 18042;
 
 /**
@@ -393,6 +400,7 @@ export function createDefaultWorldState(): WorldState {
     bakeryState: createInitialBakeryState(),
     nookState: createInitialNookState(),
     copperwheelState: createInitialCopperwheelState(),
+    woodshopState: createInitialWoodshopState(),
     invitations: createInitialInvitationState(),
     occupancy: null,
     teaching: createInitialTeachingState(),
@@ -1897,7 +1905,8 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     candidate.playerLocation === 'greenhouse_interior' ||
     candidate.playerLocation === 'bakery_interior' ||
     candidate.playerLocation === 'nook_interior' ||
-    candidate.playerLocation === 'copperwheel_interior'
+    candidate.playerLocation === 'copperwheel_interior' ||
+    candidate.playerLocation === 'woodshop_interior'
       ? (candidate.playerLocation as PlayerLocation)
       : 'exterior';
   const isInteriorLocation = playerLocation !== 'exterior';
@@ -1929,6 +1938,8 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
       ? NOOK_DOOR_SPAWN.x
       : playerLocation === 'copperwheel_interior'
       ? COPPERWHEEL_DOOR_SPAWN.x
+      : playerLocation === 'woodshop_interior'
+      ? WOODSHOP_DOOR_SPAWN.x
       : PLAYER_SPAWN.x;
   let playerZ =
     playerLocation === 'cottage_interior'
@@ -1941,6 +1952,8 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
       ? NOOK_DOOR_SPAWN.z
       : playerLocation === 'copperwheel_interior'
       ? COPPERWHEEL_DOOR_SPAWN.z
+      : playerLocation === 'woodshop_interior'
+      ? WOODSHOP_DOOR_SPAWN.z
       : PLAYER_SPAWN.z;
   let playerFacing = asFiniteNumber(candidate.playerFacing, PLAYER_DEFAULT_FACING);
   if (playerPosture === 'sitting' && playerSeatId) {
@@ -1962,6 +1975,8 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
         ? isNookInteriorWalkable(cx, cz, 0.42)
         : playerLocation === 'copperwheel_interior'
         ? isCopperwheelInteriorWalkable(cx, cz, 0.42)
+        : playerLocation === 'woodshop_interior'
+        ? isWoodshopInteriorWalkable(cx, cz, 0.42)
         : isPointWalkable(cx, cz, 0.48);
     if (walkable) {
       playerX = cx;
@@ -2147,6 +2162,7 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
   const bakeryState = sanitizeBakeryState(candidate.bakeryState, warnings);
   const nookState = sanitizeNookState(candidate.nookState, warnings);
   const copperwheelState = sanitizeCopperwheelState(candidate.copperwheelState, warnings);
+  const woodshopState = sanitizeWoodshopState(candidate.woodshopState, warnings);
   const { invitations, occupancy, teaching, activeActivity } = sanitizeLivingRelationships(
     candidate,
     day,
@@ -2222,6 +2238,7 @@ export function sanitizeWorldState(candidate: unknown, externalWarnings: string[
     bakeryState,
     nookState,
     copperwheelState,
+    woodshopState,
     invitations,
     occupancy,
     teaching,
@@ -2795,6 +2812,31 @@ function sanitizeBakeryState(raw: unknown, warnings: string[]): BakeryState {
     sanitized.notesReadDay = sanitized.starterNotesDay;
   }
   return sanitized;
+}
+
+/**
+ * Defensive sanitizer for the Pinecone Woodshop interior state (WP-C, v16).
+ * Day stamps stay >= 0; lifetime counters never go negative; day stamps in
+ * the "future" (> current day) are clamped back to 0 (never-done) the same
+ * way the nook/bakery sanitizers treat malformed stamps via their defaults.
+ */
+function sanitizeWoodshopState(raw: unknown, warnings: string[]): WoodshopState {
+  const defaults = createInitialWoodshopState();
+  if (!isRecord(raw)) {
+    return defaults;
+  }
+  const stamp = (value: unknown, fallback: number): number =>
+    Math.max(0, Math.floor(asFiniteNumber(value, fallback)));
+  const counter = (value: unknown, fallback: number): number =>
+    Math.min(9999, Math.max(0, Math.floor(asFiniteNumber(value, fallback))));
+  return {
+    workbenchDay: stamp(raw.workbenchDay, defaults.workbenchDay),
+    plansWallDay: stamp(raw.plansWallDay, defaults.plansWallDay),
+    teaCornerDay: stamp(raw.teaCornerDay, defaults.teaCornerDay),
+    workbenchSessions: counter(raw.workbenchSessions, defaults.workbenchSessions),
+    plansWallReadings: counter(raw.plansWallReadings, defaults.plansWallReadings),
+    teaCups: counter(raw.teaCups, defaults.teaCups),
+  };
 }
 
 /**
@@ -3653,6 +3695,41 @@ export function migrateV14ToV15(v14Raw: Record<string, unknown>, warnings: strin
   };
 }
 
+/**
+ * WP-C — v15→v16 migration (the package's one schema bump; protocol step
+ * order per docs/architecture/master-architecture/07 §2).
+ *
+ * Additive-only and preserve-if-present. NO data is read from the v15
+ * payload to construct woodshop state: all six counters backfill to the
+ * fresh all-zero shape (visit counters mirroring the bakeryState pattern,
+ * audit Table 9). A hand-authored v15.5 payload that already carries a
+ * record-shaped `woodshopState` is preserved verbatim; the sanitizer pass
+ * after the chain clamps every field. Rollback note: dropping the field
+ * returns a v16 payload to v15 semantics — no v15 code ever reads it, so
+ * the bump is strictly additive and reversible by removing this step.
+ *
+ * Purity: spread-merge; the input payload is never mutated; deterministic
+ * and RNG-free; re-running the chain on the output is byte-stable.
+ */
+export function migrateV15ToV16(v15Raw: Record<string, unknown>, warnings: string[] = []): Record<string, unknown> {
+  let woodshopState: Record<string, unknown>;
+  if (isRecord(v15Raw.woodshopState)) {
+    // Preserve-if-present (hand-authored v15.5 payloads); the sanitizer
+    // clamps fields right after the chain.
+    woodshopState = { ...v15Raw.woodshopState };
+  } else {
+    woodshopState = createInitialWoodshopState() as unknown as Record<string, unknown>;
+    warnings.push(
+      'woodshopState backfill: visit counters seeded at zero (the woodshop interior opens with no manufactured history)',
+    );
+  }
+  return {
+    ...v15Raw,
+    schemaVersion: 16,
+    woodshopState,
+  };
+}
+
 export function migrateWorldState(raw: unknown): MigrationResult {
   const warnings: string[] = [];
   const detected = detectSchemaVersion(raw);
@@ -3736,6 +3813,11 @@ export function migrateWorldState(raw: unknown): MigrationResult {
   if (version === 14) {
     working = migrateV14ToV15(working, warnings);
     version = 15;
+  }
+
+  if (version === 15) {
+    working = migrateV15ToV16(working, warnings);
+    version = 16;
   }
 
   if (version > CURRENT_SCHEMA_VERSION) {

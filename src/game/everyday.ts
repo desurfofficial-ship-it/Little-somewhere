@@ -217,7 +217,9 @@ const PRACTICE_DEFS: Record<EverydayPracticeId, EverydayPracticeDef> = {
       'Every cup poured at a neighbor’s kettle steeps a little friendship into the day.',
     readCount: (world) =>
       safeCounter(world.nookState?.teasShared) +
-      safeCounter(world.copperwheelState?.teasShared),
+      safeCounter(world.copperwheelState?.teasShared) +
+      // Living Depth WP-α: Barnaby's shop tin joins the village kettle count.
+      safeCounter(world.woodshopState?.teaCups),
     tiers: TEA_TABLES_TIERS,
   },
   mending: {

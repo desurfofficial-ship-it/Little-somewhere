@@ -20,14 +20,16 @@ import { BAKERY_ZONE } from '../bakery';
 import { NOOK_ZONE } from '../bookNook';
 import { COPPERWHEEL_ZONE } from '../copperwheel';
 import { GREENHOUSE_ZONE } from '../greenhouse';
+import { WOODSHOP_ZONE } from '../woodshop';
 
-/** The five enterable interiors, keyed by their `PlayerLocation` value. */
+/** The enterable interiors, keyed by their `PlayerLocation` value. */
 export const INTERIOR_ZONES: Record<InteriorLocation, SpatialZone> = {
   cottage_interior: COTTAGE_ZONE,
   greenhouse_interior: GREENHOUSE_ZONE,
   bakery_interior: BAKERY_ZONE,
   nook_interior: NOOK_ZONE,
   copperwheel_interior: COPPERWHEEL_ZONE,
+  woodshop_interior: WOODSHOP_ZONE,
 };
 
 /**
