@@ -1,0 +1,1041 @@
+LITTLE SOMEWHERE — CHARACTER VISUAL QUALITY EVOLUTION
+
+Production-Grade Character Art, Design, Rendering, Animation & Character Identity Overhaul
+
+Repository: https://github.com/desurfofficial-ship-it/Little-somewhere
+
+Mission: Transform Little Somewhere’s character visual system into an exceptionally polished, production-quality, distinctive, handcrafted character experience that significantly surpasses its current visual and technical limitations without losing the game’s artistic identity.
+
+You are not being asked to perform a superficial character texture polish, make minor cosmetic adjustments, or simply increase polygon counts.
+
+You are tasked with critically examining, reimagining, engineering, and elevating the complete character presentation and character visual infrastructure to a level that could realistically support a commercially polished, premium-quality cozy life simulation.
+
+Exercise ambitious thinking. Explore unconventional but practical improvements. Be exceptionally precise, technically rigorous, aesthetically discerning, and willing to challenge existing implementations when the evidence justifies doing so.
+
+The objective is to create characters that players genuinely enjoy looking at, recognize instantly, become emotionally attached to, and feel that belong in a beautifully handcrafted living neighborhood.
+
+⸻
+
+1. ARTISTIC NORTH STAR
+
+Little Somewhere must retain and strengthen its established visual identity:
+
+Premium Handcrafted Storybook Diorama.
+
+The character art direction should combine:
+
+* Handcrafted low-poly clay aesthetics.
+* Chunky, highly readable silhouettes.
+* Charming miniature-diorama proportions.
+* Sophisticated stylized 3D rendering.
+* Soft, convincing lighting and material response.
+* Modern visual polish without losing warmth.
+* Subtle geometric sophistication.
+* Personality communicated through appearance, posture, accessories, facial features and animation.
+* A harmonious integration with the game’s architectural, environmental, vegetation and object art direction.
+
+The characters should feel as though they were carefully sculpted, painted, dressed and placed into a beautiful miniature world.
+
+Use the broad visual principles of exceptionally readable stylized games, including strong silhouettes, carefully controlled proportions, expressive character design, cohesive material language, visual hierarchy and charming character animation.
+
+Do not copy another game’s characters, assets, art direction, proprietary designs or distinctive character silhouettes.
+
+Our ambition is to learn from the standards of exceptional character presentation and exceed the current implementation’s capabilities through original design.
+
+The characters must remain recognizably Little Somewhere.
+
+⸻
+
+2. STUDY THE ACTUAL CHARACTERS FIRST
+
+Use the supplied screenshots as visual reference for the current character presentation.
+
+Examine:
+
+* Character proportions.
+* Head-to-body ratios.
+* Face readability.
+* Eyes.
+* Hair.
+* Hats.
+* Clothing.
+* Hands.
+* Feet.
+* Body silhouettes.
+* Accessories.
+* Color palettes.
+* Surface materials.
+* Shading.
+* Lighting.
+* Geometry.
+* Character presentation against the environment.
+* Character scale relative to buildings, furniture, pavement and environmental props.
+* Readability from the actual gameplay camera.
+* Readability on small mobile screens.
+* Character visual consistency.
+* Character differentiation.
+* Apparent quality of the current character construction.
+* Areas where the characters feel primitive, unfinished, generic, flat, overly simplistic or visually inconsistent.
+
+Do not treat the screenshots as a specification of what the final characters must look like.
+
+They are evidence of the current implementation and an opportunity to identify shortcomings.
+
+The objective is to substantially elevate what exists.
+
+⸻
+
+3. PHASE ZERO — REPOSITORY FORENSICS AND ARCHITECTURAL AUDIT
+
+Before changing anything, perform a comprehensive read-only investigation.
+
+Establish the actual repository state from GitHub and the working environment.
+
+Investigate:
+
+* Current branch.
+* HEAD.
+* Remote state.
+* Working-tree status.
+* Existing uncommitted modifications.
+* Current build health.
+* TypeScript health.
+* Test baseline.
+* Character rendering architecture.
+* Character model construction.
+* Character asset pipelines.
+* Character geometry generation.
+* Material definitions.
+* Texture usage.
+* Shader architecture.
+* Lighting interactions.
+* Animation systems.
+* Animation state management.
+* Character locomotion.
+* Idle animations.
+* Facial rendering.
+* Character accessories.
+* Clothing systems.
+* Character customization architecture.
+* Character data models.
+* NPC identities.
+* NPC visual configuration.
+* Character spawning.
+* Rendering performance.
+* Mobile performance constraints.
+* Existing reusable geometry and materials.
+* Existing character design documentation.
+* Existing art direction documentation.
+* Existing technical debt.
+* Existing regression risks.
+
+Inspect the actual source code, not just documentation.
+
+Identify the authoritative implementation and avoid relying on stale documentation, outdated branch assumptions or historical audit results.
+
+Determine how the character system currently works end-to-end.
+
+Produce evidence for the existing implementation.
+
+Do not prematurely start coding.
+
+⸻
+
+4. PARALLEL ADVERSARIAL INVESTIGATION
+
+Use parallel independent investigation agents to the practical limit where appropriate.
+
+Agents must NOT spawn additional agents.
+
+All agents during the initial investigation must remain strictly read-only.
+
+Give each investigation agent a bounded responsibility.
+
+Investigation A — Character Art Direction
+
+Critically evaluate the visual character designs.
+
+Investigate:
+
+* Silhouette.
+* Proportions.
+* Shape language.
+* Color harmony.
+* Character individuality.
+* Visual hierarchy.
+* Clothing.
+* Accessories.
+* Faces.
+* Emotional readability.
+* Aesthetic cohesion.
+* Comparison with high-quality stylized character design standards.
+
+Identify the largest opportunities for visual improvement.
+
+Investigation B — Character Rendering & Materials
+
+Investigate:
+
+* Material architecture.
+* Surface quality.
+* Lighting.
+* Shadows.
+* Shader behavior.
+* Geometry normals.
+* Mesh quality.
+* Material consistency.
+* Skin, hair, clothing, accessories and footwear material differentiation.
+* Visual artifacts.
+* Rendering limitations.
+* Performance costs.
+
+Determine how the rendering system can be improved without sacrificing the game’s visual style or mobile performance.
+
+Investigation C — Character Geometry & Modeling Architecture
+
+Investigate the character construction system.
+
+Examine:
+
+* Mesh composition.
+* Geometry reuse.
+* Procedural construction.
+* Head geometry.
+* Body geometry.
+* Limb geometry.
+* Hair construction.
+* Facial geometry.
+* Clothing geometry.
+* Accessories.
+* Attachment points.
+* Geometry quality.
+* Scale.
+* Proportions.
+* Mesh intersections.
+* Silhouette weaknesses.
+* Structural limitations preventing more sophisticated character designs.
+
+Determine whether the current architecture is capable of supporting substantially better characters.
+
+Investigation D — Character Animation & Expressiveness
+
+Investigate:
+
+* Idle animations.
+* Walking.
+* Turning.
+* Animation blending.
+* Animation timing.
+* Movement responsiveness.
+* Character body language.
+* Head movement.
+* Arm movement.
+* Facial expression.
+* Gesture systems.
+* Emotional animation.
+* Animation transitions.
+* Character-specific animation.
+* Autonomous NPC animation.
+* Animation synchronization with simulation states.
+
+Determine how characters could become more expressive, believable, charming and emotionally engaging.
+
+Investigation E — Mobile Rendering & Performance
+
+Investigate the practical limits of the current target platform.
+
+Assess:
+
+* Geometry budgets.
+* Draw calls.
+* Material complexity.
+* Shader complexity.
+* Texture memory.
+* Animation costs.
+* Shadow costs.
+* Transparency.
+* Overdraw.
+* Instancing.
+* Resource reuse.
+* Loading.
+* Mobile browser limitations.
+* WebGL constraints.
+* Low-performance device behavior.
+* Rendering scalability.
+
+The character visual system must be significantly better without becoming unnecessarily expensive.
+
+Investigation F — Independent Adversarial Reviewer
+
+Do not simply agree with the other agents.
+
+Independently investigate the character implementation and identify:
+
+* Overengineering risks.
+* Unnecessary architectural changes.
+* Misdiagnosed problems.
+* Weak proposed improvements.
+* Visual changes likely to damage the game’s identity.
+* Technical risks.
+* Regression risks.
+* Unnecessary dependencies.
+* Performance problems.
+* Areas where the team is attempting to solve a problem that does not exist.
+
+Prioritize improvements based on evidence and impact.
+
+⸻
+
+5. SYNTHESIS AND DESIGN DECISION GATE
+
+After the read-only investigations, synthesize the findings.
+
+Do not blindly accept every agent recommendation.
+
+Resolve disagreements using:
+
+1. Actual implementation evidence.
+2. Visual quality.
+3. Artistic coherence.
+4. Technical feasibility.
+5. Performance.
+6. Architectural simplicity.
+7. Maintainability.
+8. Compatibility with the broader Little Somewhere roadmap.
+
+Create a character-quality improvement strategy with clearly prioritized workstreams.
+
+Identify:
+
+* Critical visual weaknesses.
+* Critical architectural weaknesses.
+* High-impact improvements.
+* Medium-impact improvements.
+* Optional enhancements.
+* Improvements that should explicitly NOT be implemented.
+
+Establish the intended character visual target before implementation.
+
+The implementation should be ambitious, but it must be proportionate to the actual needs of the game.
+
+Do not turn this into an unnecessary engine rewrite.
+
+⸻
+
+6. CHARACTER DESIGN — SUBSTANTIAL VISUAL ELEVATION
+
+Elevate the entire character construction and design language.
+
+A. Silhouette quality
+
+Improve character silhouettes so they are:
+
+* Distinctive.
+* Recognizable.
+* Expressive.
+* Cohesive.
+* Readable from gameplay distance.
+* Readable from different camera angles.
+* Readable against different environments.
+
+Use meaningful variation in:
+
+* Head shape.
+* Body shape.
+* Hair silhouette.
+* Clothing silhouette.
+* Accessories.
+* Posture.
+* Proportions.
+* Character-specific design elements.
+
+Avoid creating characters that are merely recolored versions of the same model.
+
+Characters should have visual identities before the player even reads their names.
+
+B. Proportions
+
+Evaluate and evolve character proportions.
+
+Consider whether the current:
+
+* Head size.
+* Neck.
+* Torso.
+* Arms.
+* Hands.
+* Legs.
+* Feet.
+* Shoulder width.
+* Body shape.
+
+are optimal for the intended art direction.
+
+Do not blindly change proportions.
+
+Experiment conceptually with alternatives and select the strongest design direction based on gameplay readability, visual charm, character expression and consistency.
+
+The result should be intentionally stylized rather than accidentally crude.
+
+C. Head and facial construction
+
+Treat the head as one of the most important areas of the character.
+
+Evaluate and elevate:
+
+* Face geometry.
+* Face shape.
+* Facial proportions.
+* Eyes.
+* Eyebrows.
+* Mouth.
+* Nose.
+* Cheeks.
+* Facial shading.
+* Hairline.
+* Head accessories.
+* Facial animation.
+
+Characters must be visually appealing at the normal gameplay camera distance.
+
+Facial features must not disappear, become visually noisy or look awkward at mobile resolution.
+
+Explore more sophisticated facial construction while respecting the handcrafted aesthetic.
+
+Avoid unnecessarily complex facial systems that offer little visual benefit.
+
+D. Hair
+
+Improve hair quality and individuality.
+
+Investigate ways to create:
+
+* Better hair silhouettes.
+* Carefully composed hair masses.
+* Distinct hairstyles.
+* Improved hairline construction.
+* More intentional geometric layering.
+* Subtle shading.
+* Better interaction with hats and accessories.
+* Hair styles that remain readable from multiple directions.
+
+Hair should feel designed rather than assembled from arbitrary primitives.
+
+Avoid excessive tiny strands that are visually noisy or expensive.
+
+E. Clothing
+
+Elevate clothing construction.
+
+Investigate:
+
+* Clothing silhouettes.
+* Layering.
+* Sleeve shapes.
+* Collars.
+* Cuffs.
+* Coats.
+* Dresses.
+* Shirts.
+* Trousers.
+* Skirts.
+* Footwear.
+* Fabric-inspired material response.
+* Garment-specific geometry.
+* Clothing color harmonies.
+* Decorative details.
+* Accessories.
+* Layering intersections.
+* Mesh clipping.
+
+Clothing must feel intentionally designed and appropriately fitted to the character.
+
+Introduce more sophisticated stylized construction techniques where they materially improve the final visual result.
+
+Avoid making clothing look like flat-colored primitive shapes with no design intention.
+
+F. Hands, arms, legs and footwear
+
+Evaluate these components carefully.
+
+Improve:
+
+* Limb proportions.
+* Limb transitions.
+* Arm articulation.
+* Hand readability.
+* Hand shape.
+* Wrist transitions.
+* Footwear silhouettes.
+* Foot proportions.
+* Limb intersections.
+* Character movement readability.
+
+Do not pursue unnecessary realistic anatomical detail.
+
+The objective is stylized quality, not realism.
+
+G. Accessories
+
+Build a sophisticated, coherent approach to character accessories.
+
+Potential accessory categories include:
+
+* Hats.
+* Scarves.
+* Bags.
+* Glasses.
+* Hair accessories.
+* Jewelry.
+* Belts.
+* Tools.
+* Seasonal accessories.
+* Occupation-related accessories.
+* Personal belongings.
+
+Accessories should have meaningful attachment, positioning, orientation, visual integration and consistency.
+
+They should not float, penetrate the body, look disconnected or behave as arbitrary decorative primitives.
+
+⸻
+
+7. MATERIAL AND SURFACE QUALITY
+
+Develop a more sophisticated character material system.
+
+Investigate how the characters could better distinguish:
+
+* Skin.
+* Hair.
+* Fabric.
+* Leather.
+* Wood-based accessories.
+* Metal.
+* Glass.
+* Decorative materials.
+
+Improve:
+
+* Color response.
+* Light response.
+* Roughness.
+* Subtle specularity.
+* Shading.
+* Material consistency.
+* Surface definition.
+* Shadowing.
+* Ambient illumination.
+
+The goal is not to make characters shiny.
+
+The goal is to create beautiful, controlled, believable stylized material response that reinforces the clay-storybook aesthetic.
+
+Avoid:
+
+* Plastic-looking skin.
+* Excessive glossy surfaces.
+* Harsh metallic effects.
+* Excessive realism.
+* Flat uninteresting materials.
+* Unnecessary textures.
+* Texture noise.
+* Visually inconsistent materials.
+
+Use materials and rendering techniques that are appropriate to the game’s low-poly handcrafted art direction.
+
+⸻
+
+8. CHARACTER COLOR DESIGN
+
+Create a stronger character palette strategy.
+
+Evaluate how colors are assigned across:
+
+* Skin.
+* Hair.
+* Clothing.
+* Accessories.
+* Footwear.
+* Occupation.
+* Personality.
+* Character identity.
+
+Ensure NPCs do not accidentally blend into:
+
+* Pavement.
+* Grass.
+* Buildings.
+* Environmental objects.
+* Other NPCs.
+
+Characters should be visually distinct while still belonging to the same world.
+
+Investigate color contrast, palette harmony, warm-versus-cool balance, silhouette contrast and readability.
+
+Avoid arbitrary color combinations.
+
+Character colors must feel carefully art-directed.
+
+⸻
+
+9. CHARACTER INDIVIDUALITY — NOT A CLONING SYSTEM
+
+Little Somewhere is a living neighborhood.
+
+Its residents must feel like individuals.
+
+Evaluate the current character system and determine how it can better support meaningful character differentiation.
+
+Consider combinations of:
+
+* Body proportions.
+* Hairstyles.
+* Hair colors.
+* Facial features.
+* Clothing.
+* Outfit combinations.
+* Accessories.
+* Occupation.
+* Personality.
+* Posture.
+* Animation.
+* Personal visual motifs.
+
+Do not implement random cosmetic combinations merely to increase variation.
+
+Characters should be designed, not randomly assembled.
+
+Existing named residents should retain recognizable identities.
+
+Their visual designs should reinforce their personality, occupation, narrative, relationships, routines and history wherever the existing game systems support those connections.
+
+Do not redesign existing NPCs arbitrarily.
+
+Respect their established character identity and narrative continuity.
+
+⸻
+
+10. ANIMATION — MAKE CHARACTERS FEEL ALIVE
+
+Investigate and improve the animation system.
+
+Characters should feel alive even when the player is doing nothing.
+
+Evaluate:
+
+* Idle behavior.
+* Walking animation.
+* Turning.
+* Stopping.
+* Starting movement.
+* Movement transitions.
+* Head movement.
+* Looking around.
+* Gestures.
+* Arm movement.
+* Body motion.
+* Character interaction.
+* Social behavior.
+* Animation timing.
+* Animation variation.
+* Animation state transitions.
+
+Explore high-impact animation improvements that are compatible with the current architecture.
+
+Possible refinements include:
+
+* Subtle breathing.
+* Natural weight shifting.
+* Occasional glances.
+* Gentle head movement.
+* Small gestures.
+* Better walking cadence.
+* Improved foot placement.
+* More natural transitions.
+* Character-specific idle variations.
+* Contextual gestures.
+* Animation variation that avoids obvious repetition.
+
+These are investigation targets, not a mandatory checklist.
+
+Only implement animation systems that meaningfully improve quality.
+
+Avoid constant exaggerated movement.
+
+The animation philosophy is:
+
+Subtle, charming, natural, intentional and never distracting.
+
+Characters should not feel robotic, rigid, mechanical or unnaturally synchronized.
+
+⸻
+
+11. CHARACTER ANIMATION AND SIMULATION INTEGRITY
+
+The character visual overhaul must not break the living-neighborhood simulation.
+
+Maintain compatibility with:
+
+* NPC schedules.
+* Movement.
+* Navigation.
+* Autonomous behavior.
+* Interactions.
+* Dialogue.
+* Relationships.
+* Character memories.
+* Social behavior.
+* Everyday activities.
+* Occupations.
+* Interior activities.
+* Community systems.
+
+Character rendering and animation must remain appropriately separated from the deterministic simulation.
+
+Do not introduce visual systems that silently change simulation logic.
+
+Do not compromise deterministic behavior unnecessarily.
+
+Do not introduce hidden simulation state through rendering or animation code.
+
+Preserve existing architectural boundaries.
+
+⸻
+
+12. CHARACTER CAMERA AND GAMEPLAY PRESENTATION
+
+Evaluate the characters in their actual gameplay context.
+
+Do not optimize character appearance exclusively in isolated close-ups.
+
+Evaluate:
+
+* The normal isometric gameplay camera.
+* Mobile screen dimensions.
+* Character scale.
+* Distance.
+* Lighting.
+* Environment contrast.
+* Character readability.
+* Camera movement.
+* Character orientation.
+* Different viewing directions.
+* Characters partially obscured by environmental objects.
+
+Character design improvements must survive the actual gameplay camera.
+
+A character that looks excellent in a close-up but indistinguishable during normal gameplay is not a successful improvement.
+
+⸻
+
+13. TECHNICAL QUALITY AND ARCHITECTURE
+
+Improve the underlying character system where justified.
+
+Investigate opportunities for:
+
+* Reusable character components.
+* Better geometry composition.
+* Better material reuse.
+* Cleaner character configuration.
+* Explicit character design parameters.
+* Reliable accessory attachment.
+* Better animation organization.
+* Better separation of concerns.
+* Better resource lifecycle management.
+* Improved character asset maintainability.
+* Improved rendering efficiency.
+* Reduced unnecessary allocations.
+* Reduced rendering overhead.
+
+Preserve the existing technology stack unless substantial evidence supports a change.
+
+Do not introduce external dependencies without demonstrating why they are justified.
+
+Avoid:
+
+* Entirely replacing the rendering engine.
+* Rewriting the game architecture.
+* Creating unnecessary abstraction layers.
+* Building an overly complicated procedural character generator.
+* Introducing a large asset pipeline without necessity.
+* Duplicating existing systems.
+* Excessive configuration.
+* Artificially increasing complexity.
+
+Architecture must serve the artistic and gameplay objectives.
+
+⸻
+
+14. MOBILE-FIRST PERFORMANCE
+
+Little Somewhere is mobile-browser-first.
+
+Character visual quality must be developed with real mobile performance constraints in mind.
+
+Investigate and optimize:
+
+* Draw calls.
+* Geometry.
+* Material count.
+* Texture memory.
+* Animation.
+* Shadows.
+* Transparency.
+* GPU workload.
+* CPU workload.
+* Resource allocation.
+* Character rendering scalability.
+
+Explore appropriate techniques such as:
+
+* Shared materials.
+* Reusable geometry.
+* Instancing where applicable.
+* Efficient animation.
+* Selective detail.
+* Efficient shadow strategies.
+* Appropriate rendering distances.
+* Resource reuse.
+* Carefully managed asset lifecycles.
+
+Do not sacrifice substantial visual quality merely to optimize prematurely.
+
+Do not sacrifice performance for unnecessary visual complexity.
+
+Find the best achievable balance.
+
+The character system should scale appropriately across supported devices.
+
+⸻
+
+15. VISUAL QA — EXTREMELY IMPORTANT
+
+Do not declare the work complete merely because TypeScript compiles.
+
+Perform actual visual verification wherever the environment supports it.
+
+Inspect characters in the actual game.
+
+Verify:
+
+* Front-facing views.
+* Side views.
+* Rear views.
+* Different orientations.
+* Normal gameplay distance.
+* Mobile viewport.
+* Character movement.
+* Character idle animation.
+* Character interaction.
+* Accessories.
+* Hair.
+* Clothing.
+* Material response.
+* Character/environment integration.
+* Character-to-character differentiation.
+
+Look for:
+
+* Mesh clipping.
+* Floating accessories.
+* Intersections.
+* Misaligned geometry.
+* Unnatural proportions.
+* Distorted faces.
+* Broken animations.
+* Animation discontinuities.
+* Foot sliding.
+* Incorrect orientation.
+* Lighting inconsistencies.
+* Unwanted shadows.
+* Material artifacts.
+* Excessive visual noise.
+* Performance regressions.
+
+If screenshot capture, browser inspection or visual QA tools are available, use them.
+
+If actual visual verification is impossible, explicitly state what was and was not verified.
+
+Do not fabricate visual QA results.
+
+⸻
+
+16. IMPLEMENTATION WORKSTREAMS
+
+After completing the investigations, synthesize the findings and establish a dependency-ordered implementation plan.
+
+Break the work into clearly bounded workstreams.
+
+Potential workstreams:
+
+* Character geometry and proportions.
+* Character silhouette and identity.
+* Facial construction.
+* Hair.
+* Clothing.
+* Accessories.
+* Material quality.
+* Character color design.
+* Animation.
+* Rendering performance.
+* Visual QA.
+* Documentation.
+
+These are not automatically separate implementation branches.
+
+Determine the actual dependencies before assigning implementation responsibilities.
+
+Parallelize implementation only when workstreams are genuinely independent and ownership boundaries can be enforced.
+
+Implementation agents must NOT spawn subagents.
+
+Avoid overlapping file ownership.
+
+Establish explicit file and module boundaries.
+
+Use a coordinating agent to oversee integration and resolve architectural conflicts.
+
+Do not allow agents to independently rewrite shared character infrastructure.
+
+⸻
+
+17. IMPLEMENTATION AUTHORIZATION AND CONTROL
+
+The initial investigation is strictly read-only.
+
+Before implementation, present:
+
+1. The actual repository baseline.
+2. The current character architecture.
+3. Evidence-backed visual weaknesses.
+4. Evidence-backed technical weaknesses.
+5. Investigation findings.
+6. Agent disagreements.
+7. The proposed artistic direction.
+8. The implementation workstreams.
+9. File ownership and boundaries.
+10. Risks.
+11. Testing strategy.
+12. Performance strategy.
+13. Expected visual improvements.
+14. The proposed implementation sequence.
+
+Do not modify files during the initial investigation or planning gate.
+
+Await explicit implementation authorization.
+
+After implementation authorization, proceed according to the approved scope.
+
+Authorization for a specific implementation scope does not authorize unrelated changes, repository restructuring, roadmap changes or unrelated gameplay work.
+
+⸻
+
+18. TESTING AND REGRESSION PREVENTION
+
+Preserve the existing baseline.
+
+Before implementation:
+
+* Record the actual test results.
+* Record the actual build results.
+* Record the actual TypeScript results.
+* Record the existing working-tree state.
+
+After implementation:
+
+* Run relevant tests.
+* Run the complete test suite.
+* Run TypeScript checks.
+* Run the production build.
+* Validate rendering-related functionality where possible.
+* Validate character movement.
+* Validate animation.
+* Validate NPC simulation compatibility.
+* Validate performance-related changes.
+* Validate resource cleanup.
+* Validate mobile rendering.
+
+Add tests when appropriate.
+
+Test actual behavior rather than superficial implementation details.
+
+Do not weaken existing tests.
+
+Do not delete tests to make the build pass.
+
+Do not alter expected behavior merely to accommodate a visual implementation defect.
+
+Do not report tests as passing unless they were actually executed.
+
+⸻
+
+19. DOCUMENTATION
+
+Update authoritative documentation where necessary.
+
+Document:
+
+* The character art direction.
+* Character visual design principles.
+* Character rendering architecture.
+* Material conventions.
+* Character configuration.
+* Animation architecture.
+* Performance considerations.
+* Character QA requirements.
+* Future character expansion guidelines.
+
+Ensure documentation reflects the actual implementation.
+
+Avoid unnecessary documentation duplication.
+
+Preserve the broader Little Somewhere roadmap.
+
+This work must not redefine Little Somewhere as a character-customization game, fashion game, tycoon game or unrelated genre.
+
+Characters exist within the broader living neighborhood experience.
+
+⸻
+
+20. DEFINITION OF EXCELLENCE
+
+The final character system should demonstrate measurable and visible improvements in the following dimensions:
+
+Dimension	Expected outcome
+Silhouette	Distinctive, cohesive, readable and charming
+Character identity	NPCs feel individually designed
+Proportions	Deliberately stylized and visually refined
+Faces	Expressive, appealing and readable
+Hair	Carefully constructed, cohesive and distinctive
+Clothing	Intentional design, improved geometry and layering
+Accessories	Integrated, correctly positioned and visually coherent
+Materials	Sophisticated stylized response without losing clay warmth
+Lighting	Consistent, flattering and integrated with the environment
+Animation	Natural, subtle, charming and responsive
+Mobile readability	Strong character recognition at gameplay distance
+Performance	Efficient and compatible with mobile-browser constraints
+Simulation integration	Existing NPC intelligence and behavior remain intact
+Architecture	Maintainable, reusable and proportionate
+Visual consistency	Characters feel like they belong in Little Somewhere
+QA	Verified wherever practical, with honest reporting
+
+⸻
+
+21. FINAL EXPECTATION
+
+Think beyond the obvious.
+
+Do not settle for merely making the characters slightly smoother, adding random accessories, increasing polygon counts or changing colors.
+
+Identify what fundamentally limits the quality of the current character presentation and address those limitations.
+
+Challenge the current system intelligently.
+
+Explore the strongest possible artistic and technical approaches.
+
+Be ambitious about the visual result, but disciplined about architecture, implementation, verification and scope.
+
+The result should be a substantial evolution of Little Somewhere’s character visual quality: unmistakably handcrafted, exceptionally charming, visually cohesive, expressive, polished, technically sound and ready to support the expansion of a living neighborhood for years to come.
+
+Make Little Somewhere’s characters feel like the inhabitants of a world players genuinely want to spend time in.
